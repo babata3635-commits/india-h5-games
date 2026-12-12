@@ -1,0 +1,12 @@
+@import "tailwindcss";
+:root { --ink:#17231d; --muted:#6d766f; --cream:#f6f7ef; --lime:#c8f05d; --orange:#ff7a45; --line:#dfe5d6; }
+* { box-sizing:border-box; }
+html { background:var(--cream); }
+body { margin:0; color:var(--ink); background:var(--cream); font-family:Arial, Helvetica, sans-serif; }
+button, input { font:inherit; }
+::selection { background:var(--lime); color:var(--ink); }
+.game-card { transition:transform .2s ease, box-shadow .2s ease; }
+.game-card:hover { transform:translateY(-4px); box-shadow:0 12px 30px rgba(32,54,34,.10); }
+.hide-scrollbar::-webkit-scrollbar { display:none; }
+.hide-scrollbar { scrollbar-width:none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; } }
