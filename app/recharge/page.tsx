@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { addSun, getBalance, getRedeemedKeys, getUser, isFirstRechargeUsed, markFirstRechargeUsed, redeemKey, useStore } from "@/lib/store";
 import { celebrate } from "@/components/CoinBurst";
+import { useI18n } from "@/lib/i18n";
 
 const TIERS = [
   { inr: 50, sun: 150000, tag: "300% Bonus · 1x only", first: true },
@@ -21,6 +22,7 @@ const GATEWAYS = [
 ];
 
 export default function RechargePage() {
+  const { t } = useI18n();
   const balance = useStore(getBalance, 0);
   const firstUsed = useStore(isFirstRechargeUsed, false);
   const redeemed = useStore(getRedeemedKeys, [] as string[]);
@@ -55,10 +57,10 @@ export default function RechargePage() {
     const key = keyInput.trim().toUpperCase();
     if (!key) return;
     const result = redeemKey(key);
-    if (!result.ok || !result.amount) { setKeyMsg({ ok: false, text: result.reason || "Invalid key." }); return; }
+    if (!result.ok || !result.amount) { setKeyMsg({ ok: false, text: t("keyError") }); return; }
     setKeyInput("");
     celebrate(result.amount);
-    setKeyMsg({ ok: true, text: `Success — ☀ ${result.amount.toLocaleString("en-IN")} Sun credited.` });
+    setKeyMsg({ ok: true, text: `+☀ ${result.amount.toLocaleString("en-IN")} — ${t("redeemOk")}` });
   }
 
   return (
@@ -94,11 +96,10 @@ export default function RechargePage() {
       </section>
 
       <section id="redeem" className="mt-8 scroll-mt-28 rounded-2xl border border-[#3b2d60] bg-gradient-to-br from-[#1d1430] to-[#17131f] p-5 sm:p-6">
-        <h2 className="text-lg font-black text-[#f6c453]">🎁 Redeem Short Drama Sun Key</h2>
-        <p className="mt-1 text-xs text-[#aaa0bf]">Only two tiers are accepted: <b className="text-white">KH100-XXXX</b> → ☀ 100,000 Sun and <b className="text-white">KH200-XXXX</b> → ☀ 200,000 Sun. Each key can be claimed once.</p>
+        <h2 className="text-lg font-black text-[#f6c453]">🎁 {t("redeemTitle")}</h2>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <input value={keyInput} onChange={(e) => setKeyInput(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && redeem()} maxLength={10} placeholder="KH100-XXXX / KH200-XXXX" className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
-          <button onClick={redeem} className="rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white">Redeem</button>
+          <input value={keyInput} onChange={(e) => setKeyInput(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && redeem()} maxLength={10} placeholder="KH-XXXXXXX" className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+          <button onClick={redeem} className="rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white">{t("redeemBtn")}</button>
         </div>
         {keyMsg && <p className={`mt-3 text-xs font-bold ${keyMsg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{keyMsg.text}</p>}
         {redeemed.length > 0 && <p className="mt-2 text-[10px] text-[#756b88]">Redeemed on this device: {redeemed.join(", ")}</p>}

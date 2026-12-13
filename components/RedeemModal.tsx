@@ -13,7 +13,7 @@ export default function RedeemModal({ onClose }: { onClose: () => void }) {
   function submit() {
     if (!key.trim()) return;
     const res = redeemKey(key);
-    if (!res.ok || !res.amount) { setMsg({ ok: false, text: res.reason || "Invalid key." }); return; }
+    if (!res.ok || !res.amount) { setMsg({ ok: false, text: t("keyError") }); return; }
     celebrate(res.amount);
     setKey("");
     setMsg({ ok: true, text: `+☀ ${res.amount.toLocaleString("en-IN")} — ${t("redeemOk")}` });
@@ -25,9 +25,8 @@ export default function RedeemModal({ onClose }: { onClose: () => void }) {
         <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#756b88] hover:text-white">×</button>
         <div className="text-4xl">🎁</div>
         <h2 className="mt-2 text-xl font-black text-white">{t("redeemTitle")}</h2>
-        <p className="mt-1 text-xs font-bold text-[#f6c453]">{t("redeemHint")}</p>
         <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <input autoFocus value={key} maxLength={10} onChange={(e) => setKey(e.target.value.toUpperCase())} placeholder="KH100-XXXX" className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+          <input autoFocus value={key} maxLength={10} onChange={(e) => setKey(e.target.value.toUpperCase())} placeholder="KH-XXXXXXX" className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
           <button className="shrink-0 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 text-sm font-black text-white">{t("redeemBtn")}</button>
         </form>
         {msg && <p className={`mt-3 text-xs font-bold ${msg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{msg.text}</p>}

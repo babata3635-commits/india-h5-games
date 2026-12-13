@@ -36,7 +36,6 @@ export default function Home() {
         <span className="text-3xl">🎁</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-black text-[#f6c453] sm:text-base">{t("redeemTitle")}</span>
-          <span className="block text-xs text-[#ddd5eb]">{t("redeemHint")}</span>
         </span>
         <span className="shrink-0 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-4 py-2 text-xs font-black text-white sm:px-5 sm:py-2.5">{t("redeemBtn")} →</span>
       </button>
