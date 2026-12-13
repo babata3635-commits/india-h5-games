@@ -15,7 +15,7 @@ export type User = {
   vip: boolean;
   totalRechargeInr: number;
 };
-export type TxType = "welcome" | "recharge" | "redeem";
+export type TxType = "welcome" | "recharge" | "redeem" | "item" | "bet" | "win" | "play";
 export type Transaction = { id: string; type: TxType; sun: number; inr?: number; note: string; at: number };
 export type HistoryItem = { slug: string; title: string; thumb?: string; at: number };
 
@@ -81,7 +81,13 @@ export function logout() { if (!isBrowser()) return; localStorage.removeItem(SES
 // ---------- wallet ----------
 export function getBalance(): number { return Number(read(scope("balance"), 0)); }
 export function getTransactions(): Transaction[] { return read(scope("tx"), [] as Transaction[]); }
+export function spendSun(amount: number, note: string): boolean {
+  if (getBalance() < amount) return false;
+  addSun(-amount, { type: "item", note });
+  return true;
+}
 export function addSun(amount: number, tx?: Omit<Transaction, "id" | "at" | "sun">): number {
+  const type = tx?.type;
   const next = getBalance() + amount;
   if (isBrowser()) localStorage.setItem(scope("balance"), JSON.stringify(next));
   if (tx) {
@@ -89,7 +95,7 @@ export function addSun(amount: number, tx?: Omit<Transaction, "id" | "at" | "sun
     list.unshift({ ...tx, sun: amount, id: `TX${Date.now()}${Math.floor(Math.random() * 1000)}`, at: Date.now() });
     if (isBrowser()) localStorage.setItem(scope("tx"), JSON.stringify(list.slice(0, 200)));
   }
-  if (tx?.type === "recharge" && tx.inr) {
+  if (type === "recharge" && tx?.inr) {
     const u = getUser();
     if (u) { const total = u.totalRechargeInr + tx.inr; updateUser({ totalRechargeInr: total, vip: u.vip || tx.inr >= VIP_THRESHOLD_INR || total >= VIP_THRESHOLD_INR }); }
   }

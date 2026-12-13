@@ -8,7 +8,7 @@ import { useUI } from "@/lib/ui";
 import { getBalance, getFavorites, getHistory, getTransactions, getUser, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
 
 const AVATARS = ["🏏", "🎮", "🦁", "🐯", "🚀", "👑", "⚡", "🎯", "🏎️", "🥷", "🦚", "🐘"];
-const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁" };
+const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎲", win: "🏆", play: "🎮" };
 
 export default function ProfilePage() {
   const { t, lang } = useI18n();
