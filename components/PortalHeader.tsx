@@ -76,8 +76,9 @@ export default function PortalHeader() {
             <span className="px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ {balance.toLocaleString("en-IN")}</span>
             <Link href="/recharge" className="rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[11px] font-black text-white sm:px-3">{t("recharge")}</Link>
           </div>
-          <button onClick={openRedeem} className="k24-shimmer rounded-full border border-[#f6c453]/60 bg-[#2a1d12] px-2.5 py-1.5 text-xs font-black text-[#f6c453] shadow-[0_0_16px_rgba(246,196,83,.35)]" aria-label={t("redeemKey")}>
-            🎁<span className="ml-1 hidden lg:inline">{t("redeemKey")}</span>
+          <button onClick={openRedeem} className="k24-shimmer flex shrink-0 items-center rounded-full border-2 border-[#f6c453] bg-gradient-to-r from-[#3a2408] to-[#241d31] px-2.5 py-1.5 text-xs font-black text-[#f6c453] shadow-[0_0_22px_rgba(246,196,83,.55)]" aria-label={t("redeemKey")}>
+            <span className="relative">🎁<span className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-[#ff3d7f]" /></span>
+            <span className="ml-1 sm:hidden">Key</span><span className="ml-1 hidden sm:inline">{t("redeemKey")}</span>
           </button>
           <div ref={langRef} className="relative">
             <button onClick={() => setLangOpen((o) => !o)} className="rounded-full border border-[#3b2d60] px-2.5 py-1.5 text-xs font-bold text-[#ddd5eb]" aria-label="Language">🌐 {current.short}</button>
