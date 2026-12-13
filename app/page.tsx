@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { games } from "@/data/games";
+import { allGames as games } from "@/data/games";
 import GameCard from "@/components/GameCard";
 import HeroBanner from "@/components/HeroBanner";
 import PlayProgress from "@/components/PlayProgress";

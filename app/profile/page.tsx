@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { games } from "@/data/games";
+import { allGames as games } from "@/data/games";
 import GameCard from "@/components/GameCard";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
