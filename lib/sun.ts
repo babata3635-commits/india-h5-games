@@ -16,7 +16,8 @@ export function validateRedeemKey(input: string): RedeemResult {
   const match = /^(KH)(100|200)-([0-9A-Z])$/.exec(key);
   if (!match) return { ok: false, reason: "Key format must be KH100-XXXX or KH200-XXXX." };
   const [, prefix, tier, check] = match;
-  const sum = [...prefix].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  // Checksum per drama-site spec: ASCII sum of the first three characters (K, H, tier digit) mod 36.
+  const sum = [...prefix.slice(0, 3)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   if (alphabet[sum % 36] !== check) return { ok: false, reason: "This key failed checksum validation." };
   return { ok: true, amount: tier === "100" ? 100000 : 200000 };
