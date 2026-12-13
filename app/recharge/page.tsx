@@ -1,105 +1,129 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addSun, getBalance, isFirstRechargeUsed, markFirstRechargeUsed, validateRedeemKey, getRedeemedKeys, rememberRedeemedKey } from "@/lib/sun";
+import { addSun, getBalance, getRedeemedKeys, getUser, isFirstRechargeUsed, markFirstRechargeUsed, redeemKey, useStore } from "@/lib/store";
+import { celebrate } from "@/components/CoinBurst";
 
 const TIERS = [
-  { inr: 50, sun: 150000, tag: "300% Bonus", first: true },
-  { inr: 100, sun: 100000, tag: "1:1000" },
-  { inr: 200, sun: 200000, tag: "1:1000" },
+  { inr: 50, sun: 150000, tag: "300% Bonus · 1x only", first: true },
+  { inr: 100, sun: 100000, tag: "Drama Key tier" },
+  { inr: 200, sun: 200000, tag: "Drama Key tier" },
   { inr: 500, sun: 600000, tag: "+100,000 Bonus" },
   { inr: 1000, sun: 1000000 },
   { inr: 2000, sun: 2000000 },
-  { inr: 5000, sun: 10000000, tag: "2X Double Sun", best: true }
+  { inr: 5000, sun: 10000000, tag: "2X Double Sun", best: true },
+] as const;
+type Tier = (typeof TIERS)[number];
+const GATEWAYS = [
+  { id: "upi", label: "UPI", hint: "GPay · BHIM · any UPI app" },
+  { id: "paytm", label: "Paytm", hint: "Wallet / UPI" },
+  { id: "phonepe", label: "PhonePe", hint: "UPI / Wallet" },
+  { id: "razorpay", label: "Razorpay", hint: "Cards · NetBanking · UPI" },
 ];
-const GATEWAYS = ["UPI", "Paytm", "PhonePe", "Razorpay", "Cashfree"];
 
 export default function RechargePage() {
-  const [balance, setBalance] = useState(0);
-  const [firstUsed, setFirstUsed] = useState(false);
-  const [selected, setSelected] = useState<typeof TIERS[number] | null>(null);
-  const [gateway, setGateway] = useState<string>("UPI");
+  const balance = useStore(getBalance, 0);
+  const firstUsed = useStore(isFirstRechargeUsed, false);
+  const redeemed = useStore(getRedeemedKeys, [] as string[]);
+  const [selected, setSelected] = useState<Tier | null>(null);
+  const [gateway, setGateway] = useState("upi");
+  const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [keyInput, setKeyInput] = useState("");
-  const [keyMsg, setKeyMsg] = useState("");
-  const [celebrate, setCelebrate] = useState(0);
+  const [keyMsg, setKeyMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  useEffect(() => { setBalance(getBalance()); setFirstUsed(isFirstRechargeUsed()); }, []);
-  function notify(text: string) { setToast(text); window.setTimeout(() => setToast(""), 2600); }
+  useEffect(() => {
+    if (window.location.hash === "#redeem") window.setTimeout(() => document.getElementById("redeem")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+  }, []);
+  function notify(text: string) { setToast(text); window.setTimeout(() => setToast(""), 2800); }
 
-  async function pay(tier: typeof TIERS[number]) {
-    if (tier.first && firstUsed) return;
-    await fetch("/api/payment/create-order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ amount: tier.inr, gateway }) });
-    const next = addSun(tier.sun);
-    if (tier.first) { markFirstRechargeUsed(); setFirstUsed(true); }
-    setBalance(next); setSelected(null); setCelebrate(c => c + 1);
-    notify(`Payment simulated — ${tier.sun.toLocaleString("en-IN")} Sun added to your wallet.`);
+  async function pay(tier: Tier) {
+    if (("first" in tier && tier.first && firstUsed) || busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch("/api/payment/create-order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ amount: tier.inr, gateway, uid: getUser()?.uid }) });
+      const order = await res.json().catch(() => ({}));
+      if (!res.ok) { notify(order.error || "Order failed."); return; }
+      addSun(tier.sun, { type: "recharge", inr: tier.inr, note: `₹${tier.inr} via ${GATEWAYS.find((g) => g.id === gateway)?.label} · ${order.orderId || "SIM"}` });
+      if ("first" in tier && tier.first) markFirstRechargeUsed();
+      setSelected(null);
+      celebrate(tier.sun);
+      notify(`Payment simulated — ☀ ${tier.sun.toLocaleString("en-IN")} Sun added.`);
+    } finally { setBusy(false); }
   }
 
   function redeem() {
     const key = keyInput.trim().toUpperCase();
-    if (getRedeemedKeys().includes(key)) { setKeyMsg("This key has already been redeemed on this device."); return; }
-    const result = validateRedeemKey(key);
-    if (!result.ok) { setKeyMsg(result.reason || "Invalid key."); return; }
-    rememberRedeemedKey(key);
-    const next = addSun(result.amount!);
-    setBalance(next); setKeyInput(""); setCelebrate(c => c + 1);
-    setKeyMsg(`Success — ${result.amount!.toLocaleString("en-IN")} Sun credited.`);
+    if (!key) return;
+    const result = redeemKey(key);
+    if (!result.ok || !result.amount) { setKeyMsg({ ok: false, text: result.reason || "Invalid key." }); return; }
+    setKeyInput("");
+    celebrate(result.amount);
+    setKeyMsg({ ok: true, text: `Success — ☀ ${result.amount.toLocaleString("en-IN")} Sun credited.` });
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6">
-      {celebrate > 0 && <div key={celebrate} className="pointer-events-none fixed inset-x-0 top-16 z-50 mx-auto w-fit rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white shadow-2xl">☀ Sun credited!</div>}
-      {toast && <div className="fixed inset-x-0 top-16 z-50 mx-auto w-fit rounded-full bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-xl">{toast}</div>}
+    <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
+      {toast && <div className="fixed inset-x-0 top-20 z-[60] mx-auto w-fit rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-xl">{toast}</div>}
 
-      <h1 className="text-3xl font-black tracking-[-.05em] text-white sm:text-4xl">Recharge Center</h1>
-      <p className="mt-2 text-sm text-[#aaa0bf]">Current balance: <span className="font-black text-[#f6c453]">☀ {balance.toLocaleString("en-IN")} Sun</span></p>
-
-      <section className="mt-6 rounded-2xl border border-[#3b2d60] bg-[#17131f] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-black text-[#f6c453]">Redeem Short Drama Sun Key</h2>
-            <p className="mt-1 text-xs text-[#aaa0bf]">Only ₹100 (KH100, 100,000 Sun) and ₹200 (KH200, 200,000 Sun) keys from the drama site are accepted.</p>
-          </div>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black tracking-[-.05em] text-white sm:text-4xl">Recharge Center</h1>
+          <p className="mt-2 text-sm text-[#aaa0bf]">Standard rate <span className="font-black text-white">1 INR = 1,000 Sun</span> · bonus tiers add extra Sun.</p>
         </div>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <input value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="KH100-XXXX / KH200-XXXX" className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-sm text-white outline-none placeholder:text-[#756b88]" />
-          <button onClick={redeem} className="rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white">Redeem</button>
+        <div className="rounded-2xl border border-[#3b2d60] bg-[#17131f] px-5 py-3">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-[#756b88]">Wallet</div>
+          <div className="text-2xl font-black text-[#f6c453]">☀ {balance.toLocaleString("en-IN")}</div>
         </div>
-        {keyMsg && <p className="mt-3 text-xs font-bold text-[#e755a7]">{keyMsg}</p>}
-        {getRedeemedKeys().length > 0 && <p className="mt-2 text-[10px] text-[#756b88]">Redeemed on this device: {getRedeemedKeys().join(", ")}</p>}
-      </section>
+      </div>
 
-      <section className="mt-6 rounded-2xl border border-[#29233a] bg-[#17131f] p-5">
-        <h2 className="text-lg font-black text-white">Exchange rate</h2>
-        <p className="mt-1 text-sm text-[#aaa0bf]">Standard rate: <span className="font-black text-white">1 INR = 1,000 Sun</span>. Bonus tiers add extra Sun on top.</p>
-      </section>
-
-      <section className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {TIERS.map((tier) => {
-          const claimed = tier.first && firstUsed;
+          const isFirst = "first" in tier && tier.first;
+          const claimed = isFirst && firstUsed;
           return (
-            <button key={tier.inr} disabled={claimed} onClick={() => setSelected(tier)} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-transform ${claimed ? "cursor-not-allowed border-[#29233a] bg-[#141019] opacity-60" : "border-[#3b2d60] bg-[#17131f] hover:-translate-y-1 hover:border-[#e755a7]"}`}>
-              {tier.best && !claimed && <span className="absolute right-3 top-3 rounded-full bg-[#e755a7] px-2 py-1 text-[10px] font-black text-white">Best value</span>}
-              {tier.tag && !claimed && <span className="absolute left-3 top-3 rounded-full bg-[#f6c453] px-2 py-1 text-[10px] font-black text-[#241426]">{tier.tag}</span>}
+            <button key={tier.inr} disabled={claimed} onClick={() => setSelected(tier)} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-all ${claimed ? "cursor-not-allowed border-[#29233a] bg-[#141019] opacity-60" : isFirst ? "border-[#f6c453] bg-gradient-to-br from-[#2a1d12] to-[#17131f] hover:-translate-y-1 shadow-[0_0_24px_rgba(246,196,83,.25)]" : "border-[#3b2d60] bg-[#17131f] hover:-translate-y-1 hover:border-[#e755a7]"}`}>
+              {"best" in tier && tier.best && !claimed && <span className="absolute right-3 top-3 rounded-full bg-[#e755a7] px-2 py-1 text-[10px] font-black text-white">Best value</span>}
+              {"tag" in tier && tier.tag && !claimed && <span className="absolute left-3 top-3 rounded-full bg-[#f6c453] px-2 py-1 text-[10px] font-black text-[#241426]">{tier.tag}</span>}
               {claimed && <span className="absolute left-3 top-3 rounded-full bg-[#29233a] px-2 py-1 text-[10px] font-black text-[#aaa0bf]">Claimed</span>}
-              <div className="mt-8 text-2xl font-black text-white">₹{tier.inr.toLocaleString("en-IN")} INR</div>
+              <div className="mt-8 text-2xl font-black text-white">₹{tier.inr.toLocaleString("en-IN")}</div>
               <div className="mt-1 text-sm font-bold text-[#f6c453]">☀ {tier.sun.toLocaleString("en-IN")} Sun</div>
-              <div className="mt-4 text-xs font-bold text-[#aaa0bf]">{claimed ? "First top-up already used" : tier.first ? "First top-up only" : "Tap to recharge"}</div>
+              <div className="mt-4 text-xs font-bold text-[#aaa0bf]">{claimed ? "First top-up already used" : isFirst ? "First top-up only" : "Tap to recharge"}</div>
             </button>
           );
         })}
       </section>
 
+      <section id="redeem" className="mt-8 scroll-mt-28 rounded-2xl border border-[#3b2d60] bg-gradient-to-br from-[#1d1430] to-[#17131f] p-5 sm:p-6">
+        <h2 className="text-lg font-black text-[#f6c453]">🎁 Redeem Short Drama Sun Key</h2>
+        <p className="mt-1 text-xs text-[#aaa0bf]">Only two tiers are accepted: <b className="text-white">KH100-XXXX</b> → ☀ 100,000 Sun and <b className="text-white">KH200-XXXX</b> → ☀ 200,000 Sun. Each key can be claimed once.</p>
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+          <input value={keyInput} onChange={(e) => setKeyInput(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && redeem()} maxLength={10} placeholder="KH100-XXXX / KH200-XXXX" className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+          <button onClick={redeem} className="rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white">Redeem</button>
+        </div>
+        {keyMsg && <p className={`mt-3 text-xs font-bold ${keyMsg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{keyMsg.text}</p>}
+        {redeemed.length > 0 && <p className="mt-2 text-[10px] text-[#756b88]">Redeemed on this device: {redeemed.join(", ")}</p>}
+      </section>
+
       {selected && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={() => setSelected(null)}>
-          <div className="w-full max-w-sm rounded-2xl border border-[#3b2d60] bg-[#17131f] p-6" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-black text-white">Pay ₹{selected.inr.toLocaleString("en-IN")} INR</h3>
-            <p className="mt-1 text-xs text-[#aaa0bf]">Receive ☀ {selected.sun.toLocaleString("en-IN")} Sun</p>
-            <div className="mt-4 space-y-2">
-              {GATEWAYS.map((g) => <button key={g} onClick={() => setGateway(g)} className={`w-full rounded-xl border px-4 py-3 text-left text-sm font-bold ${gateway === g ? "border-[#e755a7] bg-[#241d31] text-white" : "border-[#3b2d60] bg-[#0f0b15] text-[#aaa0bf]"}`}>{g}</button>)}
+        <div className="fixed inset-0 z-[60] grid place-items-end bg-black/70 p-0 sm:place-items-center sm:p-4" onClick={() => setSelected(null)}>
+          <div className="w-full max-w-sm rounded-t-3xl border border-[#3b2d60] bg-[#17131f] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-black text-white">Pay ₹{selected.inr.toLocaleString("en-IN")} INR</h3>
+                <p className="mt-1 text-xs text-[#aaa0bf]">Receive ☀ {selected.sun.toLocaleString("en-IN")} Sun</p>
+              </div>
+              <button onClick={() => setSelected(null)} className="text-xl text-[#756b88]" aria-label="Close">×</button>
             </div>
-            <button onClick={() => pay(selected)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white">Simulate Payment Success</button>
-            <p className="mt-3 text-[10px] leading-4 text-[#756b88]">Dev test button — real UPI / Paytm / PhonePe / Razorpay / Cashfree checkout plugs into POST /api/payment/create-order.</p>
+            <div className="mt-4 space-y-2">
+              {GATEWAYS.map((g) => (
+                <button key={g.id} onClick={() => setGateway(g.id)} className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left ${gateway === g.id ? "border-[#e755a7] bg-[#241d31]" : "border-[#3b2d60] bg-[#0f0b15]"}`}>
+                  <span><span className="block text-sm font-black text-white">{g.label}</span><span className="text-[10px] text-[#756b88]">{g.hint}</span></span>
+                  <span className={`h-4 w-4 rounded-full border-2 ${gateway === g.id ? "border-[#e755a7] bg-[#e755a7]" : "border-[#3b2d60]"}`} />
+                </button>
+              ))}
+            </div>
+            <button disabled={busy} onClick={() => pay(selected)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? "Processing…" : "Simulate Payment Success"}</button>
+            <p className="mt-3 text-[10px] leading-4 text-[#756b88]">Test button. Real UPI / Paytm / PhonePe / Razorpay checkout plugs into POST /api/payment/create-order → /api/payment/confirm.</p>
           </div>
         </div>
       )}

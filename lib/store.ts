@@ -1,0 +1,155 @@
+"use client";
+// KHELO24 local account store. All data persists in localStorage, scoped per user ID.
+// Swap the AuthBackend implementation (lib/backend.ts) for Supabase/Firebase later.
+import { useEffect, useState } from "react";
+
+export type AuthMethod = "phone" | "email" | "guest";
+export type User = {
+  uid: string;
+  nickname: string;
+  avatar: string;
+  method: AuthMethod;
+  contact: string;
+  createdAt: number;
+  reviveCards: number;
+  vip: boolean;
+  totalRechargeInr: number;
+};
+export type TxType = "welcome" | "recharge" | "redeem";
+export type Transaction = { id: string; type: TxType; sun: number; inr?: number; note: string; at: number };
+export type HistoryItem = { slug: string; title: string; thumb?: string; at: number };
+
+const USERS = "k24_users";
+const SESSION = "k24_session";
+const REDEEMED = "k24_redeemed_keys"; // device-wide, unscoped on purpose
+const EVT = "k24:store";
+export const WELCOME_BONUS = 5000;
+export const VIP_THRESHOLD_INR = 500;
+
+const isBrowser = () => typeof window !== "undefined";
+function read<T>(key: string, fallback: T): T {
+  if (!isBrowser()) return fallback;
+  try { const v = localStorage.getItem(key); return v ? (JSON.parse(v) as T) : fallback; } catch { return fallback; }
+}
+function write(key: string, value: unknown) {
+  if (!isBrowser()) return;
+  localStorage.setItem(key, JSON.stringify(value));
+  window.dispatchEvent(new CustomEvent(EVT));
+  window.dispatchEvent(new CustomEvent("sun:balance"));
+}
+
+const scope = (name: string) => `k24_${currentUid() || "anon"}_${name}`;
+
+// ---------- accounts ----------
+export function getUsers(): Record<string, User> { return read(USERS, {} as Record<string, User>); }
+export function currentUid(): string | null { return isBrowser() ? localStorage.getItem(SESSION) : null; }
+export function getUser(): User | null { const uid = currentUid(); return uid ? getUsers()[uid] || null : null; }
+
+function newUid() { return String(Math.floor(10000000 + Math.random() * 89999999)); }
+
+export function updateUser(patch: Partial<User>): User | null {
+  const u = getUser(); if (!u) return null;
+  const users = getUsers(); const next = { ...u, ...patch }; users[u.uid] = next; write(USERS, users); return next;
+}
+
+export function signIn(method: AuthMethod, contact: string): { user: User; isNew: boolean } {
+  const users = getUsers();
+  const norm = method === "email" ? contact.trim().toLowerCase() : contact.replace(/\s+/g, "");
+  let existing: User | undefined;
+  if (method === "guest") {
+    const guestUid = isBrowser() ? localStorage.getItem("k24_guest_uid") : null;
+    existing = guestUid ? users[guestUid] : undefined;
+  } else {
+    existing = Object.values(users).find((u) => u.method === method && u.contact === norm);
+  }
+  if (existing) { localStorage.setItem(SESSION, existing.uid); write(USERS, users); return { user: existing, isNew: false }; }
+  const uid = newUid();
+  const user: User = {
+    uid, method, contact: method === "guest" ? "" : norm,
+    nickname: method === "guest" ? `Guest${uid.slice(-4)}` : `Player${uid.slice(-4)}`,
+    avatar: "🏏", createdAt: Date.now(), reviveCards: 1, vip: false, totalRechargeInr: 0,
+  };
+  users[uid] = user;
+  localStorage.setItem(SESSION, uid);
+  if (method === "guest") localStorage.setItem("k24_guest_uid", uid);
+  write(USERS, users);
+  addSun(WELCOME_BONUS, { type: "welcome", note: "Welcome bonus" });
+  return { user, isNew: true };
+}
+export function logout() { if (!isBrowser()) return; localStorage.removeItem(SESSION); write(USERS, getUsers()); }
+
+// ---------- wallet ----------
+export function getBalance(): number { return Number(read(scope("balance"), 0)); }
+export function getTransactions(): Transaction[] { return read(scope("tx"), [] as Transaction[]); }
+export function addSun(amount: number, tx?: Omit<Transaction, "id" | "at" | "sun">): number {
+  const next = getBalance() + amount;
+  if (isBrowser()) localStorage.setItem(scope("balance"), JSON.stringify(next));
+  if (tx) {
+    const list = getTransactions();
+    list.unshift({ ...tx, sun: amount, id: `TX${Date.now()}${Math.floor(Math.random() * 1000)}`, at: Date.now() });
+    if (isBrowser()) localStorage.setItem(scope("tx"), JSON.stringify(list.slice(0, 200)));
+  }
+  if (tx?.type === "recharge" && tx.inr) {
+    const u = getUser();
+    if (u) { const total = u.totalRechargeInr + tx.inr; updateUser({ totalRechargeInr: total, vip: u.vip || tx.inr >= VIP_THRESHOLD_INR || total >= VIP_THRESHOLD_INR }); }
+  }
+  write(scope("balance"), next);
+  return next;
+}
+export function isFirstRechargeUsed(): boolean { return read(scope("first_recharge"), false); }
+export function markFirstRechargeUsed() { write(scope("first_recharge"), true); }
+
+// ---------- favorites & history ----------
+export function getFavorites(): string[] { return read(scope("favs"), [] as string[]); }
+export function toggleFavorite(slug: string): boolean {
+  const list = getFavorites(); const i = list.indexOf(slug);
+  if (i >= 0) list.splice(i, 1); else list.unshift(slug);
+  write(scope("favs"), list); return i < 0;
+}
+export function getHistory(): HistoryItem[] { return read(scope("history"), [] as HistoryItem[]); }
+export function recordPlay(item: Omit<HistoryItem, "at">) {
+  const list = getHistory().filter((h) => h.slug !== item.slug);
+  list.unshift({ ...item, at: Date.now() }); write(scope("history"), list.slice(0, 50));
+}
+
+// ---------- drama key redemption ----------
+export function getRedeemedKeys(): string[] { return read(REDEEMED, [] as string[]); }
+export function rememberRedeemedKey(key: string) { write(REDEEMED, [...getRedeemedKeys(), key.trim().toUpperCase()]); }
+// Checksum per drama-site spec: ASCII sum of the first three characters of the key
+// (K, H, tier digit) mod 36, mapped onto 0-9A-Z; must equal the last character.
+const KEY_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+export function keyChecksum(key: string) {
+  const sum = [...key.slice(0, 3)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return KEY_ALPHABET[sum % 36];
+}
+export type RedeemResult = { ok: boolean; amount?: 100000 | 200000; reason?: string };
+export function validateRedeemKey(raw: string): RedeemResult {
+  const key = raw.trim().toUpperCase();
+  const m = /^KH(100|200)-([0-9A-Z]{4})$/.exec(key);
+  if (!m) return { ok: false, reason: "Key format must be KH100-XXXX or KH200-XXXX." };
+  if (keyChecksum(key) !== key[key.length - 1]) return { ok: false, reason: "This key failed checksum validation." };
+  if (getRedeemedKeys().includes(key)) return { ok: false, reason: "This key has already been redeemed on this device." };
+  return { ok: true, amount: m[1] === "100" ? 100000 : 200000 };
+}
+export function redeemKey(raw: string): RedeemResult {
+  const res = validateRedeemKey(raw);
+  if (!res.ok || !res.amount) return res;
+  const key = raw.trim().toUpperCase();
+  rememberRedeemedKey(key);
+  addSun(res.amount, { type: "redeem", note: `Drama key ${key}` });
+  return res;
+}
+
+// ---------- React hook ----------
+export function useStore<T>(selector: () => T, fallback: T): T {
+  const [value, setValue] = useState<T>(fallback);
+  useEffect(() => {
+    const sync = () => setValue(selector());
+    sync();
+    window.addEventListener(EVT, sync);
+    window.addEventListener("storage", sync);
+    return () => { window.removeEventListener(EVT, sync); window.removeEventListener("storage", sync); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return value;
+}

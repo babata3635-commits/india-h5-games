@@ -1,7 +1,69 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { games } from "@/data/games";
 import GameCard from "@/components/GameCard";
+import HeroBanner from "@/components/HeroBanner";
 import PlayProgress from "@/components/PlayProgress";
-const categories=["All","Cricket","Ludo & Board","Action","Racing","Puzzle","Shooting"] as const;
-export default function Home(){const [query,setQuery]=useState("");const [category,setCategory]=useState<string>("All");const [hindi,setHindi]=useState(false);const filtered=useMemo(()=>games.filter((g)=>(category==="All"||g.category===category)&&`${g.title} ${g.category} ${g.hindiTitle}`.toLowerCase().includes(query.toLowerCase())),[category,query]);const top=games.slice(0,5);return <main className="mx-auto max-w-7xl px-4 pb-14 sm:px-6"><section className="grid gap-5 py-5 lg:grid-cols-[1fr_280px]"><div className="relative min-h-[300px] overflow-hidden rounded-2xl border border-[#3b2d60] bg-gradient-to-br from-[#38204e] via-[#20172f] to-[#120d19] p-6 sm:p-10"><div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#e755a7]/20 blur-2xl"/><div className="relative z-10 flex min-h-[260px] flex-col justify-end"><span className="mb-4 w-fit rounded-full bg-[#f6c453] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-[#241426]">Trending in India</span><h1 className="max-w-xl text-4xl font-black leading-[.95] tracking-[-.06em] text-white sm:text-6xl">Play the <span className="text-[#e755a7]">moment.</span></h1><p className="mt-4 max-w-md text-sm leading-6 text-[#c5bbd4]">{hindi?"भारत के सबसे लोकप्रिय मोबाइल गेम एक जगह।":"Premium H5 games, built for quick breaks and big scores."}</p><a href="/game/super-ipl-cricket" className="mt-6 w-fit rounded-lg bg-[#e755a7] px-5 py-3 text-sm font-black text-white shadow-[0_6px_0_#913d84]">Play Super IPL Cricket</a></div></div><aside className="rounded-2xl border border-[#29233a] bg-[#17131f] p-4"><div className="mb-4 flex items-center justify-between"><h2 className="font-black text-white">Top 5 today</h2><span className="text-xs text-[#8f83a8]">Live</span></div><div className="space-y-2">{top.map((g,i)=><GameCard key={g.slug} game={g} rank={i+1}/>)}</div></aside></section><PlayProgress/><div className="mt-7 flex items-center gap-3 rounded-xl border border-[#29233a] bg-[#17131f] px-4 py-1"><span className="text-xl text-[#f6c453]">⌕</span><input aria-label="Search games" value={query} onChange={(e)=>setQuery(e.target.value)} placeholder={hindi?"गेम खोजें":"Search games, 3D racing, cricket, action..."} className="w-full bg-transparent py-3 text-sm text-white outline-none placeholder:text-[#756b88]"/><button onClick={()=>setHindi(!hindi)} className="hidden rounded-lg bg-[#241d31] px-3 py-2 text-xs font-bold text-[#aaa0bf] sm:block">{hindi?"English":"हिन्दी"}</button></div><div className="hide-scrollbar mt-5 flex gap-2 overflow-x-auto pb-2">{categories.map((c)=><button key={c} onClick={()=>setCategory(c)} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold ${category===c?"border-[#e755a7] bg-[#e755a7] text-white":"border-[#3b2d60] bg-[#17131f] text-[#aaa0bf]"}`}>{hindi&&c==="Cricket"?"क्रिकेट":hindi&&c==="Action"?"एक्शन":hindi&&c==="Racing"?"रेसिंग":hindi&&c==="Puzzle"?"पज़ल":c}</button>)}</div><div className="mt-7 flex items-end justify-between"><div><p className="text-xs font-black uppercase tracking-[.18em] text-[#e755a7]">Fresh drops</p><h2 className="mt-1 text-2xl font-black tracking-[-.04em] text-white">{hindi?"भारत में ट्रेंडिंग":"Popular games"}</h2></div><span className="text-xs text-[#8f83a8]">{filtered.length} titles</span></div><div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{filtered.map((g)=><GameCard key={g.slug} game={g} hindi={hindi}/>)}</div></main>}
+import { useI18n } from "@/lib/i18n";
+
+const categories = ["All", "Cricket", "Ludo & Board", "Action", "Racing", "Puzzle", "Shooting"] as const;
+
+export default function Home() {
+  const { t, cat } = useI18n();
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string>("All");
+
+  useEffect(() => {
+    setQuery(new URLSearchParams(window.location.search).get("q") || "");
+    const onSearch = (e: Event) => setQuery(String((e as CustomEvent).detail || ""));
+    window.addEventListener("k24:search", onSearch);
+    return () => window.removeEventListener("k24:search", onSearch);
+  }, []);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return games.filter((g) => (category === "All" || g.category === category) && `${g.title} ${g.category} ${g.hindiTitle} ${(g.tags || []).join(" ")}`.toLowerCase().includes(q));
+  }, [category, query]);
+  const top = games.slice(0, 5);
+
+  return (
+    <main className="mx-auto max-w-7xl px-3 pb-14 pt-4 sm:px-6 sm:pt-6">
+      <HeroBanner />
+
+      <div className="mt-5"><PlayProgress /></div>
+
+      {!query && (
+        <section className="mt-7">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-xl font-black tracking-[-.03em] text-white">🔥 {t("topToday")}</h2>
+            <span className="flex items-center gap-1 text-xs font-bold text-[#ff6ec7]"><span className="h-2 w-2 animate-pulse rounded-full bg-[#ff6ec7]" />Live</span>
+          </div>
+          <div className="hide-scrollbar -mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 sm:mx-0 sm:px-0">
+            {top.map((g, i) => <div key={g.slug} className="w-[200px] shrink-0 snap-start sm:w-[230px]"><GameCard game={g} rank={i + 1} /></div>)}
+          </div>
+        </section>
+      )}
+
+      <div className="hide-scrollbar mt-7 flex gap-2 overflow-x-auto pb-2">
+        {categories.map((c) => (
+          <button key={c} onClick={() => setCategory(c)} className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${category === c ? "border-[#e755a7] bg-[#e755a7] text-white" : "border-[#3b2d60] bg-[#17131f] text-[#aaa0bf] hover:text-white"}`}>{cat(c)}</button>
+        ))}
+      </div>
+
+      <div className="mt-6 flex items-end justify-between">
+        <div>
+          <p className="text-xs font-black uppercase tracking-[.18em] text-[#e755a7]">{t("freshDrops")}</p>
+          <h2 className="mt-1 text-2xl font-black tracking-[-.04em] text-white">{query ? `“${query}”` : t("popular")}</h2>
+        </div>
+        <span className="text-xs text-[#8f83a8]">{filtered.length} {t("titles")}</span>
+      </div>
+      {filtered.length === 0 ? (
+        <p className="mt-10 text-center text-sm text-[#8f83a8]">{t("noResults")}</p>
+      ) : (
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {filtered.map((g) => <GameCard key={g.slug} game={g} />)}
+        </div>
+      )}
+    </main>
+  );
+}
