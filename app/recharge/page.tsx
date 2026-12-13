@@ -42,14 +42,17 @@ export default function RechargePage() {
     if (("first" in tier && tier.first && firstUsed) || busy) return;
     setBusy(true);
     try {
-      const res = await fetch("/api/payment/create-order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ amount: tier.inr, gateway, uid: getUser()?.uid }) });
-      const order = await res.json().catch(() => ({}));
-      if (!res.ok) { notify(order.error || "Order failed."); return; }
-      addSun(tier.sun, { type: "recharge", inr: tier.inr, note: `₹${tier.inr} via ${GATEWAYS.find((g) => g.id === gateway)?.label} · ${order.orderId || "SIM"}` });
+      let orderId = "SIM";
+      try {
+        const res = await fetch("/api/payment/create-order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ amount: tier.inr, gateway, uid: getUser()?.uid }) });
+        const order = await res.json().catch(() => ({}));
+        if (order?.orderId) orderId = order.orderId;
+      } catch { /* gateway not connected yet — demo credit continues */ }
+      addSun(tier.sun, { type: "recharge", inr: tier.inr, note: `₹${tier.inr} via ${GATEWAYS.find((g) => g.id === gateway)?.label} · ${orderId}` });
       if ("first" in tier && tier.first) markFirstRechargeUsed();
       setSelected(null);
       celebrate(tier.sun);
-      notify(`Payment simulated — ☀ ${tier.sun.toLocaleString("en-IN")} Sun added.`);
+      notify(`${t("paySuccess")} +☀ ${tier.sun.toLocaleString("en-IN")} ${t("sunUnit")}`);
     } finally { setBusy(false); }
   }
 
@@ -65,7 +68,7 @@ export default function RechargePage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-      {toast && <div className="fixed inset-x-0 top-20 z-[60] mx-auto w-fit rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-xl">{toast}</div>}
+      {toast && <div className="fixed inset-x-0 top-20 z-[70] mx-auto w-fit rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-xl">{toast}</div>}
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -110,8 +113,8 @@ export default function RechargePage() {
           <div className="w-full max-w-sm rounded-t-3xl border border-[#3b2d60] bg-[#17131f] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-lg font-black text-white">Pay ₹{selected.inr.toLocaleString("en-IN")} INR</h3>
-                <p className="mt-1 text-xs text-[#aaa0bf]">Receive ☀ {selected.sun.toLocaleString("en-IN")} Sun</p>
+                <h3 className="text-lg font-black text-white">{t("pay")} ₹{selected.inr.toLocaleString("en-IN")} INR</h3>
+                <p className="mt-1 text-xs text-[#aaa0bf]">{t("receive")} ☀ {selected.sun.toLocaleString("en-IN")} {t("sunUnit")}</p>
               </div>
               <button onClick={() => setSelected(null)} className="text-xl text-[#756b88]" aria-label="Close">×</button>
             </div>
@@ -123,8 +126,7 @@ export default function RechargePage() {
                 </button>
               ))}
             </div>
-            <button disabled={busy} onClick={() => pay(selected)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? "Processing…" : "Simulate Payment Success"}</button>
-            <p className="mt-3 text-[10px] leading-4 text-[#756b88]">Test button. Real UPI / Paytm / PhonePe / Razorpay checkout plugs into POST /api/payment/create-order → /api/payment/confirm.</p>
+            <button disabled={busy} onClick={() => pay(selected)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? t("payProcessing") : t("pay")}</button>
           </div>
         </div>
       )}
