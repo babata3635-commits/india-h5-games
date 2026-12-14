@@ -1,9 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getGame, allGames as games } from "@/data/games";
-import GameHero from "@/components/GameHero";
-import GameInfoFaq from "@/components/GameInfoFaq";
 import GameStage from "@/components/GameStage";
+import GameInfoBlock from "@/components/GameInfoBlock";
 import PlayProgress from "@/components/PlayProgress";
 import PlayTimer from "@/components/PlayTimer";
 import type { Metadata } from "next";
@@ -22,13 +21,14 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
     <main className="mx-auto max-w-6xl px-3 pb-16 pt-5 sm:px-6">
       <PlayTimer />
       <Link href="/" className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-[#8f83a8] hover:text-white">← All games</Link>
-      <GameHero game={game} />
 
-      <div className="mt-5"><GameStage game={game} /></div>
+      {/* First screen: items bar + stage, zero scroll to play */}
+      <GameStage game={game} />
 
-      <div className="mx-auto mt-5 max-w-6xl px-3 sm:px-6"><PlayProgress /></div>
+      {/* Below the stage: actions, poster, copy, FAQ */}
+      <GameInfoBlock game={game} />
 
-      <GameInfoFaq game={game} />
+      <div className="mx-auto mt-5 max-w-6xl"><PlayProgress /></div>
     </main>
   );
 }

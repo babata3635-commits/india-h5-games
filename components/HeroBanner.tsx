@@ -7,7 +7,7 @@ type Slide = { badge: TKey; title: TKey; sub: TKey; cta: TKey; href: string; bg:
 const SLIDES: Slide[] = [
   { badge: "heroFirstBadge", title: "heroFirstTitle", sub: "heroFirstSub", cta: "heroFirstCta", href: "/recharge", bg: "linear-gradient(120deg,#3a1f0c 0%,#6b2a3f 45%,#1a1024 100%)", glow: "#f6c453", art: ["☀️", "💰", "✨"] },
   { badge: "heroDramaBadge", title: "heroDramaTitle", sub: "heroDramaSub", cta: "heroDramaCta", href: "/recharge#redeem", bg: "linear-gradient(120deg,#2a0f3d 0%,#5a1f6e 45%,#120d19 100%)", glow: "#ff6ec7", art: ["🎬", "🎁", "🔑"] },
-  { badge: "heroCupBadge", title: "heroCupTitle", sub: "heroCupSub", cta: "heroCupCta", href: "/game/super-ipl-cricket", bg: "linear-gradient(120deg,#0c2a3a 0%,#1f3f7a 45%,#120d19 100%)", glow: "#38e1ff", art: ["🏏", "🏎️", "🏆"] },
+  { badge: "heroCupBadge", title: "heroCupTitle", sub: "heroCupSub", cta: "heroCupCta", href: "#games", bg: "linear-gradient(120deg,#0c2a3a 0%,#1f3f7a 45%,#120d19 100%)", glow: "#38e1ff", art: ["🏏", "🏎️", "🏆"] },
 ];
 
 function Art({ slide }: { slide: Slide }) {
