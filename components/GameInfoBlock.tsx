@@ -59,7 +59,7 @@ export default function GameInfoBlock({ game }: { game: GameDefinition }) {
       <div className="mt-4 grid gap-5 sm:grid-cols-[220px_1fr]">
         <div className="mx-auto w-44 shrink-0 overflow-hidden rounded-2xl border-2 border-[#3b2d60] shadow-[0_20px_60px_rgba(0,0,0,.6)] transition-all hover:-translate-y-1 hover:border-[#e755a7] hover:shadow-[0_0_50px_rgba(231,85,167,.35)] sm:mx-0 sm:w-full">
           <div className="aspect-[9/16] w-full">
-            {game.thumb ? <img src={game.thumb} alt={title} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-7xl" style={{ background: `${game.accent}22` }}>{game.emoji}</div>}
+            {game.poster || game.thumb ? <img src={game.poster || game.thumb} alt={title} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-7xl" style={{ background: `${game.accent}22` }}>{game.emoji}</div>}
           </div>
         </div>
         <div className="min-w-0">

@@ -28,6 +28,7 @@ export default function GameCard({ game, rank }: { game: GameDefinition; rank?: 
           <div className="absolute inset-0 bg-gradient-to-t from-[#17131f] via-transparent to-transparent" />
           <span className="absolute bottom-3 left-3 text-5xl drop-shadow-md transition-transform group-hover:scale-110">{game.emoji}</span>
           {rank && <span className="absolute left-3 top-2 text-3xl font-black italic text-white/90 drop-shadow">{rank}</span>}
+          {game.exclusive && <span className="absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[10px] font-black text-white shadow-lg">Exclusive · Sun VIP</span>}
           <span className="absolute right-3 top-3 rounded-full bg-[#2a2037]/90 px-2 py-1 text-[10px] font-bold text-[#f6c453]">● {game.views || "New"}</span>
         </div>
         <div className="px-3 pt-3">

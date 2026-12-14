@@ -18,14 +18,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function GamePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params; const game = getGame(slug); if (!game) notFound();
   return (
-    <main className="mx-auto max-w-6xl px-3 pb-16 pt-5 sm:px-6">
+    <main className="mx-auto max-w-6xl px-3 pb-16 sm:px-6">
       <PlayTimer />
-      <Link href="/" className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-[#8f83a8] hover:text-white">← All games</Link>
 
-      {/* First screen: items bar + stage, zero scroll to play */}
+      {/* First screen: items bar + stage — playable without scrolling.
+          Everything else (back link, copy, poster, actions, FAQ) sits below. */}
       <GameStage game={game} />
 
-      {/* Below the stage: actions, poster, copy, FAQ */}
+      {/* Below the stage: back link, actions, poster, copy, FAQ */}
+      <div className="mx-auto max-w-6xl pt-2">
+        <Link href="/" className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-[#8f83a8] hover:text-white">← All games</Link>
+      </div>
       <GameInfoBlock game={game} />
 
       <div className="mx-auto mt-5 max-w-6xl"><PlayProgress /></div>

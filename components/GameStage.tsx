@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameDefinition } from "@/data/games";
 import GameRenderer from "@/components/GameRenderer";
+import GameBridge from "@/components/GameBridge";
 import FullscreenButton from "@/components/FullscreenButton";
 import ItemBar from "@/components/ItemBar";
 import { POSTERS } from "@/lib/posters";
@@ -64,14 +65,15 @@ export default function GameStage({ game }: { game: GameDefinition }) {
 
   return (
     <>
+      {game.exclusive && <GameBridge />}
       <style>{`
 .k24-theater .k24-hide-theater{display:none!important}
 .k24-theater .k24-stage-wrap{max-width:100%!important;padding-left:0!important;padding-right:0!important}
 .k24-theater .k24-stage-box{border-radius:0!important;border-left:none!important;border-right:none!important}
 `}</style>
-      <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-3 pb-16 pt-5 sm:px-6">
+      <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-3 pb-4 sm:px-6">
         <ItemBar />
-        <div id="k24-stage" className={`k24-stage-box mt-4 rounded-3xl border border-[#29233a] bg-[#120d19] p-2 sm:p-4 ${fullscreen ? "flex h-[100dvh] flex-col justify-center" : ""}`}>
+        <div id="k24-stage" className={`k24-stage-box mt-3 rounded-3xl border border-[#29233a] bg-[#120d19] p-2 sm:p-4 ${fullscreen ? "flex h-[100dvh] flex-col justify-center" : ""}`}>
           <div className={`mb-3 flex items-center justify-between gap-2 ${fullscreen ? "px-1" : ""}`}>
             <span className="text-xs font-black uppercase tracking-widest text-[#8f83a8]">Live stage</span>
             <div className="flex items-center gap-2">
