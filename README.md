@@ -49,11 +49,11 @@ pnpm new-game <slug> ["Title"]        # 用模板新建一款游戏到 games/<sl
 2. 在 `games/my-game/src/scenes/` 里改玩法；SDK、暂停、音效、多语言的用法见 `packages/game-template/README.md`。
 3. 在大厅的游戏目录 `apps/lobby/data/games.ts` 的 `exclusiveGames` 里加一条，`sdkGameId` 填游戏的 gameId。
 
-## 已知问题（等 sun-api 上线后解决，架构组）
+## 钱包后端
 
-- 钱包余额、已兑换的 Key 仍存在浏览器本地（`apps/lobby/lib/store.ts`），用户可以自己改，Key 校验也在前端。现在不能用于真实结算。
-- 充值是模拟的，没有接支付。
-- 阳光 SDK 这一层已经准备好：大厅通过 `apps/lobby/lib/sun-wallet.ts` 里的 `WalletBackend` 访问钱包，换成 `HttpWallet` 即可接服务端。
+大厅构建时设置 `NEXT_PUBLIC_SUN_API`（sun-api 的地址）后，余额、Key 兑换、扣费、流水全部走服务端，浏览器改不了余额。不设置时用浏览器本地钱包，只适合本地开发，**不能上线**。详见 `apps/lobby/README.md`。
+
+充值还没有接支付，充值页只做展示。
 
 ## 约定
 

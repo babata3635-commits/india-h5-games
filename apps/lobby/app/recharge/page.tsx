@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addSun, getBalance, getRedeemedKeys, getUser, isFirstRechargeUsed, markFirstRechargeUsed, redeemKey, useStore } from "@/lib/store";
+import { addSun, getBalance, getRedeemedKeys, getUser, isFirstRechargeUsed, markFirstRechargeUsed, redeemKeyAsync, useStore } from "@/lib/store";
+import { SERVER_WALLET } from "@/lib/server-wallet";
+import { KEY_PLACEHOLDER, redeemErrorText } from "@/lib/redeem-text";
 import { celebrate } from "@/components/CoinBurst";
 import { useI18n } from "@/lib/i18n";
 
@@ -21,8 +23,14 @@ const GATEWAYS = [
   { id: "razorpay", label: "Razorpay", hint: "Cards · NetBanking · UPI" },
 ];
 
+const PAY_SOON: Record<string, string> = {
+  en: "Payments are not open yet. Redeem a Game Key to get Sun.",
+  hi: "भुगतान अभी शुरू नहीं हुआ है। Sun पाने के लिए Game Key रिडीम करें।",
+  zh: "支付暂未开通，请先用 Game Key 兑换阳光。",
+};
+
 export default function RechargePage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const balance = useStore(getBalance, 0);
   const firstUsed = useStore(isFirstRechargeUsed, false);
   const redeemed = useStore(getRedeemedKeys, [] as string[]);
@@ -40,6 +48,8 @@ export default function RechargePage() {
 
   async function pay(tier: Tier) {
     if (("first" in tier && tier.first && firstUsed) || busy) return;
+    // 服务端钱包没有充值接口：接真实支付之前，充值页只做展示，不能加余额
+    if (SERVER_WALLET) { setSelected(null); notify(PAY_SOON[lang] ?? PAY_SOON.en); return; }
     setBusy(true);
     try {
       let orderId = "SIM";
@@ -56,11 +66,13 @@ export default function RechargePage() {
     } finally { setBusy(false); }
   }
 
-  function redeem() {
+  async function redeem() {
     const key = keyInput.trim().toUpperCase();
-    if (!key) return;
-    const result = redeemKey(key);
-    if (!result.ok || !result.amount) { setKeyMsg({ ok: false, text: t("keyError") }); return; }
+    if (!key || busy) return;
+    setBusy(true);
+    const result = await redeemKeyAsync(key);
+    setBusy(false);
+    if (!result.ok || !result.amount) { setKeyMsg({ ok: false, text: redeemErrorText(lang, result.code) }); return; }
     setKeyInput("");
     celebrate(result.amount);
     setKeyMsg({ ok: true, text: `+☀ ${result.amount.toLocaleString("en-IN")} — ${t("redeemOk")}` });
@@ -86,7 +98,7 @@ export default function RechargePage() {
           const isFirst = "first" in tier && tier.first;
           const claimed = isFirst && firstUsed;
           return (
-            <button key={tier.inr} disabled={claimed} onClick={() => setSelected(tier)} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-all ${claimed ? "cursor-not-allowed border-[#29233a] bg-[#141019] opacity-60" : isFirst ? "border-[#f6c453] bg-gradient-to-br from-[#2a1d12] to-[#17131f] hover:-translate-y-1 shadow-[0_0_24px_rgba(246,196,83,.25)]" : "border-[#3b2d60] bg-[#17131f] hover:-translate-y-1 hover:border-[#e755a7]"}`}>
+            <button key={tier.inr} data-testid="recharge-tier" disabled={claimed} onClick={() => setSelected(tier)} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-all ${claimed ? "cursor-not-allowed border-[#29233a] bg-[#141019] opacity-60" : isFirst ? "border-[#f6c453] bg-gradient-to-br from-[#2a1d12] to-[#17131f] hover:-translate-y-1 shadow-[0_0_24px_rgba(246,196,83,.25)]" : "border-[#3b2d60] bg-[#17131f] hover:-translate-y-1 hover:border-[#e755a7]"}`}>
               {"best" in tier && tier.best && !claimed && <span className="absolute right-3 top-3 rounded-full bg-[#e755a7] px-2 py-1 text-[10px] font-black text-white">Best value</span>}
               {"tag" in tier && tier.tag && !claimed && <span className="absolute left-3 top-3 rounded-full bg-[#f6c453] px-2 py-1 text-[10px] font-black text-[#241426]">{tier.tag}</span>}
               {claimed && <span className="absolute left-3 top-3 rounded-full bg-[#29233a] px-2 py-1 text-[10px] font-black text-[#aaa0bf]">Claimed</span>}
@@ -101,7 +113,7 @@ export default function RechargePage() {
       <section id="redeem" className="mt-8 scroll-mt-28 rounded-2xl border border-[#3b2d60] bg-gradient-to-br from-[#1d1430] to-[#17131f] p-5 sm:p-6">
         <h2 className="text-lg font-black text-[#f6c453]">🎁 {t("redeemTitle")}</h2>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <input value={keyInput} onChange={(e) => setKeyInput(e.target.value.toUpperCase())} onKeyDown={(e) => e.key === "Enter" && redeem()} maxLength={10} placeholder="KH-XXXXXXX" className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+          <input value={keyInput} onChange={(e) => setKeyInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") void redeem(); }} maxLength={24} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder={SERVER_WALLET ? KEY_PLACEHOLDER.server : KEY_PLACEHOLDER.local} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
           <button onClick={redeem} className="rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white">{t("redeemBtn")}</button>
         </div>
         {keyMsg && <p className={`mt-3 text-xs font-bold ${keyMsg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{keyMsg.text}</p>}
@@ -126,7 +138,7 @@ export default function RechargePage() {
                 </button>
               ))}
             </div>
-            <button disabled={busy} onClick={() => pay(selected)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? t("payProcessing") : t("pay")}</button>
+            <button data-testid="recharge-pay" disabled={busy} onClick={() => pay(selected)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? t("payProcessing") : t("pay")}</button>
           </div>
         </div>
       )}

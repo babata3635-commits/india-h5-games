@@ -14,3 +14,4 @@ test-results/
 next-env.d.ts
 *.tsbuildinfo
 apps/lobby/public/games/
+apps/lobby/public/audio/lobby.*

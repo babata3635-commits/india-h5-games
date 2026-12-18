@@ -6,6 +6,7 @@ import { LANGS, useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
 import { getBalance, getUser, useStore, type User } from "@/lib/store";
+import { setMuted, useMuted } from "@/lib/music";
 
 const STYLES = `
 .k24-logo{background:linear-gradient(90deg,#f6c453,#ff6ec7,#7c5cff,#38e1ff,#f6c453);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(255,110,199,.45))}
@@ -56,11 +57,15 @@ export default function PortalHeader() {
   const { openAuth, openRedeem } = useUI();
   const user = useStore<User | null>(getUser, null);
   const balance = useStore(getBalance, 0);
+  const muted = useMuted();
   const [menu, setMenu] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const menuRef = useOutsideClose(menu, () => setMenu(false));
   const langRef = useOutsideClose(langOpen, () => setLangOpen(false));
   const current = LANGS.find((l) => l.id === lang) || LANGS[0];
+
+  // 手机上页头已经很挤，静音按钮放到搜索框那一行
+  const muteBtn = <button data-testid="mute-toggle" onClick={() => setMuted(!muted)} aria-pressed={muted} aria-label={muted ? "Unmute sound" : "Mute sound"} className="shrink-0 rounded-full border border-[#3b2d60] px-2.5 py-1.5 text-sm text-[#ddd5eb]">{muted ? "🔇" : "🔊"}</button>;
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#29233a] bg-[#0f0b15]/90 backdrop-blur-xl">
@@ -73,13 +78,14 @@ export default function PortalHeader() {
         <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <div className="flex items-center rounded-full border border-[#3b2d60] bg-[#17131f] p-1">
-            <span className="px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ {balance.toLocaleString("en-IN")}</span>
+            <span className="px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
             <Link href="/recharge" className="rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[11px] font-black text-white sm:px-3">{t("recharge")}</Link>
           </div>
           <button onClick={openRedeem} className="k24-shimmer flex shrink-0 items-center rounded-full border-2 border-[#f6c453] bg-gradient-to-r from-[#3a2408] to-[#241d31] px-2.5 py-1.5 text-xs font-black text-[#f6c453] shadow-[0_0_22px_rgba(246,196,83,.55)]" aria-label={t("redeemKey")}>
             <span className="relative">🎁<span className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-[#ff3d7f]" /></span>
             <span className="ml-1 sm:hidden">Key</span><span className="ml-1 hidden sm:inline">{t("redeemKey")}</span>
           </button>
+          <span className="hidden md:block">{muteBtn}</span>
           <div ref={langRef} className="relative">
             <button onClick={() => setLangOpen((o) => !o)} className="rounded-full border border-[#3b2d60] px-2.5 py-1.5 text-xs font-bold text-[#ddd5eb]" aria-label="Language">🌐 {current.short}</button>
             {langOpen && (
@@ -115,7 +121,7 @@ export default function PortalHeader() {
           )}
         </div>
       </div>
-      <div className="px-3 pb-3 md:hidden"><SearchBox /></div>
+      <div className="flex items-center gap-2 px-3 pb-3 md:hidden"><SearchBox className="flex-1" />{muteBtn}</div>
     </header>
   );
 }

@@ -4,6 +4,7 @@ import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
 import { WELCOME_BONUS, type AuthMethod } from "@/lib/store";
+import { SERVER_WALLET } from "@/lib/server-wallet";
 import { celebrate } from "@/components/CoinBurst";
 
 export default function AuthModal({ onClose }: { onClose: () => void }) {
@@ -29,7 +30,7 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       const res = await backend.signIn(method, contact);
-      if (res.isNew) { celebrate(WELCOME_BONUS); toast(t("welcomeToast")); } else toast(t("welcomeBack"));
+      if (res.isNew && !SERVER_WALLET) { celebrate(WELCOME_BONUS); toast(t("welcomeToast")); } else toast(t("welcomeBack"));
       onClose();
     } finally { setBusy(false); }
   }
@@ -43,7 +44,8 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
         <div className="relative">
           <div className="k24-logo text-2xl font-black tracking-[-.04em]">KHELO24</div>
           <h2 className="mt-3 text-xl font-black text-white">{t("authTitle")}</h2>
-          <p className="mt-1 text-sm font-bold text-[#f6c453]">{t("authSub")}</p>
+          {/* 服务端钱包默认不发注册奖励（游客号可以无限刷），所以不显示"注册送 Sun" */}
+          {!SERVER_WALLET && <p className="mt-1 text-sm font-bold text-[#f6c453]">{t("authSub")}</p>}
 
           <div className="mt-5 grid grid-cols-2 rounded-xl bg-[#0f0b15] p-1">
             {(["phone", "email"] as const).map((m) => (
