@@ -1,0 +1,21 @@
+{
+  "common.loading": "Loading…",
+  "common.play": "Play",
+  "common.retry": "Play again",
+  "common.home": "Home",
+  "common.next_level": "Next level",
+  "common.level": "Level {n}",
+  "common.score": "Score",
+  "common.best": "Best",
+  "common.paused": "Paused",
+  "common.resume": "Resume",
+  "common.game_over": "Game over",
+  "common.level_complete": "Level complete!",
+  "common.new_best": "New best!",
+  "common.revive_title": "Keep going?",
+  "common.revive": "Revive",
+  "common.give_up": "No thanks",
+  "common.revived": "Revived!",
+  "common.not_enough_sun": "Not enough Sun",
+  "common.tap_to_jump": "Tap to jump · tap again for a double jump"
+}

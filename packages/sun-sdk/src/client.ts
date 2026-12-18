@@ -57,7 +57,7 @@ function safeLocalStorage(): KVStorage | undefined {
 }
 
 function fmt(n: number) {
-  return n.toLocaleString('en-IN');
+  return n.toLocaleString('en-US');
 }
 
 /** 游戏端 SDK。一般直接用导出的单例 `SunSDK`。 */

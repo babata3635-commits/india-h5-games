@@ -3,3 +3,6 @@ packages:
   - packages/*
   - services/*
   - games/*
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
