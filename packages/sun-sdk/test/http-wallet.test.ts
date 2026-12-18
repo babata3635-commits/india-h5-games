@@ -69,4 +69,38 @@ describe('HttpWallet', () => {
     expect(err).toBeInstanceOf(WalletError);
     expect((err as WalletError).code).toBe('KEY_USED');
   });
+
+  it('login() reuses a stored account token instead of logging in as guest', async () => {
+    const { calls, fetchImpl } = fakeApi([() => ({ status: 200, body: { balance: 9, stars: 0 } })]);
+    const tok = 'v2.u_acct.9999999999.as_1.sig';
+    const w = new HttpWallet({
+      baseUrl: 'https://api.test',
+      deviceId: 'd',
+      fetchImpl,
+      tokenStore: { get: () => tok, set: () => {} },
+    });
+    expect(await w.login()).toEqual({ userId: 'u_acct' });
+    await w.getWallet();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.auth).toBe(`Bearer ${tok}`);
+  });
+
+  it('calls onUnauthorized with the rejected token before falling back to guest', async () => {
+    const { fetchImpl } = fakeApi([
+      () => ({ status: 401, body: {} }),
+      login('g'),
+      () => ({ status: 200, body: { balance: 0, stars: 0 } }),
+    ]);
+    const rejected: Array<string | null> = [];
+    const w = new HttpWallet({
+      baseUrl: 'https://api.test',
+      deviceId: 'd',
+      fetchImpl,
+      tokenStore: { get: () => 'v2.u_a.1.as_1.s', set: () => {} },
+      onUnauthorized: (t) => rejected.push(t),
+    });
+    await w.getWallet();
+    expect(rejected).toEqual(['v2.u_a.1.as_1.s']);
+    expect(w.getUserId()).toBe('u1');
+  });
 });

@@ -1,6 +1,21 @@
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
-import { safeEqual, signToken, verifyToken } from './crypto';
+import {
+  deleteAccount,
+  getMe,
+  listFavorites,
+  listHistory,
+  logout,
+  recordPlay,
+  setFavorite,
+  signInWithIdentity,
+  slug,
+  updateProfile,
+  checkAuth,
+} from './accounts';
+import { readToken, safeEqual, signToken, type TokenInfo } from './crypto';
+import { verifyGoogleIdToken } from './google';
+import { channelAvailable, checkOtp, normalizeTarget, otpTestMode, sendOtp } from './otp';
 import { configProblem, getLimits, type Env } from './env';
 import { ApiError, bad } from './errors';
 import {
@@ -20,7 +35,7 @@ import { adjust, getUser, getUserOr404, guestLogin, redeemKey, spend } from './w
 
 type Ctx = {
   Bindings: Env;
-  Variables: { userId: string; partner: { id: string; cfg: PartnerConfig } };
+  Variables: { userId: string; auth: TokenInfo; partner: { id: string; cfg: PartnerConfig } };
 };
 type C = Context<Ctx>;
 
@@ -101,7 +116,7 @@ export function createApp() {
     cors({
       origin: (origin, c) =>
         originAllowed((c.env as Env).ALLOWED_ORIGINS, origin) ? origin || '*' : null,
-      allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
       allowHeaders: ['authorization', 'content-type'],
       maxAge: 86400,
     }),
@@ -133,12 +148,19 @@ export function createApp() {
     });
   });
 
-  const auth = async (c: C, next: () => Promise<void>) => {
+  /** 读请求里的 token（可以没有）。签名对、没过期、没被吊销才算。 */
+  const readAuth = async (c: C): Promise<TokenInfo | null> => {
     const m = /^Bearer (.+)$/.exec(c.req.header('authorization') ?? '');
-    const userId =
-      m && (await verifyToken(c.env.TOKEN_SECRET, m[1]!, Math.floor(Date.now() / 1000)));
-    if (!userId) throw new ApiError('UNAUTHORIZED', 'missing or invalid token');
-    c.set('userId', userId);
+    if (!m) return null;
+    const now = Date.now();
+    const t = await readToken(c.env.TOKEN_SECRET, m[1]!, Math.floor(now / 1000));
+    return t && (await checkAuth(c.env.DB, t, now)) ? t : null;
+  };
+  const auth = async (c: C, next: () => Promise<void>) => {
+    const t = await readAuth(c);
+    if (!t) throw new ApiError('UNAUTHORIZED', 'missing or invalid token');
+    c.set('userId', t.userId);
+    c.set('auth', t);
     await next();
   };
   for (const p of [
@@ -148,8 +170,94 @@ export function createApp() {
     '/v1/prices',
     '/v1/spend',
     '/v1/sessions/*',
+    '/v1/me',
+    '/v1/me/*',
+    '/v1/auth/logout',
   ])
     app.use(p, auth);
+
+  // ---------- 注册 / 登录（手机号、邮箱验证码，Google） ----------
+
+  /** 大厅用来决定显示哪些登录方式。 */
+  app.get('/v1/auth/methods', (c) =>
+    c.json({
+      phone: channelAvailable(c.env, 'phone'),
+      email: channelAvailable(c.env, 'email'),
+      googleClientId: c.env.GOOGLE_CLIENT_ID || null,
+      testMode: otpTestMode(c.env),
+    }),
+  );
+
+  app.post('/v1/auth/otp/send', async (c) => {
+    const b = await body(c);
+    const channel = b.channel;
+    if (channel !== 'phone' && channel !== 'email') throw bad('channel must be phone or email');
+    const target = normalizeTarget(channel, b.target);
+    return c.json(await sendOtp(c.env, channel, target, ip(c), Date.now()));
+  });
+
+  /**
+   * 核对验证码并登录。带上当前 token（游客或注册账号）时：
+   * 游客 → 升级或并入；注册账号 → 绑定这个手机号/邮箱。见 accounts.ts signInWithIdentity。
+   */
+  app.post('/v1/auth/otp/verify', async (c) => {
+    const now = Date.now();
+    const b = await body(c);
+    await enforce(c.env.DB, `otp-verify:ip:${ip(c)}`, 60, 600, now);
+    const { channel, target } = await checkOtp(c.env, str(b.otpId, 'otpId', 100), str(b.code, 'code', 12), now);
+    return c.json(await signInWithIdentity(c.env, channel, target, await readAuth(c), now));
+  });
+
+  app.post('/v1/auth/google', async (c) => {
+    const now = Date.now();
+    if (!c.env.GOOGLE_CLIENT_ID) throw new ApiError('GOOGLE_UNAVAILABLE', 'google login is not configured');
+    await enforce(c.env.DB, `google:ip:${ip(c)}`, 60, 600, now);
+    const claims = await verifyGoogleIdToken(str((await body(c)).idToken, 'idToken', 4096), c.env.GOOGLE_CLIENT_ID, now);
+    return c.json(await signInWithIdentity(c.env, 'google', claims.sub, await readAuth(c), now));
+  });
+
+  app.post('/v1/auth/logout', async (c) => {
+    await logout(c.env.DB, c.get('auth'), Date.now());
+    return c.json({ ok: true });
+  });
+
+  // ---------- 个人中心 ----------
+
+  app.get('/v1/me', async (c) => c.json(await getMe(c.env.DB, c.get('userId'))));
+
+  app.put('/v1/me', async (c) => {
+    await updateProfile(c.env.DB, c.get('userId'), await body(c), Date.now());
+    return c.json(await getMe(c.env.DB, c.get('userId')));
+  });
+
+  /** 注销账号。剩余 Sun 作废，流水作为财务记录保留。 */
+  app.post('/v1/me/delete', async (c) => {
+    if ((await body(c)).confirm !== 'DELETE') throw bad('confirm must be "DELETE"');
+    await deleteAccount(c.env.DB, c.get('userId'), Date.now());
+    return c.json({ ok: true });
+  });
+
+  app.get('/v1/me/favorites', async (c) => c.json({ items: await listFavorites(c.env.DB, c.get('userId')) }));
+  app.put('/v1/me/favorites/:slug', async (c) => {
+    await setFavorite(c.env.DB, c.get('userId'), slug(c.req.param('slug')), true, Date.now());
+    return c.json({ ok: true });
+  });
+  app.delete('/v1/me/favorites/:slug', async (c) => {
+    await setFavorite(c.env.DB, c.get('userId'), slug(c.req.param('slug')), false, Date.now());
+    return c.json({ ok: true });
+  });
+
+  app.get('/v1/me/history', async (c) => {
+    const limit = Math.min(Math.max(Number(c.req.query('limit')) || 30, 1), 50);
+    return c.json({ items: await listHistory(c.env.DB, c.get('userId'), limit) });
+  });
+  app.post('/v1/me/history', async (c) => {
+    const now = Date.now();
+    const s = slug((await body(c)).slug);
+    await enforce(c.env.DB, `history:user:${c.get('userId')}`, 60, 60, now);
+    await recordPlay(c.env.DB, c.get('userId'), s, now);
+    return c.json({ ok: true });
+  });
 
   // ---------- 钱包 ----------
 
@@ -161,7 +269,9 @@ export function createApp() {
   /** 玩家自己的流水（大厅「我的记录」用），按时间倒序。 */
   app.get('/v1/wallet/ledger', async (c) => {
     const limit = Math.min(Math.max(Number(c.req.query('limit')) || 20, 1), 50);
-    return c.json(await ledgerPage(c.env.DB, c.get('userId'), limit, c.req.query('cursor')));
+    const type = c.req.query('type');
+    if (type !== undefined && !/^[a-z]{2,20}$/.test(type)) throw bad('type is invalid');
+    return c.json(await ledgerPage(c.env.DB, c.get('userId'), limit, c.req.query('cursor'), type));
   });
 
   app.post('/v1/keys/redeem', async (c) => {
@@ -484,15 +594,17 @@ async function ledgerPage(
   userId: string | undefined,
   limit: number,
   cursor?: string,
+  type?: string,
 ) {
   const before = cursor && /^\d+$/.test(cursor) ? Number(cursor) : Number.MAX_SAFE_INTEGER;
   const { results } = await db
     .prepare(
       `SELECT id, user_id AS userId, type, amount, balance_after AS balanceAfter, ref,
               game_id AS gameId, item, note, created_at AS createdAt
-       FROM ledger WHERE id < ?1 AND (?2 IS NULL OR user_id = ?2) ORDER BY id DESC LIMIT ?3`,
+       FROM ledger WHERE id < ?1 AND (?2 IS NULL OR user_id = ?2) AND (?4 IS NULL OR type = ?4)
+       ORDER BY id DESC LIMIT ?3`,
     )
-    .bind(before, userId ?? null, limit + 1)
+    .bind(before, userId ?? null, limit + 1, type ?? null)
     .all<{ id: number }>();
   const items = results.slice(0, limit);
   return { items, nextCursor: results.length > limit ? String(items[items.length - 1]!.id) : null };
