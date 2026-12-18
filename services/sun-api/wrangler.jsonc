@@ -10,16 +10,16 @@
     {
       "binding": "DB",
       "database_name": "sun-db",
-      // 部署前换成 `wrangler d1 create sun-db` 输出的 id
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // 线上 D1 数据库 sun-db（2026-12-18 创建，区域 apac）
+      "database_id": "c2eaaa61-04b8-41c7-8aa7-6ff23a88a437",
       "migrations_dir": "migrations",
     },
   ],
   "vars": {
     // 允许调用 API 的前端地址，逗号分隔（大厅和运营后台）。本地开发见 .dev.vars
-    "ALLOWED_ORIGINS": "https://khelo24.pages.dev",
+    "ALLOWED_ORIGINS": "https://khelo24.pages.dev,https://india-h5-games.pages.dev",
     // 是否接受导入的旧 Key（KH100-XXXX / KH200-XXXX）。旧 Key 熵很低，默认关闭
     "LEGACY_KEYS_ENABLED": "false",
   },
-  // 密钥用 `wrangler secret put` 设置：TOKEN_SECRET、KEY_PEPPER、ADMIN_TOKEN
+  // 密钥用 `wrangler secret put` 设置：TOKEN_SECRET、KEY_PEPPER、ADMIN_TOKEN、PARTNERS_JSON
 }
