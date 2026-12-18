@@ -1,49 +1,113 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import type { GameDefinition } from "@/data/games";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { getFavorites, recordPlay, toggleFavorite, useStore } from "@/lib/store";
 
-export default function GameCard({ game, rank }: { game: GameDefinition; rank?: number; hindi?: boolean }) {
-  const { lang, t, cat } = useI18n();
-  const { install, toast } = useUI();
+/** 封面：有图用图，图缺失或加载失败时退回渐变加表情。 */
+export function GameCover({ game, className = "", eager = false }: { game: GameDefinition; className?: string; eager?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const show = game.thumb && !failed;
+  return (
+    <div className={`relative overflow-hidden ${className}`} style={{ background: `radial-gradient(circle at 70% 20%, ${game.accent} 0%, #1c1528 72%)` }}>
+      {show ? (
+        <img
+          src={game.thumb}
+          alt=""
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+          ref={(el) => { if (el && el.complete && el.naturalWidth === 0) setFailed(true); }}
+          onError={() => setFailed(true)}
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+        />
+      ) : (
+        <span className="absolute inset-0 grid place-items-center text-6xl drop-shadow-lg">{game.emoji}</span>
+      )}
+    </div>
+  );
+}
+
+export function OriginalBadge({ className = "" }: { className?: string }) {
+  const { t } = useI18n();
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#ffd76a] to-[#ff9a3d] px-2 py-[3px] text-[10px] font-black uppercase tracking-wide text-[#3a1d00] shadow-[0_2px_10px_rgba(255,170,60,.45)] ${className}`}>
+      <SunIcon className="h-3 w-3" />{t("originalBadge")}
+    </span>
+  );
+}
+
+export function SunIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <g stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+        {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <line key={a} x1="12" y1="1.8" x2="12" y2="4.6" transform={`rotate(${a} 12 12)`} />)}
+      </g>
+      <circle cx="12" cy="12" r="5.2" fill="currentColor" />
+    </svg>
+  );
+}
+
+function FavButton({ game, className = "" }: { game: GameDefinition; className?: string }) {
+  const { t } = useI18n();
+  const { toast } = useUI();
   const favs = useStore(getFavorites, [] as string[]);
   const fav = favs.includes(game.slug);
-  const title = lang === "hi" ? game.hindiTitle : game.title;
+  return (
+    <button
+      onClick={() => { const added = toggleFavorite(game.slug); toast(added ? t("favAdded") : t("favRemoved")); }}
+      aria-label={t("fav")}
+      aria-pressed={fav}
+      title={t("fav")}
+      className={`grid h-8 w-8 place-items-center rounded-full backdrop-blur transition-colors ${fav ? "bg-[#e755a7] text-white" : "bg-black/45 text-white/85 hover:bg-black/65"} ${className}`}
+    >
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill={fav ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z" strokeLinejoin="round" /></svg>
+    </button>
+  );
+}
 
-  async function share() {
-    const url = `${window.location.origin}/game/${game.slug}`;
-    const text = `${game.emoji} ${title} — play free on KHELO24!`;
-    if (navigator.share) { try { await navigator.share({ title, text, url }); } catch { /* cancelled */ } return; }
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener,noreferrer");
+type Props = { game: GameDefinition; /** grid：目录网格；feature：自研精品大卡 */ variant?: "grid" | "feature"; eager?: boolean };
+
+export default function GameCard({ game, variant = "grid", eager }: Props) {
+  const { lang, t, cat } = useI18n();
+  const title = lang === "hi" ? game.hindiTitle : game.title;
+  const href = `/game/${game.slug}`;
+  const onPlay = () => recordPlay({ slug: game.slug, title: game.title, thumb: game.thumb });
+
+  if (variant === "feature") {
+    return (
+      <div className="game-card group relative overflow-hidden rounded-2xl bg-[#1a1426] ring-1 ring-[#f6c453]/35 shadow-[0_10px_34px_rgba(0,0,0,.45)]">
+        <Link href={href} onClick={onPlay} className="block">
+          <GameCover game={game} eager={eager} className="aspect-[4/3]" />
+          <div className="flex items-center gap-3 p-3">
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate text-[15px] font-black text-white">{title}</h3>
+              <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-semibold text-[#f6c453]"><SunIcon className="h-3 w-3 shrink-0" /><span className="truncate">{cat(game.category)} · {t("sunPowered")}</span></p>
+            </div>
+            <span className="shrink-0 rounded-full bg-gradient-to-r from-[#ffd76a] to-[#ff8f3a] px-4 py-2 text-xs font-black text-[#3a1d00] shadow-[0_4px_16px_rgba(255,160,60,.4)]">{t("play")}</span>
+          </div>
+        </Link>
+        <OriginalBadge className="absolute left-2.5 top-2.5" />
+        <FavButton game={game} className="absolute right-2.5 top-2.5" />
+      </div>
+    );
   }
-  function favorite() { const added = toggleFavorite(game.slug); toast(added ? t("favAdded") : t("favRemoved")); }
 
   return (
-    <div className="game-card group relative overflow-hidden rounded-xl border border-[#29233a] bg-[#17131f] transition-all hover:-translate-y-1 hover:border-[#e755a7] hover:shadow-[0_10px_30px_rgba(231,85,167,.2)]">
-      <Link href={`/game/${game.slug}`} onClick={() => recordPlay({ slug: game.slug, title: game.title, thumb: game.thumb })} className="block">
-        <div className="relative aspect-[1.35] overflow-hidden" style={{ background: `radial-gradient(circle at 75% 20%, ${game.accent} 0%, #17131f 68%)` }}>
-          {game.thumb && <img src={game.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} />}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#17131f] via-transparent to-transparent" />
-          <span className="absolute bottom-3 left-3 text-5xl drop-shadow-md transition-transform group-hover:scale-110">{game.emoji}</span>
-          {rank && <span className="absolute left-3 top-2 text-3xl font-black italic text-white/90 drop-shadow">{rank}</span>}
-          {game.exclusive && <span className="absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[10px] font-black text-white shadow-lg">Exclusive · Sun VIP</span>}
-          <span className="absolute right-3 top-3 rounded-full bg-[#2a2037]/90 px-2 py-1 text-[10px] font-bold text-[#f6c453]">● {game.views || "New"}</span>
-        </div>
-        <div className="px-3 pt-3">
-          <div className="text-[10px] font-bold uppercase tracking-[.14em] text-[#8f83a8]">{cat(game.category)}</div>
-          <h3 className="mt-1 truncate text-base font-black text-white">{title}</h3>
+    <div className="game-card group relative overflow-hidden rounded-2xl bg-[#17131f] ring-1 ring-[#29233a] hover:ring-[#e755a7]/70">
+      <Link href={href} onClick={onPlay} className="block">
+        <GameCover game={game} eager={eager} className="aspect-[4/3]" />
+        <div className="px-2.5 pb-2.5 pt-2">
+          <h3 className="truncate text-[13px] font-extrabold text-white sm:text-sm">{title}</h3>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <span className="truncate text-[10px] font-bold uppercase tracking-[.1em] text-[#8f83a8]">{cat(game.category)}</span>
+            <span className="shrink-0 rounded-full bg-[#e755a7] px-2.5 py-1 text-[10px] font-black text-white">{t("play")}</span>
+          </div>
         </div>
       </Link>
-      <div className="flex items-center justify-between gap-1 p-3">
-        <div className="flex gap-1">
-          <button onClick={favorite} aria-label={t("fav")} title={t("fav")} className={`grid h-8 w-8 place-items-center rounded-full border text-sm ${fav ? "border-[#e755a7] bg-[#e755a7]/20 text-[#ff6ec7]" : "border-[#3b2d60] text-[#aaa0bf] hover:text-white"}`}>{fav ? "♥" : "♡"}</button>
-          <button onClick={share} aria-label={t("share")} title={t("share")} className="grid h-8 w-8 place-items-center rounded-full border border-[#3b2d60] text-sm text-[#aaa0bf] hover:text-[#25d366]">↗</button>
-          <button onClick={install} aria-label={t("install")} title={t("install")} className="grid h-8 w-8 place-items-center rounded-full border border-[#3b2d60] text-sm text-[#aaa0bf] hover:text-[#38e1ff]">⤓</button>
-        </div>
-        <Link href={`/game/${game.slug}`} onClick={() => recordPlay({ slug: game.slug, title: game.title, thumb: game.thumb })} className="rounded-full bg-[#e755a7] px-3 py-1.5 text-xs font-black text-white">{t("play")}</Link>
-      </div>
+      {game.exclusive && <OriginalBadge className="absolute left-2 top-2" />}
+      <FavButton game={game} className="absolute right-2 top-2 h-7 w-7" />
     </div>
   );
 }

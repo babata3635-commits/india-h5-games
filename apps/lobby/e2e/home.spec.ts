@@ -1,0 +1,31 @@
+import { expect, test } from '@playwright/test';
+
+/** 首页布局：轮播、自研精品、Top 5、分类。 */
+test.skip(!!process.env.SUN_API_E2E, '首页布局与钱包模式无关，只在本地钱包构建上跑一次');
+
+test('home shows first-party games with real artwork in hero, originals and top 5', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.locator('.k24-hero');
+  await expect(hero.locator('[data-slide="sun-runner"] a[href="/game/sun-runner"]')).toBeAttached();
+  const banner = hero.locator('[data-slide="sun-runner"] img');
+  await expect.poll(() => banner.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+
+  const cover = page.getByTestId('originals').locator('a[href="/game/sun-runner"] img');
+  await expect(cover).toBeVisible();
+  await expect.poll(() => cover.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+
+  await expect(page.getByTestId('top5').locator('a[href^="/game/"]')).toHaveCount(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('category chips filter the catalog and search hides the hero', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Categories' }).getByRole('button', { name: 'Racing' }).click();
+  await expect(page.getByTestId('originals')).toHaveCount(0);
+  await expect(page.locator('main .game-card a[href="/game/sun-runner"]')).toHaveCount(0);
+  await expect(page.locator('main .game-card').first()).toBeVisible();
+
+  await page.goto('/?q=sun%20runner');
+  await expect(page.locator('.k24-hero')).toHaveCount(0);
+  await expect(page.locator('main a[href="/game/sun-runner"]').first()).toBeVisible();
+});

@@ -78,8 +78,8 @@ export default function PortalHeader() {
         <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <div className="flex items-center rounded-full border border-[#3b2d60] bg-[#17131f] p-1">
-            <span className="px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
-            <Link href="/recharge" className="rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[11px] font-black text-white sm:px-3">{t("recharge")}</Link>
+            <span className="whitespace-nowrap px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
+            <Link href="/recharge" className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[11px] font-black text-white sm:px-3">{t("recharge")}</Link>
           </div>
           <button onClick={openRedeem} className="k24-shimmer flex shrink-0 items-center rounded-full border-2 border-[#f6c453] bg-gradient-to-r from-[#3a2408] to-[#241d31] px-2.5 py-1.5 text-xs font-black text-[#f6c453] shadow-[0_0_22px_rgba(246,196,83,.55)]" aria-label={t("redeemKey")}>
             <span className="relative">🎁<span className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-[#ff3d7f]" /></span>
@@ -87,7 +87,7 @@ export default function PortalHeader() {
           </button>
           <span className="hidden md:block">{muteBtn}</span>
           <div ref={langRef} className="relative">
-            <button onClick={() => setLangOpen((o) => !o)} className="rounded-full border border-[#3b2d60] px-2.5 py-1.5 text-xs font-bold text-[#ddd5eb]" aria-label="Language">🌐 {current.short}</button>
+            <button onClick={() => setLangOpen((o) => !o)} className="shrink-0 whitespace-nowrap rounded-full border border-[#3b2d60] px-2.5 py-1.5 text-xs font-bold text-[#ddd5eb]" aria-label="Language"><span className="hidden sm:inline">🌐 </span>{current.short}</button>
             {langOpen && (
               <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-xl border border-[#3b2d60] bg-[#17131f] shadow-2xl">
                 {LANGS.map((l) => (
@@ -117,7 +117,10 @@ export default function PortalHeader() {
               )}
             </div>
           ) : (
-            <button onClick={openAuth} className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0f0b15] hover:bg-[#f6c453]">{t("login")}</button>
+            <button onClick={openAuth} aria-label={t("login")} className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0f0b15] hover:bg-[#f6c453]">
+              <span className="hidden sm:inline">{t("login")}</span>
+              <svg viewBox="0 0 24 24" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
+            </button>
           )}
         </div>
       </div>
