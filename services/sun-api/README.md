@@ -1,5 +1,81 @@
 # services/sun-api（架构组）
 
-阳光服务：Cloudflare Workers + Hono + D1。钱包账本、Key 生成与核销、扣费、对局记录。
+阳光(Sun) 服务：Cloudflare Workers + [Hono](https://hono.dev)（MIT）+ D1。
+负责游客登录、钱包账本、Key 生成与核销、游戏内扣费、对局记录和防作弊、运营后台接口。
 
-接口见 `docs/contracts/wallet-api.md`。前端通过 `@khelo/sun-sdk` 里的 `HttpWallet` 调用，服务上线前用 `MockWallet` 代替，两者实现同一个 `WalletBackend` 接口（`packages/sun-sdk/src/types.ts`）。
+接口约定见 [`docs/contracts/wallet-api.md`](../../docs/contracts/wallet-api.md)。前端通过 `@khelo/sun-sdk` 的 `HttpWallet` 调用。
+
+## 本地运行
+
+```bash
+cd services/sun-api
+cp .dev.vars.example .dev.vars     # 本地用的密钥
+pnpm db:migrate:local              # 建表（本地 D1，存在 .wrangler/ 里）
+pnpm dev                           # http://127.0.0.1:8787
+pnpm smoke                         # 另开一个终端：登录 → 兑换 Key → 扣费 → 结算 → 查流水
+```
+
+让演示宿主页连本地服务：在 `apps/host-demo/.env.local` 里写 `NEXT_PUBLIC_SUN_API=http://127.0.0.1:8787`。
+
+## 测试
+
+```bash
+pnpm test        # 在本地 D1（workerd）里真跑 SQL，不是 mock
+```
+
+覆盖：幂等扣费、并发扣费不超扣、Key 重复/并发兑换、伪造 Key、余额不足、ticket 一次性、分数上限、限频、管理接口鉴权，以及用 `HttpWallet` 打一遍完整流程（`test/sdk-contract.test.ts`）。
+
+## 部署（需要 Cloudflare 账号）
+
+```bash
+wrangler d1 create sun-db                    # 把输出的 database_id 填进 wrangler.jsonc
+pnpm db:migrate:remote
+wrangler secret put TOKEN_SECRET             # 随机串，≥32 字符：openssl rand -base64 48
+wrangler secret put KEY_PEPPER               # 随机串，≥32 字符
+wrangler secret put ADMIN_TOKEN              # 随机串，≥24 字符，运营后台登录用
+pnpm deploy
+```
+
+- `ALLOWED_ORIGINS`（wrangler.jsonc 的 vars）：大厅和运营后台的地址，逗号分隔。
+- **`KEY_PEPPER` 发过 Key 之后不能再换**，否则已经发出去的 Key 全部失效。请另外备份。
+- `TOKEN_SECRET` 可以换，换了之后所有玩家重新登录一次（自动），没用掉的 ticket 失效。
+- 三个密钥任何一个没配或太短，服务会拒绝所有请求（返回 `CONFIG`）。
+
+## 怎么保证不出错账
+
+- `users.balance` 有 `CHECK (balance >= 0)`；余额和账本在同一个 D1 事务（`db.batch`）里改。
+- 扣费是「带条件的一条 INSERT」：只有余额够才建订单，后面的扣余额、写账本都以订单存在为前提。D1 是单写者，事务串行执行，所以并发请求不会超扣。
+- `orders (user_id, client_order_id)` 唯一，重复请求返回原订单。
+- Key 兑换是「带条件的一条 UPDATE」：只有没被兑换过的 Key 才会命中，后面的加余额、写账本以它为前提。
+- `ledger` 表有触发器，禁止 UPDATE 和 DELETE；`(type, ref)` 唯一，同一个 Key/订单不可能记两笔。
+- 任何时候都应该有：`SUM(users.balance) = SUM(ledger.amount)`（测试里有这条）。
+
+## 防作弊
+
+| 风险                 | 做法                                                                          |
+| -------------------- | ----------------------------------------------------------------------------- |
+| 改浏览器里的余额     | 余额不在浏览器里                                                              |
+| 伪造 Key             | 80 位随机码 + 服务端只认自己发的；数据库只存哈希                              |
+| 暴力猜 Key           | 兑换限频（每用户、每 IP，尝试次数和失败次数分开算）                           |
+| 游戏自报价格         | 请求里没有金额，价格查服务端价格表                                            |
+| 重放扣费/重复点击    | `clientOrderId` 幂等                                                          |
+| 伪造/重复使用 ticket | HMAC 签名，绑定用户；结算时在数据库里一次性核销，还要求同一游戏、本局期间购买 |
+| 刷分                 | 分数 ≤ 基础值 + 每秒上限 × 服务端计时时长；关卡上限；可疑对局打标记           |
+| 刷 Stars             | 按服务端计时发放，每日上限，可疑对局不发                                      |
+| 管理接口被调用       | 管理员 token，固定时间比较；猜错限频；写操作有审计日志                        |
+
+限频的默认值在 `src/env.ts` 的 `DEFAULT_LIMITS`，可以用环境变量 `LIMITS_JSON` 覆盖，例如 `{"redeemPerUser":20}`。印度运营商大量用户共用出口 IP，所以按 IP 的限制设得比较宽。
+
+## 目录
+
+```
+migrations/      D1 表结构
+src/app.ts       路由和参数校验
+src/wallet.ts    登录、兑换、扣费、调账（所有改余额的地方）
+src/sessions.ts  对局开始/结算、ticket 核销、分数检查、Stars
+src/prices.ts    价格表
+src/keys-admin.ts  Key 批次生成、旧 Key 导入、作废、查询
+src/stats.ts     看板统计
+src/crypto.ts    token、ticket、Key 的生成与校验
+src/ratelimit.ts 限频
+```
