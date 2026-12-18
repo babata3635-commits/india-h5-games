@@ -4,4 +4,4 @@ KEY_PEPPER=dev-key-pepper-change-me-0123456789abcdef
 ADMIN_TOKEN=dev-admin-token-change-me-012345
 ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5175
 LEGACY_KEYS_ENABLED=false
-PARTNERS_JSON={"dramapx":{"secret":"dev-partner-secret-change-me-0123456789","amounts":[100000,200000],"dailyCap":1000,"keyTtlDays":90}}
+PARTNERS_JSON={"dramapx":{"secret":"dev-partner-secret-change-me-0123456789","amounts":[50000,100000],"dailyCap":1000,"keyTtlDays":90}}

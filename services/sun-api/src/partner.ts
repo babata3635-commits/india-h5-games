@@ -5,7 +5,7 @@ import { ApiError } from './errors';
 /**
  * 合作方（例如短剧站 Dramapx）的服务器按需领取 Key。
  * 配置在环境变量 PARTNERS_JSON（用 wrangler secret 设置）：
- *   {"dramapx":{"secret":"≥32 位随机串","amounts":[100000,200000],"dailyCap":5000,"keyTtlDays":90}}
+ *   {"dramapx":{"secret":"≥32 位随机串","amounts":[50000,100000],"dailyCap":5000,"keyTtlDays":90}}
  */
 export interface PartnerConfig {
   secret: string;

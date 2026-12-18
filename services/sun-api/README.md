@@ -36,7 +36,7 @@ wrangler secret put ADMIN_TOKEN              # 随机串，≥24 字符，运营
 pnpm deploy
 ```
 
-- 给短剧站开发 Key 接口：`wrangler secret put PARTNERS_JSON`，内容形如 `{"dramapx":{"secret":"≥32 位随机串","amounts":[100000,200000],"dailyCap":5000,"keyTtlDays":90}}`。对接文档见 `docs/integration/dramapx-keys.md`。
+- 给短剧站开发 Key 接口：`wrangler secret put PARTNERS_JSON`，内容形如 `{"dramapx":{"secret":"≥32 位随机串","amounts":[50000,100000],"dailyCap":5000,"keyTtlDays":90}}`。对接文档见 `docs/integration/dramapx-keys.md`。
 - `ALLOWED_ORIGINS`（wrangler.jsonc 的 vars）：大厅和运营后台的地址，逗号分隔。
 - **`KEY_PEPPER` 发过 Key 之后不能再换**，否则已经发出去的 Key 全部失效。请另外备份。
 - `TOKEN_SECRET` 可以换，换了之后所有玩家重新登录一次（自动），没用掉的 ticket 失效。
