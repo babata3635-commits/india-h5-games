@@ -64,7 +64,7 @@ describe('content/economy/prices.json', () => {
     expect(ladder.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(25_000);
   });
 
-  it('a ₹100 key (100,000 Sun) buys at least 8 of the most expensive non-skip item', () => {
+  it('a 100,000 Sun key buys at least 8 of the most expensive non-skip item', () => {
     for (const block of Object.values(games)) {
       const max = Math.max(
         ...block.items.filter((p) => p.item !== 'skip_level').map((p) => p.price),
