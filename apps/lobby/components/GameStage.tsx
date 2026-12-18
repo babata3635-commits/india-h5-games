@@ -8,6 +8,7 @@ import FullscreenButton from "@/components/FullscreenButton";
 import ItemBar from "@/components/ItemBar";
 import { POSTERS } from "@/lib/posters";
 import { getBalance, useStore } from "@/lib/store";
+import { SERVER_WALLET } from "@/lib/server-wallet";
 
 function useTheater() {
   const [theater, setTheater] = useState(false);
@@ -70,8 +71,9 @@ export default function GameStage({ game }: { game: GameDefinition }) {
 .k24-theater .k24-stage-box{border-radius:0!important;border-left:none!important;border-right:none!important}
 `}</style>
       <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-3 pb-4 sm:px-6">
-        {/* 自研游戏在游戏里通过阳光 SDK 花 Sun，不显示站外道具栏 */}
-        {!game.sdkGameId && <ItemBar />}
+        {/* 自研游戏在游戏里通过阳光 SDK 花 Sun，不显示站外道具栏。
+            接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
+        {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
         <div id="k24-stage" className={`k24-stage-box mt-3 rounded-3xl border border-[#29233a] bg-[#120d19] p-2 sm:p-4 ${fullscreen ? "flex h-[100dvh] flex-col justify-center" : ""}`}>
           <div className={`mb-3 flex items-center justify-between gap-2 ${fullscreen ? "px-1" : ""}`}>
             <span className="text-xs font-black uppercase tracking-widest text-[#8f83a8]">Live stage</span>

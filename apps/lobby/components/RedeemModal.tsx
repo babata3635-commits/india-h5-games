@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { redeemKey } from "@/lib/store";
+import { redeemKeyAsync } from "@/lib/store";
+import { SERVER_WALLET } from "@/lib/server-wallet";
+import { KEY_PLACEHOLDER, redeemErrorText } from "@/lib/redeem-text";
 import { celebrate } from "@/components/CoinBurst";
 import { ITEM_LABEL } from "@/components/SpendConfirmModal";
 import type { SpendPrompt } from "@khelo/sun-sdk";
@@ -21,10 +23,13 @@ export default function RedeemModal({ onClose, need }: { onClose: (redeemed: boo
   const [key, setKey] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  function submit() {
-    if (!key.trim()) return;
-    const res = redeemKey(key);
-    if (!res.ok || !res.amount) { setMsg({ ok: false, text: t("keyError") }); return; }
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    if (!key.trim() || busy) return;
+    setBusy(true);
+    const res = await redeemKeyAsync(key);
+    setBusy(false);
+    if (!res.ok || !res.amount) { setMsg({ ok: false, text: redeemErrorText(lang, res.code) }); return; }
     celebrate(res.amount);
     setRedeemed(true);
     setKey("");
@@ -38,9 +43,9 @@ export default function RedeemModal({ onClose, need }: { onClose: (redeemed: boo
         <div className="text-4xl">🎁</div>
         <h2 className="mt-2 text-xl font-black text-white">{t("redeemTitle")}</h2>
         {need && <p data-testid="redeem-need" className="mt-3 rounded-xl border border-[#f6c453]/40 bg-[#f6c453]/10 p-3 text-xs font-bold leading-5 text-[#f6c453]">{(NEED[lang] ?? NEED.en)((ITEM_LABEL[lang] ?? ITEM_LABEL.en)[need.item], need.price.toLocaleString("en-IN"), need.balance.toLocaleString("en-IN"))}</p>}
-        <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <input autoFocus data-testid="redeem-input" value={key} maxLength={10} onChange={(e) => setKey(e.target.value.toUpperCase())} placeholder="KH-XXXXXXX" className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
-          <button data-testid="redeem-submit" className="shrink-0 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 text-sm font-black text-white">{t("redeemBtn")}</button>
+        <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+          <input autoFocus data-testid="redeem-input" value={key} maxLength={24} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => setKey(e.target.value.toUpperCase())} placeholder={SERVER_WALLET ? KEY_PLACEHOLDER.server : KEY_PLACEHOLDER.local} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+          <button data-testid="redeem-submit" disabled={busy} className="shrink-0 disabled:opacity-60 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 text-sm font-black text-white">{t("redeemBtn")}</button>
         </form>
         {msg && <p data-testid={msg.ok ? "redeem-ok" : "redeem-error"} className={`mt-3 text-xs font-bold ${msg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{msg.text}</p>}
         <Link href="/recharge#redeem" onClick={close} className="mt-5 block text-center text-xs font-bold text-[#aaa0bf] hover:text-white">{t("openRechargeCenter")}</Link>

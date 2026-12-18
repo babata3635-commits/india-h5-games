@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { refreshLedger, refreshWallet } from "@/lib/server-wallet";
 import { allGames as games } from "@/data/games";
 import GameCard from "@/components/GameCard";
 import { useI18n } from "@/lib/i18n";
@@ -19,6 +20,8 @@ export default function ProfilePage() {
   const favs = useStore(getFavorites, [] as string[]);
   const history = useStore(getHistory, [] as HistoryItem[]);
   const txs = useStore(getTransactions, [] as Transaction[]);
+  // 服务端钱包：进个人中心时拉最新余额和流水（本地钱包时这两个调用什么都不做）
+  useEffect(() => { void refreshWallet(); void refreshLedger(); }, []);
   const [tab, setTab] = useState<"favs" | "history" | "tx">("favs");
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
@@ -126,7 +129,7 @@ export default function ProfilePage() {
               <li key={tx.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="text-xl">{TX_ICON[tx.type]}</span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-white">{tx.note}</span><span className="text-[10px] text-[#756b88]">{dateFmt(tx.at)} · {tx.id}</span></span>
-                <span className="text-right"><span className="block text-sm font-black text-[#7ee2a8]">+☀ {tx.sun.toLocaleString("en-IN")}</span>{tx.inr ? <span className="text-[10px] text-[#aaa0bf]">₹{tx.inr.toLocaleString("en-IN")}</span> : null}</span>
+                <span className="text-right"><span className={`block text-sm font-black ${tx.sun < 0 ? "text-[#ff9aa8]" : "text-[#7ee2a8]"}`}>{tx.sun < 0 ? "−" : "+"}☀ {Math.abs(tx.sun).toLocaleString("en-IN")}</span>{tx.inr ? <span className="text-[10px] text-[#aaa0bf]">₹{tx.inr.toLocaleString("en-IN")}</span> : null}</span>
               </li>
             ))}
           </ul>

@@ -73,7 +73,7 @@ export default function PortalHeader() {
         <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <div className="flex items-center rounded-full border border-[#3b2d60] bg-[#17131f] p-1">
-            <span className="px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ {balance.toLocaleString("en-IN")}</span>
+            <span className="px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
             <Link href="/recharge" className="rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[11px] font-black text-white sm:px-3">{t("recharge")}</Link>
           </div>
           <button onClick={openRedeem} className="k24-shimmer flex shrink-0 items-center rounded-full border-2 border-[#f6c453] bg-gradient-to-r from-[#3a2408] to-[#241d31] px-2.5 py-1.5 text-xs font-black text-[#f6c453] shadow-[0_0_22px_rgba(246,196,83,.55)]" aria-label={t("redeemKey")}>

@@ -7,6 +7,7 @@ import RedeemModal from "@/components/RedeemModal";
 import CoinBurst from "@/components/CoinBurst";
 import SpendConfirmModal from "@/components/SpendConfirmModal";
 import type { SpendPrompt } from "@khelo/sun-sdk";
+import { SERVER_WALLET, refreshWallet } from "@/lib/server-wallet";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -38,6 +39,15 @@ export default function Providers({ children }: { children: ReactNode }) {
     const onPrompt = (e: Event) => { e.preventDefault(); deferred.current = e as InstallPromptEvent; };
     window.addEventListener("beforeinstallprompt", onPrompt);
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+
+  // 服务端钱包：打开页面、切回页面时刷新余额
+  useEffect(() => {
+    if (!SERVER_WALLET) return;
+    void refreshWallet();
+    const onVisible = () => { if (!document.hidden) void refreshWallet(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
   const install = useCallback(async () => {
