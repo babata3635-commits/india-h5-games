@@ -1,0 +1,12 @@
+// 自研游戏的大厅美术（内容组绘制）。按 slug 约定放在 public/ 下：
+//   covers/<slug>.webp   800×600  卡片封面，带标题艺术字
+//   banners/<slug>.webp  1600×800 首页轮播横幅，不带字，主体在右半边
+//   posters/<slug>.webp  720×1280 详情页竖版海报
+// 新游戏上架：把三张图放进去，再把 slug 加到 ART_SLUGS。没列在这里的游戏退回渐变加表情的占位样式。
+const ART_SLUGS = ["runner", "match3", "cricket", "sun-runner"] as const;
+
+export type GameArt = { cover: string; banner: string; poster: string };
+
+export const GAME_ART: Record<string, GameArt> = Object.fromEntries(
+  ART_SLUGS.map((slug) => [slug, { cover: `/covers/${slug}.webp`, banner: `/banners/${slug}.webp`, poster: `/posters/${slug}.webp` }]),
+);

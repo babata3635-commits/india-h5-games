@@ -20,6 +20,8 @@ export type GameDefinition = {
   orientation?: "portrait" | "landscape";
   compliance?: string;
   poster?: string;
+  /** 首页轮播横幅（2:1，无文字） */
+  banner?: string;
   exclusive?: boolean;
   /** 接了阳光 SDK 的自研游戏：SunSDK.init 用的 gameId */
   sdkGameId?: string;
@@ -101,7 +103,6 @@ const exclusiveGames: GameDefinition[] = [
     category: "Action",
     emoji: "🦊",
     accent: "#ff8a2a",
-    thumb: "/covers/sun-runner.svg",
     description: "Dash through the evening bazaar, hop over pots and crates, duck under birds and grab every sun on the way. Crash? Revive on the spot with Sun and keep your run alive.",
     hindiDescription: "शाम के बाज़ार में दौड़ें, गमलों और टोकरियों के ऊपर से कूदें, चिड़ियों से बचें और रास्ते का हर सूरज बटोरें। टकरा गए? Sun से वहीं रिवाइव करें और दौड़ जारी रखें।",
     type: "local",
@@ -121,8 +122,14 @@ const exclusiveGames: GameDefinition[] = [
 // Catalog = 50 verified GameMonetize games (specific game-ID URLs + real thumbnails).
 // Demo/emoji games were removed on purpose.
 import feedReal from "./games-feed.real.json";
+import { GAME_ART } from "@/lib/game-art";
+// 自研游戏的封面、横幅、海报按 slug 自动带上（见 lib/game-art.ts）
+const withArt = (g: GameDefinition): GameDefinition => {
+  const art = GAME_ART[g.slug];
+  return art ? { ...g, thumb: art.cover, banner: art.banner, poster: art.poster } : g;
+};
 export const games: GameDefinition[] = [
-  ...exclusiveGames,
+  ...exclusiveGames.map(withArt),
   ...(feedReal as GameDefinition[]).map((g) => ({
     ...g,
     type: "external" as const,

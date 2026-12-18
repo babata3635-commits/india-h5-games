@@ -1,11 +1,10 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-export type Lang = "en" | "hi" | "zh";
+export type Lang = "en" | "hi";
 export const LANGS: { id: Lang; label: string; short: string }[] = [
   { id: "en", label: "English", short: "EN" },
   { id: "hi", label: "हिन्दी (Hindi)", short: "हि" },
-  { id: "zh", label: "简体中文", short: "中" },
 ];
 
 const en = {
@@ -24,7 +23,7 @@ const en = {
   heroFirstCta: "Top up now",
   heroDramaBadge: "Short Drama × KHELO24",
   heroDramaTitle: "Watch Short Dramas, Earn Sun",
-  heroDramaSub: "Claim free ₹100 / ₹200 Game Keys and redeem them instantly!",
+  heroDramaSub: "Claim free 50,000 / 100,000 Sun Game Keys and redeem them instantly!",
   heroDramaCta: "Redeem a key",
   heroCupBadge: "Championship Live",
   heroCupTitle: "Super Six Cricket & 3D Racing Championship",
@@ -58,6 +57,15 @@ const en = {
   popular: "Popular games",
   titles: "titles",
   freshDrops: "Fresh drops",
+  originals: "KHELO24 Originals",
+  originalsSub: "Made by us. Use Sun to revive and skip levels.",
+  originalBadge: "Original",
+  seeAll: "See all",
+  allGames: "All games",
+  continuePlaying: "Continue playing",
+  sunPowered: "Sun power-ups",
+  redeemSub: "Got a Game Key from a short drama? Turn it into Sun.",
+  promoBadge: "Offer",
   noResults: "No games match your search.",
   fav: "Favorite",
   share: "Share",
@@ -113,7 +121,7 @@ const hi: Dict = {
   heroFirstCta: "अभी टॉप-अप करें",
   heroDramaBadge: "शॉर्ट ड्रामा × KHELO24",
   heroDramaTitle: "शॉर्ट ड्रामा देखें, Sun कमाएँ",
-  heroDramaSub: "मुफ़्त ₹100 / ₹200 गेम Key पाएँ और तुरंत रिडीम करें!",
+  heroDramaSub: "मुफ़्त 50,000 / 1,00,000 Sun की गेम Key पाएँ और तुरंत रिडीम करें!",
   heroDramaCta: "Key रिडीम करें",
   heroCupBadge: "चैंपियनशिप लाइव",
   heroCupTitle: "सुपर सिक्स क्रिकेट और 3D रेसिंग चैंपियनशिप",
@@ -147,6 +155,15 @@ const hi: Dict = {
   popular: "लोकप्रिय गेम",
   titles: "गेम",
   freshDrops: "नए गेम",
+  originals: "KHELO24 ओरिजिनल्स",
+  originalsSub: "हमारे अपने गेम। Sun से रिवाइव करें और लेवल स्किप करें।",
+  originalBadge: "ओरिजिनल",
+  seeAll: "सभी देखें",
+  allGames: "सभी गेम",
+  continuePlaying: "खेलना जारी रखें",
+  sunPowered: "Sun पावर-अप",
+  redeemSub: "शॉर्ट ड्रामा से गेम Key मिली? उसे Sun में बदलें।",
+  promoBadge: "ऑफ़र",
   noResults: "आपकी खोज से कोई गेम नहीं मिला।",
   fav: "पसंदीदा",
   share: "शेयर",
@@ -184,94 +201,7 @@ const hi: Dict = {
   catShooting: "शूटिंग",
 };
 
-const zh: Dict = {
-  search: "搜索板球、赛车、飞行棋…",
-  recharge: "+ 充值",
-  redeemKey: "兑换 Key",
-  login: "登录 / 注册",
-  profile: "个人中心",
-  rechargeCenter: "充值中心",
-  logout: "退出登录",
-  vip: "VIP",
-  sunValue: "阳光值",
-  heroFirstBadge: "限时 · 首充特惠",
-  heroFirstTitle: "首充 ₹50 = 150,000 阳光值",
-  heroFirstSub: "300% 加赠！每位新玩家限享一次。",
-  heroFirstCta: "立即充值",
-  heroDramaBadge: "短剧 × KHELO24 联动",
-  heroDramaTitle: "看短剧，赚阳光值",
-  heroDramaSub: "免费领取 ₹100 / ₹200 游戏 Key，即刻兑换到账！",
-  heroDramaCta: "去兑换 Key",
-  heroCupBadge: "赛事进行中",
-  heroCupTitle: "超级六分板球 & 3D 赛车锦标赛",
-  heroCupSub: "边玩边赢！本周冲榜正当时。",
-  heroCupCta: "立即开玩",
-  authTitle: "欢迎来到 KHELO24",
-  authSub: "免费注册即送 ☀ 5,000 阳光值",
-  phone: "手机号",
-  email: "邮箱",
-  phonePh: "10 位手机号码",
-  emailPh: "you@example.com",
-  continue: "继续",
-  or: "或",
-  guest: "游客一键试玩",
-  invalidPhone: "请输入有效的 10 位印度手机号。",
-  invalidEmail: "请输入有效的邮箱地址。",
-  terms: "继续即表示你同意服务条款与隐私政策。",
-  welcomeToast: "欢迎！已到账 5,000 阳光值。",
-  welcomeBack: "欢迎回来！",
-  redeemTitle: "Key兑换",
-  keyError: "Key错误",
-  redeemBtn: "兑换",
-  redeemOk: "阳光值已到账！",
-  pay: "支付",
-  payProcessing: "处理中…",
-  receive: "到账",
-  sunUnit: "阳光值",
-  paySuccess: "支付成功！",
-  openRechargeCenter: "打开充值中心 →",
-  topToday: "今日 Top 5",
-  popular: "热门游戏",
-  titles: "款",
-  freshDrops: "最新上架",
-  noResults: "没有找到匹配的游戏。",
-  fav: "收藏",
-  share: "转发",
-  install: "安装",
-  play: "开玩",
-  favAdded: "已加入我的收藏",
-  favRemoved: "已取消收藏",
-  installTitle: "安装 KHELO24 到桌面",
-  installGuide: "打开浏览器菜单（安卓点 ⋮，iPhone 点分享），选择“添加到主屏幕”。",
-  gotIt: "知道了",
-  uid: "UID",
-  nickname: "昵称",
-  save: "保存",
-  edit: "修改",
-  changeAvatar: "更换头像",
-  balance: "阳光余额",
-  backpack: "背包道具",
-  reviveCards: "复活卡",
-  vipStatus: "VIP 徽章",
-  vipActive: "已激活",
-  vipLocked: "充值 ₹500 解锁",
-  tabFavs: "我的收藏",
-  tabHistory: "最近游玩",
-  tabTx: "账单明细",
-  emptyFavs: "点击游戏上的 ♥ 即可收藏到这里。",
-  emptyHistory: "你玩过的游戏会显示在这里。",
-  emptyTx: "充值与 Key 兑换记录会显示在这里。",
-  loginRequired: "登录后查看个人资料、钱包与游玩记录。",
-  catAll: "全部",
-  catCricket: "板球",
-  catBoard: "飞行棋与棋牌",
-  catAction: "动作",
-  catRacing: "赛车",
-  catPuzzle: "益智",
-  catShooting: "射击",
-};
-
-const DICTS: Record<Lang, Dict> = { en, hi, zh };
+const DICTS: Record<Lang, Dict> = { en, hi };
 export const CATEGORY_KEYS: Record<string, TKey> = {
   All: "catAll", Cricket: "catCricket", "Ludo & Board": "catBoard", Action: "catAction", Racing: "catRacing", Puzzle: "catPuzzle", Shooting: "catShooting",
 };
@@ -285,7 +215,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const saved = localStorage.getItem("k24_lang") as Lang | null;
     if (saved && saved in DICTS) setLangState(saved);
   }, []);
-  useEffect(() => { document.documentElement.lang = lang === "zh" ? "zh-CN" : lang; }, [lang]);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const setLang = (l: Lang) => { setLangState(l); localStorage.setItem("k24_lang", l); };
   const t = (k: TKey) => DICTS[lang][k] || en[k];
   const cat = (c: string) => (CATEGORY_KEYS[c] ? t(CATEGORY_KEYS[c]) : c);

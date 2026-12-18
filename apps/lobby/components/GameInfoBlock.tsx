@@ -27,7 +27,7 @@ export default function GameInfoBlock({ game }: { game: GameDefinition }) {
   function like() {
     const next = liked ? likes.filter((s) => s !== game.slug) : [...likes, game.slug];
     setLikes(next); localStorage.setItem(LIKES_KEY, JSON.stringify(next));
-    toast(liked ? "已取消点赞" : "感谢点赞 ♥");
+    toast(liked ? "Like removed" : "Thanks for the like ♥");
   }
   function favorite() { const added = toggleFavorite(game.slug); toast(added ? t("favAdded") : t("favRemoved")); }
   async function share() {
