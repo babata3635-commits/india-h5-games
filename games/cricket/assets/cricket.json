@@ -1,0 +1,335 @@
+{
+ "frames": {
+  "badge_four": {
+   "frame": {
+    "x": 786,
+    "y": 254,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "badge_out": {
+   "frame": {
+    "x": 198,
+    "y": 506,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "badge_six": {
+   "frame": {
+    "x": 2,
+    "y": 506,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "ball": {
+   "frame": {
+    "x": 810,
+    "y": 506,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "bat_backlift": {
+   "frame": {
+    "x": 246,
+    "y": 2,
+    "w": 240,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 248
+   }
+  },
+  "bat_follow": {
+   "frame": {
+    "x": 734,
+    "y": 2,
+    "w": 240,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 248
+   }
+  },
+  "bat_out": {
+   "frame": {
+    "x": 2,
+    "y": 254,
+    "w": 240,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 248
+   }
+  },
+  "bat_stance": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 240,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 248
+   }
+  },
+  "bat_swing": {
+   "frame": {
+    "x": 490,
+    "y": 2,
+    "w": 240,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 248
+   }
+  },
+  "bowl_release": {
+   "frame": {
+    "x": 606,
+    "y": 254,
+    "w": 176,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 216
+   }
+  },
+  "bowl_run_0": {
+   "frame": {
+    "x": 246,
+    "y": 254,
+    "w": 176,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 216
+   }
+  },
+  "bowl_run_1": {
+   "frame": {
+    "x": 426,
+    "y": 254,
+    "w": 176,
+    "h": 216
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 216
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 216
+   }
+  },
+  "fielder": {
+   "frame": {
+    "x": 726,
+    "y": 506,
+    "w": 80,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 80,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 80,
+    "h": 120
+   }
+  },
+  "stumps": {
+   "frame": {
+    "x": 394,
+    "y": 506,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "stumps_broken": {
+   "frame": {
+    "x": 494,
+    "y": 506,
+    "w": 96,
+    "h": 144
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 144
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 144
+   }
+  },
+  "target_ring": {
+   "frame": {
+    "x": 594,
+    "y": 506,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  }
+ },
+ "meta": {
+  "app": "khelo24 content pipeline",
+  "version": "1",
+  "image": "cricket.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 1024
+  },
+  "scale": "1"
+ }
+}

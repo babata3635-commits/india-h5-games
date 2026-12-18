@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "khelo24/match3/level.schema.json",
+  "title": "Match-3 level (draft v1)",
+  "type": "object",
+  "required": ["id", "version", "board", "colors", "moves", "goals", "stars"],
+  "properties": {
+    "id": {"type": "integer", "minimum": 1},
+    "version": {"const": 1},
+    "difficulty": {"enum": ["easy", "normal", "hard", "super_hard"]},
+    "board": {
+      "type": "object",
+      "required": ["rows", "cols", "grid"],
+      "properties": {
+        "rows": {"type": "integer", "minimum": 5, "maximum": 9},
+        "cols": {"type": "integer", "minimum": 5, "maximum": 9},
+        "grid": {
+          "description": "rows top->bottom. '.' normal cell, '#' hole (no cell), 'j' jelly under tile, 'b' crate (1 hit), 'B' crate (2 hits). Tiles are random-filled at start with no initial matches.",
+          "type": "array", "items": {"type": "string", "pattern": "^[.#jbB]+$"}
+        }
+      }
+    },
+    "colors": {"type": "integer", "minimum": 3, "maximum": 6, "description": "uses the first N of: chili, marigold, mango, leaf, drop, brinjal"},
+    "moves": {"type": "integer", "minimum": 5, "maximum": 60},
+    "goals": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "oneOf": [
+          {"type": "object", "required": ["type", "target"], "properties": {"type": {"const": "score"}, "target": {"type": "integer"}}},
+          {"type": "object", "required": ["type", "tile", "count"], "properties": {"type": {"const": "collect"}, "tile": {"enum": ["chili", "marigold", "mango", "leaf", "drop", "brinjal"]}, "count": {"type": "integer"}}},
+          {"type": "object", "required": ["type"], "properties": {"type": {"const": "jelly"}}},
+          {"type": "object", "required": ["type"], "properties": {"type": {"const": "crate"}}}
+        ]
+      }
+    },
+    "stars": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer"}, "description": "score thresholds; clearing the goals always gives at least 1 star"},
+    "tutorial": {"type": "string", "description": "i18n key shown before the first move"},
+    "sim": {"type": "object", "description": "written by the tuning tool, informational only"}
+  }
+}

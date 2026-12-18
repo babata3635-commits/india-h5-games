@@ -1,0 +1,45 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 14,
+  "version": 1,
+  "difficulty": "normal",
+  "venue": "cricket.venue.beach",
+  "bowler": {
+    "name": "cricket.bowler.salma",
+    "style": "pace",
+    "speedKmh": [
+      116,
+      136
+    ]
+  },
+  "balls": 18,
+  "wickets": 2,
+  "target": 58,
+  "deliveries": {
+    "straight": 0.49,
+    "swing": 0.22,
+    "spin": 0.18,
+    "bouncer": 0.15,
+    "yorker": 0.17
+  },
+  "timing": {
+    "perfectMs": 43,
+    "goodMs": 96
+  },
+  "fielders": 6,
+  "stars": {
+    "2": {
+      "ballsLeft": 3
+    },
+    "3": {
+      "ballsLeft": 6,
+      "wicketsLost": 0
+    }
+  },
+  "sim": {
+    "model": "avg-player-sigma42ms",
+    "runs": 3000,
+    "winRate": 0.77,
+    "winRateWithRevive": 0.8
+  }
+}

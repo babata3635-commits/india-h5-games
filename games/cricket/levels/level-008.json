@@ -1,0 +1,45 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 8,
+  "version": 1,
+  "difficulty": "normal",
+  "venue": "cricket.venue.rooftop",
+  "bowler": {
+    "name": "cricket.bowler.vikram",
+    "style": "pace",
+    "speedKmh": [
+      106,
+      124
+    ]
+  },
+  "balls": 12,
+  "wickets": 2,
+  "target": 44,
+  "deliveries": {
+    "straight": 0.72,
+    "swing": 0.19,
+    "spin": 0.17,
+    "bouncer": 0.15
+  },
+  "timing": {
+    "perfectMs": 49,
+    "goodMs": 107
+  },
+  "fielders": 4,
+  "tutorial": "cricket.tut.bouncer",
+  "stars": {
+    "2": {
+      "ballsLeft": 2
+    },
+    "3": {
+      "ballsLeft": 4,
+      "wicketsLost": 0
+    }
+  },
+  "sim": {
+    "model": "avg-player-sigma42ms",
+    "runs": 3000,
+    "winRate": 0.83,
+    "winRateWithRevive": 0.83
+  }
+}
