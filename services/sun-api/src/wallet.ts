@@ -1,0 +1,244 @@
+import { hashDevice, hashKeyCode, normalizeKeyCode, signTicket, uuid } from './crypto';
+import type { Env } from './env';
+import { ApiError } from './errors';
+import { resolvePrice, type Item } from './prices';
+
+export interface UserRow {
+  id: string;
+  balance: number;
+  stars: number;
+  status: 'active' | 'banned';
+  created_at: number;
+  last_seen_at: number;
+}
+
+/** 游客登录：同一个 deviceId 永远对应同一个用户。只存 deviceId 的哈希。 */
+export async function guestLogin(env: Env, deviceId: string, now: number): Promise<string> {
+  const deviceHash = await hashDevice(env.KEY_PEPPER, deviceId);
+  const row = await env.DB.prepare(
+    `INSERT INTO users (id, device_hash, created_at, last_seen_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT (device_hash) DO UPDATE SET last_seen_at = excluded.last_seen_at
+     RETURNING id, status`,
+  )
+    .bind(`u_${uuid()}`, deviceHash, now, now)
+    .first<{ id: string; status: string }>();
+  if (!row) throw new ApiError('INTERNAL');
+  if (row.status !== 'active') throw new ApiError('FORBIDDEN', 'account disabled');
+  return row.id;
+}
+
+export async function getUser(db: D1Database, userId: string): Promise<UserRow> {
+  const u = await db.prepare('SELECT * FROM users WHERE id = ?').bind(userId).first<UserRow>();
+  if (!u) throw new ApiError('UNAUTHORIZED', 'unknown user');
+  return u;
+}
+
+// ---------- Key 兑换 ----------
+
+export type RedeemFailure = 'KEY_INVALID' | 'KEY_USED';
+
+/**
+ * 兑换 Key。整个过程是一个事务（D1 batch）：
+ * 1) 把 Key 标记为已被该用户兑换（只有未兑换、未作废、未过期的才会命中）
+ * 2) 给用户加余额  3) 写账本
+ * 第 1 步没命中时后两步都不会生效，所以同一个 Key 并发兑换也只会成功一次。
+ */
+export async function redeemKey(
+  env: Env,
+  userId: string,
+  code: string,
+  now: number,
+): Promise<{ ok: true; credited: number; balance: number } | { ok: false; reason: RedeemFailure }> {
+  const normalized = normalizeKeyCode(code);
+  if (!normalized) return { ok: false, reason: 'KEY_INVALID' };
+  const codeHash = await hashKeyCode(env.KEY_PEPPER, normalized);
+  const legacyOk = env.LEGACY_KEYS_ENABLED === 'true' ? 1 : 0;
+  const redemptionId = `r_${uuid()}`;
+  const db = env.DB;
+
+  const [mark, credit] = await db.batch<{ balance: number; amount: number }>([
+    db
+      .prepare(
+        `UPDATE keys SET redeemed_by = ?1, redeemed_at = ?2, redemption_id = ?3
+         WHERE code_hash = ?4 AND redeemed_by IS NULL
+           AND (kind = 'generated' OR ?5 = 1)
+           AND EXISTS (SELECT 1 FROM users WHERE id = ?1 AND status = 'active')
+           AND EXISTS (SELECT 1 FROM key_batches b WHERE b.id = keys.batch_id
+                       AND b.revoked_at IS NULL AND (b.expires_at IS NULL OR b.expires_at > ?2))
+         RETURNING amount`,
+      )
+      .bind(userId, now, redemptionId, codeHash, legacyOk),
+    db
+      .prepare(
+        `UPDATE users SET balance = balance + (SELECT amount FROM keys WHERE redemption_id = ?2)
+         WHERE id = ?1 AND EXISTS (SELECT 1 FROM keys WHERE redemption_id = ?2)
+         RETURNING balance`,
+      )
+      .bind(userId, redemptionId),
+    db
+      .prepare(
+        `INSERT INTO ledger (user_id, type, amount, balance_after, ref, note, created_at)
+         SELECT u.id, 'redeem', k.amount, u.balance, k.id, b.source, ?3
+         FROM keys k JOIN users u ON u.id = ?1 JOIN key_batches b ON b.id = k.batch_id
+         WHERE k.redemption_id = ?2`,
+      )
+      .bind(userId, redemptionId, now),
+  ]);
+
+  const credited = mark?.results[0]?.amount;
+  const balance = credit?.results[0]?.balance;
+  if (credited !== undefined && balance !== undefined) return { ok: true, credited, balance };
+
+  const existing = await db
+    .prepare('SELECT redeemed_by FROM keys WHERE code_hash = ?')
+    .bind(codeHash)
+    .first<{ redeemed_by: string | null }>();
+  // 不存在、已作废、已过期、旧 Key 未开放，对外都是 KEY_INVALID
+  return { ok: false, reason: existing?.redeemed_by ? 'KEY_USED' : 'KEY_INVALID' };
+}
+
+// ---------- 扣费 ----------
+
+export interface SpendInput {
+  gameId: string;
+  item: Item;
+  level?: number;
+  clientOrderId: string;
+}
+
+interface OrderRow {
+  id: string;
+  game_id: string;
+  item: string;
+  level: number | null;
+  price: number;
+}
+
+/**
+ * 扣费。价格只看服务端价格表，客户端不传金额。
+ * 按 (userId, clientOrderId) 幂等：重复请求返回同一个订单和 ticket，不会重复扣。
+ * 余额检查、建订单、扣余额、写账本在同一个事务里，并发请求不会超扣。
+ */
+export async function spend(env: Env, userId: string, input: SpendInput, now: number) {
+  const db = env.DB;
+  const findOrder = () =>
+    db
+      .prepare(
+        'SELECT id, game_id, item, level, price FROM orders WHERE user_id = ? AND client_order_id = ?',
+      )
+      .bind(userId, input.clientOrderId)
+      .first<OrderRow>();
+
+  const replay = async (o: OrderRow) => {
+    if (
+      o.game_id !== input.gameId ||
+      o.item !== input.item ||
+      (o.level ?? undefined) !== input.level
+    )
+      throw new ApiError(
+        'ORDER_MISMATCH',
+        'clientOrderId was already used for a different purchase',
+      );
+    const u = await getUser(db, userId);
+    return {
+      orderId: o.id,
+      ticket: await signTicket(env.TOKEN_SECRET, o.id, userId),
+      balance: u.balance,
+      price: o.price,
+    };
+  };
+
+  const existing = await findOrder();
+  if (existing) return replay(existing);
+
+  const price = await resolvePrice(db, input.gameId, input.item, input.level);
+  if (price === null) throw new ApiError('BAD_REQUEST', 'item is not for sale');
+
+  const orderId = `o_${uuid()}`;
+  const [created, debited] = await db.batch<{ balance: number }>([
+    db
+      .prepare(
+        `INSERT INTO orders (id, user_id, client_order_id, game_id, item, level, price, created_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+         WHERE (SELECT balance FROM users WHERE id = ?2 AND status = 'active') >= ?7
+         ON CONFLICT (user_id, client_order_id) DO NOTHING`,
+      )
+      .bind(
+        orderId,
+        userId,
+        input.clientOrderId,
+        input.gameId,
+        input.item,
+        input.level ?? null,
+        price,
+        now,
+      ),
+    db
+      .prepare(
+        `UPDATE users SET balance = balance - ?3
+         WHERE id = ?1 AND EXISTS (SELECT 1 FROM orders WHERE id = ?2)
+         RETURNING balance`,
+      )
+      .bind(userId, orderId, price),
+    db
+      .prepare(
+        `INSERT INTO ledger (user_id, type, amount, balance_after, ref, game_id, item, created_at)
+         SELECT u.id, 'spend', -o.price, u.balance, o.id, o.game_id, o.item, o.created_at
+         FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ?1`,
+      )
+      .bind(orderId),
+  ]);
+
+  const balance = debited?.results[0]?.balance;
+  if (created?.meta.changes === 1 && balance !== undefined) {
+    return { orderId, ticket: await signTicket(env.TOKEN_SECRET, orderId, userId), balance, price };
+  }
+
+  // 没建成订单：要么同一个 clientOrderId 的并发请求抢先了，要么余额不足
+  const raced = await findOrder();
+  if (raced) return replay(raced);
+  const u = await getUser(db, userId);
+  if (u.status !== 'active') throw new ApiError('FORBIDDEN', 'account disabled');
+  throw new ApiError('INSUFFICIENT', 'not enough Sun', { balance: u.balance, price });
+}
+
+// ---------- 管理员调账 ----------
+
+/** 人工加/减余额（客服补偿、纠错）。减到负数会被拒绝。 */
+export async function adjust(
+  db: D1Database,
+  userId: string,
+  amount: number,
+  reason: string,
+  now: number,
+) {
+  const ref = `a_${uuid()}`;
+  const [, upd] = await db.batch<{ balance: number }>([
+    db
+      .prepare(
+        `INSERT INTO ledger (user_id, type, amount, balance_after, ref, note, created_at)
+         SELECT id, 'adjust', ?2, balance + ?2, ?3, ?4, ?5 FROM users
+         WHERE id = ?1 AND balance + ?2 >= 0`,
+      )
+      .bind(userId, amount, ref, reason, now),
+    db
+      .prepare(
+        `UPDATE users SET balance = balance + ?2
+         WHERE id = ?1 AND EXISTS (SELECT 1 FROM ledger WHERE type = 'adjust' AND ref = ?3)
+         RETURNING balance`,
+      )
+      .bind(userId, amount, ref),
+  ]);
+  const balance = upd?.results[0]?.balance;
+  if (balance === undefined) {
+    await getUserOr404(db, userId);
+    throw new ApiError('INSUFFICIENT', 'adjustment would make the balance negative');
+  }
+  return { balance, ref };
+}
+
+export async function getUserOr404(db: D1Database, userId: string): Promise<UserRow> {
+  const u = await db.prepare('SELECT * FROM users WHERE id = ?').bind(userId).first<UserRow>();
+  if (!u) throw new ApiError('NOT_FOUND', 'user not found');
+  return u;
+}
