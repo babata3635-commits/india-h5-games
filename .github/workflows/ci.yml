@@ -41,3 +41,32 @@ jobs:
       - run: pnpm build
       - run: pnpm --filter @khelo/lobby exec playwright install --with-deps chromium
       - run: pnpm --filter @khelo/lobby e2e
+
+  # 大厅用服务端钱包构建，对着本地起的 sun-api（wrangler dev + 本地 D1）跑
+  e2e-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUN_API: http://127.0.0.1:8787
+      SUN_API_E2E: http://127.0.0.1:8787
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start sun-api locally
+        working-directory: services/sun-api
+        run: |
+          sed 's#^ALLOWED_ORIGINS=.*#ALLOWED_ORIGINS=http://localhost:4173#' .dev.vars.example > .dev.vars
+          pnpm db:migrate:local
+          nohup pnpm dev > /tmp/sun-api.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8787/ && exit 0; sleep 1; done
+          cat /tmp/sun-api.log; exit 1
+      - run: pnpm build
+      - run: pnpm --filter @khelo/lobby exec playwright install --with-deps chromium
+      - run: pnpm --filter @khelo/lobby e2e
+      - if: failure()
+        run: cat /tmp/sun-api.log
