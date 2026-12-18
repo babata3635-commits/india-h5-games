@@ -87,10 +87,13 @@ export async function listPackages(env: Env, userId: string) {
   const used = await firstUsed(env.DB, userId);
   return {
     testMode: !isLive(env),
-    methods: PAY_METHODS.filter((m) => providerFor(env, m.id)).map((m) => ({
+    // 所有正式支付方式都列出来，没接通的 available=false（充值页显示成灰色）；
+    // 模拟渠道只在启用时出现
+    methods: PAY_METHODS.filter((m) => m.id !== 'test' || providerFor(env, m.id)).map((m) => ({
       id: m.id,
       currency: m.currency,
       minMinor: m.minMinor,
+      available: !!providerFor(env, m.id),
     })),
     packages: results.map((p) => ({
       id: p.id,

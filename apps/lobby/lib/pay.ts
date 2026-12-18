@@ -5,7 +5,7 @@
 import { refreshLedger, refreshWallet, sunApi } from "./server-wallet";
 
 export type PayMethodId = "upi" | "card" | "google_pay" | "apple_pay" | "paypal" | "crypto" | "test";
-export type PayMethod = { id: PayMethodId; currency: "INR" | "USD"; minMinor: number };
+export type PayMethod = { id: PayMethodId; currency: "INR" | "USD"; minMinor: number; available: boolean };
 export type PayPackage = { id: string; inr: number; usd: number; sun: number; bonus: number; firstOnly: boolean; best: boolean; available: boolean };
 export type PayCatalog = { testMode: boolean; methods: PayMethod[]; packages: PayPackage[] };
 export type PayOrder = { orderId: string; status: "created" | "paid" | "failed" | "expired" | "refunded"; sun: number; amount: number; currency: string; checkoutUrl: string | null; balance?: number };

@@ -25,8 +25,8 @@ const GATEWAYS = [
 ];
 
 const PAY_TEXT: Record<string, Record<string, string>> = {
-  en: { soon: "Payments are not open yet. Redeem a Game Key to get Sun.", waiting: "Confirming your payment…", pending: "Payment not confirmed yet. If you paid, your Sun will arrive automatically within a few minutes.", cancelled: "Payment cancelled.", failed: "Payment failed or expired. You were not charged Sun.", error: "Could not start the payment. Please try again.", test: "TEST MODE · no real money is charged", usd: "Charged in USD", min: "Not available for this pack" },
-  hi: { soon: "भुगतान अभी शुरू नहीं हुआ है। Sun पाने के लिए Game Key रिडीम करें।", waiting: "आपका भुगतान कन्फ़र्म हो रहा है…", pending: "भुगतान अभी कन्फ़र्म नहीं हुआ। अगर आपने भुगतान किया है तो कुछ मिनटों में Sun अपने आप आ जाएगा।", cancelled: "भुगतान रद्द किया गया।", failed: "भुगतान विफल या समाप्त हो गया।", error: "भुगतान शुरू नहीं हो सका। फिर से कोशिश करें।", test: "टेस्ट मोड · कोई असली पैसा नहीं कटेगा", usd: "USD में चार्ज होगा", min: "इस पैक के लिए उपलब्ध नहीं" },
+  en: { soon2: "Coming soon", soon: "Payments are not open yet. Redeem a Game Key to get Sun.", waiting: "Confirming your payment…", pending: "Payment not confirmed yet. If you paid, your Sun will arrive automatically within a few minutes.", cancelled: "Payment cancelled.", failed: "Payment failed or expired. You were not charged Sun.", error: "Could not start the payment. Please try again.", test: "TEST MODE · no real money is charged", usd: "Charged in USD", min: "Not available for this pack" },
+  hi: { soon2: "जल्द आ रहा है", soon: "भुगतान अभी शुरू नहीं हुआ है। Sun पाने के लिए Game Key रिडीम करें।", waiting: "आपका भुगतान कन्फ़र्म हो रहा है…", pending: "भुगतान अभी कन्फ़र्म नहीं हुआ। अगर आपने भुगतान किया है तो कुछ मिनटों में Sun अपने आप आ जाएगा।", cancelled: "भुगतान रद्द किया गया।", failed: "भुगतान विफल या समाप्त हो गया।", error: "भुगतान शुरू नहीं हो सका। फिर से कोशिश करें।", test: "टेस्ट मोड · कोई असली पैसा नहीं कटेगा", usd: "USD में चार्ज होगा", min: "इस पैक के लिए उपलब्ध नहीं" },
 };
 
 export default function RechargePage() {
@@ -141,13 +141,13 @@ export default function RechargePage() {
           {(catalog?.packages ?? []).map((p) => {
             const claimed = !p.available;
             return (
-              <button key={p.id} data-testid="recharge-tier" disabled={claimed || !catalog?.methods.length} onClick={() => { setPkg(p); setMethod(null); }} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-all disabled:cursor-not-allowed ${claimed ? "border-[#29233a] bg-[#141019] opacity-60" : p.firstOnly ? "border-[#f6c453] bg-gradient-to-br from-[#2a1d12] to-[#17131f] hover:-translate-y-1 shadow-[0_0_24px_rgba(246,196,83,.25)]" : "border-[#3b2d60] bg-[#17131f] hover:-translate-y-1 hover:border-[#e755a7]"}`}>
+              <button key={p.id} data-testid="recharge-tier" disabled={claimed || !catalog} onClick={() => { setPkg(p); setMethod(null); }} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-all disabled:cursor-not-allowed ${claimed ? "border-[#29233a] bg-[#141019] opacity-60" : p.firstOnly ? "border-[#f6c453] bg-gradient-to-br from-[#2a1d12] to-[#17131f] hover:-translate-y-1 shadow-[0_0_24px_rgba(246,196,83,.25)]" : "border-[#3b2d60] bg-[#17131f] hover:-translate-y-1 hover:border-[#e755a7]"}`}>
                 {p.best && !claimed && <span className="absolute right-3 top-3 rounded-full bg-[#e755a7] px-2 py-1 text-[10px] font-black text-white">Best value</span>}
                 {p.bonus > 0 && !claimed && <span className="absolute left-3 top-3 rounded-full bg-[#f6c453] px-2 py-1 text-[10px] font-black text-[#241426]">+{p.bonus.toLocaleString("en-IN")} Bonus{p.firstOnly ? " · 1x only" : ""}</span>}
                 {claimed && <span className="absolute left-3 top-3 rounded-full bg-[#29233a] px-2 py-1 text-[10px] font-black text-[#aaa0bf]">Claimed</span>}
                 <div className="mt-8 text-2xl font-black text-white">₹{p.inr.toLocaleString("en-IN")}</div>
                 <div className="mt-1 text-sm font-bold text-[#f6c453]">☀ {p.sun.toLocaleString("en-IN")} Sun</div>
-                <div className="mt-4 text-xs font-bold text-[#aaa0bf]">{claimed ? "First top-up already used" : !catalog?.methods.length ? tx.soon : p.firstOnly ? "First top-up only" : "Tap to recharge"}</div>
+                <div className="mt-4 text-xs font-bold text-[#aaa0bf]">{claimed ? "First top-up already used" : p.firstOnly ? "First top-up only" : "Tap to recharge"}</div>
               </button>
             );
           })}
@@ -196,18 +196,19 @@ export default function RechargePage() {
                 const info = METHOD_INFO[m.id];
                 const price = m.currency === "USD" ? pkg.usd : pkg.inr;
                 const tooSmall = Math.round(price * 100) < m.minMinor;
-                const active = method === m.id;
+                const off = !m.available || tooSmall;
+                const active = method === m.id && !off;
                 return (
-                  <button key={m.id} data-testid={`pay-method-${m.id}`} disabled={tooSmall} onClick={() => setMethod(m.id)} className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-40 ${active ? "border-[#e755a7] bg-[#241d31]" : "border-[#3b2d60] bg-[#0f0b15]"}`}>
+                  <button key={m.id} data-testid={`pay-method-${m.id}`} disabled={off} aria-disabled={off} onClick={() => setMethod(m.id)} className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale ${active ? "border-[#e755a7] bg-[#241d31]" : "border-[#3b2d60] bg-[#0f0b15]"}`}>
                     <span className="w-6 text-center text-lg">{info.icon}</span>
-                    <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{info.label}</span><span className="text-[10px] text-[#756b88]">{tooSmall ? tx.min : info.hint}</span></span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{info.label}</span><span className="text-[10px] text-[#756b88]">{!m.available ? tx.soon2 : tooSmall ? tx.min : info.hint}</span></span>
                     <span className="text-right text-xs font-black text-[#f6c453]">{m.currency === "USD" ? `$${pkg.usd.toFixed(2)}` : `₹${pkg.inr.toLocaleString("en-IN")}`}</span>
                   </button>
                 );
               })}
             </div>
             {catalog.testMode && <p className="mt-3 text-[10px] font-bold text-[#f6c453]">{tx.test}</p>}
-            <button data-testid="recharge-pay" disabled={busy || !method} onClick={() => method && startPay(pkg, method)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? t("payProcessing") : t("pay")}</button>
+            <button data-testid="recharge-pay" disabled={busy || !method || !catalog.methods.some((m) => m.id === method && m.available)} onClick={() => method && startPay(pkg, method)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? t("payProcessing") : t("pay")}</button>
           </div>
         </div>
       )}

@@ -101,7 +101,26 @@ describe('档位和支付方式', () => {
     const g = await t.guest();
     const r = await t.call('GET', '/pay/packages', { token: g.token });
     expect(r.json.testMode).toBe(true);
-    expect(r.json.methods.map((m: { id: string }) => m.id)).toEqual(['test']);
+    // 没接通的也列出来（灰色），模拟渠道只在启用时出现
+    expect(r.json.methods.map((m: { id: string }) => m.id)).toEqual([
+      'upi',
+      'card',
+      'google_pay',
+      'apple_pay',
+      'paypal',
+      'crypto',
+      'test',
+    ]);
+    expect(
+      r.json.methods
+        .filter((m: { available: boolean }) => m.available)
+        .map((m: { id: string }) => m.id),
+    ).toEqual(['test']);
+    const live = await t.call('GET', '/pay/packages', {
+      token: g.token,
+      env: { PAY_MODE: 'live' },
+    });
+    expect(live.json.methods.map((m: { id: string }) => m.id)).not.toContain('test');
     expect(r.json.packages).toHaveLength(7);
     expect(r.json.packages[0]).toMatchObject({
       id: 'inr50',
@@ -116,9 +135,9 @@ describe('档位和支付方式', () => {
   it('配了密钥后按渠道开放；正式密钥在测试模式下不生效，正式模式下模拟渠道关闭', async () => {
     const g = await t.guest();
     const ids = async (env: Partial<Env>) =>
-      (await t.call('GET', '/pay/packages', { token: g.token, env })).json.methods.map(
-        (m: { id: string }) => m.id,
-      );
+      (await t.call('GET', '/pay/packages', { token: g.token, env })).json.methods
+        .filter((m: { available: boolean }) => m.available)
+        .map((m: { id: string }) => m.id);
     expect(await ids({ ...STRIPE, ...RAZORPAY, ...PAYPAL, ...NOW })).toEqual([
       'upi',
       'card',
@@ -133,6 +152,8 @@ describe('档位和支付方式', () => {
     ]);
     expect(await ids({ ...RAZORPAY, RAZORPAY_KEY_ID: 'rzp_live_x' })).toEqual(['test']);
     expect(await ids({ ...STRIPE, PAY_MODE: 'live' })).toEqual([]);
+    // 正式模式下只接通数字货币：其他方式灰色，数字货币可用
+    expect(await ids({ ...NOW, PAY_MODE: 'live' })).toEqual(['crypto']);
     // 只配了 Razorpay 时，银行卡也走 Razorpay
     expect(await ids({ ...RAZORPAY, PAY_MOCK_SECRET: '' })).toEqual(['upi', 'card']);
   });
