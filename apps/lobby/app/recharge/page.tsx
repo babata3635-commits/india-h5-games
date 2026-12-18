@@ -27,7 +27,6 @@ const GATEWAYS = [
 const PAY_TEXT: Record<string, Record<string, string>> = {
   en: { soon: "Payments are not open yet. Redeem a Game Key to get Sun.", waiting: "Confirming your payment…", pending: "Payment not confirmed yet. If you paid, your Sun will arrive automatically within a few minutes.", cancelled: "Payment cancelled.", failed: "Payment failed or expired. You were not charged Sun.", error: "Could not start the payment. Please try again.", test: "TEST MODE · no real money is charged", usd: "Charged in USD", min: "Not available for this pack" },
   hi: { soon: "भुगतान अभी शुरू नहीं हुआ है। Sun पाने के लिए Game Key रिडीम करें।", waiting: "आपका भुगतान कन्फ़र्म हो रहा है…", pending: "भुगतान अभी कन्फ़र्म नहीं हुआ। अगर आपने भुगतान किया है तो कुछ मिनटों में Sun अपने आप आ जाएगा।", cancelled: "भुगतान रद्द किया गया।", failed: "भुगतान विफल या समाप्त हो गया।", error: "भुगतान शुरू नहीं हो सका। फिर से कोशिश करें।", test: "टेस्ट मोड · कोई असली पैसा नहीं कटेगा", usd: "USD में चार्ज होगा", min: "इस पैक के लिए उपलब्ध नहीं" },
-  zh: { soon: "支付暂未开通，请先用 Game Key 兑换阳光。", waiting: "正在确认付款…", pending: "暂未确认到账。如果已经付款，几分钟内会自动到账。", cancelled: "已取消支付。", failed: "支付失败或已过期。", error: "无法发起支付，请稍后再试。", test: "测试模式 · 不会产生真实扣款", usd: "按美元收费", min: "此档位不支持该方式" },
 };
 
 export default function RechargePage() {
