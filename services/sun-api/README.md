@@ -42,6 +42,14 @@ pnpm deploy
 - `TOKEN_SECRET` 可以换，换了之后所有玩家重新登录一次（自动），没用掉的 ticket 失效。
 - 三个密钥任何一个没配或太短，服务会拒绝所有请求（返回 `CONFIG`）。
 
+## 写入玩法组的价格表
+
+```bash
+ADMIN_TOKEN=... node scripts/apply-economy.mjs https://<sun-api 地址>
+```
+
+把 `content/economy/prices.json` 里的全局默认价、每个游戏的价格和分数上限写进服务，可以重复执行。
+
 ## 怎么保证不出错账
 
 - `users.balance` 有 `CHECK (balance >= 0)`；余额和账本在同一个 D1 事务（`db.batch`）里改。

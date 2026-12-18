@@ -29,6 +29,8 @@ export interface Limits {
   /** Key 兑换：每用户 / 每 IP 每小时允许的失败次数 */
   redeemFailPerUser: number;
   redeemFailPerIp: number;
+  /** 每个用户每天最多消耗多少 Sun（按统计时区分天）。0 = 不限 */
+  dailySpendCap: number;
   /** 扣费、开局：每用户每分钟次数 */
   spendPerUser: number;
   sessionPerUser: number;
@@ -57,6 +59,7 @@ export const DEFAULT_LIMITS: Limits = {
   redeemPerIp: 200,
   redeemFailPerUser: 5,
   redeemFailPerIp: 100,
+  dailySpendCap: 0,
   spendPerUser: 60,
   sessionPerUser: 30,
   sessionMaxSec: 6 * 3600,

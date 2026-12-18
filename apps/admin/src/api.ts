@@ -59,13 +59,14 @@ function errorText(data: Record<string, unknown>, status: number): string {
   return known[String(data.error)] ?? String(data.message ?? `请求失败（${status}）`);
 }
 
-export const ITEMS = ['revive', 'skip_level', 'extra_moves', 'hint', 'reroll'] as const;
+export const ITEMS = ['revive', 'skip_level', 'extra_moves', 'hint', 'reroll', 'shield'] as const;
 export const ITEM_NAMES: Record<string, string> = {
   revive: '复活',
   skip_level: '跳关',
   extra_moves: '加步数',
   hint: '提示',
   reroll: '重摇',
+  shield: '护盾',
 };
 
 export const fmt = (n: number) => n.toLocaleString('en-US');
