@@ -13,4 +13,4 @@ playwright-report/
 test-results/
 next-env.d.ts
 *.tsbuildinfo
-apps/host-demo/public/games/
+apps/lobby/public/games/

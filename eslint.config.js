@@ -11,7 +11,7 @@ export default tseslint.config(
       '**/.next/**',
       '**/coverage/**',
       '**/next-env.d.ts',
-      'apps/host-demo/public/**',
+      'apps/lobby/public/**',
     ],
   },
   js.configs.recommended,
@@ -25,6 +25,15 @@ export default tseslint.config(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+    },
+  },
+  {
+    // 迁入的 khelo24 旧代码：先只警告，避免为了过 lint 大面积改动
+    files: ['apps/lobby/**'],
+    rules: {
+      '@typescript-eslint/no-unused-vars': 'warn',
+      '@typescript-eslint/no-explicit-any': 'warn',
+      'prefer-const': 'warn',
     },
   },
 );

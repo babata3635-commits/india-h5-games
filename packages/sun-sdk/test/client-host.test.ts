@@ -147,6 +147,29 @@ describe('SunSDK <-> SunHost', () => {
     expect(sdk.getBalance()).toBe(123);
   });
 
+  it('host rejects malformed spend requests', async () => {
+    const { gameCh, wallet } = setup();
+    const send = (payload: unknown, id: string) =>
+      new Promise((resolve) => {
+        const off = gameCh.onMessage((m) => {
+          if (m.id === id) {
+            off();
+            resolve(m.payload);
+          }
+        });
+        gameCh.send(makeEnvelope('spend', payload, id));
+      });
+    gameCh.send(makeEnvelope('init', { gameId: 'demo', sdkVersion: 't' }, 'i1'));
+    const bad = { ok: false, error: { code: 'error', message: 'bad_request' } };
+    expect(await send({ item: 'revive', clientOrderId: 'short' }, 'a')).toEqual(bad);
+    expect(await send({ item: 'revive', clientOrderId: 'has space 123' }, 'b')).toEqual(bad);
+    expect(await send({ item: 'revive', level: 0, clientOrderId: 'order-12345' }, 'c')).toEqual(
+      bad,
+    );
+    expect(await send({ item: 'gold', clientOrderId: 'order-12345' }, 'd')).toEqual(bad);
+    expect((await wallet.getWallet()).balance).toBe(100_000);
+  });
+
   it('host rejects unsupported protocol versions', async () => {
     const { gameCh } = setup();
     const got = new Promise((resolve) => gameCh.onMessage(resolve));
@@ -179,6 +202,13 @@ describe('SunSDK mock mode', () => {
     expect(info).toMatchObject({ mock: true, balance: 100_000 });
     expect(await sdk.requestSpend('revive')).toMatchObject({ ok: true, balance: 95_000 });
     expect(mockConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('is off unless allowMock is set: no fake Sun in production builds', async () => {
+    // 没有大厅（不在 iframe 里）且没开 allowMock：init 直接失败
+    await expect(new SunSDKClient().init({ gameId: 'demo' })).rejects.toThrow(/no_host/);
+    const dev = new SunSDKClient({ mockWallet: new MockWallet() });
+    expect((await dev.init({ gameId: 'demo', allowMock: true })).mock).toBe(true);
   });
 
   it('reports cancelled and insufficient', async () => {

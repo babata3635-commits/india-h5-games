@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = path.join(root, 'apps/host-demo/public/games');
+const outDir = path.join(root, 'apps/lobby/public/games');
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
@@ -45,4 +45,4 @@ for (const s of sources) {
   console.log(`[collect-games] ${slug}`);
   copied++;
 }
-console.log(`[collect-games] ${copied} game(s) -> apps/host-demo/public/games`);
+console.log(`[collect-games] ${copied} game(s) -> apps/lobby/public/games`);

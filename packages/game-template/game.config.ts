@@ -1,5 +1,5 @@
 /**
- * 每款游戏只需要改这里：gameId 必须和宿主注册表（apps/host-demo/src/lib/games.ts，以后是 apps/lobby）里的一致。
+ * 每款游戏只需要改这里：gameId 必须和大厅目录（apps/lobby/data/games.ts）里的 sdkGameId 一致。
  */
 export const GAME_CONFIG = {
   gameId: 'sun-runner-demo',

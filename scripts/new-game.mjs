@@ -57,4 +57,4 @@ console.log(`已创建 games/${slug}
 下一步：
   pnpm install
   pnpm --filter @khelo/game-${slug} dev      # 独立开发（自动进入 mock 模式）
-上架到大厅时，在宿主的游戏注册表里加一条，gameId 用 '${slug}'。`);
+上架到大厅时，在 apps/lobby/data/games.ts 的 exclusiveGames 里加一条，sdkGameId 用 '${slug}'。`);

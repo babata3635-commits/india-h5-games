@@ -19,6 +19,11 @@ import { WalletError, findPrice, type PriceItem, type SunItem } from './types';
 
 export interface InitOptions {
   gameId: string;
+  /**
+   * 是否允许模拟模式（本地假钱包）。默认 false：正式包里没有大厅就直接 init 失败，
+   * 不会出现假 Sun。开发时传 true（游戏模板传的是 import.meta.env.DEV）。
+   */
+  allowMock?: boolean;
 }
 
 export interface InitInfo {
@@ -96,13 +101,16 @@ export class SunSDKClient {
     return findPrice(this.prices, item, level);
   }
 
-  private detectMode(): 'host' | 'mock' {
+  private detectMode(allowMock: boolean): 'host' | 'mock' {
     if (this.env.mode) return this.env.mode;
     if (this.env.channel) return 'host';
-    if (typeof window === 'undefined') return 'mock';
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('sdk') === 'mock') return 'mock';
-    return window.parent === window ? 'mock' : 'host';
+    const inFrame = typeof window !== 'undefined' && window.parent !== window;
+    const asked =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('sdk') === 'mock';
+    if (allowMock && (asked || !inFrame)) return 'mock';
+    if (!inFrame) throw new Error('SunSDK init failed: no_host');
+    return 'host';
   }
 
   init(opts: InitOptions): Promise<InitInfo> {
@@ -117,7 +125,7 @@ export class SunSDKClient {
 
   private async doInit(opts: InitOptions): Promise<InitInfo> {
     this.gameId = opts.gameId;
-    this.mode = this.detectMode();
+    this.mode = this.detectMode(opts.allowMock === true);
 
     if (this.mode === 'mock') {
       let initialBalance = MOCK_INITIAL_BALANCE;

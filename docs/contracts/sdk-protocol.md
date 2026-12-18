@@ -103,12 +103,23 @@ SDK 把 `spend` 的结果转换成 `{ ok:true, ticket, balance }` / `{ ok:false,
 
 ## 5. 模拟模式（mock）
 
-满足以下任一条件时，SDK 不和大厅通信，而用本地假钱包：
+模拟模式用本地假钱包，**只用于开发**。必须显式打开：`SunSDK.init({ gameId, allowMock: true })`。游戏模板传的是 `import.meta.env.DEV`（或构建时设 `VITE_SUN_MOCK=1`），所以正式包里永远是关的。
+
+打开后，满足以下任一条件就进入模拟模式：
 
 - URL 带 `?sdk=mock`
 - 游戏不在 iframe 中（`window.parent === window`）
 
+没打开时：在 iframe 里走大厅；不在 iframe 里则 `init` 失败（`no_host`），游戏应当照常可玩，只是不提供花 Sun 的入口。
+
 假钱包：初始 100,000 Sun，余额存 `localStorage`（键 `sun-sdk:mock-wallet`），价格用 SDK 内置默认价，确认弹窗由 SDK 自己画在页面上。URL 带 `?sdk=mock&balance=0` 可模拟余额不足。
+
+## 5.1 字段格式（大厅和服务端都会校验）
+
+- `gameId`：`[a-z0-9][a-z0-9-]{0,39}`
+- `clientOrderId`：`[A-Za-z0-9_.:-]{8,100}`（SDK 自动生成）
+- `level`：正整数，可省略
+- 设备 id、登录 token 只存在大厅，不会出现在游戏的 URL 或任何发给 iframe 的消息里。
 
 ## 6. 版本
 

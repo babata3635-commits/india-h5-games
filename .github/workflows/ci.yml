@@ -39,5 +39,5 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm --filter @khelo/host-demo exec playwright install --with-deps chromium
-      - run: pnpm --filter @khelo/host-demo e2e
+      - run: pnpm --filter @khelo/lobby exec playwright install --with-deps chromium
+      - run: pnpm --filter @khelo/lobby e2e
