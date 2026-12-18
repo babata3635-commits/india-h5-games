@@ -1,0 +1,46 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 11,
+  "version": 1,
+  "difficulty": "normal",
+  "venue": "cricket.venue.beach",
+  "bowler": {
+    "name": "cricket.bowler.raju",
+    "style": "pace",
+    "speedKmh": [
+      111,
+      130
+    ]
+  },
+  "balls": 18,
+  "wickets": 2,
+  "target": 63,
+  "deliveries": {
+    "straight": 0.61,
+    "swing": 0.2,
+    "spin": 0.18,
+    "bouncer": 0.15,
+    "yorker": 0.15
+  },
+  "timing": {
+    "perfectMs": 46,
+    "goodMs": 102
+  },
+  "fielders": 5,
+  "tutorial": "cricket.tut.yorker",
+  "stars": {
+    "2": {
+      "ballsLeft": 3
+    },
+    "3": {
+      "ballsLeft": 6,
+      "wicketsLost": 0
+    }
+  },
+  "sim": {
+    "model": "avg-player-sigma42ms",
+    "runs": 3000,
+    "winRate": 0.78,
+    "winRateWithRevive": 0.79
+  }
+}

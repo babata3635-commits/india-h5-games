@@ -1,0 +1,39 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 4,
+  "version": 1,
+  "difficulty": "easy",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".jjjjj.",
+      ".jjjjj."
+    ]
+  },
+  "colors": 4,
+  "moves": 20,
+  "goals": [
+    {
+      "type": "jelly"
+    }
+  ],
+  "stars": [
+    4100,
+    5900,
+    7700
+  ],
+  "tutorial": "match3.tut.jelly",
+  "sim": {
+    "bot": "greedy-no-specials",
+    "runs": 200,
+    "botWinRate": 0.97,
+    "botMedianMoves": 6
+  }
+}

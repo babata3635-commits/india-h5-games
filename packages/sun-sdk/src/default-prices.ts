@@ -10,6 +10,7 @@ export const DEFAULT_PRICES: PriceItem[] = [
   { item: 'extra_moves', price: 3_000 },
   { item: 'hint', price: 2_000 },
   { item: 'reroll', price: 2_000 },
+  { item: 'shield', price: 2_000 },
 ];
 
 export const MOCK_INITIAL_BALANCE = 100_000;

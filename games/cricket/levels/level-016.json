@@ -1,0 +1,45 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 16,
+  "version": 1,
+  "difficulty": "hard",
+  "venue": "cricket.venue.maidan",
+  "bowler": {
+    "name": "cricket.bowler.raju",
+    "style": "pace",
+    "speedKmh": [
+      119,
+      140
+    ]
+  },
+  "balls": 18,
+  "wickets": 2,
+  "target": 56,
+  "deliveries": {
+    "straight": 0.41,
+    "swing": 0.23,
+    "spin": 0.19,
+    "bouncer": 0.15,
+    "yorker": 0.18
+  },
+  "timing": {
+    "perfectMs": 42,
+    "goodMs": 92
+  },
+  "fielders": 7,
+  "stars": {
+    "2": {
+      "ballsLeft": 3
+    },
+    "3": {
+      "ballsLeft": 6,
+      "wicketsLost": 0
+    }
+  },
+  "sim": {
+    "model": "avg-player-sigma42ms",
+    "runs": 3000,
+    "winRate": 0.72,
+    "winRateWithRevive": 0.75
+  }
+}

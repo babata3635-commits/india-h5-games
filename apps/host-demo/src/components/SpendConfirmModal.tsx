@@ -10,6 +10,7 @@ export const ITEM_ICON: Record<SunItem, string> = {
   extra_moves: '➕',
   hint: '💡',
   reroll: '🎲',
+  shield: '🛡️',
 };
 
 /** 统一扣费确认弹窗：所有游戏的 Sun 消耗都经过这里。 */

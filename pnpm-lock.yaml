@@ -67,6 +67,82 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.8)
 
+  games/_kit:
+    dependencies:
+      '@khelo/sun-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sun-sdk
+      phaser:
+        specifier: ~3.90.0
+        version: 3.90.0
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vite:
+        specifier: ^7.1.0
+        version: 7.3.8(@types/node@22.20.8)
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.8)
+
+  games/cricket:
+    dependencies:
+      '@khelo/sun-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sun-sdk
+      phaser:
+        specifier: ~3.90.0
+        version: 3.90.0
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vite:
+        specifier: ^7.1.0
+        version: 7.3.8(@types/node@22.20.8)
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.8)
+
+  games/match3:
+    dependencies:
+      '@khelo/sun-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sun-sdk
+      phaser:
+        specifier: ~3.90.0
+        version: 3.90.0
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vite:
+        specifier: ^7.1.0
+        version: 7.3.8(@types/node@22.20.8)
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.8)
+
+  games/runner:
+    dependencies:
+      '@khelo/sun-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sun-sdk
+      phaser:
+        specifier: ~3.90.0
+        version: 3.90.0
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vite:
+        specifier: ^7.1.0
+        version: 7.3.8(@types/node@22.20.8)
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.8)
+
   packages/game-template:
     dependencies:
       '@khelo/sun-sdk':

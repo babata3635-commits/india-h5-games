@@ -1,0 +1,39 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 16,
+  "version": 1,
+  "difficulty": "normal",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      "......."
+    ]
+  },
+  "colors": 6,
+  "moves": 22,
+  "goals": [
+    {
+      "type": "score",
+      "target": 3200
+    }
+  ],
+  "stars": [
+    3200,
+    3800,
+    5000
+  ],
+  "sim": {
+    "bot": "greedy-no-specials",
+    "runs": 200,
+    "botWinRate": 0.86,
+    "botMedianMoves": 18
+  }
+}

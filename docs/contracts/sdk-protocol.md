@@ -29,7 +29,7 @@ SunSDK.onBalance((balance) => updateHud(balance)); // 余额变化（例如玩�
 SunSDK.onLang((lang) => setLang(lang)); // 玩家在大厅切换语言
 ```
 
-`item` 取值与钱包 API 一致：`revive | skip_level | extra_moves | hint | reroll`。
+`item` 取值与钱包 API 一致：`revive | skip_level | extra_moves | hint | reroll | shield`（`shield` 是玩法组新增的跑酷开局护盾，见 `economy.md` 第 4 节）。
 
 `prices` 结构：`Array<{ item, level?, price }>`，与 `GET /v1/prices` 一致。没有 `level` 的条目是该道具的默认价格。
 
