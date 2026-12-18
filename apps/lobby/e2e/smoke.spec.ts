@@ -84,3 +84,11 @@ test('lobby music starts after first tap, follows mute, stops on game page', asy
   await page.waitForURL('**/game/sun-runner');
   await expect.poll(playing).toBe(false);
 });
+
+test('first-party game page lists Sun items with prices', async ({ page }) => {
+  await page.goto('/game/sun-runner');
+  const strip = page.getByTestId('sun-items');
+  await expect(strip).toBeVisible();
+  await expect(strip).toContainText('Revive');
+  await expect(strip).toContainText('5,000');
+});

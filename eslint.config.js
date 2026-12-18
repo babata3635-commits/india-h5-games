@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/out/**',
       '**/.next/**',
       '**/coverage/**',
+      '**/.wrangler/**',
       '**/next-env.d.ts',
       'apps/lobby/public/**',
     ],
