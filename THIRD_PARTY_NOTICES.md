@@ -9,10 +9,11 @@
 | Phaser 3         | 游戏引擎          | MIT    | https://github.com/phaserjs/phaser |
 | Next.js          | 宿主页 / 大厅框架 | MIT    | https://github.com/vercel/next.js  |
 | React、React DOM | 宿主页 / 大厅 UI  | MIT    | https://github.com/facebook/react  |
+| Hono             | sun-api 路由框架  | MIT    | https://github.com/honojs/hono     |
 
 ## 开发依赖（不进产物）
 
-TypeScript（Apache-2.0）、Vite（MIT）、Vitest（MIT）、ESLint（MIT）、typescript-eslint（MIT）、Prettier（MIT）、Playwright（Apache-2.0）、Tailwind CSS（MIT）、PostCSS（MIT）。
+TypeScript（Apache-2.0）、Vite（MIT）、Vitest（MIT）、ESLint（MIT）、typescript-eslint（MIT）、Prettier（MIT）、Playwright（Apache-2.0）、Tailwind CSS（MIT）、PostCSS（MIT）、Wrangler（MIT / Apache-2.0）、@cloudflare/workers-types（MIT / Apache-2.0）、@vitejs/plugin-react（MIT）。
 
 ## 参考过但没有复制代码的项目
 
