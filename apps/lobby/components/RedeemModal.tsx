@@ -12,7 +12,6 @@ import type { SpendPrompt } from "@khelo/sun-sdk";
 const NEED: Record<string, (item: string, price: string, balance: string) => string> = {
   en: (item, price, balance) => `You need ☀ ${price} for ${item}. Your balance is ☀ ${balance}. Redeem a Game Key to continue.`,
   hi: (item, price, balance) => `${item} के लिए ☀ ${price} चाहिए। आपका बैलेंस ☀ ${balance} है। जारी रखने के लिए Game Key रिडीम करें।`,
-  zh: (item, price, balance) => `${item}需要 ☀ ${price}，当前余额 ☀ ${balance}。兑换 Game Key 后即可继续。`,
 };
 
 // need 有值：玩家在游戏里花 Sun 时余额不足，被引导到这里。onClose(true) 表示兑换成功过。

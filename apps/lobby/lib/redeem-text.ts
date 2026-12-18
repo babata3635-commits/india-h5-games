@@ -17,13 +17,6 @@ const TEXT: Record<Lang, Record<Code, string>> = {
     NETWORK: "नेटवर्क की समस्या। फिर कोशिश करें।",
     UNKNOWN: "कुछ गड़बड़ हुई। फिर कोशिश करें।",
   },
-  zh: {
-    KEY_INVALID: "Key 无效，请检查后重试。",
-    KEY_USED: "这个 Key 已经被兑换过了。",
-    RATE_LIMITED: "尝试次数太多，请过几分钟再试。",
-    NETWORK: "网络异常，请重试。",
-    UNKNOWN: "出了点问题，请重试。",
-  },
 };
 
 /** Key 兑换失败时给玩家看的话。 */

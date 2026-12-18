@@ -26,7 +26,6 @@ const GATEWAYS = [
 const PAY_SOON: Record<string, string> = {
   en: "Payments are not open yet. Redeem a Game Key to get Sun.",
   hi: "भुगतान अभी शुरू नहीं हुआ है। Sun पाने के लिए Game Key रिडीम करें।",
-  zh: "支付暂未开通，请先用 Game Key 兑换阳光。",
 };
 
 export default function RechargePage() {

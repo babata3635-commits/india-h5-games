@@ -43,7 +43,7 @@ export default function SuperOverPredictor() {
 
   function play() {
     if (!pick || rolling) return;
-    if (!spendSun(bet, `Bet ₹${bet >= 1000 ? bet / 1000 : bet}k Super Over — ${pick}`)) { toast("阳光值不足，请先充值"); return; }
+    if (!spendSun(bet, `Bet ₹${bet >= 1000 ? bet / 1000 : bet}k Super Over — ${pick}`)) { toast("Not enough Sun. Top up first."); return; }
     setRolling(true);
     const scenario = SCENARIOS[Math.floor(Math.random() * SCENARIOS.length)];
     window.setTimeout(() => {
@@ -66,7 +66,7 @@ export default function SuperOverPredictor() {
         <h2 className="text-lg font-black"> Cricket Super Over Predictor</h2>
         <span className="rounded-full bg-[#0f0b15] px-3 py-1 text-xs font-black text-[#f6c453]">☀️ {balance.toLocaleString("en-IN")}</span>
       </div>
-      <p className="mt-1 text-xs text-[#8f83a8]">选择下一球结果并用阳光值下注 · 赔率随真实 T20 概率浮动</p>
+      <p className="mt-1 text-xs text-[#8f83a8]">Pick the next ball and play your Sun · odds follow real T20 chances</p>
 
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {OPTIONS.map((o) => (
@@ -84,7 +84,7 @@ export default function SuperOverPredictor() {
       </div>
 
       <button onClick={play} disabled={!pick || rolling} className="mt-4 w-full rounded-2xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-4 text-sm font-black text-white disabled:opacity-50">
-        {rolling ? "投球中…" : pick ? `下注 ☀ ${bet.toLocaleString("en-IN")} · 开奖` : "先选择预测结果"}
+        {rolling ? "Bowling…" : pick ? `Play ☀ ${bet.toLocaleString("en-IN")} · Bowl` : "Pick an outcome first"}
       </button>
 
       {ball && !rolling && (
@@ -92,17 +92,17 @@ export default function SuperOverPredictor() {
           <div className="text-3xl">{ball.scenario.emoji}</div>
           <div className="mt-1 text-xs font-bold text-[#8f83a8]">{ball.scenario.name}</div>
           <div className="mt-2 text-2xl font-black">{resultLabel[ball.result]}</div>
-          <div className={`mt-1 text-sm font-black ${ball.won ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{ball.won ? `YOU WIN +☀ ${ball.payout.toLocaleString("en-IN")}` : "本期未中，再来一球"}</div>
+          <div className={`mt-1 text-sm font-black ${ball.won ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{ball.won ? `YOU WIN +☀ ${ball.payout.toLocaleString("en-IN")}` : "Missed this one. Try the next ball."}</div>
         </div>
       )}
 
       {form.length > 0 && (
         <div className="mt-4 flex items-center gap-1.5">
-          <span className="mr-1 text-[10px] font-bold text-[#8f83a8]">历史</span>
+          <span className="mr-1 text-[10px] font-bold text-[#8f83a8]">History</span>
           {form.map((f) => <span key={f.n} title={`#${f.n} ${resultLabel[f.result]}`} className={`grid h-6 w-6 place-items-center rounded-full text-[10px] font-black ${f.won ? "bg-[#12291c] text-[#7ee2a8] ring-1 ring-[#7ee2a8]" : "bg-[#2a1219] text-[#ff7a9a]"}`}>{f.result === "six" ? "6" : f.result === "four" ? "4" : f.result === "wicket" ? "W" : "1"}</span>)}
         </div>
       )}
-      <p className="mt-4 text-center text-[10px] text-[#756b88]">Free-to-Play · Virtual Sun only · 无真实货币投注</p>
+      <p className="mt-4 text-center text-[10px] text-[#756b88]">Free-to-Play · Virtual Sun only · No real-money play</p>
     </div>
   );
 }
