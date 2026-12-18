@@ -1,0 +1,102 @@
+[
+  {
+    "id": 1,
+    "file": "level-001.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 2,
+    "file": "level-002.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 3,
+    "file": "level-003.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 4,
+    "file": "level-004.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 5,
+    "file": "level-005.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 6,
+    "file": "level-006.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 7,
+    "file": "level-007.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 8,
+    "file": "level-008.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 9,
+    "file": "level-009.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 10,
+    "file": "level-010.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 11,
+    "file": "level-011.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 12,
+    "file": "level-012.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 13,
+    "file": "level-013.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 14,
+    "file": "level-014.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 15,
+    "file": "level-015.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 16,
+    "file": "level-016.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 17,
+    "file": "level-017.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 18,
+    "file": "level-018.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 19,
+    "file": "level-019.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 20,
+    "file": "level-020.json",
+    "difficulty": "super_hard"
+  }
+]

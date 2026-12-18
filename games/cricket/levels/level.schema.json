@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "khelo24/cricket/level.schema.json",
+  "title": "Cricket chase level (draft v1)",
+  "type": "object",
+  "required": ["id", "version", "bowler", "balls", "wickets", "target", "deliveries", "timing", "fielders"],
+  "properties": {
+    "id": {"type": "integer", "minimum": 1},
+    "version": {"const": 1},
+    "difficulty": {"enum": ["easy", "normal", "hard", "super_hard"]},
+    "venue": {"type": "string", "description": "i18n key; also selects background"},
+    "bowler": {"type": "object", "required": ["name", "style", "speedKmh"], "properties": {
+      "name": {"type": "string", "description": "i18n key"},
+      "style": {"enum": ["pace", "spin"]},
+      "speedKmh": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}}},
+    "balls": {"type": "integer", "description": "legal deliveries in the chase (6 = one over)"},
+    "wickets": {"type": "integer", "minimum": 1},
+    "target": {"type": "integer", "description": "runs needed to win"},
+    "deliveries": {"type": "object", "description": "relative weights", "propertyNames": {"enum": ["straight", "swing", "spin", "bouncer", "yorker"]}, "additionalProperties": {"type": "number"}},
+    "timing": {"type": "object", "required": ["perfectMs", "goodMs"], "properties": {
+      "perfectMs": {"type": "number", "description": "|tap - ideal| within this = perfect (4/6 likely)"},
+      "goodMs": {"type": "number", "description": "within this = good contact (1/2/4)"}}},
+    "fielders": {"type": "integer", "minimum": 0, "maximum": 9, "description": "more fielders = higher catch risk on lofted shots"},
+    "stars": {"type": "object", "description": "1 star = win; '2'/'3' need ballsLeft and optionally wicketsLost"},
+    "tutorial": {"type": "string"},
+    "sim": {"type": "object", "description": "informational, written by tuning tool"}
+  }
+}

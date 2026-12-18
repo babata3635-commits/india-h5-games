@@ -1,0 +1,39 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 6,
+  "version": 1,
+  "difficulty": "easy",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      ".......",
+      ".......",
+      ".......",
+      "bbbbbbb",
+      ".......",
+      ".......",
+      ".......",
+      "......."
+    ]
+  },
+  "colors": 5,
+  "moves": 9,
+  "goals": [
+    {
+      "type": "crate"
+    }
+  ],
+  "stars": [
+    800,
+    1300,
+    1800
+  ],
+  "tutorial": "match3.tut.crate",
+  "sim": {
+    "bot": "greedy-no-specials",
+    "runs": 200,
+    "botWinRate": 0.95,
+    "botMedianMoves": 4
+  }
+}

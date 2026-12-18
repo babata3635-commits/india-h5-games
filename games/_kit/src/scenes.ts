@@ -1,0 +1,167 @@
+import Phaser from 'phaser';
+import uiAtlas from '../../../content/art/ui/ui.json';
+import uiImage from '../../../content/art/ui/ui.webp';
+import { queueCommonAudio } from './audio';
+import { FONT, makeFxTextures } from './fx';
+import { t } from './i18n';
+import { SunSDK, initSdk } from './sdk';
+import { dim, iconButton, label, makeButton, makePanel, popIn, soundButton } from './ui';
+
+export interface BootHooks {
+  gameId: string;
+  /** 排队加载本游戏的资源 */
+  preload(scene: Phaser.Scene): void;
+  /** 资源就绪后创建动画等 */
+  create?(scene: Phaser.Scene): void;
+  next: string;
+}
+
+/** 加载场景：进度条 + 共享 UI 图集/音效 + SDK 初始化。 */
+export function makeBootScene(hooks: BootHooks) {
+  return class BootScene extends Phaser.Scene {
+    constructor() {
+      super('Boot');
+    }
+
+    preload() {
+      const { width: W, height: H } = this.scale;
+      const barW = Math.min(W * 0.6, 460);
+      const tx = this.add
+        .text(W / 2, H / 2 - 56, t('common.loading'), {
+          fontFamily: FONT,
+          fontSize: '40px',
+          fontStyle: 'bold',
+          color: '#FFF4DC',
+        })
+        .setOrigin(0.5);
+      const g = this.add.graphics();
+      g.fillStyle(0x000000, 0.3).fillRoundedRect(W / 2 - barW / 2, H / 2, barW, 28, 14);
+      const bar = this.add.graphics();
+      this.load.on('progress', (p: number) => {
+        bar.clear();
+        bar
+          .fillStyle(0xffc93c, 1)
+          .fillRoundedRect(W / 2 - barW / 2 + 4, H / 2 + 4, Math.max(20, (barW - 8) * p), 20, 10);
+      });
+      this.load.on('complete', () => tx.setText('100%'));
+
+      this.load.atlas('ui', uiImage, uiAtlas as object);
+      queueCommonAudio(this);
+      hooks.preload(this);
+    }
+
+    create() {
+      makeFxTextures(this);
+      hooks.create?.(this);
+      // SDK 初始化最多等 1.5 秒；失败也能玩（只是不能花 Sun）
+      const timeout = new Promise((r) => setTimeout(r, 1500));
+      void Promise.race([initSdk(hooks.gameId), timeout]).then(() => this.scene.start(hooks.next));
+    }
+  };
+}
+
+export interface PauseData {
+  /** 被暂停的场景 */
+  from: string;
+  home: string;
+  /** 提供则显示“重来”按钮 */
+  restart?: () => void;
+}
+
+/** 暂停浮层：盖在游戏场景上。 */
+export class PauseScene extends Phaser.Scene {
+  constructor() {
+    super('Pause');
+  }
+
+  create(data: PauseData) {
+    const { width: W, height: H } = this.scale;
+    dim(this);
+    const hasRestart = !!data.restart;
+    const ph = hasRestart ? 560 : 450;
+    const panel = this.add.container(W / 2, H / 2);
+    panel.add(makePanel(this, 540, ph));
+    panel.add(label(this, 0, -ph / 2 + 80, t('common.paused'), { size: 60, color: '#1D2B53' }));
+    let y = -ph / 2 + 200;
+    panel.add(
+      makeButton(this, 0, y, t('common.resume'), () => this.resumeGame(data), {
+        width: 400,
+        icon: 'btn_play',
+      }),
+    );
+    if (hasRestart) {
+      y += 118;
+      panel.add(
+        makeButton(
+          this,
+          0,
+          y,
+          t('common.retry'),
+          () => {
+            this.scene.stop();
+            data.restart!();
+          },
+          { width: 400, style: 'secondary', height: 88 },
+        ),
+      );
+    }
+    y += 112;
+    panel.add(
+      makeButton(
+        this,
+        0,
+        y,
+        t('common.home'),
+        () => {
+          this.scene.stop(data.from);
+          this.scene.start(data.home);
+        },
+        { width: 400, style: 'secondary', height: 88 },
+      ),
+    );
+    panel.add(soundButton(this, 0, y + 100, 72));
+    panel.add(iconButton(this, 250, -ph / 2 + 20, 'btn_close', () => this.resumeGame(data), 64));
+    popIn(this, panel);
+  }
+
+  private resumeGame(data: PauseData) {
+    this.scene.stop();
+    this.scene.resume(data.from);
+  }
+}
+
+/**
+ * 给游戏场景接上暂停：
+ * - 大厅弹窗（确认扣费、兑换 Key）时冻结场景，关掉后恢复；
+ * - 切到后台时弹出暂停浮层（autoOverlay）。
+ */
+export function bindPause(scene: Phaser.Scene, data: Omit<PauseData, 'from'>, autoOverlay = true) {
+  const key = scene.scene.key;
+  let hostPaused = false;
+  const open = () => {
+    if (!scene.scene.isActive(key)) return;
+    scene.scene.pause();
+    scene.scene.launch('Pause', { ...data, from: key });
+  };
+  const offs = [
+    SunSDK.onPause(() => {
+      if (!scene.scene.isActive(key)) return;
+      hostPaused = true;
+      scene.scene.pause();
+    }),
+    SunSDK.onResume(() => {
+      if (!hostPaused) return;
+      hostPaused = false;
+      if (!scene.scene.isActive('Pause')) scene.scene.resume(key);
+    }),
+  ];
+  const onVis = () => {
+    if (document.hidden && autoOverlay) open();
+  };
+  document.addEventListener('visibilitychange', onVis);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    offs.forEach((off) => off());
+    document.removeEventListener('visibilitychange', onVis);
+  });
+  return open;
+}

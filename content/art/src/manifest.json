@@ -1,0 +1,530 @@
+[
+ {
+  "pack": "ui",
+  "name": "sun",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
+  "name": "sun_plain",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
+  "name": "sun_coin",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "star",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "star_empty",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "revive",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
+  "name": "skip_level",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
+  "name": "extra_moves",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
+  "name": "hint",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
+  "name": "reroll",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
+  "name": "shield",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
+  "name": "key",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
+  "name": "lock",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
+  "name": "btn_pause",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "btn_play",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "btn_close",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "btn_home",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "btn_retry",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "btn_settings",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "btn_sound_on",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "btn_sound_off",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "btn_primary",
+  "w": 240,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "btn_secondary",
+  "w": 240,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "btn_disabled",
+  "w": 240,
+  "h": 96
+ },
+ {
+  "pack": "ui",
+  "name": "panel",
+  "w": 192,
+  "h": 192
+ },
+ {
+  "pack": "ui",
+  "name": "pill_balance",
+  "w": 240,
+  "h": 72
+ },
+ {
+  "pack": "ui",
+  "name": "badge_new",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "runner",
+  "name": "hero_run_0",
+  "w": 160,
+  "h": 200
+ },
+ {
+  "pack": "runner",
+  "name": "hero_run_1",
+  "w": 160,
+  "h": 200
+ },
+ {
+  "pack": "runner",
+  "name": "hero_run_2",
+  "w": 160,
+  "h": 200
+ },
+ {
+  "pack": "runner",
+  "name": "hero_run_3",
+  "w": 160,
+  "h": 200
+ },
+ {
+  "pack": "runner",
+  "name": "hero_run_4",
+  "w": 160,
+  "h": 200
+ },
+ {
+  "pack": "runner",
+  "name": "hero_run_5",
+  "w": 160,
+  "h": 200
+ },
+ {
+  "pack": "runner",
+  "name": "hero_jump",
+  "w": 160,
+  "h": 200
+ },
+ {
+  "pack": "runner",
+  "name": "hero_slide",
+  "w": 192,
+  "h": 160
+ },
+ {
+  "pack": "runner",
+  "name": "hero_hit",
+  "w": 160,
+  "h": 200
+ },
+ {
+  "pack": "runner",
+  "name": "obs_barrier",
+  "w": 160,
+  "h": 112
+ },
+ {
+  "pack": "runner",
+  "name": "obs_cone",
+  "w": 80,
+  "h": 104
+ },
+ {
+  "pack": "runner",
+  "name": "obs_crates",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "runner",
+  "name": "obs_puddle",
+  "w": 160,
+  "h": 48
+ },
+ {
+  "pack": "runner",
+  "name": "obs_banner",
+  "w": 192,
+  "h": 160
+ },
+ {
+  "pack": "runner",
+  "name": "obs_clothesline",
+  "w": 224,
+  "h": 112
+ },
+ {
+  "pack": "runner",
+  "name": "obs_dog_0",
+  "w": 148,
+  "h": 96
+ },
+ {
+  "pack": "runner",
+  "name": "obs_dog_1",
+  "w": 148,
+  "h": 96
+ },
+ {
+  "pack": "runner",
+  "name": "pick_tiffin",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "runner",
+  "name": "pick_magnet",
+  "w": 96,
+  "h": 96
+ },
+ {
+  "pack": "runner",
+  "name": "fx_shield_bubble",
+  "w": 192,
+  "h": 192
+ },
+ {
+  "pack": "runner_bg",
+  "name": "bg_sky",
+  "w": 512,
+  "h": 1024
+ },
+ {
+  "pack": "runner_bg",
+  "name": "bg_far",
+  "w": 1024,
+  "h": 400
+ },
+ {
+  "pack": "runner_bg",
+  "name": "bg_near",
+  "w": 1024,
+  "h": 360
+ },
+ {
+  "pack": "runner_bg",
+  "name": "ground",
+  "w": 256,
+  "h": 160
+ },
+ {
+  "pack": "match3",
+  "name": "tile_chili",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "tile_marigold",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "tile_mango",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "tile_leaf",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "tile_drop",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "tile_brinjal",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "cell_light",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "cell_dark",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "jelly",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "crate_2",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "crate_1",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "stone",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "sel_ring",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "hint_glow",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "ov_line_h",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "ov_line_v",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "ov_bomb",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "tile_rainbow",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3",
+  "name": "fx_spark",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "match3_bg",
+  "name": "bg_board",
+  "w": 720,
+  "h": 1280
+ },
+ {
+  "pack": "cricket",
+  "name": "bat_stance",
+  "w": 240,
+  "h": 248
+ },
+ {
+  "pack": "cricket",
+  "name": "bat_backlift",
+  "w": 240,
+  "h": 248
+ },
+ {
+  "pack": "cricket",
+  "name": "bat_swing",
+  "w": 240,
+  "h": 248
+ },
+ {
+  "pack": "cricket",
+  "name": "bat_follow",
+  "w": 240,
+  "h": 248
+ },
+ {
+  "pack": "cricket",
+  "name": "bat_out",
+  "w": 240,
+  "h": 248
+ },
+ {
+  "pack": "cricket",
+  "name": "bowl_run_0",
+  "w": 176,
+  "h": 216
+ },
+ {
+  "pack": "cricket",
+  "name": "bowl_run_1",
+  "w": 176,
+  "h": 216
+ },
+ {
+  "pack": "cricket",
+  "name": "bowl_release",
+  "w": 176,
+  "h": 216
+ },
+ {
+  "pack": "cricket",
+  "name": "ball",
+  "w": 32,
+  "h": 32
+ },
+ {
+  "pack": "cricket",
+  "name": "stumps",
+  "w": 96,
+  "h": 144
+ },
+ {
+  "pack": "cricket",
+  "name": "stumps_broken",
+  "w": 96,
+  "h": 144
+ },
+ {
+  "pack": "cricket",
+  "name": "fielder",
+  "w": 80,
+  "h": 120
+ },
+ {
+  "pack": "cricket",
+  "name": "badge_four",
+  "w": 192,
+  "h": 192
+ },
+ {
+  "pack": "cricket",
+  "name": "badge_six",
+  "w": 192,
+  "h": 192
+ },
+ {
+  "pack": "cricket",
+  "name": "badge_out",
+  "w": 192,
+  "h": 192
+ },
+ {
+  "pack": "cricket",
+  "name": "target_ring",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "cricket_bg",
+  "name": "bg_gully",
+  "w": 1024,
+  "h": 768
+ }
+]

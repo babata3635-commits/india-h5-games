@@ -1,0 +1,44 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 10,
+  "version": 1,
+  "difficulty": "normal",
+  "venue": "cricket.venue.rooftop",
+  "bowler": {
+    "name": "cricket.bowler.kabir",
+    "style": "pace",
+    "speedKmh": [
+      109,
+      128
+    ]
+  },
+  "balls": 18,
+  "wickets": 2,
+  "target": 65,
+  "deliveries": {
+    "straight": 0.64,
+    "swing": 0.2,
+    "spin": 0.17,
+    "bouncer": 0.15
+  },
+  "timing": {
+    "perfectMs": 47,
+    "goodMs": 103
+  },
+  "fielders": 5,
+  "stars": {
+    "2": {
+      "ballsLeft": 3
+    },
+    "3": {
+      "ballsLeft": 6,
+      "wicketsLost": 0
+    }
+  },
+  "sim": {
+    "model": "avg-player-sigma42ms",
+    "runs": 3000,
+    "winRate": 0.82,
+    "winRateWithRevive": 0.83
+  }
+}

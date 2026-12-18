@@ -1,0 +1,58 @@
+# 经济数值约定 v1
+
+- 主写：玩法组　审核：架构组
+- 状态：草案 v1
+- 数据：`content/economy/prices.json`　说明：`content/economy/economy.md`
+
+## 1. 原则
+
+- 游戏**只上报** `item / level / clientOrderId`（由 SDK 生成），从不上报价格；扣多少由 sun-api 按当时的价格表决定。
+- 游戏按钮上显示的价格来自 `SunSDK.init()` 返回的 `prices`（即 `GET /v1/prices?gameId=`），只是参考；确认弹窗由大厅显示真实价格。
+- 查价顺序和 SDK 的 `findPrice` 一致：先找 `item + level`，没有再用该 `item` 的默认价。
+
+## 2. `prices.json` 格式
+
+```jsonc
+{
+  "version": 1,
+  "global": { "items": [{ "item": "revive", "price": 5000 }] }, // 全局默认，gameId = "*"
+  "games": {
+    "runner": {
+      "gameId": "runner",
+      "items": [
+        { "item": "revive", "price": 12000 }, // 默认价（必须有）
+        { "item": "revive", "level": 1, "price": 3000 }, // 指定 level 的价格
+      ],
+    },
+  },
+  "limits": {
+    "perRun": { "runner.revive": 3 }, // 每局上限，由游戏执行
+    "dailySpendCapSun": 60000, // 建议的每日上限（服务端尚未实现）
+    "gameLimits": [
+      { "gameId": "runner", "maxScorePerSec": 90, "maxScoreBase": 2000, "maxLevel": 4 },
+    ],
+  },
+}
+```
+
+`games.<id>` 整块可以直接作为 `PUT /v1/admin/prices` 的请求体；`limits.gameLimits` 的每一项可以直接作为 `PUT /v1/admin/game-limits` 的请求体。
+
+## 3. 每款游戏里 `level` 的含义
+
+| gameId    | `level` 的含义                                                                   | 用到的 item                                  |
+| --------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
+| `runner`  | 无尽模式没有关卡：`revive` 的 level = 本局第几次复活（1–3）；`shield` 不带 level | `revive`、`shield`                           |
+| `match3`  | 关卡号 1–30                                                                      | `extra_moves`、`hint`、`skip_level`          |
+| `cricket` | 关卡号 1–20                                                                      | `reroll`（重打本球）、`revive`、`skip_level` |
+
+`reportProgress / gameOver` 里的 `level`：match3 和 cricket 是关卡号；runner 是“本局已复活次数 + 1”（1–4）。`score`：runner 是总分，match3 是关卡分数，cricket 是本局得分（runs）。
+
+## 4. 对接口约定的改动（需要架构组、引擎组确认）
+
+- **新增 item `shield`**（跑酷开局护盾）。本 PR 已经在 `packages/sun-sdk` 的 `SunItem`、默认价格和 `sdk-protocol.md` 里加上；sun-api 的 item 白名单和种子价格需要架构组同步加，否则 `shield` 扣费会被拒绝（游戏侧只是买不了护盾，不影响其他功能）。
+- 跑酷用 `level` 表示“第几次复活”来实现递增价。服务端如果想防止客户端一直报 `level: 1`，可以按 `sessionId` 数本局已成功的 `revive` 次数来校验或直接定价。
+
+## 5. 游戏侧的判定规则（影响难度和道具价值）
+
+- 板球：完美击球不会出局；“good”里点早了会打高球（可能 4 分，也可能被接杀，守场员越多越危险），点晚了是贴地球（安全，1–2 分）。第 8 关起只有 2 个门。调参脚本 `content/art/pipeline/cricket.py` 已按这套规则重跑，关卡目标分随之更新。
+- 三消：过关后剩余步数会变成直线块引爆（每步另加 80 分），所以星级比内容组机器人估的容易一点。

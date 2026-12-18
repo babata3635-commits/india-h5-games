@@ -20,6 +20,8 @@ export type GameDefinition = {
   orientation?: "portrait" | "landscape";
   compliance?: string;
   poster?: string;
+  /** 首页轮播横幅（2:1，无文字） */
+  banner?: string;
   exclusive?: boolean;
   /** 接了阳光 SDK 的自研游戏：SunSDK.init 用的 gameId */
   sdkGameId?: string;
@@ -32,13 +34,75 @@ export type GameDefinition = {
 // 之前的 cricket-3d / ludo-3d / sniper-arena 因来源许可证问题已下线。
 const exclusiveGames: GameDefinition[] = [
   {
+    slug: "runner",
+    title: "Tiffin Dash",
+    hindiTitle: "टिफ़िन डैश",
+    category: "Action",
+    emoji: "🍱",
+    accent: "#1fa398",
+    description: "Tinku has a hot tiffin to deliver and the lanes are busy! Jump over carts and puddles, slide under banners and dodge playful street dogs. Use Sun to revive and keep your best run going.",
+    hindiDescription: "टिंकू को गरम टिफ़िन पहुँचाना है और गलियाँ भरी हुई हैं! ठेलों और गड्ढों के ऊपर से कूदें, बैनरों के नीचे से फिसलें और गली के कुत्तों से बचें। Sun से रिवाइव करके अपनी दौड़ जारी रखें।",
+    type: "local",
+    provider: "KHELO24",
+    iframeUrl: "/games/runner/index.html",
+    devUrl: "http://localhost:5181/",
+    sdkGameId: "runner",
+    views: "New",
+    tags: ["runner", "arcade", "exclusive"],
+    tagline: "Run the streets and deliver lunch on time!",
+    orientation: "portrait",
+    compliance: "Exclusive · Sun",
+    exclusive: true,
+  },
+  {
+    slug: "match3",
+    title: "Masala Match",
+    hindiTitle: "मसाला मैच",
+    category: "Puzzle",
+    emoji: "🌶️",
+    accent: "#e84a7f",
+    description: "A colourful puzzle full of chillies, marigolds, mangoes and more. Match three or more to clear jelly, break crates and reach the goal before you run out of moves. Stuck? Use Sun for +5 moves or a hint.",
+    hindiDescription: "मिर्च, गेंदे, आम और बहुत कुछ से भरी रंगीन पहेली। तीन या ज़्यादा मिलाकर जेली साफ़ करें, पेटियाँ तोड़ें और चालें ख़त्म होने से पहले लक्ष्य पूरा करें। अटक गए? Sun से +5 चालें या हिंट लें।",
+    type: "local",
+    provider: "KHELO24",
+    iframeUrl: "/games/match3/index.html",
+    devUrl: "http://localhost:5182/",
+    sdkGameId: "match3",
+    views: "New",
+    tags: ["match-3", "puzzle", "exclusive"],
+    tagline: "Swap spices, clear the board, beat the level!",
+    orientation: "portrait",
+    compliance: "Exclusive · Sun",
+    exclusive: true,
+  },
+  {
+    slug: "cricket",
+    title: "Gully Sixes",
+    hindiTitle: "गली सिक्सेस",
+    category: "Cricket",
+    emoji: "🏏",
+    accent: "#ff9f1c",
+    description: "Step up to the crease in your own street match. Read the bowler, tap at the right moment and smash fours and sixes to chase down the target. Got out? Use Sun to replay the ball or revive.",
+    hindiDescription: "अपनी गली के मैच में क्रीज़ पर उतरें। गेंदबाज़ को पढ़ें, सही समय पर टैप करें और चौके-छक्के लगाकर लक्ष्य का पीछा करें। आउट हो गए? Sun से गेंद दोबारा खेलें या रिवाइव करें।",
+    type: "local",
+    provider: "KHELO24",
+    iframeUrl: "/games/cricket/index.html",
+    devUrl: "http://localhost:5183/",
+    sdkGameId: "cricket",
+    views: "New",
+    tags: ["cricket", "timing", "exclusive"],
+    tagline: "Time your shot. Chase the target. Hit it out of the gully!",
+    orientation: "portrait",
+    compliance: "Exclusive · Sun",
+    exclusive: true,
+  },
+  {
     slug: "sun-runner",
     title: "Sun Runner",
     hindiTitle: "सन रनर",
     category: "Action",
     emoji: "🦊",
     accent: "#ff8a2a",
-    thumb: "/covers/sun-runner.svg",
     description: "Dash through the evening bazaar, hop over pots and crates, duck under birds and grab every sun on the way. Crash? Revive on the spot with Sun and keep your run alive.",
     hindiDescription: "शाम के बाज़ार में दौड़ें, गमलों और टोकरियों के ऊपर से कूदें, चिड़ियों से बचें और रास्ते का हर सूरज बटोरें। टकरा गए? Sun से वहीं रिवाइव करें और दौड़ जारी रखें।",
     type: "local",
@@ -58,8 +122,14 @@ const exclusiveGames: GameDefinition[] = [
 // Catalog = 50 verified GameMonetize games (specific game-ID URLs + real thumbnails).
 // Demo/emoji games were removed on purpose.
 import feedReal from "./games-feed.real.json";
+import { GAME_ART } from "@/lib/game-art";
+// 自研游戏的封面、横幅、海报按 slug 自动带上（见 lib/game-art.ts）
+const withArt = (g: GameDefinition): GameDefinition => {
+  const art = GAME_ART[g.slug];
+  return art ? { ...g, thumb: art.cover, banner: art.banner, poster: art.poster } : g;
+};
 export const games: GameDefinition[] = [
-  ...exclusiveGames,
+  ...exclusiveGames.map(withArt),
   ...(feedReal as GameDefinition[]).map((g) => ({
     ...g,
     type: "external" as const,

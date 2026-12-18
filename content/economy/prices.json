@@ -1,0 +1,726 @@
+{
+  "version": 1,
+  "currency": "sun",
+  "note": "每个 games.<gameId> 块可以直接作为 PUT /v1/admin/prices 的请求体；global 是全局默认（gameId='*'）。有 level 的条目只对那一关生效，其余用该游戏的默认价。runner 是无尽模式：revive 的 level 表示本局第几次复活。",
+  "global": {
+    "items": [
+      {
+        "item": "revive",
+        "price": 5000
+      },
+      {
+        "item": "skip_level",
+        "price": 10000
+      },
+      {
+        "item": "extra_moves",
+        "price": 3000
+      },
+      {
+        "item": "hint",
+        "price": 2000
+      },
+      {
+        "item": "reroll",
+        "price": 2000
+      },
+      {
+        "item": "shield",
+        "price": 2000
+      }
+    ]
+  },
+  "games": {
+    "runner": {
+      "gameId": "runner",
+      "items": [
+        {
+          "item": "shield",
+          "price": 2000
+        },
+        {
+          "item": "revive",
+          "price": 12000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 3000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "level": 3,
+          "price": 12000
+        }
+      ]
+    },
+    "match3": {
+      "gameId": "match3",
+      "items": [
+        {
+          "item": "hint",
+          "price": 500
+        },
+        {
+          "item": "extra_moves",
+          "price": 4000
+        },
+        {
+          "item": "extra_moves",
+          "level": 1,
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "level": 2,
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "level": 3,
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "level": 4,
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "level": 5,
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "level": 6,
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "level": 7,
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "level": 8,
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "level": 9,
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "level": 10,
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "level": 11,
+          "price": 3000
+        },
+        {
+          "item": "extra_moves",
+          "level": 12,
+          "price": 3000
+        },
+        {
+          "item": "extra_moves",
+          "level": 13,
+          "price": 3000
+        },
+        {
+          "item": "extra_moves",
+          "level": 14,
+          "price": 3000
+        },
+        {
+          "item": "extra_moves",
+          "level": 15,
+          "price": 3000
+        },
+        {
+          "item": "extra_moves",
+          "level": 16,
+          "price": 3000
+        },
+        {
+          "item": "extra_moves",
+          "level": 17,
+          "price": 3000
+        },
+        {
+          "item": "extra_moves",
+          "level": 18,
+          "price": 3000
+        },
+        {
+          "item": "extra_moves",
+          "level": 19,
+          "price": 3000
+        },
+        {
+          "item": "extra_moves",
+          "level": 20,
+          "price": 3000
+        },
+        {
+          "item": "extra_moves",
+          "level": 21,
+          "price": 4000
+        },
+        {
+          "item": "extra_moves",
+          "level": 22,
+          "price": 4000
+        },
+        {
+          "item": "extra_moves",
+          "level": 23,
+          "price": 4000
+        },
+        {
+          "item": "extra_moves",
+          "level": 24,
+          "price": 4000
+        },
+        {
+          "item": "extra_moves",
+          "level": 25,
+          "price": 4000
+        },
+        {
+          "item": "extra_moves",
+          "level": 26,
+          "price": 4000
+        },
+        {
+          "item": "extra_moves",
+          "level": 27,
+          "price": 4000
+        },
+        {
+          "item": "extra_moves",
+          "level": 28,
+          "price": 4000
+        },
+        {
+          "item": "extra_moves",
+          "level": 29,
+          "price": 4000
+        },
+        {
+          "item": "extra_moves",
+          "level": 30,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "price": 16000
+        },
+        {
+          "item": "skip_level",
+          "level": 1,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 3,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 4,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 5,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 6,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 7,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 8,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 9,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 10,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 11,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 12,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 13,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 14,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 15,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 16,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 17,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 18,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 19,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 20,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 21,
+          "price": 16000
+        },
+        {
+          "item": "skip_level",
+          "level": 22,
+          "price": 16000
+        },
+        {
+          "item": "skip_level",
+          "level": 23,
+          "price": 16000
+        },
+        {
+          "item": "skip_level",
+          "level": 24,
+          "price": 16000
+        },
+        {
+          "item": "skip_level",
+          "level": 25,
+          "price": 16000
+        },
+        {
+          "item": "skip_level",
+          "level": 26,
+          "price": 16000
+        },
+        {
+          "item": "skip_level",
+          "level": 27,
+          "price": 16000
+        },
+        {
+          "item": "skip_level",
+          "level": 28,
+          "price": 16000
+        },
+        {
+          "item": "skip_level",
+          "level": 29,
+          "price": 16000
+        },
+        {
+          "item": "skip_level",
+          "level": 30,
+          "price": 16000
+        }
+      ]
+    },
+    "cricket": {
+      "gameId": "cricket",
+      "items": [
+        {
+          "item": "reroll",
+          "price": 2500
+        },
+        {
+          "item": "reroll",
+          "level": 1,
+          "price": 1500
+        },
+        {
+          "item": "reroll",
+          "level": 2,
+          "price": 1500
+        },
+        {
+          "item": "reroll",
+          "level": 3,
+          "price": 1500
+        },
+        {
+          "item": "reroll",
+          "level": 4,
+          "price": 1500
+        },
+        {
+          "item": "reroll",
+          "level": 5,
+          "price": 1500
+        },
+        {
+          "item": "reroll",
+          "level": 6,
+          "price": 1500
+        },
+        {
+          "item": "reroll",
+          "level": 7,
+          "price": 1500
+        },
+        {
+          "item": "reroll",
+          "level": 8,
+          "price": 2000
+        },
+        {
+          "item": "reroll",
+          "level": 9,
+          "price": 2000
+        },
+        {
+          "item": "reroll",
+          "level": 10,
+          "price": 2000
+        },
+        {
+          "item": "reroll",
+          "level": 11,
+          "price": 2000
+        },
+        {
+          "item": "reroll",
+          "level": 12,
+          "price": 2000
+        },
+        {
+          "item": "reroll",
+          "level": 13,
+          "price": 2000
+        },
+        {
+          "item": "reroll",
+          "level": 14,
+          "price": 2000
+        },
+        {
+          "item": "reroll",
+          "level": 15,
+          "price": 2500
+        },
+        {
+          "item": "reroll",
+          "level": 16,
+          "price": 2500
+        },
+        {
+          "item": "reroll",
+          "level": 17,
+          "price": 2500
+        },
+        {
+          "item": "reroll",
+          "level": 18,
+          "price": 2500
+        },
+        {
+          "item": "reroll",
+          "level": 19,
+          "price": 2500
+        },
+        {
+          "item": "reroll",
+          "level": 20,
+          "price": 2500
+        },
+        {
+          "item": "revive",
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 3,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 4,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 5,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 6,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 7,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 8,
+          "price": 5000
+        },
+        {
+          "item": "revive",
+          "level": 9,
+          "price": 5000
+        },
+        {
+          "item": "revive",
+          "level": 10,
+          "price": 5000
+        },
+        {
+          "item": "revive",
+          "level": 11,
+          "price": 5000
+        },
+        {
+          "item": "revive",
+          "level": 12,
+          "price": 5000
+        },
+        {
+          "item": "revive",
+          "level": 13,
+          "price": 5000
+        },
+        {
+          "item": "revive",
+          "level": 14,
+          "price": 5000
+        },
+        {
+          "item": "revive",
+          "level": 15,
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "level": 16,
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "level": 17,
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "level": 18,
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "level": 19,
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "level": 20,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "price": 15000
+        },
+        {
+          "item": "skip_level",
+          "level": 1,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 3,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 4,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 5,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 6,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 7,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 8,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 9,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 10,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 11,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 12,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 13,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 14,
+          "price": 12000
+        },
+        {
+          "item": "skip_level",
+          "level": 15,
+          "price": 15000
+        },
+        {
+          "item": "skip_level",
+          "level": 16,
+          "price": 15000
+        },
+        {
+          "item": "skip_level",
+          "level": 17,
+          "price": 15000
+        },
+        {
+          "item": "skip_level",
+          "level": 18,
+          "price": 15000
+        },
+        {
+          "item": "skip_level",
+          "level": 19,
+          "price": 15000
+        },
+        {
+          "item": "skip_level",
+          "level": 20,
+          "price": 15000
+        }
+      ]
+    }
+  },
+  "limits": {
+    "perRun": {
+      "runner.revive": 3,
+      "runner.shield": 1,
+      "match3.extra_moves": 3,
+      "cricket.revive": 1
+    },
+    "dailySpendCapSun": 60000,
+    "gameLimits": [
+      {
+        "gameId": "runner",
+        "maxScorePerSec": 90,
+        "maxScoreBase": 2000,
+        "maxLevel": 4
+      },
+      {
+        "gameId": "match3",
+        "maxScorePerSec": 600,
+        "maxScoreBase": 3000,
+        "maxLevel": 30
+      },
+      {
+        "gameId": "cricket",
+        "maxScorePerSec": 4,
+        "maxScoreBase": 12,
+        "maxLevel": 20
+      }
+    ]
+  }
+}

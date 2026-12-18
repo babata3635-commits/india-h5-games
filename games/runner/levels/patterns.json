@@ -1,0 +1,341 @@
+{
+ "$schema": "./patterns.schema.json",
+ "version": 1,
+ "patterns": {
+  "single_cone": {
+   "len": 14,
+   "tier": 1,
+   "items": [
+    {
+     "t": "obs_cone",
+     "x": 7,
+     "act": "jump"
+    }
+   ]
+  },
+  "coin_arc": {
+   "len": 16,
+   "tier": 1,
+   "items": [
+    {
+     "t": "obs_barrier",
+     "x": 8,
+     "act": "jump"
+    },
+    {
+     "t": "sun_coin",
+     "x": 5.0,
+     "y": 1
+    },
+    {
+     "t": "sun_coin",
+     "x": 6.5,
+     "y": 2
+    },
+    {
+     "t": "sun_coin",
+     "x": 8.0,
+     "y": 3
+    },
+    {
+     "t": "sun_coin",
+     "x": 9.5,
+     "y": 3.4
+    },
+    {
+     "t": "sun_coin",
+     "x": 11.0,
+     "y": 3
+    },
+    {
+     "t": "sun_coin",
+     "x": 12.5,
+     "y": 2
+    },
+    {
+     "t": "sun_coin",
+     "x": 14.0,
+     "y": 1
+    }
+   ]
+  },
+  "puddle": {
+   "len": 14,
+   "tier": 1,
+   "items": [
+    {
+     "t": "obs_puddle",
+     "x": 7,
+     "act": "jump"
+    }
+   ]
+  },
+  "coin_line": {
+   "len": 14,
+   "tier": 1,
+   "items": [
+    {
+     "t": "sun_coin",
+     "x": 2.0,
+     "y": 0.6
+    },
+    {
+     "t": "sun_coin",
+     "x": 3.5,
+     "y": 0.6
+    },
+    {
+     "t": "sun_coin",
+     "x": 5.0,
+     "y": 0.6
+    },
+    {
+     "t": "sun_coin",
+     "x": 6.5,
+     "y": 0.6
+    },
+    {
+     "t": "sun_coin",
+     "x": 8.0,
+     "y": 0.6
+    },
+    {
+     "t": "sun_coin",
+     "x": 9.5,
+     "y": 0.6
+    },
+    {
+     "t": "sun_coin",
+     "x": 11.0,
+     "y": 0.6
+    },
+    {
+     "t": "sun_coin",
+     "x": 12.5,
+     "y": 0.6
+    }
+   ]
+  },
+  "banner_slide": {
+   "len": 16,
+   "tier": 2,
+   "items": [
+    {
+     "t": "obs_banner",
+     "x": 8,
+     "act": "slide"
+    },
+    {
+     "t": "sun_coin",
+     "x": 7,
+     "y": 0.3
+    },
+    {
+     "t": "sun_coin",
+     "x": 8.5,
+     "y": 0.3
+    },
+    {
+     "t": "sun_coin",
+     "x": 10,
+     "y": 0.3
+    }
+   ]
+  },
+  "crates": {
+   "len": 16,
+   "tier": 2,
+   "items": [
+    {
+     "t": "obs_crates",
+     "x": 8,
+     "act": "jump"
+    }
+   ]
+  },
+  "cone_pair": {
+   "len": 22,
+   "tier": 2,
+   "items": [
+    {
+     "t": "obs_cone",
+     "x": 6,
+     "act": "jump"
+    },
+    {
+     "t": "obs_cone",
+     "x": 17,
+     "act": "jump"
+    }
+   ]
+  },
+  "clothesline": {
+   "len": 18,
+   "tier": 2,
+   "items": [
+    {
+     "t": "obs_clothesline",
+     "x": 9,
+     "act": "slide"
+    }
+   ]
+  },
+  "jump_slide": {
+   "len": 22,
+   "tier": 3,
+   "items": [
+    {
+     "t": "obs_barrier",
+     "x": 6,
+     "act": "jump"
+    },
+    {
+     "t": "obs_banner",
+     "x": 17,
+     "act": "slide"
+    }
+   ]
+  },
+  "slide_jump": {
+   "len": 22,
+   "tier": 3,
+   "items": [
+    {
+     "t": "obs_clothesline",
+     "x": 6,
+     "act": "slide"
+    },
+    {
+     "t": "obs_puddle",
+     "x": 17,
+     "act": "jump"
+    }
+   ]
+  },
+  "dog_run": {
+   "len": 22,
+   "tier": 3,
+   "items": [
+    {
+     "t": "obs_dog",
+     "x": 14,
+     "act": "jump",
+     "moves": {
+      "speed": -2.5
+     }
+    }
+   ]
+  },
+  "triple_hop": {
+   "len": 30,
+   "tier": 3,
+   "items": [
+    {
+     "t": "obs_cone",
+     "x": 5,
+     "act": "jump"
+    },
+    {
+     "t": "obs_puddle",
+     "x": 15,
+     "act": "jump"
+    },
+    {
+     "t": "obs_cone",
+     "x": 25,
+     "act": "jump"
+    }
+   ]
+  },
+  "shield_gift": {
+   "len": 16,
+   "tier": 2,
+   "items": [
+    {
+     "t": "pick_shield",
+     "x": 8,
+     "y": 2.5
+    }
+   ],
+   "maxPerRun": 2
+  },
+  "magnet_gift": {
+   "len": 16,
+   "tier": 2,
+   "items": [
+    {
+     "t": "pick_magnet",
+     "x": 8,
+     "y": 2.5
+    }
+   ],
+   "maxPerRun": 3
+  },
+  "tiffin_bonus": {
+   "len": 18,
+   "tier": 3,
+   "items": [
+    {
+     "t": "obs_crates",
+     "x": 6,
+     "act": "jump"
+    },
+    {
+     "t": "pick_tiffin",
+     "x": 6,
+     "y": 4.2
+    }
+   ]
+  },
+  "gauntlet": {
+   "len": 42,
+   "tier": 4,
+   "items": [
+    {
+     "t": "obs_barrier",
+     "x": 5,
+     "act": "jump"
+    },
+    {
+     "t": "obs_banner",
+     "x": 15,
+     "act": "slide"
+    },
+    {
+     "t": "obs_dog",
+     "x": 28,
+     "act": "jump",
+     "moves": {
+      "speed": -2
+     }
+    },
+    {
+     "t": "obs_cone",
+     "x": 38,
+     "act": "jump"
+    }
+   ]
+  },
+  "tight_mix": {
+   "len": 31,
+   "tier": 4,
+   "items": [
+    {
+     "t": "obs_clothesline",
+     "x": 5,
+     "act": "slide"
+    },
+    {
+     "t": "obs_crates",
+     "x": 16,
+     "act": "jump"
+    },
+    {
+     "t": "obs_banner",
+     "x": 26,
+     "act": "slide"
+    }
+   ]
+  }
+ }
+}

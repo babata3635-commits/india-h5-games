@@ -1,0 +1,41 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 2,
+  "version": 1,
+  "difficulty": "easy",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      "......."
+    ]
+  },
+  "colors": 4,
+  "moves": 18,
+  "goals": [
+    {
+      "type": "collect",
+      "tile": "chili",
+      "count": 38
+    }
+  ],
+  "stars": [
+    6200,
+    8800,
+    11500
+  ],
+  "tutorial": "match3.tut.collect",
+  "sim": {
+    "bot": "greedy-no-specials",
+    "runs": 200,
+    "botWinRate": 1.0,
+    "botMedianMoves": 11
+  }
+}

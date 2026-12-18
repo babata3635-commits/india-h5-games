@@ -7,10 +7,10 @@ import { getBalance, spendSun, useStore, type User } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 
 export type ItemId = "revive" | "double" | "vip24";
-const ITEMS: { id: ItemId; icon: string; price: number; labelEn: string; labelZh: string }[] = [
-  { id: "revive", icon: "❤️‍🔥", price: 5000, labelEn: "Revive Card", labelZh: "复活卡" },
-  { id: "double", icon: "✨", price: 10000, labelEn: "Double Sun Card", labelZh: "双倍阳光卡" },
-  { id: "vip24", icon: "👑", price: 30000, labelEn: "24h Golden VIP", labelZh: "24小时黄金VIP" },
+const ITEMS: { id: ItemId; icon: string; price: number; labelEn: string }[] = [
+  { id: "revive", icon: "❤️‍🔥", price: 5000, labelEn: "Revive Card" },
+  { id: "double", icon: "✨", price: 10000, labelEn: "Double Sun Card" },
+  { id: "vip24", icon: "👑", price: 30000, labelEn: "24h Golden VIP" },
 ];
 
 function activeUntilKey(id: ItemId) { return `k24_item_${id}_until`; }
@@ -33,9 +33,9 @@ export default function ItemBar() {
         const users = JSON.parse(localStorage.getItem("k24_users") || "{}");
         if (users[user.uid]) { users[user.uid].reviveCards = (users[user.uid].reviveCards || 0) + 1; localStorage.setItem("k24_users", JSON.stringify(users)); }
       }
-      toast(`已购买 ${item.labelZh} · −☀ ${item.price.toLocaleString("en-IN")}`);
+      toast(`${item.labelEn} purchased · −☀ ${item.price.toLocaleString("en-IN")}`);
     } else {
-      toast("阳光值不足，去充值或看短剧赚阳光 →");
+      toast("Not enough Sun. Top up or redeem a Game Key →");
     }
   }
 
@@ -47,12 +47,12 @@ export default function ItemBar() {
         return (
           <button key={item.id} disabled={active} onClick={() => buy(item)} className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-black transition-colors ${active ? "border-[#f6c453] bg-[#2a1d12] text-[#f6c453]" : "border-[#3b2d60] bg-[#0f0b15] text-[#ddd5eb] hover:border-[#e755a7]"}`}>
             <span className="text-base">{item.icon}</span>
-            <span className="whitespace-nowrap">{item.labelZh}</span>
+            <span className="whitespace-nowrap">{item.labelEn}</span>
             {active ? <span className="text-[10px] text-[#f6c453]">{hoursLeft("vip24")}h</span> : <span className="text-[10px] font-bold text-[#f6c453]">☀{item.price / 1000}k</span>}
           </button>
         );
       })}
-      {balance < 5000 && <Link href="/recharge" className="ml-auto shrink-0 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-3 py-2 text-xs font-black text-white">去充值</Link>}
+      {balance < 5000 && <Link href="/recharge" className="ml-auto shrink-0 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-3 py-2 text-xs font-black text-white">Top up</Link>}
     </div>
   );
 }

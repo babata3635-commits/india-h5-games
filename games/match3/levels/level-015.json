@@ -1,0 +1,41 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 15,
+  "version": 1,
+  "difficulty": "hard",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      "b..j..b",
+      "...j...",
+      "...j...",
+      "...j...",
+      "...j...",
+      "...j...",
+      "...j...",
+      "b..j..b"
+    ]
+  },
+  "colors": 5,
+  "moves": 19,
+  "goals": [
+    {
+      "type": "jelly"
+    },
+    {
+      "type": "crate"
+    }
+  ],
+  "stars": [
+    2400,
+    3400,
+    4500
+  ],
+  "sim": {
+    "bot": "greedy-no-specials",
+    "runs": 200,
+    "botWinRate": 0.78,
+    "botMedianMoves": 13
+  }
+}

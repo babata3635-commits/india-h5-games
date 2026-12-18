@@ -1,0 +1,43 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 6,
+  "version": 1,
+  "difficulty": "normal",
+  "venue": "cricket.venue.rooftop",
+  "bowler": {
+    "name": "cricket.bowler.raju",
+    "style": "pace",
+    "speedKmh": [
+      103,
+      120
+    ]
+  },
+  "balls": 12,
+  "wickets": 3,
+  "target": 45,
+  "deliveries": {
+    "straight": 0.8,
+    "swing": 0.18,
+    "spin": 0.16
+  },
+  "timing": {
+    "perfectMs": 51,
+    "goodMs": 111
+  },
+  "fielders": 4,
+  "stars": {
+    "2": {
+      "ballsLeft": 2
+    },
+    "3": {
+      "ballsLeft": 4,
+      "wicketsLost": 0
+    }
+  },
+  "sim": {
+    "model": "avg-player-sigma42ms",
+    "runs": 3000,
+    "winRate": 0.88,
+    "winRateWithRevive": 0.88
+  }
+}
