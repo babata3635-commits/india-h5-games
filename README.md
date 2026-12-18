@@ -24,12 +24,12 @@ khelo24 游戏大厅、阳光（Sun）SDK 和自研 H5 小游戏的 monorepo。
 
 ```bash
 pnpm install
-pnpm dev        # 同时启动演示宿主页 http://localhost:3000 和模板游戏 http://localhost:5174
+pnpm dev        # 同时启动大厅 http://localhost:3000 和模板游戏 http://localhost:5174
 ```
 
-打开 http://localhost:3000 ，进入 Sun Runner，撞到障碍后点 Revive，就能看到完整的"死亡 → 花 Sun 复活 → 继续"流程（用的是浏览器本地的模拟钱包，测试 Key：`DEMO-100K`、`DEMO-200K`）。
+打开 http://localhost:3000 ，进入 Sun Runner，撞到障碍后点 Revive，就能看到完整的"死亡 → 花 Sun 复活 → 继续"流程。进游戏会自动游客登录并送 5,000 Sun，正好够复活一次；再死一次会提示余额不足并引导兑换 Key。
 
-直接打开 http://localhost:5174 则是游戏独立运行，SDK 自动进入 mock 模式。
+直接打开 http://localhost:5174 则是游戏独立运行，SDK 进入 mock 模式（本地假钱包，只在开发时可用，正式包里是关掉的）。
 
 ## 常用命令
 
@@ -38,8 +38,8 @@ pnpm lint            # ESLint
 pnpm format          # Prettier
 pnpm typecheck       # 所有包的类型检查
 pnpm test            # 所有包的单元测试（Vitest）
-pnpm build           # 构建所有包；游戏产物会被拷进宿主页的 public/games/
-pnpm --filter @khelo/host-demo e2e    # 冒烟测试（Playwright，需先 pnpm build）
+pnpm build           # 构建所有包；游戏产物会被拷进大厅的 public/games/
+pnpm --filter @khelo/lobby e2e    # 冒烟测试（Playwright，需先 pnpm build）
 pnpm new-game <slug> ["Title"]        # 用模板新建一款游戏到 games/<slug>
 ```
 
@@ -47,7 +47,13 @@ pnpm new-game <slug> ["Title"]        # 用模板新建一款游戏到 games/<sl
 
 1. `pnpm new-game my-game "My Game"`，然后 `pnpm install`。
 2. 在 `games/my-game/src/scenes/` 里改玩法；SDK、暂停、音效、多语言的用法见 `packages/game-template/README.md`。
-3. 在宿主的游戏注册表里加一条（现在是 `apps/host-demo/src/lib/games.ts`）。
+3. 在大厅的游戏目录 `apps/lobby/data/games.ts` 的 `exclusiveGames` 里加一条，`sdkGameId` 填游戏的 gameId。
+
+## 已知问题（等 sun-api 上线后解决，架构组）
+
+- 钱包余额、已兑换的 Key 仍存在浏览器本地（`apps/lobby/lib/store.ts`），用户可以自己改，Key 校验也在前端。现在不能用于真实结算。
+- 充值是模拟的，没有接支付。
+- 阳光 SDK 这一层已经准备好：大厅通过 `apps/lobby/lib/sun-wallet.ts` 里的 `WalletBackend` 访问钱包，换成 `HttpWallet` 即可接服务端。
 
 ## 约定
 

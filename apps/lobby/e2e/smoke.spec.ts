@@ -1,6 +1,6 @@
 import { expect, test, type Frame, type Page } from '@playwright/test';
 
-/** 冒烟：兑换 Key、进游戏、死亡 → 花 Sun 复活（含余额不足 → 兑换 → 复活）。全程用模拟钱包。 */
+/** 冒烟：进自研游戏、死亡 → 花 Sun 复活 → 余额不足 → 兑换 Key → 再复活。 */
 
 interface GameWindow {
   __game: {
@@ -11,7 +11,9 @@ interface GameWindow {
       getScene(key: string): {
         state: string;
         revivesUsed: number;
-        children: { list: Array<{ type: string; x: number; y: number }> };
+        children: {
+          list: Array<{ type: string; x: number; y: number; depth: number; scale: number }>;
+        };
       };
     };
   };
@@ -71,6 +73,19 @@ async function playUntilRevivePanel(page: Page, frame: Frame) {
   await page.waitForTimeout(1600); // 复活面板弹出
 }
 
+/** 等主角撞上障碍、复活面板弹出并停稳（无显卡环境里游戏时间比真实时间慢，不能用固定等待）。 */
+async function waitRevivePanel(frame: Frame) {
+  await frame.waitForFunction(
+    () => {
+      const s = (window as unknown as GameWindow).__game.scene.getScene('Game');
+      const panel = s.children.list.find((o) => o.depth === 501);
+      return s.state === 'dead' && !!panel && panel.scale > 0.99;
+    },
+    null,
+    { timeout: 60_000 },
+  );
+}
+
 async function tapRevive(page: Page, frame: Frame) {
   const pos = await frame.evaluate(() => {
     const g = (window as unknown as GameWindow).__game;
@@ -79,34 +94,32 @@ async function tapRevive(page: Page, frame: Frame) {
   await tapGame(page, frame, pos);
 }
 
-const balance = (page: Page) => page.getByTestId('balance-value');
+/** 当前登录账户的 Sun 余额（现在还存在浏览器本地，见 lib/store.ts）。 */
+const balance = (page: Page) =>
+  page.evaluate(() => {
+    const uid = localStorage.getItem('k24_session') || 'anon';
+    return Number(JSON.parse(localStorage.getItem(`k24_${uid}_balance`) || '0'));
+  });
 
-test('redeem a key from the lobby', async ({ page }) => {
+const gameState = (frame: Frame) =>
+  frame.evaluate(() => {
+    const s = (window as unknown as GameWindow).__game.scene.getScene('Game');
+    return { state: s.state, revives: s.revivesUsed };
+  });
+
+test('home lists the first-party game and no unlicensed ones', async ({ page }) => {
   await page.goto('/');
-  await expect(balance(page)).toHaveText('100,000');
-
-  await page.getByTestId('balance').click();
-  await page.getByTestId('redeem-input').fill('WRONG-KEY');
-  await page.getByTestId('redeem-submit').click();
-  await expect(page.getByTestId('redeem-error')).toBeVisible();
-
-  await page.getByTestId('redeem-input').fill('demo-100k');
-  await page.getByTestId('redeem-submit').click();
-  await expect(page.getByTestId('redeem-success')).toContainText('100,000');
-  await page.getByTestId('redeem-done').click();
-  await expect(balance(page)).toHaveText('200,000');
-
-  // Key 只能用一次
-  await page.getByTestId('balance').click();
-  await page.getByTestId('redeem-input').fill('DEMO-100K');
-  await page.getByTestId('redeem-submit').click();
-  await expect(page.getByTestId('redeem-error')).toBeVisible();
+  await expect(page.locator('a[href="/game/sun-runner"]').first()).toBeVisible();
+  for (const slug of ['cricket-3d', 'ludo-3d', 'sniper-arena']) {
+    await expect(page.locator(`a[href="/game/${slug}"]`)).toHaveCount(0);
+  }
 });
 
-test('die -> spend Sun to revive -> keep playing', async ({ page }) => {
-  await page.goto('/');
-  await page.getByTestId('game-sun-runner-demo').click();
+test('die -> revive with Sun -> run out -> redeem a key -> revive again', async ({ page }) => {
+  await page.goto('/game/sun-runner');
   const frame = await gameFrame(page);
+  // 进游戏自动游客登录，新账号送 5,000 Sun，正好够复活一次
+  await expect.poll(() => balance(page)).toBe(5000);
   await playUntilRevivePanel(page, frame);
 
   await tapRevive(page, frame);
@@ -114,48 +127,29 @@ test('die -> spend Sun to revive -> keep playing', async ({ page }) => {
 
   // 先取消：不扣费，游戏仍停在复活面板
   await page.getByTestId('spend-cancel').click();
-  await expect(balance(page)).toHaveText('100,000');
-  expect(
-    await frame.evaluate(
-      () => (window as unknown as GameWindow).__game.scene.getScene('Game').state,
-    ),
-  ).toBe('dead');
+  expect(await balance(page)).toBe(5000);
+  expect((await gameState(frame)).state).toBe('dead');
 
   await page.waitForTimeout(400);
   await tapRevive(page, frame);
   await page.getByTestId('spend-confirm').click();
-  await expect(balance(page)).toHaveText('95,000');
-  await frame.waitForFunction(() => {
-    const s = (window as unknown as GameWindow).__game.scene.getScene('Game');
-    return s.state === 'running' && s.revivesUsed === 1;
-  });
-});
+  await expect.poll(() => balance(page)).toBe(0);
+  await expect.poll(() => gameState(frame)).toEqual({ state: 'running', revives: 1 });
 
-test('not enough Sun -> redeem a key -> revive', async ({ page }) => {
-  await page.goto('/');
-  await expect(balance(page)).toHaveText('100,000');
-  // 把模拟钱包的余额改成 0
-  await page.evaluate(() => {
-    const k = 'khelo:mock-wallet';
-    const s = JSON.parse(localStorage.getItem(k)!);
-    s.balance = 0;
-    localStorage.setItem(k, JSON.stringify(s));
-  });
-  await page.goto('/play/sun-runner-demo/');
-  await expect(balance(page)).toHaveText('0');
-  const frame = await gameFrame(page);
-  await playUntilRevivePanel(page, frame);
-
+  // 第二次死亡：余额不足 → 引导兑换 Key → 回到确认弹窗 → 复活
+  await waitRevivePanel(frame);
   await tapRevive(page, frame);
   await expect(page.getByTestId('redeem-need')).toBeVisible();
-  await page.getByTestId('redeem-input').fill('DEMO-200K');
+  await page.getByTestId('redeem-input').fill('NOT-A-KEY');
   await page.getByTestId('redeem-submit').click();
-  await page.getByTestId('redeem-done').click();
+  await expect(page.getByTestId('redeem-error')).toBeVisible();
+  await page.getByTestId('redeem-input').fill('KH100-AAAG');
+  await page.getByTestId('redeem-submit').click();
+  await expect(page.getByTestId('redeem-ok')).toBeVisible();
+  await page.getByTestId('redeem-close').click();
 
   await expect(page.getByTestId('spend-modal')).toBeVisible();
   await page.getByTestId('spend-confirm').click();
-  await expect(balance(page)).toHaveText('195,000');
-  await frame.waitForFunction(
-    () => (window as unknown as GameWindow).__game.scene.getScene('Game').state === 'running',
-  );
+  await expect.poll(() => balance(page)).toBe(95_000);
+  await expect.poll(() => gameState(frame)).toEqual({ state: 'running', revives: 2 });
 });

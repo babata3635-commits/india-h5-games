@@ -155,7 +155,6 @@ export function useStore<T>(selector: () => T, fallback: T): T {
     window.addEventListener(EVT, sync);
     window.addEventListener("storage", sync);
     return () => { window.removeEventListener(EVT, sync); window.removeEventListener("storage", sync); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return value;
 }

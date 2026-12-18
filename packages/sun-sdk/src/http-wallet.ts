@@ -31,7 +31,13 @@ export class HttpWallet implements WalletBackend {
     this.fetchImpl = opts.fetchImpl ?? fetch.bind(globalThis);
   }
 
-  private async call<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+  private async call<T>(
+    method: string,
+    path: string,
+    body?: unknown,
+    auth = true,
+    retried = false,
+  ): Promise<T> {
     const headers: Record<string, string> = { 'content-type': 'application/json' };
     if (auth) {
       if (!this.token) await this.login();
@@ -51,6 +57,8 @@ export class HttpWallet implements WalletBackend {
     if (!res.ok) {
       if (res.status === 401) {
         this.token = null;
+        // token 过期：重新游客登录后自动重试一次
+        if (auth && !retried) return this.call<T>(method, path, body, auth, true);
         throw new WalletError('UNAUTHORIZED');
       }
       const code = (data.error ?? data.code) as WalletErrorCode | undefined;

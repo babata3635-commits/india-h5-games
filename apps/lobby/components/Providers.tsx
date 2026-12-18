@@ -5,6 +5,8 @@ import { UICtx } from "@/lib/ui";
 import AuthModal from "@/components/AuthModal";
 import RedeemModal from "@/components/RedeemModal";
 import CoinBurst from "@/components/CoinBurst";
+import SpendConfirmModal from "@/components/SpendConfirmModal";
+import type { SpendPrompt } from "@khelo/sun-sdk";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -24,7 +26,9 @@ function InstallGuide({ onClose }: { onClose: () => void }) {
 
 export default function Providers({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState(false);
-  const [redeem, setRedeem] = useState(false);
+  // redeem: 兑换窗口。need/resolve 只在游戏里余额不足被引导过来时有值。
+  const [redeem, setRedeem] = useState<{ need?: SpendPrompt; resolve?: (redeemed: boolean) => void } | null>(null);
+  const [spend, setSpend] = useState<{ prompt: SpendPrompt; resolve: (ok: boolean) => void } | null>(null);
   const [guide, setGuide] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
   const deferred = useRef<InstallPromptEvent | null>(null);
@@ -46,15 +50,19 @@ export default function Providers({ children }: { children: ReactNode }) {
     toastTimer.current = window.setTimeout(() => setToastMsg(""), 2600);
   }, []);
   const openAuth = useCallback(() => setAuth(true), []);
-  const openRedeem = useCallback(() => setRedeem(true), []);
+  const openRedeem = useCallback(() => setRedeem((prev) => { prev?.resolve?.(false); return {}; }), []);
+  const promptRedeem = useCallback((need: SpendPrompt) => new Promise<boolean>((resolve) => setRedeem((prev) => { prev?.resolve?.(false); return { need, resolve }; })), []);
+  const confirmSpend = useCallback((prompt: SpendPrompt) => new Promise<boolean>((resolve) => setSpend((prev) => { prev?.resolve(false); return { prompt, resolve }; })), []);
+  const modalOpen = auth || !!redeem || !!spend || guide;
 
   return (
     <I18nProvider>
-      <UICtx.Provider value={{ openAuth, openRedeem, install, toast }}>
+      <UICtx.Provider value={{ openAuth, openRedeem, install, toast, confirmSpend, promptRedeem, modalOpen }}>
         {children}
         <CoinBurst />
         {auth && <AuthModal onClose={() => setAuth(false)} />}
-        {redeem && <RedeemModal onClose={() => setRedeem(false)} />}
+        {spend && <SpendConfirmModal prompt={spend.prompt} onClose={(ok) => { spend.resolve(ok); setSpend(null); }} />}
+        {redeem && <RedeemModal need={redeem.need} onClose={(redeemed) => { redeem.resolve?.(redeemed); setRedeem(null); }} />}
         {guide && <InstallGuide onClose={() => setGuide(false)} />}
         {toastMsg && <div className="fixed inset-x-0 bottom-6 z-[80] mx-auto w-fit max-w-[90vw] rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-2xl">{toastMsg}</div>}
       </UICtx.Provider>

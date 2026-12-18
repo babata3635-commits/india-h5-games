@@ -1,27 +1,34 @@
 {
-  "name": "india-h5-games",
+  "name": "@khelo/lobby",
   "version": "1.0.0",
   "private": true,
+  "description": "khelo24 游戏大厅",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint",
+    "dev": "next dev --port 3000",
+    "collect-games": "node ../../scripts/collect-games.mjs",
+    "build": "pnpm collect-games && next build",
+    "start": "next start --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "e2e": "playwright test",
     "games:fetch": "node scripts/fetch-gamemonetize.mjs"
   },
   "dependencies": {
-    "next": "^15.3.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "phaser": "^3.90.0"
+    "@khelo/sun-sdk": "workspace:*",
+    "next": "~15.5.31",
+    "phaser": "~3.90.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.8.0",
-    "@types/node": "^22.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
   }
 }

@@ -7,7 +7,7 @@
 ```ts
 import { SunSDK } from '@khelo/sun-sdk';
 
-await SunSDK.init({ gameId: 'my-game' });
+await SunSDK.init({ gameId: 'my-game', allowMock: import.meta.env.DEV });
 
 // 玩家死亡后点"复活"
 const r = await SunSDK.requestSpend('revive', { level: 3 });
@@ -21,7 +21,7 @@ SunSDK.gameOver({ level: 3, score: 1500 });
 
 - `requestSpend` 不会抛异常；确认弹窗由大厅显示，游戏不要自己再弹一次确认。
 - 价格只用来展示：`SunSDK.getPrice('revive', level)`。真正扣多少由服务端决定。
-- 不在 iframe 里、或 URL 带 `?sdk=mock` 时自动进入模拟模式（本地假钱包，初始 100,000 Sun）。`?sdk=mock&balance=0` 可以测试余额不足。
+- 模拟模式（本地假钱包，初始 100,000 Sun）只用于开发，要显式打开：`SunSDK.init({ gameId, allowMock: import.meta.env.DEV })`。打开后，不在 iframe 里或 URL 带 `?sdk=mock` 时生效；`?sdk=mock&balance=0` 可以测试余额不足。正式包里不开，没有大厅时 `init` 会失败，游戏应照常可玩。
 
 不用打包工具的游戏可以用 `<script src="sun-sdk.umd.js">`，全局变量是 `SunSDKLib.SunSDK`。
 
@@ -39,7 +39,7 @@ const host = new SunHost({
 iframe.src = gameUrl; // 先建 SunHost 再加载游戏
 ```
 
-完整例子见 `apps/host-demo/src/components/PlayView.tsx`。
+完整例子见 `apps/lobby/components/SunGameFrame.tsx`。
 
 ## 目录
 

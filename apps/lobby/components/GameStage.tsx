@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameDefinition } from "@/data/games";
 import GameRenderer from "@/components/GameRenderer";
-import GameBridge from "@/components/GameBridge";
 import FullscreenButton from "@/components/FullscreenButton";
 import ItemBar from "@/components/ItemBar";
 import { POSTERS } from "@/lib/posters";
@@ -65,14 +64,14 @@ export default function GameStage({ game }: { game: GameDefinition }) {
 
   return (
     <>
-      {game.exclusive && <GameBridge />}
       <style>{`
 .k24-theater .k24-hide-theater{display:none!important}
 .k24-theater .k24-stage-wrap{max-width:100%!important;padding-left:0!important;padding-right:0!important}
 .k24-theater .k24-stage-box{border-radius:0!important;border-left:none!important;border-right:none!important}
 `}</style>
       <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-3 pb-4 sm:px-6">
-        <ItemBar />
+        {/* 自研游戏在游戏里通过阳光 SDK 花 Sun，不显示站外道具栏 */}
+        {!game.sdkGameId && <ItemBar />}
         <div id="k24-stage" className={`k24-stage-box mt-3 rounded-3xl border border-[#29233a] bg-[#120d19] p-2 sm:p-4 ${fullscreen ? "flex h-[100dvh] flex-col justify-center" : ""}`}>
           <div className={`mb-3 flex items-center justify-between gap-2 ${fullscreen ? "px-1" : ""}`}>
             <span className="text-xs font-black uppercase tracking-widest text-[#8f83a8]">Live stage</span>
@@ -92,7 +91,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
                 </div>
               </div>
             )}
-            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} title={game.title} onLoad={() => setLoaded(true)} />
+            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} />
           </div>
         </div>
       </div>

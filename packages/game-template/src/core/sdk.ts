@@ -12,7 +12,11 @@ let ready: Promise<InitInfo | null> | null = null;
 SunSDK.onLang(setLang);
 
 export function initSdk(): Promise<InitInfo | null> {
-  ready ??= SunSDK.init({ gameId: GAME_CONFIG.gameId }).then(
+  ready ??= SunSDK.init({
+    gameId: GAME_CONFIG.gameId,
+    // 模拟钱包只在开发时可用；正式包里没有大厅就不能花 Sun（游戏照常能玩）
+    allowMock: import.meta.env.DEV || import.meta.env.VITE_SUN_MOCK === '1',
+  }).then(
     (i) => (info = i),
     (e) => {
       console.warn('[game] SunSDK init failed, Sun spending disabled', e);
