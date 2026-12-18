@@ -13,18 +13,38 @@ export interface UserRow {
 }
 
 /** 游客登录：同一个 deviceId 永远对应同一个用户。只存 deviceId 的哈希。 */
-export async function guestLogin(env: Env, deviceId: string, now: number): Promise<string> {
+export async function guestLogin(env: Env, deviceId: string, now: number, welcomeBonus = 0) {
+  const db = env.DB;
   const deviceHash = await hashDevice(env.KEY_PEPPER, deviceId);
-  const row = await env.DB.prepare(
-    `INSERT INTO users (id, device_hash, created_at, last_seen_at) VALUES (?, ?, ?, ?)
-     ON CONFLICT (device_hash) DO UPDATE SET last_seen_at = excluded.last_seen_at
-     RETURNING id, status`,
-  )
+  const row = await db
+    .prepare(
+      `INSERT INTO users (id, device_hash, created_at, last_seen_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT (device_hash) DO UPDATE SET last_seen_at = excluded.last_seen_at
+       RETURNING id, status, created_at`,
+    )
     .bind(`u_${uuid()}`, deviceHash, now, now)
-    .first<{ id: string; status: string }>();
+    .first<{ id: string; status: string; created_at: number }>();
   if (!row) throw new ApiError('INTERNAL');
   if (row.status !== 'active') throw new ApiError('FORBIDDEN', 'account disabled');
-  return row.id;
+  const isNew = row.created_at === now;
+  if (isNew && welcomeBonus > 0) {
+    // 每个用户最多一笔：账本里已有 bonus 记录时两条语句都不生效
+    await db.batch([
+      db
+        .prepare(
+          `UPDATE users SET balance = balance + ?2
+           WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM ledger WHERE type = 'bonus' AND ref = ?1)`,
+        )
+        .bind(row.id, welcomeBonus),
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO ledger (user_id, type, amount, balance_after, ref, note, created_at)
+           SELECT id, 'bonus', ?2, balance, id, 'welcome', ?3 FROM users WHERE id = ?1`,
+        )
+        .bind(row.id, welcomeBonus, now),
+    ]);
+  }
+  return { userId: row.id, isNew };
 }
 
 export async function getUser(db: D1Database, userId: string): Promise<UserRow> {

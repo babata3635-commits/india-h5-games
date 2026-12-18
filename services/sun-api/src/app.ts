@@ -96,11 +96,12 @@ export function createApp() {
     const deviceId = b.deviceId;
     if (typeof deviceId !== 'string' || !SAFE_ID.test(deviceId) || deviceId.length < 16)
       throw bad('deviceId must be 16-100 chars of [A-Za-z0-9_.:-]');
-    const userId = await guestLogin(c.env, deviceId, now);
+    const { userId, isNew } = await guestLogin(c.env, deviceId, now, limits.welcomeBonus);
     const exp = Math.floor(now / 1000) + limits.tokenTtlSec;
     return c.json({
       token: await signToken(c.env.TOKEN_SECRET, userId, exp),
       userId,
+      isNew,
       expiresAt: exp * 1000,
     });
   });

@@ -29,6 +29,19 @@ describe('登录', () => {
     expect((await t.call('GET', '/wallet', { token: forged })).status).toBe(401);
   });
 
+  it('欢迎奖励默认关闭；打开后每个新用户只发一次，并写流水', async () => {
+    const env = { LIMITS_JSON: JSON.stringify({ welcomeBonus: 5000 }) };
+    const body = { deviceId: 'device-bonus-0123456789' };
+    const a = await t.call('POST', '/auth/guest', { body, env });
+    expect(a.json.isNew).toBe(true);
+    const b = await t.call('POST', '/auth/guest', { body, env });
+    expect(b.json.isNew).toBe(false);
+    expect((await t.call('GET', '/wallet', { token: a.json.token })).json.balance).toBe(5000);
+    const led = await t.call('GET', '/wallet/ledger', { token: a.json.token });
+    expect(led.json.items).toHaveLength(1);
+    expect(led.json.items[0]).toMatchObject({ type: 'bonus', amount: 5000, balanceAfter: 5000 });
+  });
+
   it('deviceId 太短会被拒绝', async () => {
     expect((await t.call('POST', '/auth/guest', { body: { deviceId: 'short' } })).status).toBe(400);
   });

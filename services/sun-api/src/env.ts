@@ -17,6 +17,8 @@ export interface Env {
 export interface Limits {
   /** 登录 token 有效期（秒） */
   tokenTtlSec: number;
+  /** 新用户欢迎奖励（Sun）。默认 0：游客账号可以无限注册，开了就能被刷 */
+  welcomeBonus: number;
   /** 游客登录：每 IP 每 10 分钟次数（印度运营商大量共用出口 IP，按 IP 的限制要放宽） */
   authPerIp: number;
   /** Key 兑换：每用户 / 每 IP 每 10 分钟的尝试次数 */
@@ -47,6 +49,7 @@ export interface Limits {
 
 export const DEFAULT_LIMITS: Limits = {
   tokenTtlSec: 30 * 24 * 3600,
+  welcomeBonus: 0,
   authPerIp: 300,
   redeemPerUser: 10,
   redeemPerIp: 200,

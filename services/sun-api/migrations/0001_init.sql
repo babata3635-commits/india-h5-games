@@ -14,7 +14,7 @@ CREATE TABLE users (
 CREATE TABLE ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id TEXT NOT NULL REFERENCES users (id),
-  type TEXT NOT NULL CHECK (type IN ('redeem', 'spend', 'adjust')),
+  type TEXT NOT NULL CHECK (type IN ('redeem', 'spend', 'adjust', 'bonus')),
   amount INTEGER NOT NULL,
   balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
   ref TEXT NOT NULL,

@@ -51,7 +51,7 @@
 // 请求
 { "deviceId": "3f0e3a52-8a54-4a7e-9d43-0b9d5a1c7e10" }
 // 响应
-{ "token": "v1.u_….1769000000.xxxx", "userId": "u_…", "expiresAt": 1769000000000 }
+{ "token": "v1.u_….1769000000.xxxx", "userId": "u_…", "isNew": false, "expiresAt": 1769000000000 }
 ```
 
 - `deviceId`：前端第一次打开时生成的随机串（推荐 `crypto.randomUUID()`），16 到 100 个字符，只能有 `A-Z a-z 0-9 _ . : -`。同一个 `deviceId` 永远对应同一个用户。
@@ -101,7 +101,7 @@
 }
 ```
 
-按时间倒序。`type`：`redeem`（兑换 Key）、`spend`（游戏内消耗）、`adjust`（客服调账）。有下一页时把 `nextCursor` 原样传回 `cursor`。
+按时间倒序。`type`：`redeem`（兑换 Key）、`spend`（游戏内消耗）、`adjust`（客服调账）、`bonus`（新用户欢迎奖励，默认关闭）。有下一页时把 `nextCursor` 原样传回 `cursor`。
 
 ### `POST /v1/keys/redeem`　兑换 Key
 
@@ -207,13 +207,21 @@
 
 ## 5. 和现有 khelo24 代码的对应关系（迁移时看）
 
-| 现在（浏览器里）                                 | 以后                                                                           |
-| ------------------------------------------------ | ------------------------------------------------------------------------------ |
-| `lib/store.ts` 把余额存在 localStorage           | 余额只从 `GET /v1/wallet` 读；`lib/backend.ts` 的后端实现换成 `HttpWallet`     |
-| `KH100-XXXX` 前端校验位                          | `POST /v1/keys/redeem`，前端不做任何校验                                       |
-| 游戏通过 `khelo24:spend` 自报 `sun` 数额         | 大厅调 `POST /v1/spend`，只传道具名                                            |
-| `app/api/payment/*` 模拟充值（网关失败也加余额） | **sun-api 没有任何充值接口**。接真实支付前，大厅的充值页只能做展示，不能加余额 |
-| `play_seconds` / `play_stars` 存 localStorage    | 服务端按对局时长发 Stars，从 `GET /v1/wallet` 读                               |
+现有代码在分支 `khelo24-original`。
+
+| 现在（浏览器里）                                                                   | 以后                                                                                                                               |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/store.ts`：余额、流水存 localStorage（`getBalance / addSun / spendSun`）      | 余额只从 `GET /v1/wallet` 读，流水从 `GET /v1/wallet/ledger` 读。前端不再有 `addSun`                                               |
+| `lib/backend.ts` 的 `AuthBackend.signIn('guest')` → `{user, isNew, token}`         | `POST /v1/auth/guest` → `{token, userId, isNew}`，可以直接包成 `AuthBackend`。昵称、头像、收藏、历史这些不涉及钱的资料继续留在前端 |
+| `signIn('phone' / 'email')`                                                        | v1 还没有。需要短信/邮件验证码服务商，等确定后加 `POST /v1/auth/otp/*`，并支持把游客账号绑定上去                                   |
+| 注册送 5,000 Sun（`WELCOME_BONUS`）                                                | 服务端配置项 `welcomeBonus`，**默认 0**。游客账号换个 deviceId 就是新号，开了就能无限刷；建议等有手机号登录后只对验证过的账号发    |
+| `KH100-XXXX` / `KH200-XXXX` 前端校验（最后一位由前三位算出，等于固定值，谁都能造） | `POST /v1/keys/redeem`，前端不做任何校验。旧 Key 见第 4 节                                                                         |
+| 游戏通过 `khelo24:spend` 自报 `sun` 数额                                           | 大厅调 `POST /v1/spend`，只传道具名                                                                                                |
+| `ItemBar` 里的复活卡                                                               | `item: "revive"`                                                                                                                   |
+| `ItemBar` 里的双倍阳光卡、24 小时黄金 VIP（限时生效，状态存 localStorage）         | v1 的道具表里没有。限时道具需要服务端记「生效到什么时候」，等玩法组在 economy.md 里定下来再加接口                                  |
+| `app/api/payment/*` 模拟充值（网关失败也加余额）                                   | **sun-api 没有任何充值接口**。接真实支付前，大厅的充值页只能做展示，不能加余额                                                     |
+| 流水类型 `bet` / `win`（用 Sun 下注、赢 Sun）                                      | **不支持，也不建议做**。服务端没有「游戏给玩家加 Sun」的接口：前端报的输赢不可信，而且押注玩法有合规风险                           |
+| `play_seconds` / `play_stars` 存 localStorage                                      | 服务端按对局时长发 Stars，从 `GET /v1/wallet` 读                                                                                   |
 
 ## 6. 版本
 
