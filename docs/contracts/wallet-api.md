@@ -8,7 +8,7 @@
 
 1. **服务端说了算**。余额、Key、价格只存在服务端。前端只显示余额，从不自己加减。
 2. **价格由服务端定**。扣费请求里只有「哪个游戏、哪个道具、第几关」，没有金额；多传的金额字段会被忽略。
-3. **Key 不可伪造**。Key 是服务端生成的随机码（80 位随机），数据库只存哈希；不是服务端发的 Key 一律无效。
+3. **Key 不可伪造**。Key 是服务端生成的随机码（60 位随机），数据库只存哈希；不是服务端发的 Key 一律无效。
 4. **账本只增不改**。每一笔加减都有一条流水，带该笔之后的余额。
 
 ## 1. 通用约定
@@ -107,7 +107,7 @@
 
 ```json
 // 请求
-{ "code": "SUN-7K2M-9QXD-4T0H-BZ3W" }
+{ "code": "7K2M-9QXD-4T0H" }
 // 响应
 { "credited": 100000, "balance": 195000 }
 ```
@@ -195,9 +195,18 @@
 | `GET /v1/admin/sessions/flagged`              | 最近被判定为可疑的对局                                                                                                                                                                                                                                                                     |
 | `GET /v1/admin/stats?days=14`                 | 看板数据：每日兑换量/消耗量、按游戏和道具的消耗分布、总览（按印度时间分天）                                                                                                                                                                                                                |
 
+## 3.5 合作方接口（短剧站服务器用）
+
+短剧站的服务器用自己的密钥按需领 Key，完整说明和示例代码见 [`docs/integration/dramapx-keys.md`](../integration/dramapx-keys.md)。
+
+- 鉴权：`Authorization: Bearer <partnerId>.<secret>`。合作方在服务端环境变量 `PARTNERS_JSON` 里配置（密钥、允许的面额、每日上限、Key 有效天数）。合作方密钥不能调用玩家接口和管理接口。
+- `POST /v1/partner/keys/issue`：`{requestId, amount, userRef?}` → `{code, amount, requestId, expiresAt, redeemed}`。按 `requestId` 幂等，重试返回同一个 Key。
+- `GET /v1/partner/keys/status?requestId=` → `{requestId, amount, expiresAt, redeemed, redeemedAt}`。
+- 通过接口发的 Key 在后台「Key 批次」里按「合作方 + 日期 + 面额」归成一批，能看到发放和兑换进度。
+
 ## 4. Key
 
-- 新 Key 形如 `SUN-7K2M-9QXD-4T0H-BZ3W`：16 位 Crockford Base32（去掉了容易看错的 `I L O U`），共 80 位随机。
+- 新 Key 形如 `7K2M-9QXD-4T0H`：三组共 12 位 Crockford Base32（去掉了容易看错的 `I L O U`），共 60 位随机。配合兑换限频，猜中一个的概率可以忽略。
 - 服务端只存 `HMAC-SHA256(KEY_PEPPER, 规范化后的 Key)`，数据库泄露也还原不出 Key。
 - **旧 Key（`KH100-XXXX` / `KH200-XXXX`）**：旧格式的校验位任何人都能算出来，所以**默认完全不认**。如果确实已经发出去一批需要兑付：
   1. 用 `POST /v1/admin/keys/import` 导入「已经发出去的清单」（每个 Key 和它的面额）；

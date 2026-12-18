@@ -10,6 +10,8 @@ export interface Env {
   ALLOWED_ORIGINS?: string;
   /** "true" 时才接受导入的旧 Key */
   LEGACY_KEYS_ENABLED?: string;
+  /** 可选：合作方（短剧站）发 Key 接口的配置，见 src/partner.ts。含密钥，用 wrangler secret 设置 */
+  PARTNERS_JSON?: string;
   /** 可选：用 JSON 覆盖 DEFAULT_LIMITS 里的任意字段 */
   LIMITS_JSON?: string;
 }

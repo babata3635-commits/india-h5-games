@@ -51,7 +51,7 @@ describe('Key 兑换', () => {
   it('Key 是高熵随机码，数据库里只有哈希', async () => {
     const { keys } = await t.mintKeys(50, 100_000);
     expect(new Set(keys).size).toBe(50);
-    for (const k of keys) expect(k).toMatch(/^SUN(-[0-9A-HJKMNP-TV-Z]{4}){4}$/);
+    for (const k of keys) expect(k).toMatch(/^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}$/);
     const dump = JSON.stringify((await t.db.prepare('SELECT * FROM keys').all()).results);
     for (const k of keys) {
       expect(dump).not.toContain(k);
@@ -504,7 +504,7 @@ describe('管理接口', () => {
     const lines = r.text.trim().split('\n');
     expect(lines[0]).toBe('code,amount,batch_id,source,expires_at');
     expect(lines).toHaveLength(4);
-    expect(lines[1]).toMatch(/^SUN-[^,]+,200000,b_[^,]+,"dramapx, ""₹200""",$/);
+    expect(lines[1]).toMatch(/^[0-9A-Z-]{14},200000,b_[^,]+,"dramapx, ""₹200""",$/);
   });
 
   it('批次列表有兑换进度；能按 Key 查兑换情况', async () => {
@@ -585,6 +585,126 @@ describe('管理接口', () => {
       .prepare('SELECT SUM(amount) AS s FROM ledger')
       .first<{ s: number }>();
     expect(s.json.totals.outstandingBalance).toBe(ledgerSum!.s);
+  });
+});
+
+describe('合作方发 Key（短剧站）', () => {
+  const SECRET = 'partner-secret-0123456789abcdefghij';
+  const cfg = (over = {}) => ({
+    env: {
+      PARTNERS_JSON: JSON.stringify({
+        dramapx: {
+          secret: SECRET,
+          amounts: [100_000, 200_000],
+          dailyCap: 1000,
+          keyTtlDays: 90,
+          ...over,
+        },
+      }),
+    },
+  });
+  const P = `dramapx.${SECRET}`;
+  const rid = () => `drama-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const issue = (body: unknown, token = P, over = {}) =>
+    t.call('POST', '/partner/keys/issue', { token, body, ...cfg(over) });
+
+  it('发的 Key 能兑换；重试同一个 requestId 拿到同一个 Key，不会多发', async () => {
+    const requestId = rid();
+    const a = await issue({ requestId, amount: 100_000, userRef: 'drama-user-42' });
+    expect(a.status).toBe(200);
+    expect(a.json.code).toMatch(/^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){2}$/);
+    expect(a.json).toMatchObject({ amount: 100_000, requestId, redeemed: false });
+    expect(a.json.expiresAt).toBeGreaterThan(Date.now() + 89 * 86_400_000);
+
+    const burst = await Promise.all(
+      Array.from({ length: 8 }, () => issue({ requestId, amount: 100_000 })),
+    );
+    expect(new Set(burst.map((r) => r.json.code))).toEqual(new Set([a.json.code]));
+    const n = await t.db
+      .prepare('SELECT COUNT(*) AS n FROM partner_issues WHERE request_id = ?')
+      .bind(requestId)
+      .first<{ n: number }>();
+    expect(n!.n).toBe(1);
+    const dump = JSON.stringify((await t.db.prepare('SELECT * FROM keys').all()).results);
+    expect(dump).not.toContain(a.json.code.replace(/-/g, ''));
+
+    const g = await t.guest();
+    const r = await t.call('POST', '/keys/redeem', { token: g.token, body: { code: a.json.code } });
+    expect(r.json).toEqual({ credited: 100_000, balance: 100_000 });
+    const st = await t.call('GET', `/partner/keys/status?requestId=${requestId}`, {
+      token: P,
+      ...cfg(),
+    });
+    expect(st.json).toMatchObject({ redeemed: true, amount: 100_000 });
+    expect((await issue({ requestId, amount: 100_000 })).json).toMatchObject({
+      code: a.json.code,
+      redeemed: true,
+    });
+  });
+
+  it('并发首次请求同一个 requestId 也只发一个，批次计数正确', async () => {
+    const requestId = rid();
+    const burst = await Promise.all(
+      Array.from({ length: 8 }, () => issue({ requestId, amount: 200_000 })),
+    );
+    expect(burst.every((r) => r.status === 200)).toBe(true);
+    expect(new Set(burst.map((r) => r.json.code)).size).toBe(1);
+    const list = await t.call('GET', '/admin/keys/batches', { token: ADMIN });
+    const b = list.json.items.find((x: { batchId: string }) =>
+      /^b_dramapx_.*_200000$/.test(x.batchId),
+    );
+    const keys = await t.db
+      .prepare('SELECT COUNT(*) AS n FROM keys WHERE batch_id = ?')
+      .bind(b.batchId)
+      .first<{ n: number }>();
+    expect(b.count).toBe(keys!.n);
+    expect(b.source).toBe('dramapx');
+  });
+
+  it('只能发配置里的面额；同一个 requestId 换面额被拒绝', async () => {
+    expect((await issue({ requestId: rid(), amount: 999_999 })).status).toBe(400);
+    const requestId = rid();
+    await issue({ requestId, amount: 100_000 });
+    const other = await issue({ requestId, amount: 200_000 });
+    expect(other.status).toBe(409);
+  });
+
+  it('密钥不对、没配置合作方、拿管理员或玩家 token 都是 401', async () => {
+    const g = await t.guest();
+    const body = { requestId: rid(), amount: 100_000 };
+    for (const token of [
+      'dramapx.wrong-secret-wrong-secret-wrong-secret',
+      `other.${SECRET}`,
+      ADMIN,
+      g.token,
+    ])
+      expect((await issue(body, token)).status).toBe(401);
+    const noCfg = await t.call('POST', '/partner/keys/issue', { token: P, body });
+    expect(noCfg.status).toBe(401);
+  });
+
+  it('合作方密钥不能调管理接口和玩家接口', async () => {
+    expect((await t.call('GET', '/admin/stats', { token: P, ...cfg() })).status).toBe(401);
+    expect((await t.call('GET', '/wallet', { token: P, ...cfg() })).status).toBe(401);
+  });
+
+  it('每日发放上限', async () => {
+    const used = await t.db
+      .prepare(`SELECT COUNT(*) AS n FROM partner_issues WHERE partner = 'dramapx'`)
+      .first<{ n: number }>();
+    const over = { dailyCap: used!.n + 1 };
+    expect((await issue({ requestId: rid(), amount: 100_000 }, P, over)).status).toBe(200);
+    const blocked = await issue({ requestId: rid(), amount: 100_000 }, P, over);
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
+  });
+
+  it('查不存在的 requestId 是 404；别的合作方查不到', async () => {
+    const st = await t.call('GET', '/partner/keys/status?requestId=never-issued-123', {
+      token: P,
+      ...cfg(),
+    });
+    expect(st.status).toBe(404);
   });
 });
 

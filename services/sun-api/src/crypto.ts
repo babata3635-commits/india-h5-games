@@ -87,29 +87,39 @@ export async function verifyTicket(
 
 /** Crockford Base32：去掉了容易看错的 I L O U */
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-export const KEY_PREFIX = 'SUN';
-const KEY_BODY_LEN = 16; // 16 × 5 = 80 位随机
+const KEY_LEN = 12; // 12 × 5 = 60 位随机；配合兑换限频，猜中的概率可以忽略
 
-/** 生成一个新 Key，形如 SUN-7K2M-9QXD-4T0H-BZ3W。 */
-export function generateKeyCode(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(KEY_BODY_LEN));
+function formatKey(bytes: Uint8Array): string {
   let body = '';
-  for (const b of bytes) body += ALPHABET[b & 31]; // 256 是 32 的整数倍，没有取模偏差
-  return `${KEY_PREFIX}-${body.match(/.{4}/g)!.join('-')}`;
+  for (let i = 0; i < KEY_LEN; i++) body += ALPHABET[bytes[i]! & 31]; // 256 是 32 的整数倍，没有取模偏差
+  return body.match(/.{4}/g)!.join('-');
+}
+
+/** 生成一个新 Key，形如 7K2M-9QXD-4T0H。 */
+export function generateKeyCode(): string {
+  return formatKey(crypto.getRandomValues(new Uint8Array(KEY_LEN)));
+}
+
+/**
+ * 由密钥和种子确定地算出一个 Key：同样的种子永远得到同一个 Key。
+ * 合作方接口用它做幂等（重试时返回同一个 Key），而数据库仍然只存哈希。
+ */
+export async function deriveKeyCode(secret: string, seed: string): Promise<string> {
+  return formatKey(await hmac(secret, `derive-key|${seed}`));
 }
 
 /**
  * 把玩家输入的 Key 规范化：去掉空格和连字符、转大写。
- * 新 Key（SUN 开头）再把看错的字符纠正回来（O→0，I/L→1）。
+ * 12 位的新 Key 再把看错的字符纠正回来（O→0，I/L→1）。
  * 格式明显不对返回 null。
  */
 export function normalizeKeyCode(input: string): string | null {
   if (typeof input !== 'string' || input.length > 64) return null;
   const s = input.toUpperCase().replace(/[^0-9A-Z]/g, '');
   if (s.length < 8 || s.length > 40) return null;
-  if (s.startsWith(KEY_PREFIX) && s.length === KEY_PREFIX.length + KEY_BODY_LEN) {
-    const body = s.slice(KEY_PREFIX.length).replace(/O/g, '0').replace(/[IL]/g, '1');
-    return /^[0-9A-HJKMNP-TV-Z]+$/.test(body) ? KEY_PREFIX + body : null;
+  if (s.length === KEY_LEN) {
+    const fixed = s.replace(/O/g, '0').replace(/[IL]/g, '1');
+    if (/^[0-9A-HJKMNP-TV-Z]+$/.test(fixed)) return fixed;
   }
   return s;
 }

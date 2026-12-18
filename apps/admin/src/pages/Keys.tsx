@@ -167,7 +167,7 @@ export function Keys({ conn }: PageProps) {
             <input
               value={lookupCode}
               onChange={(e) => setLookupCode(e.target.value)}
-              placeholder="SUN-XXXX-XXXX-XXXX-XXXX"
+              placeholder="XXXX-XXXX-XXXX"
               required
             />
           </label>

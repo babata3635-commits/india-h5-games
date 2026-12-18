@@ -61,6 +61,6 @@ it('HttpWallet 能认出约定里的错误码', async () => {
       w.spend({ gameId: 'sun-runner', item: 'revive', clientOrderId: 'sun-runner-2-abcdef' }),
     ),
   ).toBe('INSUFFICIENT');
-  for (let i = 0; i < 4; i++) await code(w.redeem('SUN-0000-0000-0000-000' + i));
-  expect(await code(w.redeem('SUN-0000-0000-0000-0009'))).toBe('RATE_LIMITED');
+  for (let i = 0; i < 4; i++) await code(w.redeem('0000-0000-000' + i));
+  expect(await code(w.redeem('0000-0000-0009'))).toBe('RATE_LIMITED');
 });

@@ -11,13 +11,17 @@ import {
   lookupKey,
   revokeBatch,
 } from './keys-admin';
+import { authPartner, issueKey, issueStatus, type PartnerConfig } from './partner';
 import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
 import { enforce, hit, peek } from './ratelimit';
 import { endSession, startSession } from './sessions';
 import { getStats } from './stats';
 import { adjust, getUser, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
 
-type Ctx = { Bindings: Env; Variables: { userId: string } };
+type Ctx = {
+  Bindings: Env;
+  Variables: { userId: string; partner: { id: string; cfg: PartnerConfig } };
+};
 type C = Context<Ctx>;
 
 const GAME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -222,6 +226,49 @@ export function createApp() {
       Date.now(),
     );
     return c.json(r);
+  });
+
+  // ---------- 合作方接口（短剧站的服务器调用，不能从浏览器调用） ----------
+
+  app.use('/v1/partner/*', async (c, next) => {
+    const partner = await authPartner(c.env, c.req.header('authorization'));
+    if (!partner) {
+      await enforce(c.env.DB, `partner-fail:ip:${ip(c)}`, 20, 600, Date.now());
+      throw new ApiError('UNAUTHORIZED', 'partner credentials required');
+    }
+    c.set('partner', partner);
+    await next();
+  });
+
+  app.post('/v1/partner/keys/issue', async (c) => {
+    const b = await body(c);
+    const requestId = b.requestId;
+    if (typeof requestId !== 'string' || !SAFE_ID.test(requestId))
+      throw bad('requestId must be 8-100 chars of [A-Za-z0-9_.:-]');
+    const r = await issueKey(
+      c.env,
+      c.get('partner'),
+      {
+        requestId,
+        amount: int(b.amount, 'amount', 1, getLimits(c.env).keyMaxAmount),
+        userRef:
+          b.userRef === undefined || b.userRef === null
+            ? undefined
+            : str(b.userRef, 'userRef', 100),
+      },
+      Date.now(),
+    );
+    return c.json(r);
+  });
+
+  app.get('/v1/partner/keys/status', async (c) => {
+    return c.json(
+      await issueStatus(
+        c.env.DB,
+        c.get('partner').id,
+        str(c.req.query('requestId'), 'requestId', 100),
+      ),
+    );
   });
 
   // ---------- 管理接口 ----------

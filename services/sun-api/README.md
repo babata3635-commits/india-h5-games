@@ -36,6 +36,7 @@ wrangler secret put ADMIN_TOKEN              # 随机串，≥24 字符，运营
 pnpm deploy
 ```
 
+- 给短剧站开发 Key 接口：`wrangler secret put PARTNERS_JSON`，内容形如 `{"dramapx":{"secret":"≥32 位随机串","amounts":[100000,200000],"dailyCap":5000,"keyTtlDays":90}}`。对接文档见 `docs/integration/dramapx-keys.md`。
 - `ALLOWED_ORIGINS`（wrangler.jsonc 的 vars）：大厅和运营后台的地址，逗号分隔。
 - **`KEY_PEPPER` 发过 Key 之后不能再换**，否则已经发出去的 Key 全部失效。请另外备份。
 - `TOKEN_SECRET` 可以换，换了之后所有玩家重新登录一次（自动），没用掉的 ticket 失效。
@@ -55,7 +56,7 @@ pnpm deploy
 | 风险                 | 做法                                                                          |
 | -------------------- | ----------------------------------------------------------------------------- |
 | 改浏览器里的余额     | 余额不在浏览器里                                                              |
-| 伪造 Key             | 80 位随机码 + 服务端只认自己发的；数据库只存哈希                              |
+| 伪造 Key             | 60 位随机码 + 服务端只认自己发的；数据库只存哈希                              |
 | 暴力猜 Key           | 兑换限频（每用户、每 IP，尝试次数和失败次数分开算）                           |
 | 游戏自报价格         | 请求里没有金额，价格查服务端价格表                                            |
 | 重放扣费/重复点击    | `clientOrderId` 幂等                                                          |
@@ -75,6 +76,7 @@ src/wallet.ts    登录、兑换、扣费、调账（所有改余额的地方）
 src/sessions.ts  对局开始/结算、ticket 核销、分数检查、Stars
 src/prices.ts    价格表
 src/keys-admin.ts  Key 批次生成、旧 Key 导入、作废、查询
+src/partner.ts   合作方（短剧站）按需领 Key
 src/stats.ts     看板统计
 src/crypto.ts    token、ticket、Key 的生成与校验
 src/ratelimit.ts 限频
