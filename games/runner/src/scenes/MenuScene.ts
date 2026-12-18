@@ -52,10 +52,11 @@ export class MenuScene extends Phaser.Scene {
       repeat: -1,
       ease: 'Sine.InOut',
     });
-    label(this, titleX, titleY + (portrait ? 180 : 170), t('games.runner.short'), {
-      size: 30,
-      wrap: Math.min(W - 80, 560),
-    });
+    if (portrait)
+      label(this, titleX, titleY + 180, t('games.runner.short'), {
+        size: 30,
+        wrap: Math.min(W - 80, 560),
+      });
 
     // 主角原地奔跑
     const heroX = portrait ? W * 0.5 : W * 0.3;

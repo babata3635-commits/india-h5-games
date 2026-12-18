@@ -43,7 +43,10 @@ const PATTERNS = (patternsFile as unknown as PatternsFile).patterns;
 interface ObsDef {
   frame: string;
   scale: number;
-  /** 碰撞盒：以物件中心为 x=0，地面为 y=0，向上为正 */
+  /**
+   * 碰撞盒：以物件中心为 x=0，地面为 y=0，向上为正。
+   * 故意比贴图小一圈：最慢速度（7 m/s）下跳过最宽的路障也有约 0.17 秒的起跳窗口。
+   */
   hw: number;
   y0: number;
   y1: number;
@@ -54,8 +57,8 @@ interface ObsDef {
 
 const OBS: Record<string, ObsDef> = {
   obs_cone: { frame: 'obs_cone', scale: 1, hw: 20, y0: 0, y1: 78 },
-  obs_barrier: { frame: 'obs_barrier', scale: 1, hw: 60, y0: 0, y1: 86 },
-  obs_crates: { frame: 'obs_crates', scale: 0.95, hw: 46, y0: 0, y1: 104 },
+  obs_barrier: { frame: 'obs_barrier', scale: 1, hw: 44, y0: 0, y1: 78 },
+  obs_crates: { frame: 'obs_crates', scale: 0.95, hw: 40, y0: 0, y1: 96 },
   obs_puddle: { frame: 'obs_puddle', scale: 1, hw: 52, y0: 0, y1: 12, lift: -14 },
   obs_dog: { frame: 'obs_dog_0', scale: 1, hw: 46, y0: 0, y1: 60, anim: 'dog-run' },
   obs_banner: { frame: 'obs_banner', scale: 1.45, hw: 60, y0: 80, y1: 225 },
