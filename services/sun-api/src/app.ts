@@ -1,0 +1,499 @@
+import { Hono, type Context } from 'hono';
+import { cors } from 'hono/cors';
+import { safeEqual, signToken, verifyToken } from './crypto';
+import { configProblem, getLimits, type Env } from './env';
+import { ApiError, bad } from './errors';
+import {
+  createBatch,
+  importLegacy,
+  keysToCsv,
+  listBatches,
+  lookupKey,
+  revokeBatch,
+} from './keys-admin';
+import { authPartner, issueKey, issueStatus, type PartnerConfig } from './partner';
+import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
+import { enforce, hit, peek } from './ratelimit';
+import { endSession, startSession } from './sessions';
+import { getStats } from './stats';
+import { adjust, getUser, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
+
+type Ctx = {
+  Bindings: Env;
+  Variables: { userId: string; partner: { id: string; cfg: PartnerConfig } };
+};
+type C = Context<Ctx>;
+
+const GAME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const SAFE_ID = /^[A-Za-z0-9_.:-]{8,100}$/;
+
+async function body(c: C): Promise<Record<string, unknown>> {
+  const b = await c.req.json().catch(() => null);
+  if (!b || typeof b !== 'object' || Array.isArray(b)) throw bad('JSON object body required');
+  return b as Record<string, unknown>;
+}
+
+function str(v: unknown, name: string, max = 200): string {
+  if (typeof v !== 'string' || v.length === 0 || v.length > max) throw bad(`${name} is required`);
+  return v;
+}
+
+function int(v: unknown, name: string, min: number, max: number): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max)
+    throw bad(`${name} must be an integer between ${min} and ${max}`);
+  return v;
+}
+
+function gameId(v: unknown): string {
+  if (typeof v !== 'string' || !GAME_ID.test(v)) throw bad('gameId is invalid');
+  return v;
+}
+
+const ip = (c: C) => c.req.header('cf-connecting-ip') ?? 'unknown';
+
+/**
+ * ALLOWED_ORIGINS 是逗号分隔的列表。每一项可以是：
+ * - 完整的 origin，例如 https://khelo24.pages.dev
+ * - 带一个通配子域名的 origin，例如 https://*.india-h5-games.pages.dev（只匹配一级子域名，用于 Pages 预览）
+ * - `*`：全部放行（仅本地开发用）
+ */
+export function originAllowed(allowed: string | undefined, origin: string): boolean {
+  for (const raw of (allowed ?? '').split(',')) {
+    const rule = raw.trim();
+    if (!rule) continue;
+    if (rule === '*') return true;
+    if (!origin) continue;
+    if (rule === origin) return true;
+    const i = rule.indexOf('://*.');
+    if (i > 0) {
+      const scheme = rule.slice(0, i + 3);
+      const suffix = rule.slice(i + 4); // 形如 .india-h5-games.pages.dev
+      if (origin.startsWith(scheme) && origin.endsWith(suffix)) {
+        const label = origin.slice(scheme.length, origin.length - suffix.length);
+        if (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i.test(label)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function createApp() {
+  const app = new Hono<Ctx>();
+
+  app.onError((err, c) => {
+    if (err instanceof ApiError) {
+      if (err.extra?.retryAfter) c.header('Retry-After', String(err.extra.retryAfter));
+      return c.json({ error: err.code, message: err.message, ...err.extra }, err.status);
+    }
+    console.error(err);
+    return c.json({ error: 'INTERNAL', message: 'internal error' }, 500);
+  });
+  app.notFound((c) => c.json({ error: 'NOT_FOUND', message: 'not found' }, 404));
+
+  app.use('*', async (c, next) => {
+    const problem = configProblem(c.env);
+    if (problem) throw new ApiError('CONFIG', `server misconfigured: ${problem}`);
+    await next();
+  });
+
+  app.use(
+    '*',
+    cors({
+      origin: (origin, c) =>
+        originAllowed((c.env as Env).ALLOWED_ORIGINS, origin) ? origin || '*' : null,
+      allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+      allowHeaders: ['authorization', 'content-type'],
+      maxAge: 86400,
+    }),
+  );
+
+  app.get('/', (c) => c.json({ service: 'sun-api', version: 1 }));
+  app.get('/v1/health', async (c) => {
+    await c.env.DB.prepare('SELECT 1').first();
+    return c.json({ ok: true });
+  });
+
+  // ---------- 登录 ----------
+
+  app.post('/v1/auth/guest', async (c) => {
+    const now = Date.now();
+    const limits = getLimits(c.env);
+    await enforce(c.env.DB, `auth:ip:${ip(c)}`, limits.authPerIp, 600, now);
+    const b = await body(c);
+    const deviceId = b.deviceId;
+    if (typeof deviceId !== 'string' || !SAFE_ID.test(deviceId) || deviceId.length < 16)
+      throw bad('deviceId must be 16-100 chars of [A-Za-z0-9_.:-]');
+    const { userId, isNew } = await guestLogin(c.env, deviceId, now, limits.welcomeBonus);
+    const exp = Math.floor(now / 1000) + limits.tokenTtlSec;
+    return c.json({
+      token: await signToken(c.env.TOKEN_SECRET, userId, exp),
+      userId,
+      isNew,
+      expiresAt: exp * 1000,
+    });
+  });
+
+  const auth = async (c: C, next: () => Promise<void>) => {
+    const m = /^Bearer (.+)$/.exec(c.req.header('authorization') ?? '');
+    const userId =
+      m && (await verifyToken(c.env.TOKEN_SECRET, m[1]!, Math.floor(Date.now() / 1000)));
+    if (!userId) throw new ApiError('UNAUTHORIZED', 'missing or invalid token');
+    c.set('userId', userId);
+    await next();
+  };
+  for (const p of [
+    '/v1/wallet',
+    '/v1/wallet/*',
+    '/v1/keys/*',
+    '/v1/prices',
+    '/v1/spend',
+    '/v1/sessions/*',
+  ])
+    app.use(p, auth);
+
+  // ---------- 钱包 ----------
+
+  app.get('/v1/wallet', async (c) => {
+    const u = await getUser(c.env.DB, c.get('userId'));
+    return c.json({ balance: u.balance, stars: u.stars });
+  });
+
+  /** 玩家自己的流水（大厅「我的记录」用），按时间倒序。 */
+  app.get('/v1/wallet/ledger', async (c) => {
+    const limit = Math.min(Math.max(Number(c.req.query('limit')) || 20, 1), 50);
+    return c.json(await ledgerPage(c.env.DB, c.get('userId'), limit, c.req.query('cursor')));
+  });
+
+  app.post('/v1/keys/redeem', async (c) => {
+    const now = Date.now();
+    const db = c.env.DB;
+    const userId = c.get('userId');
+    const limits = getLimits(c.env);
+    const code = (await body(c)).code;
+    if (typeof code !== 'string' || !code.trim()) throw bad('code is required');
+
+    const failUser = `redeem-fail:user:${userId}`;
+    const failIp = `redeem-fail:ip:${ip(c)}`;
+    await enforce(db, `redeem:user:${userId}`, limits.redeemPerUser, 600, now);
+    await enforce(db, `redeem:ip:${ip(c)}`, limits.redeemPerIp, 600, now);
+    if (
+      (await peek(db, failUser, 3600, now)) >= limits.redeemFailPerUser ||
+      (await peek(db, failIp, 3600, now)) >= limits.redeemFailPerIp
+    )
+      throw new ApiError('RATE_LIMITED', 'too many failed attempts, try again later');
+
+    const r = await redeemKey(c.env, userId, code, now);
+    if (!r.ok) {
+      await hit(db, failUser, 3600, now);
+      await hit(db, failIp, 3600, now);
+      throw new ApiError(
+        r.reason,
+        r.reason === 'KEY_USED' ? 'key already redeemed' : 'key is not valid',
+      );
+    }
+    return c.json({ credited: r.credited, balance: r.balance });
+  });
+
+  app.get('/v1/prices', async (c) => {
+    return c.json({ items: await listPrices(c.env.DB, gameId(c.req.query('gameId'))) });
+  });
+
+  app.post('/v1/spend', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const b = await body(c);
+    if (!isItem(b.item)) throw bad('item is invalid');
+    const clientOrderId = b.clientOrderId;
+    if (typeof clientOrderId !== 'string' || !SAFE_ID.test(clientOrderId))
+      throw bad('clientOrderId must be 8-100 chars of [A-Za-z0-9_.:-]');
+    const level =
+      b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 1, 100000);
+    await enforce(c.env.DB, `spend:user:${userId}`, getLimits(c.env).spendPerUser, 60, now);
+    const r = await spend(
+      c.env,
+      userId,
+      { gameId: gameId(b.gameId), item: b.item, level, clientOrderId },
+      now,
+    );
+    return c.json(r);
+  });
+
+  // ---------- 对局 ----------
+
+  app.post('/v1/sessions/start', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const gid = gameId((await body(c)).gameId);
+    await enforce(c.env.DB, `session:user:${userId}`, getLimits(c.env).sessionPerUser, 60, now);
+    return c.json({ sessionId: await startSession(c.env.DB, userId, gid, now) });
+  });
+
+  app.post('/v1/sessions/end', async (c) => {
+    const b = await body(c);
+    const tickets = b.tickets ?? [];
+    if (
+      !Array.isArray(tickets) ||
+      tickets.length > 50 ||
+      tickets.some((t) => typeof t !== 'string' || t.length > 200)
+    )
+      throw bad('tickets must be an array of at most 50 strings');
+    const r = await endSession(
+      c.env,
+      c.get('userId'),
+      {
+        sessionId: str(b.sessionId, 'sessionId'),
+        score: int(b.score, 'score', 0, Number.MAX_SAFE_INTEGER),
+        level: int(b.level, 'level', 0, 1_000_000),
+        tickets: tickets as string[],
+      },
+      Date.now(),
+    );
+    return c.json(r);
+  });
+
+  // ---------- 合作方接口（短剧站的服务器调用，不能从浏览器调用） ----------
+
+  app.use('/v1/partner/*', async (c, next) => {
+    const partner = await authPartner(c.env, c.req.header('authorization'));
+    if (!partner) {
+      await enforce(c.env.DB, `partner-fail:ip:${ip(c)}`, 20, 600, Date.now());
+      throw new ApiError('UNAUTHORIZED', 'partner credentials required');
+    }
+    c.set('partner', partner);
+    await next();
+  });
+
+  app.post('/v1/partner/keys/issue', async (c) => {
+    const b = await body(c);
+    const requestId = b.requestId;
+    if (typeof requestId !== 'string' || !SAFE_ID.test(requestId))
+      throw bad('requestId must be 8-100 chars of [A-Za-z0-9_.:-]');
+    const r = await issueKey(
+      c.env,
+      c.get('partner'),
+      {
+        requestId,
+        amount: int(b.amount, 'amount', 1, getLimits(c.env).keyMaxAmount),
+        userRef:
+          b.userRef === undefined || b.userRef === null
+            ? undefined
+            : str(b.userRef, 'userRef', 100),
+      },
+      Date.now(),
+    );
+    return c.json(r);
+  });
+
+  app.get('/v1/partner/keys/status', async (c) => {
+    return c.json(
+      await issueStatus(
+        c.env.DB,
+        c.get('partner').id,
+        str(c.req.query('requestId'), 'requestId', 100),
+      ),
+    );
+  });
+
+  // ---------- 管理接口 ----------
+
+  app.use('/v1/admin/*', async (c, next) => {
+    const now = Date.now();
+    const m = /^Bearer (.+)$/.exec(c.req.header('authorization') ?? '');
+    if (!m || !(await safeEqual(m[1]!, c.env.ADMIN_TOKEN))) {
+      // 猜管理员 token 的请求也限频
+      await enforce(c.env.DB, `admin-fail:ip:${ip(c)}`, 20, 600, now);
+      throw new ApiError('UNAUTHORIZED', 'admin token required');
+    }
+    await next();
+  });
+
+  const audit = (c: C, action: string, detail: unknown) =>
+    c.env.DB.prepare('INSERT INTO admin_audit (action, detail, ip, created_at) VALUES (?, ?, ?, ?)')
+      .bind(action, JSON.stringify(detail), ip(c), Date.now())
+      .run();
+
+  app.post('/v1/admin/keys/batch', async (c) => {
+    const now = Date.now();
+    const limits = getLimits(c.env);
+    const b = await body(c);
+    const input = {
+      count: int(b.count, 'count', 1, limits.batchMaxCount),
+      amount: int(b.amount, 'amount', 1, limits.keyMaxAmount),
+      source: str(b.source, 'source', 60),
+      note: b.note === undefined ? undefined : str(b.note, 'note', 200),
+      expiresAt:
+        b.expiresAt === undefined || b.expiresAt === null
+          ? undefined
+          : int(b.expiresAt, 'expiresAt', now, 4e12),
+    };
+    const batch = await createBatch(c.env, input, now);
+    await audit(c, 'keys.batch', { batchId: batch.batchId, ...input });
+    if (c.req.query('format') === 'csv') {
+      return c.body(keysToCsv(batch), 200, {
+        'content-type': 'text/csv; charset=utf-8',
+        'content-disposition': `attachment; filename="sun-keys-${batch.batchId}.csv"`,
+      });
+    }
+    return c.json({ ...batch, count: input.count });
+  });
+
+  app.post('/v1/admin/keys/import', async (c) => {
+    const limits = getLimits(c.env);
+    const b = await body(c);
+    if (!Array.isArray(b.keys) || b.keys.length === 0 || b.keys.length > limits.batchMaxCount)
+      throw bad(`keys must be an array of 1-${limits.batchMaxCount} entries`);
+    const rows = b.keys.map((k) => {
+      const o = k as Record<string, unknown>;
+      return {
+        code: str(o?.code, 'code', 64),
+        amount: int(o?.amount, 'amount', 1, limits.keyMaxAmount),
+      };
+    });
+    const r = await importLegacy(
+      c.env,
+      rows,
+      str(b.source, 'source', 60),
+      b.note === undefined ? undefined : str(b.note, 'note', 200),
+      Date.now(),
+    );
+    await audit(c, 'keys.import', r);
+    return c.json({ ...r, legacyEnabled: c.env.LEGACY_KEYS_ENABLED === 'true' });
+  });
+
+  app.get('/v1/admin/keys/batches', async (c) => {
+    const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
+    return c.json({ items: await listBatches(c.env.DB, limit) });
+  });
+
+  app.post('/v1/admin/keys/batches/:id/revoke', async (c) => {
+    const r = await revokeBatch(c.env.DB, c.req.param('id'), Date.now());
+    await audit(c, 'keys.revoke', { batchId: c.req.param('id') });
+    return c.json(r);
+  });
+
+  app.post('/v1/admin/keys/lookup', async (c) => {
+    return c.json(await lookupKey(c.env, str((await body(c)).code, 'code', 64)));
+  });
+
+  app.get('/v1/admin/ledger', async (c) => {
+    const userId = c.req.query('userId');
+    if (userId) await getUserOr404(c.env.DB, userId);
+    const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
+    return c.json(await ledgerPage(c.env.DB, userId, limit, c.req.query('cursor')));
+  });
+
+  app.get('/v1/admin/users/:id', async (c) => {
+    const u = await getUserOr404(c.env.DB, c.req.param('id'));
+    return c.json({
+      userId: u.id,
+      balance: u.balance,
+      stars: u.stars,
+      status: u.status,
+      createdAt: u.created_at,
+      lastSeenAt: u.last_seen_at,
+    });
+  });
+
+  app.post('/v1/admin/users/:id/status', async (c) => {
+    const status = (await body(c)).status;
+    if (status !== 'active' && status !== 'banned') throw bad('status must be active or banned');
+    await getUserOr404(c.env.DB, c.req.param('id'));
+    await c.env.DB.prepare('UPDATE users SET status = ? WHERE id = ?')
+      .bind(status, c.req.param('id'))
+      .run();
+    await audit(c, 'user.status', { userId: c.req.param('id'), status });
+    return c.json({ ok: true });
+  });
+
+  app.post('/v1/admin/users/:id/adjust', async (c) => {
+    const b = await body(c);
+    const amount = int(b.amount, 'amount', -1e9, 1e9);
+    if (amount === 0) throw bad('amount must not be 0');
+    const reason = str(b.reason, 'reason', 200);
+    const r = await adjust(c.env.DB, c.req.param('id'), amount, reason, Date.now());
+    await audit(c, 'user.adjust', { userId: c.req.param('id'), amount, reason, ref: r.ref });
+    return c.json(r);
+  });
+
+  app.get('/v1/admin/prices', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      'SELECT game_id AS gameId, item, level, price, updated_at AS updatedAt FROM prices ORDER BY game_id, item, level',
+    ).all<{ gameId: string; item: string; level: number; price: number; updatedAt: number }>();
+    return c.json({
+      items: results.map(({ level, ...r }) => (level === 0 ? r : { ...r, level })),
+    });
+  });
+
+  app.put('/v1/admin/prices', async (c) => {
+    const b = await body(c);
+    const gid = b.gameId === undefined || b.gameId === '*' ? '*' : gameId(b.gameId);
+    const items = parsePriceItems(b.items);
+    await replacePrices(c.env.DB, gid, items, Date.now());
+    await audit(c, 'prices.put', { gameId: gid, items });
+    return c.json({ gameId: gid, items: gid === '*' ? items : await listPrices(c.env.DB, gid) });
+  });
+
+  app.put('/v1/admin/game-limits', async (c) => {
+    const b = await body(c);
+    const countedItems = b.countedItems;
+    if (countedItems !== undefined && (!Array.isArray(countedItems) || !countedItems.every(isItem)))
+      throw bad('countedItems must be an array of item names');
+    const row = {
+      gameId: gameId(b.gameId),
+      maxScorePerSec: int(b.maxScorePerSec, 'maxScorePerSec', 1, 1e9),
+      maxScoreBase: int(b.maxScoreBase ?? 0, 'maxScoreBase', 0, 1e12),
+      maxLevel: int(b.maxLevel, 'maxLevel', 1, 1_000_000),
+    };
+    // 不传 countedItems 时保留原来的设置
+    const counted = countedItems === undefined ? null : (countedItems as string[]).join(',');
+    await c.env.DB.prepare(
+      `INSERT INTO game_limits (game_id, max_score_per_sec, max_score_base, max_level, counted_items, updated_at)
+       VALUES (?1, ?2, ?3, ?4, COALESCE(?5, ''), ?6)
+       ON CONFLICT (game_id) DO UPDATE SET max_score_per_sec = excluded.max_score_per_sec,
+         max_score_base = excluded.max_score_base, max_level = excluded.max_level,
+         counted_items = COALESCE(?5, game_limits.counted_items), updated_at = excluded.updated_at`,
+    )
+      .bind(row.gameId, row.maxScorePerSec, row.maxScoreBase, row.maxLevel, counted, Date.now())
+      .run();
+    await audit(c, 'game-limits.put', row);
+    return c.json(row);
+  });
+
+  app.get('/v1/admin/sessions/flagged', async (c) => {
+    const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
+    const { results } = await c.env.DB.prepare(
+      `SELECT id AS sessionId, user_id AS userId, game_id AS gameId, started_at AS startedAt,
+              ended_at AS endedAt, score, level, flags
+       FROM sessions WHERE flags != '' ORDER BY ended_at DESC LIMIT ?`,
+    )
+      .bind(limit)
+      .all();
+    return c.json({ items: results });
+  });
+
+  app.get('/v1/admin/stats', async (c) => {
+    const days = Math.min(Math.max(Number(c.req.query('days')) || 14, 1), 90);
+    return c.json(await getStats(c.env, days, Date.now()));
+  });
+
+  return app;
+}
+
+async function ledgerPage(
+  db: D1Database,
+  userId: string | undefined,
+  limit: number,
+  cursor?: string,
+) {
+  const before = cursor && /^\d+$/.test(cursor) ? Number(cursor) : Number.MAX_SAFE_INTEGER;
+  const { results } = await db
+    .prepare(
+      `SELECT id, user_id AS userId, type, amount, balance_after AS balanceAfter, ref,
+              game_id AS gameId, item, note, created_at AS createdAt
+       FROM ledger WHERE id < ?1 AND (?2 IS NULL OR user_id = ?2) ORDER BY id DESC LIMIT ?3`,
+    )
+    .bind(before, userId ?? null, limit + 1)
+    .all<{ id: number }>();
+  const items = results.slice(0, limit);
+  return { items, nextCursor: results.length > limit ? String(items[items.length - 1]!.id) : null };
+}

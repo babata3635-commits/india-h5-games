@@ -1,0 +1,10 @@
+{
+  "id": 1,
+  "sky": ["#ffb56b", "#ff7e8a", "#7a3b8f"],
+  "speed": 430,
+  "speedGain": 6,
+  "targetDistance": 6000,
+  "gap": [620, 900],
+  "obstacles": ["pot", "crate"],
+  "coinChance": 0.7
+}

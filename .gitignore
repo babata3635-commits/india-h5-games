@@ -1,0 +1,17 @@
+node_modules/
+dist/
+out/
+.next/
+coverage/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+.wrangler/
+playwright-report/
+test-results/
+next-env.d.ts
+*.tsbuildinfo
+apps/lobby/public/games/
+apps/lobby/public/audio/lobby.*

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="b" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#ffc46b"/><stop offset=".6" stop-color="#ff8a2a"/><stop offset="1" stop-color="#d95a12"/></radialGradient>
+    <linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#19c2b0"/><stop offset="1" stop-color="#0b8f9c"/></linearGradient>
+  </defs>
+  <path d='M58 96 L78 118 L90 112 L70 94Z' fill="#d95a12" stroke="#8a3208" stroke-width="3" stroke-linejoin="round"/><path d='M74 98 L52 112 L44 102 L66 94Z' fill="#d95a12" stroke="#8a3208" stroke-width="3" stroke-linejoin="round"/>
+  <g transform="translate(0 -2)">
+    <g transform="rotate(6 34 84)"><path d="M36 84 C10 86 2 66 12 50 C16 62 24 68 40 70 Z" fill="url(#b)" stroke="#8a3208" stroke-width="3" stroke-linejoin="round"/><path d="M12 50 C10 58 13 63 18 66 C14 60 13 55 12 50Z" fill="#fff4dc"/></g>
+    <path d="M40 34 L34 8 L58 24 Z" fill="url(#b)" stroke="#8a3208" stroke-width="3" stroke-linejoin="round"/><path d="M42 28 L39 15 L51 24 Z" fill="#7a2b06"/>
+    <path d="M84 30 L96 6 L104 34 Z" fill="url(#b)" stroke="#8a3208" stroke-width="3" stroke-linejoin="round"/><path d="M89 28 L95 15 L99 30 Z" fill="#7a2b06"/>
+    <ellipse cx="68" cy="66" rx="40" ry="38" fill="url(#b)" stroke="#8a3208" stroke-width="3"/>
+    <path d="M52 80 C54 96 90 98 98 78 C92 70 62 70 52 80Z" fill="#fff4dc"/>
+    <ellipse cx="74" cy="56" rx="8" ry="10" fill="#fff"/><ellipse cx="94" cy="56" rx="7" ry="9" fill="#fff"/><circle cx="77" cy="58" r="5" fill="#2a1202"/><circle cx="96" cy="58" r="4.5" fill="#2a1202"/><circle cx="79" cy="55" r="1.8" fill="#fff"/><circle cx="98" cy="55" r="1.6" fill="#fff"/>
+    <ellipse cx="100" cy="72" rx="6" ry="4.5" fill="#3a1503"/>
+    <path d="M90 82 Q97 88 104 80" fill="none" stroke="#3a1503" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="62" cy="78" rx="7" ry="4" fill="#ff5d5d" opacity=".45"/>
+    <path d="M36 88 C52 100 86 102 104 88 L102 98 C84 110 54 108 38 98 Z" fill="url(#s)" stroke="#075763" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M40 96 L22 112 L34 114 L30 124 L50 104 Z" fill="url(#s)" stroke="#075763" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+</svg>

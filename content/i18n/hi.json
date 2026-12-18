@@ -1,0 +1,21 @@
+{
+  "common.loading": "लोड हो रहा है…",
+  "common.play": "खेलें",
+  "common.retry": "फिर से खेलें",
+  "common.home": "होम",
+  "common.next_level": "अगला लेवल",
+  "common.level": "लेवल {n}",
+  "common.score": "स्कोर",
+  "common.best": "सर्वश्रेष्ठ",
+  "common.paused": "रुका हुआ",
+  "common.resume": "जारी रखें",
+  "common.game_over": "खेल खत्म",
+  "common.level_complete": "लेवल पूरा!",
+  "common.new_best": "नया रिकॉर्ड!",
+  "common.revive_title": "आगे बढ़ें?",
+  "common.revive": "रिवाइव",
+  "common.give_up": "नहीं, धन्यवाद",
+  "common.revived": "रिवाइव हो गया!",
+  "common.not_enough_sun": "Sun कम है",
+  "common.tap_to_jump": "कूदने के लिए टैप करें · डबल जंप के लिए दोबारा टैप करें"
+}

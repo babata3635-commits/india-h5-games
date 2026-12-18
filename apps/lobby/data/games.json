@@ -1,0 +1,7 @@
+[
+  {"slug":"mini-cricket","title":"Mini Cricket","category":"Cricket","emoji":"🏏","accent":"#ff7a45","description":"Time your shot, score runs and chase your best total in a quick cricket challenge.","type":"internal","path":"/games/mini-cricket"},
+  {"slug":"2048","title":"2048","category":"Puzzle","emoji":"🔢","accent":"#f0a000","description":"Slide matching tiles, build your strategy and reach the legendary 2048 tile.","type":"internal","path":"/games/2048"},
+  {"slug":"ludo-royale","title":"Ludo Royale","category":"Ludo & Board","emoji":"🎲","accent":"#7c5cff","description":"Roll, race and outsmart your friends in a colourful board classic.","type":"external","provider":"GameDistribution","iframeUrl":"https://html5.gamedistribution.com/"},
+  {"slug":"street-racer","title":"Street Racer","category":"Racing","emoji":"🏎️","accent":"#ff4d7d","description":"Hit the accelerator and weave through traffic in a fast street race.","type":"external","provider":"GameMonetize","iframeUrl":"https://html5.gamemonetize.com/"},
+  {"slug":"jungle-action","title":"Jungle Action","category":"Action","emoji":"🌴","accent":"#1da06d","description":"Jump into a bright jungle adventure with quick reflex challenges.","type":"external","provider":"GameDistribution","iframeUrl":"https://html5.gamedistribution.com/"}
+]
