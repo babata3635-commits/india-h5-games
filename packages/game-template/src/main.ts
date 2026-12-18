@@ -12,13 +12,20 @@ import { ResultScene } from './scenes/ResultScene';
  */
 function designSize() {
   const { innerWidth: w, innerHeight: h } = window;
-  const clamp = (v: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, v)));
+  const clamp = (v: number, min: number, max: number) =>
+    Math.round(Math.min(max, Math.max(min, v)));
   if (h >= w) {
     const base = GAME_CONFIG.portrait;
-    return { width: base.width, height: clamp((base.width * h) / w, base.height, base.height * 1.3) };
+    return {
+      width: base.width,
+      height: clamp((base.width * h) / w, base.height, base.height * 1.3),
+    };
   }
   const base = GAME_CONFIG.landscape;
-  return { width: clamp((base.height * w) / h, base.width * 0.8, base.width * 1.35), height: base.height };
+  return {
+    width: clamp((base.height * w) / h, base.width * 0.8, base.width * 1.35),
+    height: base.height,
+  };
 }
 
 const size = designSize();
@@ -48,7 +55,8 @@ window.addEventListener('resize', () => {
   window.clearTimeout(resizeTimer);
   resizeTimer = window.setTimeout(() => {
     const next = designSize();
-    if (next.width === game.scale.gameSize.width && next.height === game.scale.gameSize.height) return;
+    if (next.width === game.scale.gameSize.width && next.height === game.scale.gameSize.height)
+      return;
     for (const key of ['Menu', 'Result']) {
       const scene = game.scene.getScene(key);
       if (scene && game.scene.isActive(key)) {

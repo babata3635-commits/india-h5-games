@@ -6,6 +6,7 @@ import {
   PROTOCOL_VERSION,
   SDK_VERSION,
   TIMEOUTS,
+  kindOf,
   makeEnvelope,
   randomId,
   type Channel,
@@ -73,6 +74,7 @@ export class SunSDKClient {
   private pauseCbs = new Set<() => void>();
   private resumeCbs = new Set<() => void>();
   private balanceCbs = new Set<(b: number) => void>();
+  private langCbs = new Set<(lang: string) => void>();
   private initPromise: Promise<InitInfo> | null = null;
   private spending = false;
 
@@ -153,7 +155,7 @@ export class SunSDKClient {
 
   private onHostMessage(msg: Envelope) {
     if (msg.v !== PROTOCOL_VERSION) return;
-    switch (msg.type) {
+    switch (kindOf(msg)) {
       case 'response': {
         if (!msg.id) return;
         const cb = this.pending.get(msg.id);
@@ -172,6 +174,11 @@ export class SunSDKClient {
       case 'balance': {
         const b = (msg.payload as { balance?: number } | undefined)?.balance;
         if (typeof b === 'number') this.setBalance(b);
+        break;
+      }
+      case 'lang': {
+        const l = (msg.payload as { lang?: string } | undefined)?.lang;
+        if (typeof l === 'string') this.langCbs.forEach((cb) => cb(l));
         break;
       }
       default:
@@ -299,6 +306,12 @@ export class SunSDKClient {
   onBalance(cb: (balance: number) => void): Unsub {
     this.balanceCbs.add(cb);
     return () => this.balanceCbs.delete(cb);
+  }
+
+  /** 玩家在大厅切换语言时回调。 */
+  onLang(cb: (lang: string) => void): Unsub {
+    this.langCbs.add(cb);
+    return () => this.langCbs.delete(cb);
   }
 }
 

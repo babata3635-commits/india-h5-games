@@ -54,7 +54,10 @@ export class HttpWallet implements WalletBackend {
         throw new WalletError('UNAUTHORIZED');
       }
       const code = (data.error ?? data.code) as WalletErrorCode | undefined;
-      throw new WalletError(code && KNOWN_CODES.includes(code) ? code : 'UNKNOWN', String(data.message ?? res.status));
+      throw new WalletError(
+        code && KNOWN_CODES.includes(code) ? code : 'UNKNOWN',
+        String(data.message ?? res.status),
+      );
     }
     return data as T;
   }

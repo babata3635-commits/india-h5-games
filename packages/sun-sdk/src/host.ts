@@ -1,5 +1,6 @@
 import {
   PROTOCOL_VERSION,
+  kindOf,
   makeEnvelope,
   type Channel,
   type Envelope,
@@ -81,6 +82,11 @@ export class SunHost {
     this.opts.channel.send(makeEnvelope('balance', { balance }));
   }
 
+  /** 玩家在大厅切换语言后调用。 */
+  pushLang(lang: string) {
+    this.opts.channel.send(makeEnvelope('lang', { lang }));
+  }
+
   private respond(id: string, payload: ResponsePayload) {
     if (this.destroyed) return;
     this.opts.channel.send(makeEnvelope('response', payload, id));
@@ -96,7 +102,7 @@ export class SunHost {
         if (msg.id) this.fail(msg.id, 'error', 'unsupported_version');
         return;
       }
-      switch (msg.type) {
+      switch (kindOf(msg)) {
         case 'init':
           if (msg.id) await this.onInit(msg.id, msg.payload as InitPayload);
           break;
@@ -185,7 +191,11 @@ export class SunHost {
           });
           this.tickets.push(r.ticket);
           this.opts.onBalance?.(r.balance);
-          const result: SpendOkResult = { ticket: r.ticket, orderId: r.orderId, balance: r.balance };
+          const result: SpendOkResult = {
+            ticket: r.ticket,
+            orderId: r.orderId,
+            balance: r.balance,
+          };
           return this.respond(id, { ok: true, result });
         } catch (e) {
           if (e instanceof WalletError && e.code === 'INSUFFICIENT') continue;

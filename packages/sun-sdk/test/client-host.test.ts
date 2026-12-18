@@ -3,6 +3,7 @@ import {
   MockWallet,
   SunHost,
   SunSDKClient,
+  isEnvelope,
   makeEnvelope,
   memoryChannelPair,
   type HostUI,
@@ -101,7 +102,7 @@ describe('SunSDK <-> SunHost', () => {
   it('spend: times out as error when host never answers', async () => {
     const [gameCh, hostCh] = memoryChannelPair();
     hostCh.onMessage((m) => {
-      if (m.type === 'init') {
+      if (m.type === 'khelo24:init') {
         hostCh.send(
           makeEnvelope(
             'response',
@@ -136,11 +137,13 @@ describe('SunSDK <-> SunHost', () => {
     sdk.onBalance((b) => seen.push(b));
     sdk.onPause(() => seen.push('pause'));
     sdk.onResume(() => seen.push('resume'));
+    sdk.onLang((l) => seen.push(l));
     host.pause();
     host.pushBalance(123);
     host.resume();
+    host.pushLang('hi');
     await new Promise((r) => setTimeout(r, 0));
-    expect(seen).toEqual(['pause', 123, 'resume']);
+    expect(seen).toEqual(['pause', 123, 'resume', 'hi']);
     expect(sdk.getBalance()).toBe(123);
   });
 
@@ -152,6 +155,19 @@ describe('SunSDK <-> SunHost', () => {
       id: 'x1',
       payload: { ok: false, error: { code: 'error', message: 'unsupported_version' } },
     });
+  });
+});
+
+describe('wire format', () => {
+  it('uses the khelo24: prefix and ignores legacy bridge messages without a version', () => {
+    expect(makeEnvelope('spend', { item: 'revive' }, 'a')).toEqual({
+      type: 'khelo24:spend',
+      v: 1,
+      id: 'a',
+      payload: { item: 'revive' },
+    });
+    expect(isEnvelope({ type: 'khelo24:spend', sun: 5000 })).toBe(false);
+    expect(isEnvelope({ type: 'other:spend', v: 1 })).toBe(false);
   });
 });
 

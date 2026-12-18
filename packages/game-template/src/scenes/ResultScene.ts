@@ -39,7 +39,15 @@ export class ResultScene extends Phaser.Scene {
 
     const hero = this.add.image(0, -330, complete ? 'hero-jump' : 'hero-hurt').setScale(1.3);
     panel.add(hero);
-    this.tweens.add({ targets: hero, y: hero.y - 16, angle: complete ? 6 : -4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.tweens.add({
+      targets: hero,
+      y: hero.y - 16,
+      angle: complete ? 6 : -4,
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
 
     panel.add(
       this.add
@@ -55,31 +63,65 @@ export class ResultScene extends Phaser.Scene {
     );
     panel.add(
       this.add
-        .text(0, -130, t('common.level', { n: data.level }), { fontFamily: FONT, fontSize: '34px', color: '#cdb8f0' })
+        .text(0, -130, t('common.level', { n: data.level }), {
+          fontFamily: FONT,
+          fontSize: '34px',
+          color: '#cdb8f0',
+        })
         .setOrigin(0.5),
     );
     panel.add(
-      this.add.text(0, -70, t('common.score'), { fontFamily: FONT, fontSize: '32px', color: '#ffe6a8' }).setOrigin(0.5),
+      this.add
+        .text(0, -70, t('common.score'), { fontFamily: FONT, fontSize: '32px', color: '#ffe6a8' })
+        .setOrigin(0.5),
     );
     const scoreText = this.add
-      .text(0, 0, '0', { fontFamily: FONT, fontSize: '104px', fontStyle: 'bold', color: '#ffffff', stroke: '#7a2b06', strokeThickness: 10 })
+      .text(0, 0, '0', {
+        fontFamily: FONT,
+        fontSize: '104px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        stroke: '#7a2b06',
+        strokeThickness: 10,
+      })
       .setOrigin(0.5);
     panel.add(scoreText);
 
     const bestText = this.add
-      .text(0, 78, isBest ? `★ ${t('common.new_best')} ★` : `${t('common.best')}  ${prevBest.toLocaleString('en-US')}`, {
-        fontFamily: FONT,
-        fontSize: '34px',
-        fontStyle: 'bold',
-        color: isBest ? '#ffe066' : '#cdb8f0',
-      })
+      .text(
+        0,
+        78,
+        isBest
+          ? `★ ${t('common.new_best')} ★`
+          : `${t('common.best')}  ${prevBest.toLocaleString('en-US')}`,
+        {
+          fontFamily: FONT,
+          fontSize: '34px',
+          fontStyle: 'bold',
+          color: isBest ? '#ffe066' : '#cdb8f0',
+        },
+      )
       .setOrigin(0.5)
       .setAlpha(0);
     panel.add(bestText);
 
     const main = complete
-      ? makeButton(this, 0, 190, t('common.next_level'), () => goto(this, 'Game', { level: data.level + 1, score: data.score }), { width: 460, icon: '▶' })
-      : makeButton(this, 0, 190, t('common.retry'), () => goto(this, 'Game', { level: data.level, score: 0 }), { width: 460, icon: '↻' });
+      ? makeButton(
+          this,
+          0,
+          190,
+          t('common.next_level'),
+          () => goto(this, 'Game', { level: data.level + 1, score: data.score }),
+          { width: 460, icon: '▶' },
+        )
+      : makeButton(
+          this,
+          0,
+          190,
+          t('common.retry'),
+          () => goto(this, 'Game', { level: data.level, score: 0 }),
+          { width: 460, icon: '↻' },
+        );
     panel.add(main);
     panel.add(
       makeButton(this, 0, 300, t('common.home'), () => goto(this, 'Menu'), {

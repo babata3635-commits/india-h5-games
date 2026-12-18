@@ -64,7 +64,9 @@ export function makeSkyTexture(scene: Phaser.Scene, key: string, colors: string[
   const c = scene.textures.createCanvas(key, 16, h)!;
   const ctx = c.getContext();
   const g = ctx.createLinearGradient(0, 0, 0, h);
-  colors.forEach((col, i) => g.addColorStop(colors.length === 1 ? 0 : i / (colors.length - 1), col));
+  colors.forEach((col, i) =>
+    g.addColorStop(colors.length === 1 ? 0 : i / (colors.length - 1), col),
+  );
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 16, h);
   c.refresh();

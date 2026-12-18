@@ -84,7 +84,10 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.existing(floor, true);
 
     // 主角
-    this.hero = this.physics.add.sprite(W * 0.24, gy, 'hero-run1').setOrigin(0.5, 1).setDepth(10);
+    this.hero = this.physics.add
+      .sprite(W * 0.24, gy, 'hero-run1')
+      .setOrigin(0.5, 1)
+      .setDepth(10);
     this.hero.body.setCircle(50, 30, 52);
     this.hero.body.setGravityY(GRAVITY);
     this.hero.play('hero-run');
@@ -93,7 +96,9 @@ export class GameScene extends Phaser.Scene {
     this.obstacles = this.physics.add.group({ allowGravity: false, immovable: true });
     this.coins = this.physics.add.group({ allowGravity: false });
     this.physics.add.overlap(this.hero, this.obstacles, () => this.onHit());
-    this.physics.add.overlap(this.hero, this.coins, (_h, c) => this.collect(c as Phaser.Physics.Arcade.Image));
+    this.physics.add.overlap(this.hero, this.coins, (_h, c) =>
+      this.collect(c as Phaser.Physics.Arcade.Image),
+    );
 
     // 粒子
     this.dust = this.add.particles(0, 0, 'fx-dust', {
@@ -158,7 +163,14 @@ export class GameScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(50);
-    this.tweens.add({ targets: this.hint, scale: 1.06, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.tweens.add({
+      targets: this.hint,
+      scale: 1.06,
+      duration: 600,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
     this.showBanner(t('common.level', { n: this.level }));
   }
 
@@ -166,15 +178,31 @@ export class GameScene extends Phaser.Scene {
 
   private buildHud() {
     const { width: W } = this.scale;
-    const style = { fontFamily: FONT, fontStyle: 'bold', stroke: '#3a1503', strokeThickness: 7 } as const;
-    this.scoreText = this.add.text(28, 22, '0', { ...style, fontSize: '60px', color: '#ffffff' }).setDepth(100);
+    const style = {
+      fontFamily: FONT,
+      fontStyle: 'bold',
+      stroke: '#3a1503',
+      strokeThickness: 7,
+    } as const;
+    this.scoreText = this.add
+      .text(28, 22, '0', { ...style, fontSize: '60px', color: '#ffffff' })
+      .setDepth(100);
     this.balanceText = this.add
-      .text(28, 98, `☀ ${formatSun(SunSDK.getBalance())}`, { ...style, fontSize: '32px', color: '#ffe066', strokeThickness: 6 })
+      .text(28, 98, `☀ ${formatSun(SunSDK.getBalance())}`, {
+        ...style,
+        fontSize: '32px',
+        color: '#ffe066',
+        strokeThickness: 6,
+      })
       .setDepth(100)
       .setVisible(!!sdkInfo());
 
     const pause = this.add
-      .text(W - 24, 24, '⏸', { fontSize: '52px', backgroundColor: 'rgba(0,0,0,.35)', padding: { x: 14, y: 8 } })
+      .text(W - 24, 24, '⏸', {
+        fontSize: '52px',
+        backgroundColor: 'rgba(0,0,0,.35)',
+        padding: { x: 14, y: 8 },
+      })
       .setOrigin(1, 0)
       .setDepth(100)
       .setInteractive({ useHandCursor: true });
@@ -186,7 +214,12 @@ export class GameScene extends Phaser.Scene {
     track.fillStyle(0x000000, 0.35).fillRoundedRect(bx - 4, 36, barW + 8, 28, 14);
     this.progressBar = this.add.graphics().setDepth(101);
     this.add
-      .text(W / 2, 84, t('common.level', { n: this.level }), { ...style, fontSize: '28px', color: '#fff3c4', strokeThickness: 5 })
+      .text(W / 2, 84, t('common.level', { n: this.level }), {
+        ...style,
+        fontSize: '28px',
+        color: '#fff3c4',
+        strokeThickness: 5,
+      })
       .setOrigin(0.5, 0)
       .setDepth(100);
     this.progressBar.setData('x', bx).setData('w', barW);
@@ -198,13 +231,22 @@ export class GameScene extends Phaser.Scene {
     const p = Phaser.Math.Clamp(this.distance / this.cfg.targetDistance, 0, 1);
     this.progressBar.clear();
     this.progressBar.fillStyle(0xffc21a, 1).fillRoundedRect(x, 40, Math.max(20, w * p), 20, 10);
-    this.progressBar.fillStyle(0xffffff, 0.35).fillRoundedRect(x + 4, 43, Math.max(12, w * p - 8), 6, 3);
+    this.progressBar
+      .fillStyle(0xffffff, 0.35)
+      .fillRoundedRect(x + 4, 43, Math.max(12, w * p - 8), 6, 3);
   }
 
   private showBanner(text: string, color = '#fff6d6') {
     const { width: W, height: H } = this.scale;
     const b = this.add
-      .text(-W, H * 0.3, text, { fontFamily: FONT, fontSize: '88px', fontStyle: 'bold', color, stroke: '#7a2b06', strokeThickness: 12 })
+      .text(-W, H * 0.3, text, {
+        fontFamily: FONT,
+        fontSize: '88px',
+        fontStyle: 'bold',
+        color,
+        stroke: '#7a2b06',
+        strokeThickness: 12,
+      })
       .setOrigin(0.5)
       .setDepth(200);
     this.tweens.chain({
@@ -239,7 +281,14 @@ export class GameScene extends Phaser.Scene {
     this.hero.setVelocityY(first ? JUMP_V : JUMP2_V);
     Sfx.play(first ? 'jump' : 'jump2');
     // 起跳拉伸
-    this.tweens.add({ targets: this.hero, scaleX: 0.82, scaleY: 1.2, duration: 90, yoyo: true, ease: 'Quad.Out' });
+    this.tweens.add({
+      targets: this.hero,
+      scaleX: 0.82,
+      scaleY: 1.2,
+      duration: 90,
+      yoyo: true,
+      ease: 'Quad.Out',
+    });
     if (first) this.dust.explode(8, this.hero.x - 10, this.backdrop.groundY - 4);
     else this.sparks.explode(10, this.hero.x, this.hero.y - 40);
   }
@@ -259,7 +308,14 @@ export class GameScene extends Phaser.Scene {
       o.play('bird-fly');
       o.body!.setSize(86, 46).setOffset(20, 24);
       o.setData('extra', 90);
-      this.tweens.add({ targets: o, y: y - 26, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      this.tweens.add({
+        targets: o,
+        y: y - 26,
+        duration: 420,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
     } else if (kind === 'crate') {
       o = this.obstacles.create(x, gy + 6, 'obstacle-crate') as Phaser.Physics.Arcade.Sprite;
       o.setOrigin(0.5, 1);
@@ -283,7 +339,15 @@ export class GameScene extends Phaser.Scene {
         const c = this.coins.create(cx, cy, 'coin') as Phaser.Physics.Arcade.Image;
         c.body!.setCircle(26, 10, 10);
         c.setDepth(7);
-        this.tweens.add({ targets: c, scale: 1.12, duration: 380, yoyo: true, repeat: -1, delay: i * 70, ease: 'Sine.InOut' });
+        this.tweens.add({
+          targets: c,
+          scale: 1.12,
+          duration: 380,
+          yoyo: true,
+          repeat: -1,
+          delay: i * 70,
+          ease: 'Sine.InOut',
+        });
       }
     }
   }
@@ -316,7 +380,10 @@ export class GameScene extends Phaser.Scene {
     SunSDK.reportProgress({ level: this.level, score: this.score });
 
     this.time.delayedCall(800, () => {
-      const canRevive = !!sdkInfo() && this.revivesUsed < MAX_REVIVES && SunSDK.getPrice('revive', this.level) !== undefined;
+      const canRevive =
+        !!sdkInfo() &&
+        this.revivesUsed < MAX_REVIVES &&
+        SunSDK.getPrice('revive', this.level) !== undefined;
       if (canRevive) this.showRevivePanel();
       else this.finish();
     });
@@ -334,13 +401,23 @@ export class GameScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     const price = SunSDK.getPrice('revive', this.level) ?? 0;
 
-    const dim = this.add.rectangle(0, 0, W, H, 0x12081f, 0.6).setOrigin(0).setDepth(500).setInteractive().setAlpha(0);
+    const dim = this.add
+      .rectangle(0, 0, W, H, 0x12081f, 0.6)
+      .setOrigin(0)
+      .setDepth(500)
+      .setInteractive()
+      .setAlpha(0);
     this.tweens.add({ targets: dim, alpha: 1, duration: 200 });
     const panel = this.add.container(W / 2, H / 2).setDepth(501);
     panel.add(makePanel(this, 580, 640));
     panel.add(
       this.add
-        .text(0, -250, t('common.revive_title'), { fontFamily: FONT, fontSize: '60px', fontStyle: 'bold', color: '#fff6d6' })
+        .text(0, -250, t('common.revive_title'), {
+          fontFamily: FONT,
+          fontSize: '60px',
+          fontStyle: 'bold',
+          color: '#fff6d6',
+        })
         .setOrigin(0.5),
     );
 
@@ -348,7 +425,14 @@ export class GameScene extends Phaser.Scene {
     const ring = this.add.graphics();
     const face = this.add.image(0, -100, 'hero-hurt').setScale(0.95);
     panel.add([ring, face]);
-    this.tweens.add({ targets: face, angle: 8, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.tweens.add({
+      targets: face,
+      angle: 8,
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
 
     let remaining = REVIVE_SECONDS * 1000;
     let waiting = false;
@@ -359,7 +443,14 @@ export class GameScene extends Phaser.Scene {
       ring.lineStyle(14, 0x000000, 0.3).strokeCircle(0, -100, 104);
       ring.lineStyle(14, 0xffc21a, 1);
       ring.beginPath();
-      ring.arc(0, -100, 104, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * remaining) / (REVIVE_SECONDS * 1000), false);
+      ring.arc(
+        0,
+        -100,
+        104,
+        -Math.PI / 2,
+        -Math.PI / 2 + (Math.PI * 2 * remaining) / (REVIVE_SECONDS * 1000),
+        false,
+      );
       ring.strokePath();
     };
     draw();
@@ -367,7 +458,12 @@ export class GameScene extends Phaser.Scene {
     const close = () => {
       closed = true;
       timer.remove();
-      this.tweens.add({ targets: [dim, panel], alpha: 0, duration: 160, onComplete: () => (dim.destroy(), panel.destroy()) });
+      this.tweens.add({
+        targets: [dim, panel],
+        alpha: 0,
+        duration: 160,
+        onComplete: () => (dim.destroy(), panel.destroy()),
+      });
     };
 
     const giveUp = () => {
@@ -397,13 +493,24 @@ export class GameScene extends Phaser.Scene {
           reviveBtn.setEnabled(true);
           remaining = REVIVE_SECONDS * 1000; // 给玩家重新考虑的时间
           lastTick = REVIVE_SECONDS;
-          if (r.reason === 'insufficient') floatText(this, W / 2, H / 2 - 20, t('common.not_enough_sun'), '#ffb3b3', 44).setDepth(600);
+          if (r.reason === 'insufficient')
+            floatText(this, W / 2, H / 2 - 20, t('common.not_enough_sun'), '#ffb3b3', 44).setDepth(
+              600,
+            );
         });
       },
       { width: 460, height: 116, fontSize: 46 },
     );
     panel.add(reviveBtn);
-    this.tweens.add({ targets: reviveBtn, scaleX: 1.04, scaleY: 1.04, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    this.tweens.add({
+      targets: reviveBtn,
+      scaleX: 1.04,
+      scaleY: 1.04,
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
 
     panel.add(
       makeButton(this, 0, 232, t('common.give_up'), giveUp, {
@@ -450,11 +557,22 @@ export class GameScene extends Phaser.Scene {
     this.nextSpawn = Math.max(this.nextSpawn, this.distance + 500);
 
     this.tweens.killTweensOf(this.hero);
-    this.hero.setAngle(0).setScale(1).setPosition(W * 0.24, gy - 4).setVelocity(0, 0);
+    this.hero
+      .setAngle(0)
+      .setScale(1)
+      .setPosition(W * 0.24, gy - 4)
+      .setVelocity(0, 0);
     this.hero.play('hero-run');
     this.jumpsLeft = 2;
     this.invincibleUntil = this.time.now + 2500;
-    this.tweens.add({ targets: this.hero, alpha: 0.35, duration: 120, yoyo: true, repeat: 9, onComplete: () => this.hero.setAlpha(1) });
+    this.tweens.add({
+      targets: this.hero,
+      alpha: 0.35,
+      duration: 120,
+      yoyo: true,
+      repeat: 9,
+      onComplete: () => this.hero.setAlpha(1),
+    });
 
     this.cameras.main.flash(300, 255, 230, 140);
     this.add
@@ -531,7 +649,14 @@ export class GameScene extends Phaser.Scene {
           this.jumpsLeft = 2;
           this.hero.play('hero-run');
           this.dust.explode(6, this.hero.x, gy - 4);
-          this.tweens.add({ targets: this.hero, scaleX: 1.18, scaleY: 0.84, duration: 80, yoyo: true, ease: 'Quad.Out' });
+          this.tweens.add({
+            targets: this.hero,
+            scaleX: 1.18,
+            scaleY: 0.84,
+            duration: 80,
+            yoyo: true,
+            ease: 'Quad.Out',
+          });
         }
       } else {
         this.hero.anims.stop();
@@ -550,7 +675,8 @@ export class GameScene extends Phaser.Scene {
     this.distance += dx;
     this.setWorldMoving(true);
 
-    if (this.distance >= this.nextSpawn && this.distance < this.cfg.targetDistance - 700) this.spawn();
+    if (this.distance >= this.nextSpawn && this.distance < this.cfg.targetDistance - 700)
+      this.spawn();
 
     for (const g of [this.obstacles, this.coins]) {
       for (const o of g.getChildren() as Phaser.Physics.Arcade.Sprite[]) {

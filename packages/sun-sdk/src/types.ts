@@ -1,7 +1,13 @@
 /** 可消耗的道具，与钱包 API v1 一致。 */
 export type SunItem = 'revive' | 'skip_level' | 'extra_moves' | 'hint' | 'reroll';
 
-export const SUN_ITEMS: readonly SunItem[] = ['revive', 'skip_level', 'extra_moves', 'hint', 'reroll'];
+export const SUN_ITEMS: readonly SunItem[] = [
+  'revive',
+  'skip_level',
+  'extra_moves',
+  'hint',
+  'reroll',
+];
 
 export interface PriceItem {
   item: SunItem;

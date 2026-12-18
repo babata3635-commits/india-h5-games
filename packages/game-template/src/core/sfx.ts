@@ -4,7 +4,8 @@ import { loadJSON, saveJSON } from './storage';
  * 合成音效（WebAudio），不需要音频文件，首包零成本。
  * 内容组以后可以换成真实音频：保持 Sfx.play(name) 这个接口即可。
  */
-export type SfxName = 'click' | 'jump' | 'jump2' | 'coin' | 'hit' | 'revive' | 'win' | 'tick' | 'lose';
+export type SfxName =
+  'click' | 'jump' | 'jump2' | 'coin' | 'hit' | 'revive' | 'win' | 'tick' | 'lose';
 
 const MUTE_KEY = 'game:muted';
 
@@ -36,7 +37,8 @@ class SfxPlayer {
   setMuted(m: boolean) {
     this.muted = m;
     saveJSON(MUTE_KEY, m);
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(m ? 0 : 0.5, this.ctx.currentTime, 0.02);
+    if (this.master && this.ctx)
+      this.master.gain.setTargetAtTime(m ? 0 : 0.5, this.ctx.currentTime, 0.02);
   }
 
   toggleMute() {
@@ -44,14 +46,7 @@ class SfxPlayer {
     return this.muted;
   }
 
-  private tone(
-    type: OscillatorType,
-    f0: number,
-    f1: number,
-    dur: number,
-    vol: number,
-    delay = 0,
-  ) {
+  private tone(type: OscillatorType, f0: number, f1: number, dur: number, vol: number, delay = 0) {
     const ctx = this.ctx!;
     const t0 = ctx.currentTime + delay;
     const osc = ctx.createOscillator();
@@ -108,10 +103,14 @@ class SfxPlayer {
         this.tone('sawtooth', 220, 50, 0.32, 0.4);
         break;
       case 'lose':
-        [392, 330, 262, 196].forEach((f, i) => this.tone('triangle', f, f * 0.97, 0.22, 0.25, i * 0.16));
+        [392, 330, 262, 196].forEach((f, i) =>
+          this.tone('triangle', f, f * 0.97, 0.22, 0.25, i * 0.16),
+        );
         break;
       case 'revive':
-        [523, 659, 784, 1047, 1319].forEach((f, i) => this.tone('triangle', f, f, 0.18, 0.25, i * 0.07));
+        [523, 659, 784, 1047, 1319].forEach((f, i) =>
+          this.tone('triangle', f, f, 0.18, 0.25, i * 0.07),
+        );
         break;
       case 'win':
         [523, 659, 784, 1047].forEach((f, i) => this.tone('square', f, f, 0.16, 0.14, i * 0.11));

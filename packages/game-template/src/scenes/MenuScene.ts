@@ -39,10 +39,21 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setScale(0);
     this.tweens.add({ targets: title, scale: 1, duration: 600, ease: 'Back.Out', delay: 120 });
-    this.tweens.add({ targets: title, y: titleY - 10, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: 800 });
+    this.tweens.add({
+      targets: title,
+      y: titleY - 10,
+      duration: 1800,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+      delay: 800,
+    });
 
     // 主角原地奔跑
-    const hero = this.add.sprite(W * (portrait ? 0.5 : 0.28), gy + 8, 'hero-run1').setOrigin(0.5, 1).setScale(portrait ? 1.5 : 1.2);
+    const hero = this.add
+      .sprite(W * (portrait ? 0.5 : 0.28), gy + 8, 'hero-run1')
+      .setOrigin(0.5, 1)
+      .setScale(portrait ? 1.5 : 1.2);
     hero.play('hero-run');
     const dust = this.add.particles(0, 0, 'fx-dust', {
       x: hero.x - 50,
@@ -59,10 +70,25 @@ export class MenuScene extends Phaser.Scene {
     const best = loadJSON<number>(`${GAME_CONFIG.gameId}:best`, 0);
     const btnX = portrait ? W / 2 : W * 0.68;
     const btnY = portrait ? gy + 150 : H * 0.56;
-    const play = makeButton(this, btnX, btnY, t('common.play'), () => {
-      goto(this, 'Game', { level: 1, score: 0 });
-    }, { width: 400, height: 120, fontSize: 56, icon: '▶' });
-    this.tweens.add({ targets: play, scaleX: 1.05, scaleY: 1.05, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+    const play = makeButton(
+      this,
+      btnX,
+      btnY,
+      t('common.play'),
+      () => {
+        goto(this, 'Game', { level: 1, score: 0 });
+      },
+      { width: 400, height: 120, fontSize: 56, icon: '▶' },
+    );
+    this.tweens.add({
+      targets: play,
+      scaleX: 1.05,
+      scaleY: 1.05,
+      duration: 700,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
 
     if (best > 0) {
       this.add
@@ -95,7 +121,11 @@ export class MenuScene extends Phaser.Scene {
 
     // 静音
     const mute = this.add
-      .text(W - 28, 28, Sfx.muted ? '🔇' : '🔊', { fontSize: '48px', backgroundColor: 'rgba(0,0,0,.35)', padding: { x: 12, y: 8 } })
+      .text(W - 28, 28, Sfx.muted ? '🔇' : '🔊', {
+        fontSize: '48px',
+        backgroundColor: 'rgba(0,0,0,.35)',
+        padding: { x: 12, y: 8 },
+      })
       .setOrigin(1, 0)
       .setInteractive({ useHandCursor: true });
     mute.on('pointerup', () => {

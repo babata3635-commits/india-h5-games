@@ -1,7 +1,7 @@
 # 阳光 SDK 协议 v1
 
 - 主写：引擎组　审核：架构组、玩法组
-- 状态：草案 v1（随骨架 PR 提交）
+- 状态：草案 v1
 - 实现：`packages/sun-sdk`（游戏端 `SunSDK`，大厅端 `SunHost`）
 
 游戏运行在大厅页面的 `<iframe>` 里，二者用 `window.postMessage` 通信。游戏**永远不直接调用钱包 API**，所有扣费都由大厅发起，确认弹窗也由大厅显示。
@@ -26,6 +26,7 @@ SunSDK.gameOver({ level: 3, score: 1500 });
 SunSDK.onPause(() => scene.pause());
 SunSDK.onResume(() => scene.resume());
 SunSDK.onBalance((balance) => updateHud(balance)); // 余额变化（例如玩家在大厅兑换了 Key）
+SunSDK.onLang((lang) => setLang(lang)); // 玩家在大厅切换语言
 ```
 
 `item` 取值与钱包 API 一致：`revive | skip_level | extra_moves | hint | reroll`。
@@ -38,31 +39,35 @@ SunSDK.onBalance((balance) => updateHud(balance)); // 余额变化（例如玩�
 
 ```ts
 interface Envelope {
-  proto: 'sun-sdk'; // 固定值，用来过滤其他 postMessage
-  v: 1;             // 协议主版本号
-  id?: string;      // 请求 id（请求/响应配对用；事件没有 id）
-  type: string;
+  type: string; // 'khelo24:<名字>'，例如 'khelo24:spend'
+  v: 1; // 协议主版本号
+  id?: string; // 请求 id（请求/响应配对用；事件没有 id）
   payload?: unknown;
 }
 ```
 
+消息沿用 khelo24 现有桥接（`public/games/khelo-bridge.js`）的 `khelo24:` 前缀。下面表格里的 type 都省略了前缀。
+
+**和旧桥接的区别**：旧的 `khelo24:spend` 由游戏自己报 `sun` 数额；v1 改为游戏只报 `item / level / clientOrderId`，**价格由服务端决定**。v1 消息一定带 `v` 字段，没有 `v` 的旧消息会被 SDK 忽略；大厅迁入后如需过渡期兼容旧游戏，由大厅侧单独处理，且价格仍以服务端为准。
+
 ### 游戏 → 大厅
 
-| type | payload | 需要响应 | 超时 |
-|---|---|---|---|
-| `init` | `{ gameId, sdkVersion }` | 是 | 5 秒 |
-| `spend` | `{ item, level?, clientOrderId }` | 是 | 120 秒（含玩家看弹窗的时间） |
-| `progress` | `{ level, score }` | 否 | — |
-| `gameOver` | `{ level, score }` | 否 | — |
+| type       | payload                           | 需要响应 | 超时                         |
+| ---------- | --------------------------------- | -------- | ---------------------------- |
+| `init`     | `{ gameId, sdkVersion }`          | 是       | 5 秒                         |
+| `spend`    | `{ item, level?, clientOrderId }` | 是       | 120 秒（含玩家看弹窗的时间） |
+| `progress` | `{ level, score }`                | 否       | —                            |
+| `gameOver` | `{ level, score }`                | 否       | —                            |
 
 ### 大厅 → 游戏
 
-| type | payload | 说明 |
-|---|---|---|
+| type       | payload                                                              | 说明                                  |
+| ---------- | -------------------------------------------------------------------- | ------------------------------------- |
 | `response` | `{ ok: true, result }` 或 `{ ok: false, error: { code, message? } }` | 对带 `id` 请求的响应，`id` 与请求相同 |
-| `pause` | — | 大厅弹窗、切后台、打开兑换窗口时发送 |
-| `resume` | — | 恢复游戏 |
-| `balance` | `{ balance }` | 余额变化推送 |
+| `pause`    | —                                                                    | 大厅弹窗、切后台、打开兑换窗口时发送  |
+| `resume`   | —                                                                    | 恢复游戏                              |
+| `balance`  | `{ balance }`                                                        | 余额变化推送                          |
+| `lang`     | `{ lang }`                                                           | 玩家在大厅切换了语言（`en` / `hi` …） |
 
 ### 结果
 

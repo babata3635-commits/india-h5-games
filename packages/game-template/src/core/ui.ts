@@ -59,7 +59,8 @@ export function makeButton(
     if (!enabled) return;
     scene.tweens.add({ targets: btn, scale: 0.93, duration: 70, ease: 'Quad.Out' });
   });
-  const release = () => scene.tweens.add({ targets: btn, scale: 1, duration: 220, ease: 'Back.Out' });
+  const release = () =>
+    scene.tweens.add({ targets: btn, scale: 1, duration: 220, ease: 'Back.Out' });
   btn.on('pointerout', release);
   btn.on('pointerup', () => {
     if (!enabled) return;

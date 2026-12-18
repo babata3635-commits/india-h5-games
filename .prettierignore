@@ -3,4 +3,4 @@ dist
 out
 .next
 node_modules
-apps/lobby/public/games
+apps/host-demo/public/games

@@ -26,7 +26,9 @@ export class BootScene extends Phaser.Scene {
     const bar = this.add.graphics();
     this.load.on('progress', (p: number) => {
       bar.clear();
-      bar.fillStyle(0xffb300, 1).fillRoundedRect(W / 2 - barW / 2 + 4, H / 2 + 4, Math.max(20, (barW - 8) * p), 20, 10);
+      bar
+        .fillStyle(0xffb300, 1)
+        .fillRoundedRect(W / 2 - barW / 2 + 4, H / 2 + 4, Math.max(20, (barW - 8) * p), 20, 10);
     });
     this.load.on('complete', () => label.setText('100%'));
 
@@ -49,7 +51,12 @@ export class BootScene extends Phaser.Scene {
     makeFxTextures(this);
     this.anims.create({
       key: 'hero-run',
-      frames: [{ key: 'hero-run1' }, { key: 'hero-run2' }, { key: 'hero-run3' }, { key: 'hero-run2' }],
+      frames: [
+        { key: 'hero-run1' },
+        { key: 'hero-run2' },
+        { key: 'hero-run3' },
+        { key: 'hero-run2' },
+      ],
       frameRate: 12,
       repeat: -1,
     });
