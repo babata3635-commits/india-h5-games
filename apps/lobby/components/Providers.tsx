@@ -8,6 +8,8 @@ import CoinBurst from "@/components/CoinBurst";
 import SpendConfirmModal from "@/components/SpendConfirmModal";
 import type { SpendPrompt } from "@khelo/sun-sdk";
 import { SERVER_WALLET, refreshWallet } from "@/lib/server-wallet";
+import { usePathname } from "next/navigation";
+import { musicPlaying, useLobbyMusic } from "@/lib/music";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -34,6 +36,10 @@ export default function Providers({ children }: { children: ReactNode }) {
   const [toastMsg, setToastMsg] = useState("");
   const deferred = useRef<InstallPromptEvent | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
+  // 背景音乐只在大厅页面放；游戏页由游戏自己放音乐
+  const pathname = usePathname();
+  useLobbyMusic(!pathname.startsWith("/game/"));
+  useEffect(() => { (window as unknown as { __lobbyMusicPlaying?: () => boolean }).__lobbyMusicPlaying = musicPlaying; }, []);
 
   useEffect(() => {
     const onPrompt = (e: Event) => { e.preventDefault(); deferred.current = e as InstallPromptEvent; };

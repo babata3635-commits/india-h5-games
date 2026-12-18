@@ -60,3 +60,27 @@ test('die -> revive with Sun -> run out -> redeem a key -> revive again', async 
   await expect.poll(() => balance(page)).toBe(95_000);
   await expect.poll(() => gameState(frame)).toEqual({ state: 'running', revives: 2 });
 });
+
+test('lobby music starts after first tap, follows mute, stops on game page', async ({ page }) => {
+  const has = await page.request.get('/audio/lobby.mp3');
+  test.skip(!has.ok(), 'lobby music not in this build (content/art/music missing)');
+  const playing = () =>
+    page.evaluate(() =>
+      (window as unknown as { __lobbyMusicPlaying: () => boolean }).__lobbyMusicPlaying(),
+    );
+  await page.goto('/');
+  await page.waitForFunction(() => '__lobbyMusicPlaying' in window);
+  expect(await playing()).toBe(false);
+  await page.getByTestId('mute-toggle').locator('visible=true').click(); // 第一次点击：解锁并静音
+  expect(await playing()).toBe(false);
+  await page.getByTestId('mute-toggle').locator('visible=true').click();
+  await expect.poll(playing).toBe(true);
+  await page.getByTestId('mute-toggle').locator('visible=true').click();
+  await expect.poll(playing).toBe(false);
+  expect(await page.evaluate(() => localStorage.getItem('khelo:muted'))).toBe('true');
+  await page.getByTestId('mute-toggle').locator('visible=true').click();
+  await expect.poll(playing).toBe(true);
+  await page.locator('a[href="/game/sun-runner"]').first().click();
+  await page.waitForURL('**/game/sun-runner');
+  await expect.poll(playing).toBe(false);
+});

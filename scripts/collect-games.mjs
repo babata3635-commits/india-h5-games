@@ -3,6 +3,7 @@
  * 把所有游戏的构建产物拷到大厅的 public/games/<slug>/，这样静态导出后大厅和游戏同源。
  * - packages/game-template/dist → 以模板 game.config.ts 里的 gameId 为 slug（示例游戏）
  * - games/<slug>/dist → <slug>
+ * - content/art/music/lobby.{ogg,mp3} → 大厅的 public/audio/（大厅背景音乐，没有就跳过）
  * 没有 dist 的游戏会被跳过并给出提示（先运行 pnpm build）。
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
@@ -46,3 +47,13 @@ for (const s of sources) {
   copied++;
 }
 console.log(`[collect-games] ${copied} game(s) -> apps/lobby/public/games`);
+
+// 大厅背景音乐（内容组提供）
+const audioOut = path.join(root, 'apps/lobby/public/audio');
+for (const file of ['lobby.ogg', 'lobby.mp3']) {
+  const src = path.join(root, 'content/art/music', file);
+  if (!existsSync(src)) continue;
+  mkdirSync(audioOut, { recursive: true });
+  cpSync(src, path.join(audioOut, file));
+  console.log(`[collect-games] audio/${file}`);
+}
