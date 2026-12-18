@@ -20,8 +20,16 @@ export function drawVenue(scene: Phaser.Scene, venue?: string) {
   const s = 1.5;
   const top = pitchY - 662 * s;
   scene.add.rectangle(0, 0, W, H, v.sky).setOrigin(0).setDepth(-100);
-  scene.add.rectangle(0, pitchY, W, H - pitchY, v.ground).setOrigin(0).setDepth(-99);
-  scene.add.image(W / 2, top, 'bg_gully').setOrigin(0.5, 0).setScale(s).setTint(v.tint).setDepth(-98);
+  scene.add
+    .rectangle(0, pitchY, W, H - pitchY, v.ground)
+    .setOrigin(0)
+    .setDepth(-99);
+  scene.add
+    .image(W / 2, top, 'bg_gully')
+    .setOrigin(0.5, 0)
+    .setScale(s)
+    .setTint(v.tint)
+    .setDepth(-98);
   // 太阳光晕
   scene.add
     .image(W * 0.82, Math.max(120, top + 60), 'fx-glow')

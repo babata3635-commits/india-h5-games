@@ -28,7 +28,9 @@
   "limits": {
     "perRun": { "runner.revive": 3 }, // 每局上限，由游戏执行
     "dailySpendCapSun": 60000, // 建议的每日上限（服务端尚未实现）
-    "gameLimits": [{ "gameId": "runner", "maxScorePerSec": 90, "maxScoreBase": 2000, "maxLevel": 4 }],
+    "gameLimits": [
+      { "gameId": "runner", "maxScorePerSec": 90, "maxScoreBase": 2000, "maxLevel": 4 },
+    ],
   },
 }
 ```
@@ -37,11 +39,11 @@
 
 ## 3. 每款游戏里 `level` 的含义
 
-| gameId    | `level` 的含义                                   | 用到的 item                                 |
-| --------- | ------------------------------------------------ | ------------------------------------------- |
-| `runner`  | 无尽模式没有关卡：`revive` 的 level = 本局第几次复活（1–3）；`shield` 不带 level | `revive`、`shield`                          |
-| `match3`  | 关卡号 1–30                                      | `extra_moves`、`hint`、`skip_level`         |
-| `cricket` | 关卡号 1–20                                      | `reroll`（重打本球）、`revive`、`skip_level` |
+| gameId    | `level` 的含义                                                                   | 用到的 item                                  |
+| --------- | -------------------------------------------------------------------------------- | -------------------------------------------- |
+| `runner`  | 无尽模式没有关卡：`revive` 的 level = 本局第几次复活（1–3）；`shield` 不带 level | `revive`、`shield`                           |
+| `match3`  | 关卡号 1–30                                                                      | `extra_moves`、`hint`、`skip_level`          |
+| `cricket` | 关卡号 1–20                                                                      | `reroll`（重打本球）、`revive`、`skip_level` |
 
 `reportProgress / gameOver` 里的 `level`：match3 和 cricket 是关卡号；runner 是“本局已复活次数 + 1”（1–4）。`score`：runner 是总分，match3 是关卡分数，cricket 是本局得分（runs）。
 

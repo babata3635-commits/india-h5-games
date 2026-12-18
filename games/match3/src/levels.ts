@@ -2,7 +2,10 @@ import { GAME_CONFIG } from '../game.config';
 import { loadJSON, saveJSON } from '../../_kit/src/storage';
 import type { LevelData } from './logic/board';
 
-const files = import.meta.glob<LevelData>('../levels/level-*.json', { eager: true, import: 'default' });
+const files = import.meta.glob<LevelData>('../levels/level-*.json', {
+  eager: true,
+  import: 'default',
+});
 
 export const LEVELS: LevelData[] = Object.values(files).sort((a, b) => a.id - b.id);
 

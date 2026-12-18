@@ -3,4 +3,18 @@ dist
 out
 .next
 node_modules
-apps/host-demo/public/games
+apps/lobby/public/games
+# 迁入的 khelo24 旧代码保持原样，避免整文件重排冲掉历史
+apps/lobby/app
+apps/lobby/components
+apps/lobby/data
+apps/lobby/lib
+apps/lobby/scripts
+apps/lobby/public
+apps/lobby/README.md
+apps/lobby/tsconfig.json
+apps/lobby/next.config.ts
+# 内容组交付的素材：图集 JSON、SVG 源文件、生成脚本、关卡数据（由调参脚本生成）
+content/art
+games/*/assets
+games/*/levels

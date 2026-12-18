@@ -1,12 +1,15 @@
 import Phaser from 'phaser';
 
-export const FONT = '"Baloo 2","Noto Sans","Noto Sans Devanagari","Trebuchet MS",system-ui,sans-serif';
+export const FONT =
+  '"Baloo 2","Noto Sans","Noto Sans Devanagari","Trebuchet MS",system-ui,sans-serif';
 export const INK = '#1D2B53';
 export const INK_N = 0x1d2b53;
 export const CREAM = '#FFF4DC';
 export const GOLD = '#FFC93C';
 
-export const PALETTE = [0xffc93c, 0xff9f1c, 0xf2542d, 0x1fa398, 0x7fd1f2, 0x5bba47, 0xe84a7f, 0x7b4fc9];
+export const PALETTE = [
+  0xffc93c, 0xff9f1c, 0xf2542d, 0x1fa398, 0x7fd1f2, 0x5bba47, 0xe84a7f, 0x7b4fc9,
+];
 
 /** 运行时生成的小贴图：粒子、光晕等。Boot 里调用一次。 */
 export function makeFxTextures(scene: Phaser.Scene) {

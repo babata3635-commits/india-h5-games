@@ -47,10 +47,18 @@ describe('timing judgement', () => {
     const rng = makeRng(2);
     let caught = 0;
     for (let i = 0; i < 2000; i++) {
-      const late = resolveBall(L1.timing.goodMs - 1, straight, { timing: L1.timing, fielders: 9 }, rng);
+      const late = resolveBall(
+        L1.timing.goodMs - 1,
+        straight,
+        { timing: L1.timing, fielders: 9 },
+        rng,
+      );
       expect(late.out).toBeNull();
       expect(late.runs).toBeGreaterThan(0);
-      if (resolveBall(-(L1.timing.goodMs - 1), straight, { timing: L1.timing, fielders: 9 }, rng).out) caught++;
+      if (
+        resolveBall(-(L1.timing.goodMs - 1), straight, { timing: L1.timing, fielders: 9 }, rng).out
+      )
+        caught++;
     }
     expect(caught).toBeGreaterThan(150);
     expect(caught).toBeLessThan(400);
@@ -138,7 +146,13 @@ function gauss(rng: Rng, sigma: number) {
 }
 
 describe('difficulty curve (simulated average player, σ≈42ms)', () => {
-  const SIGMA: Record<string, number> = { straight: 1, swing: 1.25, spin: 1.2, bouncer: 1.15, yorker: 1.4 };
+  const SIGMA: Record<string, number> = {
+    straight: 1,
+    swing: 1.25,
+    spin: 1.2,
+    bouncer: 1.15,
+    yorker: 1.4,
+  };
   function winRate(lv: CricketLevel, revive: boolean, n = 1500) {
     const rng = makeRng(lv.id * 977);
     let wins = 0;

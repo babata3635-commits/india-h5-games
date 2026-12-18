@@ -50,6 +50,9 @@ export interface SunHostOptions {
 }
 
 const MAX_TOPUP_ROUNDS = 3;
+/** 与 wallet-api 约定一致 */
+const CLIENT_ORDER_ID = /^[A-Za-z0-9_.:-]{8,100}$/;
+const GAME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 /** 大厅端：处理 iframe 里游戏发来的 SDK 消息。 */
 export class SunHost {
@@ -125,7 +128,7 @@ export class SunHost {
   }
 
   private async onInit(id: string, p: InitPayload) {
-    if (!p || p.gameId !== this.opts.gameId) {
+    if (!p || p.gameId !== this.opts.gameId || !GAME_ID.test(p.gameId)) {
       this.fail(id, 'error', 'game_id_mismatch');
       return;
     }
@@ -151,7 +154,14 @@ export class SunHost {
   }
 
   private async onSpend(id: string, p: SpendPayload) {
-    if (!p || !SUN_ITEMS.includes(p.item) || typeof p.clientOrderId !== 'string') {
+    const levelOk = p?.level === undefined || (Number.isInteger(p.level) && p.level > 0);
+    if (
+      !p ||
+      !SUN_ITEMS.includes(p.item) ||
+      typeof p.clientOrderId !== 'string' ||
+      !CLIENT_ORDER_ID.test(p.clientOrderId) ||
+      !levelOk
+    ) {
       this.fail(id, 'error', 'bad_request');
       return;
     }

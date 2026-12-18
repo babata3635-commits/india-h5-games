@@ -2,7 +2,10 @@ import { GAME_CONFIG } from '../game.config';
 import { loadJSON, saveJSON } from '../../_kit/src/storage';
 import type { CricketLevel } from './logic/innings';
 
-const files = import.meta.glob<CricketLevel>('../levels/level-*.json', { eager: true, import: 'default' });
+const files = import.meta.glob<CricketLevel>('../levels/level-*.json', {
+  eager: true,
+  import: 'default',
+});
 
 export const LEVELS: CricketLevel[] = Object.values(files).sort((a, b) => a.id - b.id);
 

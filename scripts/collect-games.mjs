@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = path.join(root, 'apps/host-demo/public/games');
+const outDir = path.join(root, 'apps/lobby/public/games');
 
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
@@ -28,7 +28,9 @@ const sources = [{ dir: path.join(root, 'packages/game-template'), slug: undefin
 const gamesDir = path.join(root, 'games');
 if (existsSync(gamesDir)) {
   for (const name of readdirSync(gamesDir, { withFileTypes: true })) {
-    if (name.isDirectory()) sources.push({ dir: path.join(gamesDir, name.name), slug: name.name });
+    // 以下划线开头的目录是共用代码（games/_kit），不是游戏
+    if (name.isDirectory() && !name.name.startsWith('_'))
+      sources.push({ dir: path.join(gamesDir, name.name), slug: name.name });
   }
 }
 
@@ -45,4 +47,4 @@ for (const s of sources) {
   console.log(`[collect-games] ${slug}`);
   copied++;
 }
-console.log(`[collect-games] ${copied} game(s) -> apps/host-demo/public/games`);
+console.log(`[collect-games] ${copied} game(s) -> apps/lobby/public/games`);

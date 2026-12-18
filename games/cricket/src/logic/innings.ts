@@ -155,9 +155,31 @@ export function resolveBall(
   if (judgement === 'good') {
     if (errMs! < 0) {
       if (rng() < 0.03 + 0.012 * level.fielders) return { judgement, runs: 0, out: 'caught' };
-      return { judgement, runs: weighted([[1, 0.2], [2, 0.3], [4, 0.5]], rng) as 1 | 2 | 4, out: null };
+      return {
+        judgement,
+        runs: weighted(
+          [
+            [1, 0.2],
+            [2, 0.3],
+            [4, 0.5],
+          ],
+          rng,
+        ) as 1 | 2 | 4,
+        out: null,
+      };
     }
-    return { judgement, runs: weighted([[1, 0.5], [2, 0.4], [4, 0.1]], rng) as 1 | 2 | 4, out: null };
+    return {
+      judgement,
+      runs: weighted(
+        [
+          [1, 0.5],
+          [2, 0.4],
+          [4, 0.1],
+        ],
+        rng,
+      ) as 1 | 2 | 4,
+      out: null,
+    };
   }
   if (rng() < BOWLED_CHANCE[d.type]) return { judgement, runs: 0, out: 'bowled' };
   return { judgement, runs: 0, out: null };

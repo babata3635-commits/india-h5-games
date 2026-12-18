@@ -119,7 +119,10 @@ export class GameScene extends Phaser.Scene {
       this.fielders.push(f);
     });
 
-    this.stumps = this.add.image(92, pitchY + 18, 'cricket', 'stumps').setOrigin(0.5, 1).setDepth(18);
+    this.stumps = this.add
+      .image(92, pitchY + 18, 'cricket', 'stumps')
+      .setOrigin(0.5, 1)
+      .setDepth(18);
     this.batter = this.add
       .image(206, pitchY + 24, 'cricket', 'bat_stance')
       .setOrigin(0.5, 0.97)
@@ -131,10 +134,23 @@ export class GameScene extends Phaser.Scene {
       .setScale(1.02)
       .setDepth(19);
 
-    this.ring = this.add.image(this.contactX, pitchY - 80, 'cricket', 'target_ring').setDepth(21).setVisible(false);
-    this.shrink = this.add.image(this.contactX, pitchY - 80, 'fx-ring').setDepth(21).setVisible(false);
-    this.ballShadow = this.add.ellipse(0, pitchY + 4, 30, 10, 0x1d2b53, 0.25).setDepth(17).setVisible(false);
-    this.ball = this.add.image(0, 0, 'cricket', 'ball').setScale(1.25).setDepth(30).setVisible(false);
+    this.ring = this.add
+      .image(this.contactX, pitchY - 80, 'cricket', 'target_ring')
+      .setDepth(21)
+      .setVisible(false);
+    this.shrink = this.add
+      .image(this.contactX, pitchY - 80, 'fx-ring')
+      .setDepth(21)
+      .setVisible(false);
+    this.ballShadow = this.add
+      .ellipse(0, pitchY + 4, 30, 10, 0x1d2b53, 0.25)
+      .setDepth(17)
+      .setVisible(false);
+    this.ball = this.add
+      .image(0, 0, 'cricket', 'ball')
+      .setScale(1.25)
+      .setDepth(30)
+      .setVisible(false);
     this.trail = this.add.particles(0, 0, 'fx-spark', {
       follow: this.ball,
       scale: { start: 0.7, end: 0 },
@@ -161,7 +177,9 @@ export class GameScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.RESUME, () => {
       if (this.phase === 'flight' || this.phase === 'runup') this.rebowl();
     });
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.RESUME));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.events.off(Phaser.Scenes.Events.RESUME),
+    );
 
     this.showIntro();
   }
@@ -173,22 +191,37 @@ export class GameScene extends Phaser.Scene {
     const lv = this.level;
     sunPill(this, 20, 56);
     iconButton(this, W - 58, 56, 'btn_pause', () => this.openPause(), 72).setDepth(500);
-    label(this, W / 2 + 40, 56, `${t('common.level', { level: lv.id, n: lv.id })} · ${t(lv.venue ?? 'cricket.venue.gully')}`, {
-      size: 30,
-      maxWidth: 330,
-    }).setDepth(500);
+    label(
+      this,
+      W / 2 + 40,
+      56,
+      `${t('common.level', { level: lv.id, n: lv.id })} · ${t(lv.venue ?? 'cricket.venue.gully')}`,
+      {
+        size: 30,
+        maxWidth: 330,
+      },
+    ).setDepth(500);
 
     const card = this.add.container(W / 2, 196).setDepth(500);
     card.add(makePanel(this, 680, 190));
-    card.add(label(this, -230, -58, t('cricket.runs'), { size: 24, color: '#5a6690', stroke: false }));
+    card.add(
+      label(this, -230, -58, t('cricket.runs'), { size: 24, color: '#5a6690', stroke: false }),
+    );
     this.runsText = label(this, -230, 0, '0', { size: 84, color: '#F2542D', stroke: false });
     card.add(this.runsText);
-    card.add(label(this, -230, 58, t('cricket.target', { runs: lv.target }), { size: 28, color: '#1D2B53' }));
+    card.add(
+      label(this, -230, 58, t('cricket.target', { runs: lv.target }), {
+        size: 28,
+        color: '#1D2B53',
+      }),
+    );
     this.needText = label(this, 100, -46, '', { size: 34, color: '#1D2B53', maxWidth: 400 });
     card.add(this.needText);
     // 剩余的门
     for (let i = 0; i < lv.wickets; i++) {
-      const ic = this.add.image(250 + (i - (lv.wickets - 1) / 2) * 44, 40, 'cricket', 'stumps').setScale(0.36);
+      const ic = this.add
+        .image(250 + (i - (lv.wickets - 1) / 2) * 44, 40, 'cricket', 'stumps')
+        .setScale(0.36);
       card.add(ic);
       this.wicketIcons.push(ic);
     }
@@ -201,7 +234,9 @@ export class GameScene extends Phaser.Scene {
     const inn = this.inn;
     this.runsText.setText(String(inn.runs));
     this.needText.setText(
-      inn.need > 0 ? t('cricket.need', { runs: inn.need, balls: inn.ballsLeft }) : t('cricket.result.won'),
+      inn.need > 0
+        ? t('cricket.need', { runs: inn.need, balls: inn.ballsLeft })
+        : t('cricket.result.won'),
     );
     this.needText.setScale(1);
     if (this.needText.width > 400) this.needText.setScale(400 / this.needText.width);
@@ -214,13 +249,26 @@ export class GameScene extends Phaser.Scene {
     const recent = inn.history.slice(-6);
     recent.forEach((h, i) => {
       const x = i * 46;
-      const color = h === 'W' ? 0xe5383b : h === 6 ? 0xff9f1c : h === 4 ? 0x1fa398 : h === 0 ? 0xc3c8d6 : 0x7fd1f2;
+      const color =
+        h === 'W'
+          ? 0xe5383b
+          : h === 6
+            ? 0xff9f1c
+            : h === 4
+              ? 0x1fa398
+              : h === 0
+                ? 0xc3c8d6
+                : 0x7fd1f2;
       const g = this.add.graphics();
       g.fillStyle(0x1d2b53, 1).fillCircle(x, 0, 21);
       g.fillStyle(color, 1).fillCircle(x, 0, 18);
       this.overDots.add(g);
       this.overDots.add(
-        label(this, x, -1, h === 'W' ? 'W' : h === 0 ? '•' : String(h), { size: 24, color: '#1D2B53', stroke: false }),
+        label(this, x, -1, h === 'W' ? 'W' : h === 0 ? '•' : String(h), {
+          size: 24,
+          color: '#1D2B53',
+          stroke: false,
+        }),
       );
     });
   }
@@ -233,20 +281,46 @@ export class GameScene extends Phaser.Scene {
     const shade = dim(this, 0.45).setDepth(600);
     const card = this.add.container(W / 2, H * 0.46).setDepth(601);
     const tut = lv.tutorial ? t(lv.tutorial) : '';
-    const tutTx = tut ? label(this, 0, 0, tut, { size: 30, color: '#5a6690', stroke: false, wrap: 520 }) : null;
+    const tutTx = tut
+      ? label(this, 0, 0, tut, { size: 30, color: '#5a6690', stroke: false, wrap: 520 })
+      : null;
     const h = 330 + (tutTx ? tutTx.height + 24 : 0);
     card.add(makePanel(this, 620, h));
-    card.add(label(this, 0, -h / 2 + 60, t(lv.venue ?? 'cricket.venue.gully'), { size: 50, color: '#F2542D', stroke: false }));
-    card.add(label(this, 0, -h / 2 + 132, t('cricket.need', { runs: lv.target, balls: lv.balls }), { size: 40, color: '#1D2B53', maxWidth: 540 }));
     card.add(
-      label(this, 0, -h / 2 + 200, `🏏 ${t(lv.bowler.name)}  ·  ${lv.bowler.speedKmh[0]}–${t('cricket.kmh', { speed: lv.bowler.speedKmh[1] })}`, {
-        size: 30,
-        color: '#5a6690',
+      label(this, 0, -h / 2 + 60, t(lv.venue ?? 'cricket.venue.gully'), {
+        size: 50,
+        color: '#F2542D',
         stroke: false,
+      }),
+    );
+    card.add(
+      label(this, 0, -h / 2 + 132, t('cricket.need', { runs: lv.target, balls: lv.balls }), {
+        size: 40,
+        color: '#1D2B53',
         maxWidth: 540,
       }),
     );
-    card.add(label(this, 0, -h / 2 + 258, `${t('cricket.wickets')}: ${lv.wickets}`, { size: 30, color: '#5a6690', stroke: false }));
+    card.add(
+      label(
+        this,
+        0,
+        -h / 2 + 200,
+        `🏏 ${t(lv.bowler.name)}  ·  ${lv.bowler.speedKmh[0]}–${t('cricket.kmh', { speed: lv.bowler.speedKmh[1] })}`,
+        {
+          size: 30,
+          color: '#5a6690',
+          stroke: false,
+          maxWidth: 540,
+        },
+      ),
+    );
+    card.add(
+      label(this, 0, -h / 2 + 258, `${t('cricket.wickets')}: ${lv.wickets}`, {
+        size: 30,
+        color: '#5a6690',
+        stroke: false,
+      }),
+    );
     if (tutTx) {
       tutTx.setY(-h / 2 + 300 + tutTx.height / 2);
       card.add(tutTx);
@@ -317,7 +391,10 @@ export class GameScene extends Phaser.Scene {
     this.ballShadow.setVisible(true);
     const ringY = this.pitchY - 8 - ballPath(d, 1).h * HAND_H;
     this.ring.setPosition(this.contactX, ringY).setVisible(true).setAlpha(1).setScale(1);
-    this.shrink.setPosition(this.contactX, ringY).setVisible(true).setAlpha(this.level.id <= 3 ? 0.9 : 0.5);
+    this.shrink
+      .setPosition(this.contactX, ringY)
+      .setVisible(true)
+      .setAlpha(this.level.id <= 3 ? 0.9 : 0.5);
     Sfx.play('whoosh', { volume: 0.35, rate: 0.9 + (d.kmh - 95) / 150 });
     floatText(this, this.releaseX - 10, this.pitchY - 290, t('cricket.kmh', { speed: d.kmh }), {
       size: 30,
@@ -326,7 +403,8 @@ export class GameScene extends Phaser.Scene {
       hold: 500,
     });
     const tutKey = `${GAME_CONFIG.gameId}:tutDone`;
-    this.tutorialHold = this.level.id === 1 && this.inn.history.length === 0 && !loadJSON(tutKey, false);
+    this.tutorialHold =
+      this.level.id === 1 && this.inn.history.length === 0 && !loadJSON(tutKey, false);
   }
 
   private rebowl() {
@@ -367,7 +445,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showTapPrompt() {
-    const tx = label(this, this.contactX + 60, this.ring.y - 130, t('cricket.tap'), { size: 80, color: '#FFC93C' }).setDepth(40);
+    const tx = label(this, this.contactX + 60, this.ring.y - 130, t('cricket.tap'), {
+      size: 80,
+      color: '#FFC93C',
+    }).setDepth(40);
     this.tweens.add({ targets: tx, scale: 1.2, duration: 320, yoyo: true, repeat: -1 });
     this.tweens.add({ targets: this.ring, scale: 1.35, duration: 320, yoyo: true, repeat: -1 });
     this.tutUi = [tx];
@@ -429,9 +510,20 @@ export class GameScene extends Phaser.Scene {
 
   private badge(frame: string) {
     const { width: W, height: H } = this.scale;
-    const b = this.add.image(W / 2, H * 0.4, 'cricket', frame).setDepth(700).setScale(0).setAngle(-20);
+    const b = this.add
+      .image(W / 2, H * 0.4, 'cricket', frame)
+      .setDepth(700)
+      .setScale(0)
+      .setAngle(-20);
     this.tweens.add({ targets: b, scale: 1.9, angle: 0, duration: 300, ease: 'Back.Out' });
-    this.tweens.add({ targets: b, scale: 0, alpha: 0, delay: 1000, duration: 220, onComplete: () => b.destroy() });
+    this.tweens.add({
+      targets: b,
+      scale: 0,
+      alpha: 0,
+      delay: 1000,
+      duration: 220,
+      onComplete: () => b.destroy(),
+    });
     return b;
   }
 
@@ -443,7 +535,15 @@ export class GameScene extends Phaser.Scene {
 
     if (hit) {
       Sfx.play('bat_hit', { rate: o.judgement === 'perfect' ? 1 : 0.9 });
-      burst(this, bx, by, 'fx-star', o.judgement === 'perfect' ? 14 : 6, { tint: [0xffffff, 0xffc93c], lifespan: 380 }, 40);
+      burst(
+        this,
+        bx,
+        by,
+        'fx-star',
+        o.judgement === 'perfect' ? 14 : 6,
+        { tint: [0xffffff, 0xffc93c], lifespan: 380 },
+        40,
+      );
       this.ball.setPosition(this.contactX, by);
     }
 
@@ -457,10 +557,28 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (o.out === 'bowled') {
-      this.tweens.add({ targets: this.ball, x: this.stumps.x + 6, y: this.pitchY - 56, duration: 90 });
+      this.tweens.add({
+        targets: this.ball,
+        x: this.stumps.x + 6,
+        y: this.pitchY - 56,
+        duration: 90,
+      });
       this.time.delayedCall(90, () => {
         this.stumps.setFrame('stumps_broken');
-        burst(this, this.stumps.x, this.pitchY - 110, 'fx-confetti', 8, { tint: [0xffc93c, 0xfff4dc], gravityY: 900, speed: { min: 150, max: 420 }, rotate: { min: 0, max: 360 } }, 40);
+        burst(
+          this,
+          this.stumps.x,
+          this.pitchY - 110,
+          'fx-confetti',
+          8,
+          {
+            tint: [0xffc93c, 0xfff4dc],
+            gravityY: 900,
+            speed: { min: 150, max: 420 },
+            rotate: { min: 0, max: 360 },
+          },
+          40,
+        );
         this.ball.setVisible(false);
         this.ballShadow.setVisible(false);
         this.outFx(t('cricket.shot.bowled'));
@@ -472,7 +590,11 @@ export class GameScene extends Phaser.Scene {
       this.trail.start();
       this.flyBall(W + 160, this.pitchY - 1050, 900, 250, true);
       this.badge('badge_six');
-      floatText(this, this.contactX + 40, by - 90, t('cricket.shot.perfect'), { size: 50, color: '#FFC93C', hold: 600 });
+      floatText(this, this.contactX + 40, by - 90, t('cricket.shot.perfect'), {
+        size: 50,
+        color: '#FFC93C',
+        hold: 600,
+      });
       Sfx.play('six');
       Sfx.play('crowd_cheer', { volume: 0.7 });
       this.cameras.main.shake(260, 0.012);
@@ -481,11 +603,21 @@ export class GameScene extends Phaser.Scene {
       vibrate([30, 40, 80]);
     } else if (o.runs === 4) {
       this.trail.start();
-      this.tweens.add({ targets: this.ball, x: W + 80, y: this.pitchY - 20 - this.rng() * 120, duration: 520, ease: 'Quad.Out' });
+      this.tweens.add({
+        targets: this.ball,
+        x: W + 80,
+        y: this.pitchY - 20 - this.rng() * 120,
+        duration: 520,
+        ease: 'Quad.Out',
+      });
       this.ballShadow.setVisible(false);
       this.badge('badge_four');
       if (o.judgement === 'perfect')
-        floatText(this, this.contactX + 40, by - 90, t('cricket.shot.perfect'), { size: 46, color: '#FFC93C', hold: 600 });
+        floatText(this, this.contactX + 40, by - 90, t('cricket.shot.perfect'), {
+          size: 46,
+          color: '#FFC93C',
+          hold: 600,
+        });
       Sfx.play('four');
       Sfx.play('crowd_cheer', { volume: 0.4, rate: 1.1 });
       this.cameras.main.shake(140, 0.006);
@@ -498,19 +630,43 @@ export class GameScene extends Phaser.Scene {
       // 最近的守场员去捡球
       const f = this.fielders
         .slice()
-        .sort((a, b) => Math.abs(a.x - tx) + Math.abs(a.y - ty) - (Math.abs(b.x - tx) + Math.abs(b.y - ty)))[0];
-      if (f) this.tweens.add({ targets: f, x: f.x + (tx - f.x) * 0.5, duration: 420, yoyo: true, ease: 'Sine.InOut' });
-      floatText(this, this.contactX + 30, by - 80, `+${o.runs}`, { size: 72, color: '#FFFFFF', hold: 500 });
-      floatText(this, this.contactX + 30, by - 150, t(`cricket.shot.${o.judgement === 'perfect' ? 'perfect' : 'good'}`), {
-        size: 36,
-        color: '#7CFFB2',
+        .sort(
+          (a, b) =>
+            Math.abs(a.x - tx) + Math.abs(a.y - ty) - (Math.abs(b.x - tx) + Math.abs(b.y - ty)),
+        )[0];
+      if (f)
+        this.tweens.add({
+          targets: f,
+          x: f.x + (tx - f.x) * 0.5,
+          duration: 420,
+          yoyo: true,
+          ease: 'Sine.InOut',
+        });
+      floatText(this, this.contactX + 30, by - 80, `+${o.runs}`, {
+        size: 72,
+        color: '#FFFFFF',
         hold: 500,
       });
+      floatText(
+        this,
+        this.contactX + 30,
+        by - 150,
+        t(`cricket.shot.${o.judgement === 'perfect' ? 'perfect' : 'good'}`),
+        {
+          size: 36,
+          color: '#7CFFB2',
+          hold: 500,
+        },
+      );
     } else {
       // 没打到
       this.tweens.add({ targets: [this.ball, this.ballShadow], x: -60, duration: 260 });
       const key = o.judgement === 'early' ? 'early' : o.judgement === 'late' ? 'late' : 'dot';
-      floatText(this, this.contactX + 40, this.pitchY - 260, t(`cricket.shot.${key}`), { size: 50, color: '#FFD6D6', hold: 600 });
+      floatText(this, this.contactX + 40, this.pitchY - 260, t(`cricket.shot.${key}`), {
+        size: 50,
+        color: '#FFD6D6',
+        hold: 600,
+      });
     }
   }
 
@@ -535,7 +691,11 @@ export class GameScene extends Phaser.Scene {
   private outFx(text: string) {
     this.batter.setFrame('bat_out');
     this.badge('badge_out');
-    floatText(this, this.scale.width / 2, this.scale.height * 0.4 + 190, text, { size: 64, color: '#FFD6D6', hold: 900 });
+    floatText(this, this.scale.width / 2, this.scale.height * 0.4 + 190, text, {
+      size: 64,
+      color: '#FFD6D6',
+      hold: 900,
+    });
     Sfx.play('wicket');
     this.cameras.main.shake(220, 0.01);
     vibrate([60, 40, 60]);
@@ -544,7 +704,12 @@ export class GameScene extends Phaser.Scene {
   private afterBall(o: BallOutcome) {
     if (this.phase !== 'result') return;
     this.trail.stop();
-    if (o.out && sdkReady() && priceOf('reroll', this.level.id) !== undefined && this.inn.status !== 'won') {
+    if (
+      o.out &&
+      sdkReady() &&
+      priceOf('reroll', this.level.id) !== undefined &&
+      this.inn.status !== 'won'
+    ) {
       this.offerReplay();
       return;
     }
@@ -556,7 +721,10 @@ export class GameScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     this.phase = 'wait';
     const y = Math.min(H - 150, this.pitchY + 330);
-    const bar = this.add.rectangle(W / 2 - 230, y + 70, 460, 10, 0xffc93c).setOrigin(0, 0.5).setDepth(650);
+    const bar = this.add
+      .rectangle(W / 2 - 230, y + 70, 460, 10, 0xffc93c)
+      .setOrigin(0, 0.5)
+      .setDepth(650);
     let busy = false;
     let done = false;
     const finish = (replayed: boolean) => {
@@ -569,7 +737,11 @@ export class GameScene extends Phaser.Scene {
         this.inn.replayLast();
         this.refreshHud();
         Sfx.play('sun_spend');
-        floatText(this, W / 2, H * 0.4, t('cricket.replayed'), { size: 56, color: '#7CFFB2', hold: 600 });
+        floatText(this, W / 2, H * 0.4, t('cricket.replayed'), {
+          size: 56,
+          color: '#7CFFB2',
+          hold: 600,
+        });
         this.time.delayedCall(700, () => this.startBall());
       } else this.proceed();
     };
@@ -637,19 +809,43 @@ export class GameScene extends Phaser.Scene {
     dim(this, 0.5).setDepth(800);
     const panel = this.add.container(W / 2, H / 2).setDepth(801);
     panel.add(makePanel(this, 600, 620));
-    panel.add(label(this, 0, -226, t('cricket.result.won'), { size: 50, color: '#1D2B53', maxWidth: 520 }));
-    panel.add(starRow(this, 0, -100, stars, 120, true));
-    panel.add(label(this, 0, 20, t('cricket.result.wonBy', { balls: inn.ballsLeft }), { size: 32, color: '#5a6690', stroke: false, maxWidth: 520 }));
-    panel.add(label(this, 0, 80, `${inn.runs} / ${this.level.target}`, { size: 64, color: '#F2542D', stroke: false }));
-    const last = id >= LEVELS.length;
     panel.add(
-      makeButton(this, 0, 196, last ? t('common.home') : t('common.next_level'), () => goto(this, last ? 'Menu' : 'Game', { level: id + 1 }), {
-        width: 330,
-        height: 110,
-        icon: last ? 'btn_home' : 'btn_play',
+      label(this, 0, -226, t('cricket.result.won'), { size: 50, color: '#1D2B53', maxWidth: 520 }),
+    );
+    panel.add(starRow(this, 0, -100, stars, 120, true));
+    panel.add(
+      label(this, 0, 20, t('cricket.result.wonBy', { balls: inn.ballsLeft }), {
+        size: 32,
+        color: '#5a6690',
+        stroke: false,
+        maxWidth: 520,
       }),
     );
-    panel.add(iconButton(this, -230, 196, 'btn_retry', () => goto(this, 'Game', { level: id }), 84));
+    panel.add(
+      label(this, 0, 80, `${inn.runs} / ${this.level.target}`, {
+        size: 64,
+        color: '#F2542D',
+        stroke: false,
+      }),
+    );
+    const last = id >= LEVELS.length;
+    panel.add(
+      makeButton(
+        this,
+        0,
+        196,
+        last ? t('common.home') : t('common.next_level'),
+        () => goto(this, last ? 'Menu' : 'Game', { level: id + 1 }),
+        {
+          width: 330,
+          height: 110,
+          icon: last ? 'btn_home' : 'btn_play',
+        },
+      ),
+    );
+    panel.add(
+      iconButton(this, -230, 196, 'btn_retry', () => goto(this, 'Game', { level: id }), 84),
+    );
     panel.add(iconButton(this, 230, 196, 'btn_home', () => goto(this, 'Menu'), 84));
     popIn(this, panel);
   }
@@ -666,12 +862,25 @@ export class GameScene extends Phaser.Scene {
     const ph = 420 + (canRevive ? 130 : 0) + (canSpend ? 120 : 0);
     panel.add(makePanel(this, 600, ph));
     panel.add(
-      label(this, 0, -ph / 2 + 80, inn.status === 'all_out' ? t('cricket.allOut') : t('gameover.title'), {
-        size: 60,
-        color: '#1D2B53',
+      label(
+        this,
+        0,
+        -ph / 2 + 80,
+        inn.status === 'all_out' ? t('cricket.allOut') : t('gameover.title'),
+        {
+          size: 60,
+          color: '#1D2B53',
+        },
+      ),
+    );
+    panel.add(
+      label(this, 0, -ph / 2 + 160, t('cricket.result.lost', { runs: inn.need }), {
+        size: 36,
+        color: '#F2542D',
+        stroke: false,
+        maxWidth: 520,
       }),
     );
-    panel.add(label(this, 0, -ph / 2 + 160, t('cricket.result.lost', { runs: inn.need }), { size: 36, color: '#F2542D', stroke: false, maxWidth: 520 }));
     let y = -ph / 2 + 270;
     let busy = false;
     const leave = (key: string, level = id) => {
@@ -696,7 +905,11 @@ export class GameScene extends Phaser.Scene {
               inn.revive();
               this.refreshHud();
               Sfx.play('sun_spend');
-              floatText(this, W / 2, H * 0.4, t('common.revived'), { size: 64, color: '#7CFFB2', hold: 700 });
+              floatText(this, W / 2, H * 0.4, t('common.revived'), {
+                size: 64,
+                color: '#7CFFB2',
+                hold: 700,
+              });
               this.phase = 'wait';
               this.time.delayedCall(900, () => this.startBall());
             } else if (r === 'error') toast(this, t('spend.error'));
@@ -705,7 +918,14 @@ export class GameScene extends Phaser.Scene {
         { width: 480, height: 110 },
       );
       panel.add(b);
-      this.tweens.add({ targets: b, scale: 1.04, duration: 500, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      this.tweens.add({
+        targets: b,
+        scale: 1.04,
+        duration: 500,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
       y += 128;
     }
     if (canSpend && priceOf('skip_level', id) !== undefined) {

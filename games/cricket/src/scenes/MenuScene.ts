@@ -22,7 +22,9 @@ export class MenuScene extends Phaser.Scene {
     const titleY = 210;
     const [w1, w2] = GAME_CONFIG.title.split(' ');
     const title = this.add.container(W / 2, titleY);
-    title.add(label(this, -20, -56, w1 ?? '', { size: 124, color: '#FFFFFF', strokeThickness: 18 }));
+    title.add(
+      label(this, -20, -56, w1 ?? '', { size: 124, color: '#FFFFFF', strokeThickness: 18 }),
+    );
     title.add(label(this, 20, 60, w2 ?? '', { size: 136, color: '#FFC93C', strokeThickness: 18 }));
     const ball = this.add.image(250, -100, 'cricket', 'ball').setScale(2.4);
     title.add(ball);
@@ -39,8 +41,18 @@ export class MenuScene extends Phaser.Scene {
     if (py - ph / 2 > pitchY + 40) {
       // 屏幕够高时，击球手站在面板上方的球场上
       this.add.image(86, pitchY + 16, 'cricket', 'stumps').setOrigin(0.5, 1);
-      const bat = this.add.image(200, pitchY + 22, 'cricket', 'bat_stance').setOrigin(0.5, 0.97).setScale(1.1);
-      this.tweens.add({ targets: bat, scaleY: 1.13, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      const bat = this.add
+        .image(200, pitchY + 22, 'cricket', 'bat_stance')
+        .setOrigin(0.5, 0.97)
+        .setScale(1.1);
+      this.tweens.add({
+        targets: bat,
+        scaleY: 1.13,
+        duration: 700,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
     }
     const panel = this.add.container(W / 2, py);
     panel.add(makePanel(this, 660, ph).setAlpha(0.96));
@@ -57,7 +69,11 @@ export class MenuScene extends Phaser.Scene {
       if (unlocked) {
         c.add(label(this, 0, -8, String(lv.id), { size: 44, color: '#FFFFFF' }));
         for (let s = 0; s < 3; s++)
-          c.add(this.add.image((s - 1) * 24, 28, 'ui', s < stars ? 'star' : 'star_empty').setScale(0.24));
+          c.add(
+            this.add
+              .image((s - 1) * 24, 28, 'ui', s < stars ? 'star' : 'star_empty')
+              .setScale(0.24),
+          );
         c.setSize(100, 100).setInteractive({ useHandCursor: true });
         c.on('pointerdown', () => this.tweens.add({ targets: c, scale: 0.9, duration: 60 }));
         c.on('pointerout', () => this.tweens.add({ targets: c, scale: 1, duration: 150 }));
@@ -66,7 +82,14 @@ export class MenuScene extends Phaser.Scene {
           goto(this, 'Game', { level: lv.id });
         });
         if (lv.id === prog.unlocked && stars === 0)
-          this.tweens.add({ targets: c, scale: 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+          this.tweens.add({
+            targets: c,
+            scale: 1.1,
+            duration: 600,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.InOut',
+          });
       } else {
         c.add(this.add.image(0, 0, 'ui', 'lock').setScale(0.46));
       }
@@ -74,11 +97,18 @@ export class MenuScene extends Phaser.Scene {
     });
 
     const next = Math.min(prog.unlocked, LEVELS.length);
-    makeButton(this, W / 2, H - 92, t('common.level', { level: next, n: next }), () => goto(this, 'Game', { level: next }), {
-      width: 420,
-      height: 116,
-      icon: 'btn_play',
-    });
+    makeButton(
+      this,
+      W / 2,
+      H - 92,
+      t('common.level', { level: next, n: next }),
+      () => goto(this, 'Game', { level: next }),
+      {
+        width: 420,
+        height: 116,
+        icon: 'btn_play',
+      },
+    );
     sunPill(this, 20, 62);
     soundButton(this, W - 62, 62, 76);
   }

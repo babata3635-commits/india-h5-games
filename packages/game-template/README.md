@@ -3,7 +3,7 @@
 Phaser 3 + Vite + TypeScript 游戏模板，自带一款示例游戏 **Sun Runner**（无尽跑酷）。新游戏用 `pnpm new-game <slug>` 从这里复制。
 
 ```bash
-pnpm --filter @khelo/game-template dev   # http://localhost:5174 ，独立运行时自动 mock
+pnpm --filter @khelo/game-template dev   # http://localhost:5174 ，开发时独立运行会用模拟钱包
 ```
 
 ## 模板里已经做好的

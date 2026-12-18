@@ -30,7 +30,12 @@ export class MenuScene extends Phaser.Scene {
     TILE_NAMES.forEach((name, i) => {
       const side = i % 2 === 0 ? -1 : 1;
       const tile = this.add
-        .image(W / 2 + side * (250 + (i % 3) * 22), titleY - 90 + Math.floor(i / 2) * 84, 'match3', `tile_${name}`)
+        .image(
+          W / 2 + side * (250 + (i % 3) * 22),
+          titleY - 90 + Math.floor(i / 2) * 84,
+          'match3',
+          `tile_${name}`,
+        )
         .setScale(0.5)
         .setAngle(side * 12);
       this.tweens.add({
@@ -57,7 +62,9 @@ export class MenuScene extends Phaser.Scene {
       const unlocked = lv.id <= prog.unlocked;
       const stars = prog.stars[lv.id] ?? 0;
       const c = this.add.container(x, y);
-      const base = this.add.image(0, 0, 'match3', lv.id % 2 ? 'cell_light' : 'cell_dark').setScale(0.82);
+      const base = this.add
+        .image(0, 0, 'match3', lv.id % 2 ? 'cell_light' : 'cell_dark')
+        .setScale(0.82);
       c.add(base);
       if (unlocked) {
         c.add(label(this, 0, -8, String(lv.id), { size: 46, color: '#1D2B53' }));
@@ -77,7 +84,14 @@ export class MenuScene extends Phaser.Scene {
           goto(this, 'Game', { level: lv.id });
         });
         if (lv.id === prog.unlocked && stars === 0) {
-          this.tweens.add({ targets: c, scale: 1.1, duration: 600, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+          this.tweens.add({
+            targets: c,
+            scale: 1.1,
+            duration: 600,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.InOut',
+          });
         }
       } else {
         base.setTint(0xb9b2c9);
@@ -86,11 +100,18 @@ export class MenuScene extends Phaser.Scene {
     });
 
     const next = Math.min(prog.unlocked, LEVELS.length);
-    makeButton(this, W / 2, H - 92, t('common.level', { level: next, n: next }), () => goto(this, 'Game', { level: next }), {
-      width: 420,
-      height: 116,
-      icon: 'btn_play',
-    });
+    makeButton(
+      this,
+      W / 2,
+      H - 92,
+      t('common.level', { level: next, n: next }),
+      () => goto(this, 'Game', { level: next }),
+      {
+        width: 420,
+        height: 116,
+        icon: 'btn_play',
+      },
+    );
 
     sunPill(this, 20, 62);
     soundButton(this, W - 62, 62, 76);

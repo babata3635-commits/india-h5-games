@@ -44,7 +44,11 @@ export class Backdrop {
 
     for (let i = 0; i < 4; i++) {
       const c = scene.add
-        .image(Phaser.Math.Between(0, W), Phaser.Math.Between(100, Math.max(140, groundY - 620)), 'cloud')
+        .image(
+          Phaser.Math.Between(0, W),
+          Phaser.Math.Between(100, Math.max(140, groundY - 620)),
+          'cloud',
+        )
         .setDepth(-94)
         .setAlpha(Phaser.Math.FloatBetween(0.6, 0.95))
         .setScale(Phaser.Math.FloatBetween(0.7, 1.3));

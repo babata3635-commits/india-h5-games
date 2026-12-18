@@ -371,7 +371,8 @@ export class Board {
         ],
         consume: [pa, pb],
       };
-    if (sa === 'bomb' && sb === 'bomb') return { blasts: [{ kind: 'big', at: pa }], consume: [pa, pb] };
+    if (sa === 'bomb' && sb === 'bomb')
+      return { blasts: [{ kind: 'big', at: pa }], consume: [pa, pb] };
     // 直线 + 炸弹：三行三列
     const blasts: Blast[] = [];
     for (const d of [-1, 0, 1]) {
@@ -402,7 +403,8 @@ export class Board {
             if (Math.abs(dr) + Math.abs(dc) <= 2) add(b.at.r + dr, b.at.c + dc);
         break;
       case 'big':
-        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) add(b.at.r + dr, b.at.c + dc);
+        for (let dr = -2; dr <= 2; dr++)
+          for (let dc = -2; dc <= 2; dc++) add(b.at.r + dr, b.at.c + dc);
         break;
       case 'all':
         for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) add(r, c);
@@ -465,8 +467,7 @@ export class Board {
           for (let c = 0; c < this.cols; c++) {
             const t = this.tileAt(r, c);
             if (t && t.color === convert.color && t.special === 'none') {
-              t.special =
-                convert.special === 'bomb' ? 'bomb' : this.rng() < 0.5 ? 'h' : 'v';
+              t.special = convert.special === 'bomb' ? 'bomb' : this.rng() < 0.5 ? 'h' : 'v';
               step.converted.push({ at: { r, c }, tile: { ...t } });
             }
           }
@@ -502,7 +503,8 @@ export class Board {
         const t = this.tileAt(p.r, p.c);
         if (!t || t.special === 'none') return;
         fired.add(k);
-        if (t.special === 'rainbow') queue.push({ kind: 'rainbow', at: p, color: this.commonColor() });
+        if (t.special === 'rainbow')
+          queue.push({ kind: 'rainbow', at: p, color: this.commonColor() });
         else queue.push({ kind: t.special, at: p });
       };
       for (const p of [...clear.values()]) fire(p);
@@ -643,8 +645,16 @@ export class Board {
     for (let r = 0; r < this.rows; r++)
       for (let c = 0; c < this.cols; c++) {
         if (!this.tileAt(r, c)) continue;
-        if (this.tileAt(r, c + 1)) out.push([{ r, c }, { r, c: c + 1 }]);
-        if (this.tileAt(r + 1, c)) out.push([{ r, c }, { r: r + 1, c }]);
+        if (this.tileAt(r, c + 1))
+          out.push([
+            { r, c },
+            { r, c: c + 1 },
+          ]);
+        if (this.tileAt(r + 1, c))
+          out.push([
+            { r, c },
+            { r: r + 1, c },
+          ]);
       }
     return out;
   }
@@ -674,7 +684,8 @@ export class Board {
             const cl = this.cells[p.r]![p.c]!;
             if (cl.jelly) s += 50;
             if (cl.tile && cl.tile.special !== 'none') s += 150;
-            for (const [dr, dc] of DIRS) if ((this.cell(p.r + dr, p.c + dc)?.crate ?? 0) > 0) s += 40;
+            for (const [dr, dc] of DIRS)
+              if ((this.cell(p.r + dr, p.c + dc)?.crate ?? 0) > 0) s += 40;
           }
         }
         this.swapTiles(a, b);
@@ -691,7 +702,8 @@ export class Board {
   /** 没有可走的步时洗牌：只打乱普通块的颜色，特殊块留在原地。返回是否洗过。 */
   shuffle(): boolean {
     const spots: Tile[] = [];
-    for (const cl of this.cells.flat()) if (cl.tile && cl.tile.special === 'none') spots.push(cl.tile);
+    for (const cl of this.cells.flat())
+      if (cl.tile && cl.tile.special === 'none') spots.push(cl.tile);
     if (spots.length < 3) return false;
     for (let attempt = 0; attempt < 100; attempt++) {
       const colors = spots.map((t) => t.color);
@@ -723,7 +735,8 @@ export class Board {
     if (left <= 0) return { steps: [], shuffled: false };
     const normals: Pos[] = [];
     for (let r = 0; r < this.rows; r++)
-      for (let c = 0; c < this.cols; c++) if (this.tileAt(r, c)?.special === 'none') normals.push({ r, c });
+      for (let c = 0; c < this.cols; c++)
+        if (this.tileAt(r, c)?.special === 'none') normals.push({ r, c });
     const n = Math.min(left, maxBlasts, normals.length);
     const blasts: Blast[] = [];
     for (let i = 0; i < n; i++) {

@@ -158,7 +158,10 @@ export class GameScene extends Phaser.Scene {
     if (!loadJSON<boolean>(`${GAME_CONFIG.gameId}:tutDone`, false)) this.setupTutorial();
 
     this.shadow = this.add.ellipse(heroX, groundY + 2, 96, 20, 0x1d2b53, 0.22).setDepth(9);
-    this.hero = this.add.sprite(heroX, groundY, 'runner', 'hero_run_0').setOrigin(0.5, 0.92).setDepth(20);
+    this.hero = this.add
+      .sprite(heroX, groundY, 'runner', 'hero_run_0')
+      .setOrigin(0.5, 0.92)
+      .setDepth(20);
     this.hero.play('hero-run');
     this.bubble = this.add
       .image(heroX, groundY - 90, 'runner', 'fx_shield_bubble')
@@ -290,12 +293,20 @@ export class GameScene extends Phaser.Scene {
     this.hero.setScale(0.86, 1.16);
     this.tweens.add({ targets: this.hero, scaleX: 1, scaleY: 1, duration: 180, ease: 'Quad.Out' });
     this.dust.stop();
-    burst(this, this.L.heroX - 10, this.L.groundY - 6, 'fx-dust', 6, {
-      speed: { min: 60, max: 200 },
-      angle: { min: 180, max: 360 },
-      lifespan: 320,
-      scale: { start: 0.7, end: 0 },
-    }, 15);
+    burst(
+      this,
+      this.L.heroX - 10,
+      this.L.groundY - 6,
+      'fx-dust',
+      6,
+      {
+        speed: { min: 60, max: 200 },
+        angle: { min: 180, max: 360 },
+        lifespan: 320,
+        scale: { start: 0.7, end: 0 },
+      },
+      15,
+    );
     Sfx.play('jump');
   }
 
@@ -421,7 +432,10 @@ export class GameScene extends Phaser.Scene {
       };
       const m = map[s.t];
       if (!m) return null;
-      const sp = this.add.image(0, groundY - yPx, m[1], m[2]).setScale(m[3]).setDepth(19);
+      const sp = this.add
+        .image(0, groundY - yPx, m[1], m[2])
+        .setScale(m[3])
+        .setDepth(19);
       if (m[0] !== 'coin') {
         this.tweens.add({
           targets: sp,
@@ -511,7 +525,13 @@ export class GameScene extends Phaser.Scene {
       if (this.heroY <= 0) {
         this.toRun();
         this.hero.setScale(1.14, 0.86);
-        this.tweens.add({ targets: this.hero, scaleX: 1, scaleY: 1, duration: 160, ease: 'Back.Out' });
+        this.tweens.add({
+          targets: this.hero,
+          scaleX: 1,
+          scaleY: 1,
+          duration: 160,
+          ease: 'Back.Out',
+        });
         const b = this.buffered;
         if (b && b.act === 'slide' && this.time.now < b.t) this.doSlide();
         else if (b && b.act === 'jump' && this.time.now - b.t < 140) this.doJump();
@@ -613,10 +633,13 @@ export class GameScene extends Phaser.Scene {
       } else {
         const sp = th.sprite;
         const dy = groundY - th.yPx - heroCy;
-        if (th.kind === 'coin' && this.magnetT > 0 && !th.pulled && Math.abs(rel) < 380) th.pulled = true;
+        if (th.kind === 'coin' && this.magnetT > 0 && !th.pulled && Math.abs(rel) < 380)
+          th.pulled = true;
         const reach = th.kind === 'coin' ? 58 : 76;
         const hitX = Math.abs(sp.x - heroX) < reach;
-        const hitY = th.pulled ? Math.abs(sp.y - heroCy) < 50 : Math.abs(dy) < (hb.y1 - hb.y0) / 2 + 44;
+        const hitY = th.pulled
+          ? Math.abs(sp.y - heroCy) < 50
+          : Math.abs(dy) < (hb.y1 - hb.y0) / 2 + 44;
         if (hitX && hitY) this.collect(th);
       }
     }
@@ -667,7 +690,10 @@ export class GameScene extends Phaser.Scene {
       this.shield = false;
       this.invulnT = 1.0;
       Sfx.play('hit', { volume: 0.5, rate: 1.4 });
-      burst(this, th.sprite.x, groundY - 80, 'fx-dot', 18, { tint: 0x7fd1f2, speed: { min: 150, max: 480 } });
+      burst(this, th.sprite.x, groundY - 80, 'fx-dot', 18, {
+        tint: 0x7fd1f2,
+        speed: { min: 150, max: 480 },
+      });
       const sp = th.sprite;
       th.dead = true;
       th.extra?.forEach((e) => e.destroy());
@@ -692,7 +718,13 @@ export class GameScene extends Phaser.Scene {
     this.hero.setFrame('hero_hit').setOrigin(0.5, 0.92).setAlpha(1);
     this.vy = 620;
     this.heroY = Math.max(this.heroY, 1);
-    this.tweens.add({ targets: this.hero, x: heroX - 46, angle: -14, duration: 420, ease: 'Quad.Out' });
+    this.tweens.add({
+      targets: this.hero,
+      x: heroX - 46,
+      angle: -14,
+      duration: 420,
+      ease: 'Quad.Out',
+    });
     this.cameras.main.shake(260, 0.014);
     this.cameras.main.flash(120, 255, 255, 255);
     burst(this, heroX + 30, groundY - 100, 'fx-star', 12, { tint: [0xffffff, 0xffc93c] });

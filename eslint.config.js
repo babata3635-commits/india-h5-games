@@ -11,7 +11,9 @@ export default tseslint.config(
       '**/.next/**',
       '**/coverage/**',
       '**/next-env.d.ts',
-      'apps/host-demo/public/**',
+      'apps/lobby/public/**',
+      // 内容组的美术生成脚本（Python + 一个 CommonJS 小脚本），不进产物
+      'content/art/pipeline/**',
     ],
   },
   js.configs.recommended,
@@ -25,6 +27,15 @@ export default tseslint.config(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+    },
+  },
+  {
+    // 迁入的 khelo24 旧代码：先只警告，避免为了过 lint 大面积改动
+    files: ['apps/lobby/**'],
+    rules: {
+      '@typescript-eslint/no-unused-vars': 'warn',
+      '@typescript-eslint/no-explicit-any': 'warn',
+      'prefer-const': 'warn',
     },
   },
 );

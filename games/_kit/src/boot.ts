@@ -34,10 +34,7 @@ async function loadFonts() {
     const face = new FontFace(family, `url(${url}) format("woff2")`, { weight });
     document.fonts.add(await face.load());
   });
-  await Promise.race([
-    Promise.allSettled(jobs),
-    new Promise((r) => window.setTimeout(r, 2500)),
-  ]);
+  await Promise.race([Promise.allSettled(jobs), new Promise((r) => window.setTimeout(r, 2500))]);
 }
 
 export function designSize(def: GameDef) {

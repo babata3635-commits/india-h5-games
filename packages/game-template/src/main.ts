@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_CONFIG } from '../game.config';
+import { SunSDK } from './core/sdk';
 import { BootScene } from './scenes/BootScene';
 import { MenuScene } from './scenes/MenuScene';
 import { GameScene } from './scenes/GameScene';
@@ -69,4 +70,4 @@ window.addEventListener('resize', () => {
 });
 
 // 方便在控制台和自动化测试里调试
-(window as unknown as { __game?: Phaser.Game }).__game = game;
+Object.assign(window, { __game: game, __sdk: SunSDK });

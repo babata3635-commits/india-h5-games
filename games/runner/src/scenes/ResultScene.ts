@@ -47,14 +47,22 @@ export class ResultScene extends Phaser.Scene {
     if (data.bonus > 0) rows.push([t('runner.result.bonus'), `+${num(data.bonus)}`]);
     let y = top + 160;
     for (const [k, v] of rows) {
-      panel.add(label(this, -240, y, k, { size: 34, color: '#5a6690', stroke: false }).setOrigin(0, 0.5));
+      panel.add(
+        label(this, -240, y, k, { size: 34, color: '#5a6690', stroke: false }).setOrigin(0, 0.5),
+      );
       panel.add(label(this, 240, y, v, { size: 38, color: '#1D2B53' }).setOrigin(1, 0.5));
       y += 58;
     }
     const line = this.add.rectangle(0, y - 14, 480, 4, 0x1d2b53, 0.15);
     panel.add(line);
     y += 60;
-    panel.add(label(this, 0, y - 44, t('runner.result.total'), { size: 30, color: '#5a6690', stroke: false }));
+    panel.add(
+      label(this, 0, y - 44, t('runner.result.total'), {
+        size: 30,
+        color: '#5a6690',
+        stroke: false,
+      }),
+    );
     const scoreTx = label(this, 0, y + 20, '0', { size: 96, color: '#F2542D', stroke: false });
     panel.add(scoreTx);
     this.tweens.addCounter({
@@ -67,7 +75,11 @@ export class ResultScene extends Phaser.Scene {
       onComplete: () => {
         scoreTx.setText(num(data.score));
         if (isBest && data.score > 0) {
-          const nb = label(this, 0, y + 92, t('gameover.newBest'), { size: 40, color: '#E84A7F', stroke: false });
+          const nb = label(this, 0, y + 92, t('gameover.newBest'), {
+            size: 40,
+            color: '#E84A7F',
+            stroke: false,
+          });
           panel.add(nb);
           this.tweens.add({ targets: nb, scale: 1.15, duration: 400, yoyo: true, repeat: -1 });
           confetti(this);

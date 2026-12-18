@@ -28,7 +28,9 @@ export function label(scene: Phaser.Scene, x: number, y: number, str: string, o:
       fontStyle: 'bold',
       color,
       align: o.align ?? 'center',
-      ...(stroke ? { stroke, strokeThickness: o.strokeThickness ?? Math.max(4, Math.round(size / 8)) } : {}),
+      ...(stroke
+        ? { stroke, strokeThickness: o.strokeThickness ?? Math.max(4, Math.round(size / 8)) }
+        : {}),
       ...(o.wrap ? { wordWrap: { width: o.wrap } } : {}),
     })
     .setOrigin(0.5);
@@ -70,7 +72,20 @@ export function makeButton(
   const h = o.height ?? 100;
   const s = h / 96;
   const style = o.style ?? 'primary';
-  const bg = scene.add.nineslice(0, 0, UI, style === 'plain' ? 'btn_disabled' : `btn_${style}`, w / s, 96, 48, 48, 0, 0).setScale(s);
+  const bg = scene.add
+    .nineslice(
+      0,
+      0,
+      UI,
+      style === 'plain' ? 'btn_disabled' : `btn_${style}`,
+      w / s,
+      96,
+      48,
+      48,
+      0,
+      0,
+    )
+    .setScale(s);
   const btn = scene.add.container(x, y, [bg]);
 
   const fontSize = o.fontSize ?? Math.round(h * 0.42);
@@ -157,7 +172,8 @@ export function iconButton(
   img.setScale(base);
   img.setInteractive({ useHandCursor: true });
   // 触控区域比图标大一圈
-  if (img.input) img.input.hitArea = new Phaser.Geom.Circle(img.width / 2, img.height / 2, img.width * 0.7);
+  if (img.input)
+    img.input.hitArea = new Phaser.Geom.Circle(img.width / 2, img.height / 2, img.width * 0.7);
   img.on('pointerdown', () =>
     scene.tweens.add({ targets: img, scale: base * 0.88, duration: 60, ease: 'Quad.Out' }),
   );
@@ -335,7 +351,14 @@ export function toast(scene: Phaser.Scene, str: string, ms = 1800) {
 }
 
 /** 三颗星（结算页/关卡选择）。 */
-export function starRow(scene: Phaser.Scene, x: number, y: number, earned: number, size = 72, animate = false) {
+export function starRow(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  earned: number,
+  size = 72,
+  animate = false,
+) {
   const c = scene.add.container(x, y);
   for (let i = 0; i < 3; i++) {
     const on = i < earned;

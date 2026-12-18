@@ -24,12 +24,25 @@ export class MenuScene extends Phaser.Scene {
     const titleX = portrait ? W / 2 : W * 0.3;
     const [w1, w2] = GAME_CONFIG.title.split(' ');
     const title = this.add.container(titleX, titleY);
-    const l1 = label(this, -30, -62, w1 ?? '', { size: 132, color: '#FFC93C', strokeThickness: 18 });
+    const l1 = label(this, -30, -62, w1 ?? '', {
+      size: 132,
+      color: '#FFC93C',
+      strokeThickness: 18,
+    });
     const l2 = label(this, 30, 62, w2 ?? '', { size: 148, color: '#FFFFFF', strokeThickness: 18 });
-    const tiffin = this.add.image(l1.width / 2 + 40, -84, 'runner', 'pick_tiffin').setScale(1.15).setAngle(14);
+    const tiffin = this.add
+      .image(l1.width / 2 + 40, -84, 'runner', 'pick_tiffin')
+      .setScale(1.15)
+      .setAngle(14);
     title.add([l1, l2, tiffin]);
     title.setAngle(-4).setScale(0);
-    this.tweens.add({ targets: title, scale: portrait ? 1 : 0.86, duration: 600, ease: 'Back.Out', delay: 100 });
+    this.tweens.add({
+      targets: title,
+      scale: portrait ? 1 : 0.86,
+      duration: 600,
+      ease: 'Back.Out',
+      delay: 100,
+    });
     this.tweens.add({
       targets: tiffin,
       angle: 24,
@@ -102,7 +115,10 @@ export class MenuScene extends Phaser.Scene {
 
     const best = loadJSON<number>(`${GAME_CONFIG.gameId}:best`, 0);
     if (best > 0) {
-      label(this, btnX, btnY - 100, `${t('common.best')}  ${num(best)}`, { size: 36, color: '#FFF4DC' });
+      label(this, btnX, btnY - 100, `${t('common.best')}  ${num(best)}`, {
+        size: 36,
+        color: '#FFF4DC',
+      });
     }
 
     sunPill(this, 20, 62);
