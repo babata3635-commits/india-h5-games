@@ -51,6 +51,32 @@ function gameId(v: unknown): string {
 
 const ip = (c: C) => c.req.header('cf-connecting-ip') ?? 'unknown';
 
+/**
+ * ALLOWED_ORIGINS 是逗号分隔的列表。每一项可以是：
+ * - 完整的 origin，例如 https://khelo24.pages.dev
+ * - 带一个通配子域名的 origin，例如 https://*.india-h5-games.pages.dev（只匹配一级子域名，用于 Pages 预览）
+ * - `*`：全部放行（仅本地开发用）
+ */
+export function originAllowed(allowed: string | undefined, origin: string): boolean {
+  for (const raw of (allowed ?? '').split(',')) {
+    const rule = raw.trim();
+    if (!rule) continue;
+    if (rule === '*') return true;
+    if (!origin) continue;
+    if (rule === origin) return true;
+    const i = rule.indexOf('://*.');
+    if (i > 0) {
+      const scheme = rule.slice(0, i + 3);
+      const suffix = rule.slice(i + 4); // 形如 .india-h5-games.pages.dev
+      if (origin.startsWith(scheme) && origin.endsWith(suffix)) {
+        const label = origin.slice(scheme.length, origin.length - suffix.length);
+        if (/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/i.test(label)) return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function createApp() {
   const app = new Hono<Ctx>();
 
@@ -73,11 +99,8 @@ export function createApp() {
   app.use(
     '*',
     cors({
-      origin: (origin, c) => {
-        const allowed = ((c.env as Env).ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim());
-        if (allowed.includes('*')) return origin || '*';
-        return allowed.includes(origin) ? origin : null;
-      },
+      origin: (origin, c) =>
+        originAllowed((c.env as Env).ALLOWED_ORIGINS, origin) ? origin || '*' : null,
       allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'],
       allowHeaders: ['authorization', 'content-type'],
       maxAge: 86400,

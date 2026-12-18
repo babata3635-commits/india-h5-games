@@ -807,4 +807,26 @@ describe('配置与 CORS', () => {
     );
     expect((await req('https://evil.test')).headers.get('access-control-allow-origin')).toBeNull();
   });
+
+  it('通配子域名只匹配本项目的一级子域名', async () => {
+    const { originAllowed } = await import('../src/app');
+    const rules = 'https://khelo24.pages.dev, https://*.india-h5-games.pages.dev';
+    const ok = (o: string) => originAllowed(rules, o);
+    expect(ok('https://khelo24.pages.dev')).toBe(true);
+    expect(ok('https://claude-project-thread-5nr1xr.india-h5-games.pages.dev')).toBe(true);
+    for (const bad of [
+      'https://india-h5-games.pages.dev',
+      'http://preview.india-h5-games.pages.dev',
+      'https://a.b.india-h5-games.pages.dev',
+      'https://evil.com/.india-h5-games.pages.dev',
+      'https://evil.com#.india-h5-games.pages.dev',
+      'https://xindia-h5-games.pages.dev',
+      'https://preview.india-h5-games.pages.dev.evil.com',
+      'https://other.pages.dev',
+      '',
+    ])
+      expect(ok(bad)).toBe(false);
+    expect(originAllowed('*', 'https://anything.test')).toBe(true);
+    expect(originAllowed(undefined, 'https://anything.test')).toBe(false);
+  });
 });
