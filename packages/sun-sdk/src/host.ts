@@ -1,0 +1,221 @@
+import {
+  PROTOCOL_VERSION,
+  makeEnvelope,
+  type Channel,
+  type Envelope,
+  type ErrorCode,
+  type InitPayload,
+  type InitResult,
+  type ProgressPayload,
+  type ResponsePayload,
+  type SpendOkResult,
+  type SpendPayload,
+} from './protocol';
+import {
+  SUN_ITEMS,
+  WalletError,
+  findPrice,
+  type PriceItem,
+  type SunItem,
+  type WalletBackend,
+} from './types';
+
+export interface SpendPrompt {
+  gameId: string;
+  item: SunItem;
+  level?: number;
+  price: number;
+  balance: number;
+}
+
+/** 大厅提供的界面：SunHost 需要弹窗时调用。 */
+export interface HostUI {
+  /** 显示统一扣费确认弹窗。返回 true 表示玩家确认。 */
+  confirmSpend(prompt: SpendPrompt): Promise<boolean>;
+  /** 余额不足：打开 Key 兑换窗口。返回 true 表示玩家兑换成功（余额已增加）。 */
+  promptRedeem(prompt: SpendPrompt): Promise<boolean>;
+}
+
+export interface SunHostOptions {
+  /** 大厅注册表里的 gameId；游戏 init 时报的 gameId 必须一致 */
+  gameId: string;
+  channel: Channel;
+  wallet: WalletBackend;
+  ui: HostUI;
+  onBalance?(balance: number): void;
+  onProgress?(p: ProgressPayload): void;
+  onGameOver?(p: ProgressPayload): void;
+  onError?(e: unknown): void;
+}
+
+const MAX_TOPUP_ROUNDS = 3;
+
+/** 大厅端：处理 iframe 里游戏发来的 SDK 消息。 */
+export class SunHost {
+  private off: () => void;
+  private prices: PriceItem[] = [];
+  private sessionId = '';
+  private tickets: string[] = [];
+  private spending = false;
+  private destroyed = false;
+
+  constructor(private opts: SunHostOptions) {
+    this.off = opts.channel.onMessage((m) => void this.handle(m));
+  }
+
+  destroy() {
+    this.destroyed = true;
+    this.off();
+  }
+
+  pause() {
+    this.opts.channel.send(makeEnvelope('pause'));
+  }
+
+  resume() {
+    this.opts.channel.send(makeEnvelope('resume'));
+  }
+
+  /** 余额在大厅侧变化（例如兑换 Key）后调用，通知游戏更新显示。 */
+  pushBalance(balance: number) {
+    this.opts.channel.send(makeEnvelope('balance', { balance }));
+  }
+
+  private respond(id: string, payload: ResponsePayload) {
+    if (this.destroyed) return;
+    this.opts.channel.send(makeEnvelope('response', payload, id));
+  }
+
+  private fail(id: string, code: ErrorCode, message?: string) {
+    this.respond(id, { ok: false, error: message ? { code, message } : { code } });
+  }
+
+  private async handle(msg: Envelope) {
+    try {
+      if (msg.v !== PROTOCOL_VERSION) {
+        if (msg.id) this.fail(msg.id, 'error', 'unsupported_version');
+        return;
+      }
+      switch (msg.type) {
+        case 'init':
+          if (msg.id) await this.onInit(msg.id, msg.payload as InitPayload);
+          break;
+        case 'spend':
+          if (msg.id) await this.onSpend(msg.id, msg.payload as SpendPayload);
+          break;
+        case 'progress':
+          this.opts.onProgress?.(msg.payload as ProgressPayload);
+          break;
+        case 'gameOver':
+          await this.onGameOver(msg.payload as ProgressPayload);
+          break;
+        default:
+        // 忽略不认识的消息
+      }
+    } catch (e) {
+      this.opts.onError?.(e);
+      if (msg.id) this.fail(msg.id, 'error');
+    }
+  }
+
+  private async onInit(id: string, p: InitPayload) {
+    if (!p || p.gameId !== this.opts.gameId) {
+      this.fail(id, 'error', 'game_id_mismatch');
+      return;
+    }
+    const { wallet } = this.opts;
+    const { userId } = await wallet.login();
+    const [w, prices] = await Promise.all([wallet.getWallet(), wallet.getPrices(p.gameId)]);
+    this.prices = prices;
+    await this.startSession();
+    const result: InitResult = { userId, balance: w.balance, prices, sessionId: this.sessionId };
+    this.opts.onBalance?.(w.balance);
+    this.respond(id, { ok: true, result });
+  }
+
+  private async startSession() {
+    this.tickets = [];
+    try {
+      this.sessionId = (await this.opts.wallet.startSession(this.opts.gameId)).sessionId;
+    } catch (e) {
+      // 开局统计失败不应该挡住玩家玩游戏
+      this.sessionId = '';
+      this.opts.onError?.(e);
+    }
+  }
+
+  private async onSpend(id: string, p: SpendPayload) {
+    if (!p || !SUN_ITEMS.includes(p.item) || typeof p.clientOrderId !== 'string') {
+      this.fail(id, 'error', 'bad_request');
+      return;
+    }
+    if (this.spending) {
+      this.fail(id, 'error', 'busy');
+      return;
+    }
+    const price = findPrice(this.prices, p.item, p.level);
+    if (price === undefined) {
+      this.fail(id, 'error', 'no_price');
+      return;
+    }
+
+    this.spending = true;
+    this.pause();
+    try {
+      const { wallet, ui, gameId } = this.opts;
+      for (let round = 0; round <= MAX_TOPUP_ROUNDS; round++) {
+        const { balance } = await wallet.getWallet();
+        this.opts.onBalance?.(balance);
+        const prompt: SpendPrompt = { gameId, item: p.item, level: p.level, price, balance };
+
+        if (balance < price) {
+          const redeemed = await ui.promptRedeem(prompt);
+          if (!redeemed) return this.fail(id, 'insufficient');
+          continue;
+        }
+
+        if (!(await ui.confirmSpend(prompt))) return this.fail(id, 'cancelled');
+
+        try {
+          const r = await wallet.spend({
+            gameId,
+            item: p.item,
+            level: p.level,
+            clientOrderId: p.clientOrderId,
+          });
+          this.tickets.push(r.ticket);
+          this.opts.onBalance?.(r.balance);
+          const result: SpendOkResult = { ticket: r.ticket, orderId: r.orderId, balance: r.balance };
+          return this.respond(id, { ok: true, result });
+        } catch (e) {
+          if (e instanceof WalletError && e.code === 'INSUFFICIENT') continue;
+          throw e;
+        }
+      }
+      this.fail(id, 'insufficient');
+    } finally {
+      this.spending = false;
+      this.resume();
+    }
+  }
+
+  private async onGameOver(p: ProgressPayload) {
+    this.opts.onGameOver?.(p);
+    const sessionId = this.sessionId;
+    const tickets = this.tickets;
+    if (sessionId) {
+      try {
+        await this.opts.wallet.endSession({
+          sessionId,
+          score: Number(p?.score) || 0,
+          level: Number(p?.level) || 0,
+          tickets,
+        });
+      } catch (e) {
+        this.opts.onError?.(e);
+      }
+    }
+    // 下一局开新的 session
+    await this.startSession();
+  }
+}

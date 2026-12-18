@@ -1,0 +1,112 @@
+# 阳光 SDK 协议 v1
+
+- 主写：引擎组　审核：架构组、玩法组
+- 状态：草案 v1（随骨架 PR 提交）
+- 实现：`packages/sun-sdk`（游戏端 `SunSDK`，大厅端 `SunHost`）
+
+游戏运行在大厅页面的 `<iframe>` 里，二者用 `window.postMessage` 通信。游戏**永远不直接调用钱包 API**，所有扣费都由大厅发起，确认弹窗也由大厅显示。
+
+## 1. 游戏端 API
+
+```ts
+import { SunSDK } from '@khelo/sun-sdk';
+
+const { userId, balance, prices } = await SunSDK.init({ gameId: 'sun-runner' });
+
+const r = await SunSDK.requestSpend('revive', { level: 3 });
+if (r.ok) {
+  // r.ticket：服务端一次性凭证，gameOver/sessions/end 时带回
+  // r.balance：扣费后的余额
+} else {
+  // r.reason: 'cancelled' | 'insufficient' | 'error'
+}
+
+SunSDK.reportProgress({ level: 3, score: 1200 });
+SunSDK.gameOver({ level: 3, score: 1500 });
+SunSDK.onPause(() => scene.pause());
+SunSDK.onResume(() => scene.resume());
+SunSDK.onBalance((balance) => updateHud(balance)); // 余额变化（例如玩家在大厅兑换了 Key）
+```
+
+`item` 取值与钱包 API 一致：`revive | skip_level | extra_moves | hint | reroll`。
+
+`prices` 结构：`Array<{ item, level?, price }>`，与 `GET /v1/prices` 一致。没有 `level` 的条目是该道具的默认价格。
+
+## 2. 消息格式
+
+所有消息都是普通 JSON 对象：
+
+```ts
+interface Envelope {
+  proto: 'sun-sdk'; // 固定值，用来过滤其他 postMessage
+  v: 1;             // 协议主版本号
+  id?: string;      // 请求 id（请求/响应配对用；事件没有 id）
+  type: string;
+  payload?: unknown;
+}
+```
+
+### 游戏 → 大厅
+
+| type | payload | 需要响应 | 超时 |
+|---|---|---|---|
+| `init` | `{ gameId, sdkVersion }` | 是 | 5 秒 |
+| `spend` | `{ item, level?, clientOrderId }` | 是 | 120 秒（含玩家看弹窗的时间） |
+| `progress` | `{ level, score }` | 否 | — |
+| `gameOver` | `{ level, score }` | 否 | — |
+
+### 大厅 → 游戏
+
+| type | payload | 说明 |
+|---|---|---|
+| `response` | `{ ok: true, result }` 或 `{ ok: false, error: { code, message? } }` | 对带 `id` 请求的响应，`id` 与请求相同 |
+| `pause` | — | 大厅弹窗、切后台、打开兑换窗口时发送 |
+| `resume` | — | 恢复游戏 |
+| `balance` | `{ balance }` | 余额变化推送 |
+
+### 结果
+
+- `init` 成功：`result = { userId, balance, prices, sessionId }`
+- `spend` 成功：`result = { ticket, orderId, balance }`
+- `spend` 失败：`error.code` 为 `cancelled`（玩家取消）、`insufficient`（余额不足，大厅已引导去兑换 Key 且玩家没有完成兑换）、`error`（其他错误）
+
+SDK 把 `spend` 的结果转换成 `{ ok:true, ticket, balance }` / `{ ok:false, reason }` 返回给游戏，**SDK 不会抛异常**（超时也返回 `reason:'error'`）。
+
+## 3. 扣费流程
+
+```
+游戏                      大厅 (SunHost)                     sun-api
+ |-- spend(revive,L3) -->|
+ |<------ pause ---------|  显示确认弹窗「复活 ☀5,000？」
+ |                       |  玩家确认
+ |                       |-- POST /v1/spend {gameId,item,level,clientOrderId} -->|
+ |                       |<---------- {orderId, ticket, balance} ----------------|
+ |<-- response(ok) ------|
+ |<------ resume --------|
+```
+
+- 余额不足（预检或接口返回 `INSUFFICIENT`）：大厅打开 Key 兑换窗口；兑换成功后回到确认弹窗，玩家关掉则返回 `insufficient`。
+- `clientOrderId` 由 SDK 生成（`<gameId>-<时间戳>-<随机>`），网络重试时保持不变，服务端按它幂等。
+- 大厅在游戏开局（`init`）时调用 `POST /v1/sessions/start`，在 `gameOver` 时调用 `POST /v1/sessions/end`，并带上本局所有 `ticket`。
+
+## 4. 安全
+
+- 大厅只处理 `event.source === iframe.contentWindow` 且 `event.origin` 等于游戏地址 origin 的消息。
+- 游戏端只处理 `event.source === window.parent` 的消息。
+- 价格以大厅/服务端为准，游戏传来的价格一律不信任（协议里游戏也不传价格）。
+- `ticket` 只在服务端校验，前端不解析。
+
+## 5. 模拟模式（mock）
+
+满足以下任一条件时，SDK 不和大厅通信，而用本地假钱包：
+
+- URL 带 `?sdk=mock`
+- 游戏不在 iframe 中（`window.parent === window`）
+
+假钱包：初始 100,000 Sun，余额存 `localStorage`（键 `sun-sdk:mock-wallet`），价格用 SDK 内置默认价，确认弹窗由 SDK 自己画在页面上。URL 带 `?sdk=mock&balance=0` 可模拟余额不足。
+
+## 6. 版本
+
+- `v` 是协议主版本号。不兼容改动才升级，并在本文件写迁移说明。
+- 兼容改动（新增可选字段、新增消息类型）不升级 `v`；收到不认识的 `type` 一律忽略。
+- 大厅收到 `v` 不等于自己支持的版本时，对请求返回 `error.code = 'error'`、`message = 'unsupported_version'`。

@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+dist
+out
+.next
+node_modules
+apps/lobby/public/games

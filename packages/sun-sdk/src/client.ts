@@ -1,0 +1,317 @@
+import { parentChannel } from './channels';
+import { MOCK_INITIAL_BALANCE } from './default-prices';
+import { showMockDialog } from './mock-dialog';
+import { MockWallet, type KVStorage } from './mock-wallet';
+import {
+  PROTOCOL_VERSION,
+  SDK_VERSION,
+  TIMEOUTS,
+  makeEnvelope,
+  randomId,
+  type Channel,
+  type Envelope,
+  type InitResult,
+  type ResponsePayload,
+  type SpendOkResult,
+} from './protocol';
+import { WalletError, findPrice, type PriceItem, type SunItem } from './types';
+
+export interface InitOptions {
+  gameId: string;
+}
+
+export interface InitInfo {
+  userId: string;
+  balance: number;
+  prices: PriceItem[];
+  /** 当前是否是模拟模式 */
+  mock: boolean;
+}
+
+export type SpendOutcome =
+  | { ok: true; ticket: string; balance: number }
+  | { ok: false; reason: 'cancelled' | 'insufficient' | 'error' };
+
+export interface ClientEnv {
+  /** 强制模式；不传则自动判断 */
+  mode?: 'host' | 'mock';
+  /** host 模式用的通道；不传则用 window.parent */
+  channel?: Channel;
+  /** mock 模式用的假钱包 */
+  mockWallet?: MockWallet;
+  /** mock 模式的确认弹窗；返回 true 表示确认 */
+  mockConfirm?: (info: { title: string; message: string }) => Promise<boolean>;
+  timeouts?: { init?: number; spend?: number };
+}
+
+type Unsub = () => void;
+
+function safeLocalStorage(): KVStorage | undefined {
+  try {
+    const ls = globalThis.localStorage;
+    ls.getItem('sun-sdk:probe');
+    return ls;
+  } catch {
+    return undefined;
+  }
+}
+
+function fmt(n: number) {
+  return n.toLocaleString('en-IN');
+}
+
+/** 游戏端 SDK。一般直接用导出的单例 `SunSDK`。 */
+export class SunSDKClient {
+  private env: ClientEnv;
+  private mode: 'host' | 'mock' | null = null;
+  private channel: Channel | null = null;
+  private wallet: MockWallet | null = null;
+  private gameId = '';
+  private prices: PriceItem[] = [];
+  private balance = 0;
+  private pending = new Map<string, (r: ResponsePayload) => void>();
+  private pauseCbs = new Set<() => void>();
+  private resumeCbs = new Set<() => void>();
+  private balanceCbs = new Set<(b: number) => void>();
+  private initPromise: Promise<InitInfo> | null = null;
+  private spending = false;
+
+  constructor(env: ClientEnv = {}) {
+    this.env = env;
+  }
+
+  /** 当前模式；init 之前为 null。 */
+  getMode() {
+    return this.mode;
+  }
+
+  getBalance() {
+    return this.balance;
+  }
+
+  /** 查某个道具的价格（init 之后可用）。 */
+  getPrice(item: SunItem, level?: number) {
+    return findPrice(this.prices, item, level);
+  }
+
+  private detectMode(): 'host' | 'mock' {
+    if (this.env.mode) return this.env.mode;
+    if (this.env.channel) return 'host';
+    if (typeof window === 'undefined') return 'mock';
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('sdk') === 'mock') return 'mock';
+    return window.parent === window ? 'mock' : 'host';
+  }
+
+  init(opts: InitOptions): Promise<InitInfo> {
+    if (!this.initPromise) {
+      this.initPromise = this.doInit(opts).catch((e) => {
+        this.initPromise = null;
+        throw e;
+      });
+    }
+    return this.initPromise;
+  }
+
+  private async doInit(opts: InitOptions): Promise<InitInfo> {
+    this.gameId = opts.gameId;
+    this.mode = this.detectMode();
+
+    if (this.mode === 'mock') {
+      let initialBalance = MOCK_INITIAL_BALANCE;
+      let forced: number | undefined;
+      if (typeof window !== 'undefined') {
+        const b = new URLSearchParams(window.location.search).get('balance');
+        if (b !== null && Number.isFinite(Number(b))) forced = initialBalance = Number(b);
+      }
+      this.wallet =
+        this.env.mockWallet ?? new MockWallet({ storage: safeLocalStorage(), initialBalance });
+      if (forced !== undefined) this.wallet.setBalance(forced);
+      const [{ userId }, w, prices] = await Promise.all([
+        this.wallet.login(),
+        this.wallet.getWallet(),
+        this.wallet.getPrices(opts.gameId),
+      ]);
+      this.prices = prices;
+      this.balance = w.balance;
+      return { userId, balance: w.balance, prices, mock: true };
+    }
+
+    this.channel = this.env.channel ?? parentChannel(window, hostOriginFromUrl());
+    this.channel.onMessage((m) => this.onHostMessage(m));
+    const res = await this.request(
+      'init',
+      { gameId: opts.gameId, sdkVersion: SDK_VERSION },
+      this.env.timeouts?.init ?? TIMEOUTS.init,
+    );
+    if (!res.ok) throw new Error(`SunSDK init failed: ${res.error.message ?? res.error.code}`);
+    const r = res.result as InitResult;
+    this.prices = r.prices;
+    this.balance = r.balance;
+    return { userId: r.userId, balance: r.balance, prices: r.prices, mock: false };
+  }
+
+  private onHostMessage(msg: Envelope) {
+    if (msg.v !== PROTOCOL_VERSION) return;
+    switch (msg.type) {
+      case 'response': {
+        if (!msg.id) return;
+        const cb = this.pending.get(msg.id);
+        if (cb) {
+          this.pending.delete(msg.id);
+          cb(msg.payload as ResponsePayload);
+        }
+        break;
+      }
+      case 'pause':
+        this.pauseCbs.forEach((cb) => cb());
+        break;
+      case 'resume':
+        this.resumeCbs.forEach((cb) => cb());
+        break;
+      case 'balance': {
+        const b = (msg.payload as { balance?: number } | undefined)?.balance;
+        if (typeof b === 'number') this.setBalance(b);
+        break;
+      }
+      default:
+      // 不认识的消息类型一律忽略（向前兼容）
+    }
+  }
+
+  private setBalance(b: number) {
+    if (b === this.balance) return;
+    this.balance = b;
+    this.balanceCbs.forEach((cb) => cb(b));
+  }
+
+  private request(type: string, payload: unknown, timeoutMs: number): Promise<ResponsePayload> {
+    const channel = this.channel;
+    if (!channel) {
+      return Promise.resolve({ ok: false, error: { code: 'error', message: 'not_initialized' } });
+    }
+    return new Promise((resolve) => {
+      const id = randomId('r');
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        resolve({ ok: false, error: { code: 'error', message: 'timeout' } });
+      }, timeoutMs);
+      this.pending.set(id, (r) => {
+        clearTimeout(timer);
+        resolve(r);
+      });
+      channel.send(makeEnvelope(type, payload, id));
+    });
+  }
+
+  /**
+   * 请求花 Sun 买道具。不会抛异常。
+   * 确认弹窗由大厅显示（mock 模式下由 SDK 显示）。
+   */
+  async requestSpend(item: SunItem, opts: { level?: number } = {}): Promise<SpendOutcome> {
+    if (!this.mode) return { ok: false, reason: 'error' };
+    if (this.spending) return { ok: false, reason: 'error' };
+    this.spending = true;
+    try {
+      const clientOrderId = `${this.gameId}-${randomId()}`;
+      if (this.mode === 'mock') return await this.mockSpend(item, opts.level, clientOrderId);
+
+      const res = await this.request(
+        'spend',
+        { item, level: opts.level, clientOrderId },
+        this.env.timeouts?.spend ?? TIMEOUTS.spend,
+      );
+      if (res.ok) {
+        const r = res.result as SpendOkResult;
+        this.setBalance(r.balance);
+        return { ok: true, ticket: r.ticket, balance: r.balance };
+      }
+      return { ok: false, reason: res.error.code };
+    } catch {
+      return { ok: false, reason: 'error' };
+    } finally {
+      this.spending = false;
+    }
+  }
+
+  private async mockSpend(
+    item: SunItem,
+    level: number | undefined,
+    clientOrderId: string,
+  ): Promise<SpendOutcome> {
+    const wallet = this.wallet!;
+    const price = findPrice(this.prices, item, level);
+    if (price === undefined) return { ok: false, reason: 'error' };
+    const confirm =
+      this.env.mockConfirm ??
+      ((info: { title: string; message: string }) =>
+        typeof document === 'undefined'
+          ? Promise.resolve(true)
+          : showMockDialog(document, { ...info, confirmText: 'OK', cancelText: 'Cancel' }));
+
+    this.pauseCbs.forEach((cb) => cb());
+    try {
+      const { balance } = await wallet.getWallet();
+      if (balance < price) {
+        await confirm({
+          title: 'Not enough Sun',
+          message: `${item} costs ☀${fmt(price)}\nBalance ☀${fmt(balance)}\n\nIn the lobby this opens Key redeem.`,
+        });
+        return { ok: false, reason: 'insufficient' };
+      }
+      const yes = await confirm({
+        title: `Use ☀${fmt(price)}?`,
+        message: `${item}${level !== undefined ? ` · level ${level}` : ''}\nBalance ☀${fmt(balance)}`,
+      });
+      if (!yes) return { ok: false, reason: 'cancelled' };
+      const r = await wallet.spend({ gameId: this.gameId, item, level, clientOrderId });
+      this.setBalance(r.balance);
+      return { ok: true, ticket: r.ticket, balance: r.balance };
+    } catch (e) {
+      if (e instanceof WalletError && e.code === 'INSUFFICIENT') {
+        return { ok: false, reason: 'insufficient' };
+      }
+      return { ok: false, reason: 'error' };
+    } finally {
+      this.resumeCbs.forEach((cb) => cb());
+    }
+  }
+
+  reportProgress(p: { level: number; score: number }) {
+    this.channel?.send(makeEnvelope('progress', p));
+  }
+
+  gameOver(p: { level: number; score: number }) {
+    this.channel?.send(makeEnvelope('gameOver', p));
+  }
+
+  onPause(cb: () => void): Unsub {
+    this.pauseCbs.add(cb);
+    return () => this.pauseCbs.delete(cb);
+  }
+
+  onResume(cb: () => void): Unsub {
+    this.resumeCbs.add(cb);
+    return () => this.resumeCbs.delete(cb);
+  }
+
+  /** 余额变化时回调（扣费成功、或玩家在大厅兑换了 Key）。 */
+  onBalance(cb: (balance: number) => void): Unsub {
+    this.balanceCbs.add(cb);
+    return () => this.balanceCbs.delete(cb);
+  }
+}
+
+/** 大厅会在游戏 URL 上带 `?host=<大厅 origin>`，用来限定 postMessage 的目标。 */
+function hostOriginFromUrl(): string {
+  try {
+    const h = new URLSearchParams(window.location.search).get('host');
+    if (h) return new URL(h).origin;
+  } catch {
+    /* 忽略非法值 */
+  }
+  return '*';
+}
+
+/** 游戏里直接用的单例。 */
+export const SunSDK = new SunSDKClient();
