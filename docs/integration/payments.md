@@ -51,6 +51,11 @@
 - 付款后跳回地址只认 `ALLOWED_ORIGINS` 里的大厅地址。
 - **没有任何提现、转账、Sun 换回现金的接口**，也不要加：Sun 只能在游戏里消耗。
 
+## 3.5 灰色显示与单独上线数字货币
+
+充值页列出全部支付方式，没配密钥的显示灰色「Coming soon」，不能选。用户 2026-12-18 定：暂时没有公司，卡/PayPal/UPI 先只做测试；**数字货币先接通**。
+只上数字货币时 Worker 的设置：`PAY_MODE=live`、`NOWPAYMENTS_API_KEY`、`NOWPAYMENTS_IPN_SECRET`，不设 `PAY_MOCK_SECRET`。其他渠道自动是灰色。
+
 ## 4. 上线前清单
 
 1. 用户确定收款主体（印度公司还是境外公司），按上表开户并完成 KYC。
