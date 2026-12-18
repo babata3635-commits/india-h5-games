@@ -62,8 +62,9 @@
 所有素材是代码绘制的 SVG（`content/art/src/`），由 `content/art/pipeline/` 生成：
 ```
 python3 art.py build/svg          # 生成 SVG
-node render.js build/svg build/png fonts/Baloo2-Variable.woff2   # Playwright 渲染 PNG
+node render.cjs build/svg build/png fonts/Baloo2-Variable.woff2   # Playwright 渲染 PNG
 python3 pack.py build/png <repo>  # 打包图集 WebP + JSON
 python3 sfx.py <repo>             # 合成音效
+python3 music.py <repo>           # 合成背景音乐（大厅 + 三款游戏，无缝循环）
 ```
 改颜色、改角色姿势都改 `art.py` / `chars.py` 后重新生成即可，风格会保持一致。
