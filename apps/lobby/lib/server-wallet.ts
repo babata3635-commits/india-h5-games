@@ -14,7 +14,7 @@ const DEVICE = "k24_device_id"; // 游客账号的"密码"：只发给 sun-api�
 const TOKEN = "k24_sun_token";
 const CACHE = "k24_sun_balance_cache"; // 只用于刷新页面时先显示上次的数字
 
-export type ServerTx = { id: string; type: "redeem" | "spend" | "adjust" | "bonus"; sun: number; note: string; at: number };
+export type ServerTx = { id: string; type: "redeem" | "spend" | "adjust" | "bonus" | "purchase"; sun: number; note: string; at: number };
 
 const ls = {
   get(key: string): string | null {
@@ -81,7 +81,7 @@ export function refreshWallet(): Promise<void> {
   return inflight;
 }
 
-const LEDGER_NOTE: Record<ServerTx["type"], string> = { redeem: "Game Key", spend: "Game item", adjust: "Adjustment", bonus: "Bonus" };
+const LEDGER_NOTE: Record<ServerTx["type"], string> = { redeem: "Game Key", spend: "Game item", adjust: "Adjustment", bonus: "Bonus", purchase: "Recharge" };
 
 /** 从服务端拉最近的流水（个人中心用）。 */
 export async function refreshLedger(): Promise<void> {
@@ -96,12 +96,29 @@ export async function refreshLedger(): Promise<void> {
       id: `L${it.id}`,
       type: it.type,
       sun: it.amount,
-      note: it.type === "spend" && it.gameId ? `${it.gameId}: ${it.item ?? "item"}` : it.note || LEDGER_NOTE[it.type] || it.type,
+      note: it.type === "spend" && it.gameId ? `${it.gameId}: ${it.item ?? "item"}` : it.type === "purchase" ? LEDGER_NOTE.purchase : it.note || LEDGER_NOTE[it.type] || it.type,
       at: it.createdAt,
     }));
     emit();
   } catch (e) {
     console.warn("[khelo24] ledger refresh failed", e);
+  }
+}
+
+/** 带登录 token 调 sun-api（钱包 SDK 没覆盖的接口用，例如充值）。token 过期会自动重登一次。 */
+export async function sunApi<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  const w = getHttpWallet();
+  for (let attempt = 0; ; attempt++) {
+    if (!ls.get(TOKEN) || attempt > 0) await w.login();
+    const res = await fetch(`${SUN_API}/v1${path}`, {
+      method,
+      headers: { authorization: `Bearer ${ls.get(TOKEN) ?? ""}`, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (res.status === 401 && attempt === 0) continue;
+    const data = (await res.json().catch(() => ({}))) as T & { error?: string; message?: string };
+    if (!res.ok) throw new WalletError("UNKNOWN", data.error ?? String(res.status));
+    return data;
   }
 }
 

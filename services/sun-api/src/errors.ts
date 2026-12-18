@@ -13,6 +13,8 @@ export type ErrorCode =
   | 'ORDER_MISMATCH'
   | 'SESSION_NOT_FOUND'
   | 'SESSION_EXPIRED'
+  | 'PAY_UNAVAILABLE'
+  | 'PAY_PROVIDER'
   | 'CONFIG'
   | 'INTERNAL';
 
@@ -29,6 +31,8 @@ const STATUS: Record<ErrorCode, ContentfulStatusCode> = {
   ORDER_MISMATCH: 409,
   SESSION_NOT_FOUND: 404,
   SESSION_EXPIRED: 410,
+  PAY_UNAVAILABLE: 409,
+  PAY_PROVIDER: 502,
   CONFIG: 500,
   INTERNAL: 500,
 };

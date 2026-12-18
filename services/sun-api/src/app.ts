@@ -11,6 +11,23 @@ import {
   lookupKey,
   revokeBatch,
 } from './keys-admin';
+import {
+  createPayOrder,
+  getPayOrder,
+  handlePayEvent,
+  isPayMethod,
+  listPackages,
+  listPayOrders,
+  loadPayOrder,
+  mockCheckoutPage,
+} from './pay';
+import {
+  PROVIDERS,
+  ProviderError,
+  isProviderId,
+  mockCheckoutSig,
+  mockWebhook,
+} from './pay-providers';
 import { authPartner, issueKey, issueStatus, type PartnerConfig } from './partner';
 import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
 import { enforce, hit, peek } from './ratelimit';
@@ -148,6 +165,9 @@ export function createApp() {
     '/v1/prices',
     '/v1/spend',
     '/v1/sessions/*',
+    '/v1/pay/packages',
+    '/v1/pay/orders',
+    '/v1/pay/orders/*',
   ])
     app.use(p, auth);
 
@@ -249,6 +269,112 @@ export function createApp() {
       Date.now(),
     );
     return c.json(r);
+  });
+
+  // ---------- 充值支付（见 docs/integration/payments.md） ----------
+
+  app.get('/v1/pay/packages', async (c) => c.json(await listPackages(c.env, c.get('userId'))));
+
+  app.post('/v1/pay/orders', async (c) => {
+    const b = await body(c);
+    if (!isPayMethod(b.method)) throw bad('method is invalid');
+    const clientOrderId = b.clientOrderId;
+    if (typeof clientOrderId !== 'string' || !SAFE_ID.test(clientOrderId))
+      throw bad('clientOrderId must be 8-100 chars of [A-Za-z0-9_.:-]');
+    // 付款后跳回哪里：只认允许列表里的大厅地址，不接受前端随便传的 URL
+    const origin = c.req.header('origin') ?? '';
+    const returnOrigin =
+      /^https?:\/\/[^/]+$/.test(origin) && originAllowed(c.env.ALLOWED_ORIGINS, origin)
+        ? origin
+        : (c.env.PAY_RETURN_ORIGIN ?? '').replace(/\/$/, '');
+    if (!returnOrigin) throw bad('Origin header is required');
+    return c.json(
+      await createPayOrder(
+        c.env,
+        c.get('userId'),
+        {
+          packageId: str(b.packageId, 'packageId', 40),
+          method: b.method,
+          clientOrderId,
+          apiOrigin: new URL(c.req.url).origin,
+          returnOrigin,
+        },
+        Date.now(),
+      ),
+    );
+  });
+
+  app.get('/v1/pay/orders/:id', async (c) =>
+    c.json(await getPayOrder(c.env, c.get('userId'), c.req.param('id'), Date.now())),
+  );
+
+  /**
+   * 支付平台回调。不需要登录 token，靠各家的签名验证；验签失败一律 400。
+   * 处理出错返回 500，让支付平台稍后重发（入账是幂等的）。
+   */
+  app.post('/v1/pay/webhooks/:provider', async (c) => {
+    const id = c.req.param('provider');
+    const provider = isProviderId(id) ? PROVIDERS[id] : null;
+    if (!provider || !provider.configured(c.env)) throw new ApiError('NOT_FOUND', 'not found');
+    const rawBody = await c.req.text();
+    if (rawBody.length > 262_144) throw bad('body too large');
+    let evt;
+    try {
+      evt = await provider.parseWebhook(c.env, c.req.raw.headers, rawBody);
+    } catch (e) {
+      if (e instanceof SyntaxError) throw bad('invalid body');
+      if (e instanceof ProviderError) {
+        console.error(e.message);
+        throw new ApiError('PAY_PROVIDER', 'could not verify webhook');
+      }
+      throw e;
+    }
+    if (!evt) {
+      await enforce(c.env.DB, `pay-webhook-fail:ip:${ip(c)}`, 60, 600, Date.now());
+      throw bad('invalid signature');
+    }
+    return c.json({ ok: true, outcome: await handlePayEvent(c.env, provider, evt, Date.now()) });
+  });
+
+  // 模拟收银台：只有测试模式且配了 PAY_MOCK_SECRET 才存在。链接里的 sig 由服务端签发，猜不出来
+  const mockOrder = async (c: C) => {
+    if (!PROVIDERS.mock.configured(c.env)) throw new ApiError('NOT_FOUND', 'not found');
+    const id = c.req.query('order') ?? '';
+    const sig = c.req.query('sig') ?? '';
+    const o = SAFE_ID.test(id) ? await loadPayOrder(c.env.DB, id) : null;
+    if (!o || o.provider !== 'mock' || !(await safeEqual(sig, await mockCheckoutSig(c.env, id))))
+      throw new ApiError('NOT_FOUND', 'not found');
+    return { o, sig };
+  };
+
+  app.get('/v1/pay/mock/checkout', async (c) => {
+    const { o, sig } = await mockOrder(c);
+    if (o.status !== 'created') return c.redirect(`${o.return_url}?order=${o.id}&pay=return`, 303);
+    return c.html(
+      mockCheckoutPage(
+        { id: o.id, amount: `${o.currency} ${(o.amount_minor / 100).toFixed(2)}`, sun: o.sun },
+        sig,
+      ),
+    );
+  });
+
+  app.post('/v1/pay/mock/checkout', async (c) => {
+    const { o } = await mockOrder(c);
+    const form = await c.req.parseBody().catch(() => ({}) as Record<string, unknown>);
+    const paid = form.action === 'pay';
+    if (paid) {
+      // 和真实渠道走同一条路：生成带签名的回调 → 验签 → 入账
+      const hook = await mockWebhook(c.env, {
+        type: 'paid',
+        orderId: o.id,
+        providerRef: o.provider_ref,
+        amountMinor: o.amount_minor,
+        currency: o.currency,
+      });
+      const evt = await PROVIDERS.mock.parseWebhook(c.env, hook.headers, hook.rawBody);
+      if (evt) await handlePayEvent(c.env, PROVIDERS.mock, evt, Date.now());
+    }
+    return c.redirect(`${o.return_url}?order=${o.id}&pay=${paid ? 'return' : 'cancel'}`, 303);
   });
 
   // ---------- 合作方接口（短剧站的服务器调用，不能从浏览器调用） ----------
@@ -380,6 +506,14 @@ export function createApp() {
     if (userId) await getUserOr404(c.env.DB, userId);
     const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
     return c.json(await ledgerPage(c.env.DB, userId, limit, c.req.query('cursor')));
+  });
+
+  app.get('/v1/admin/pay/orders', async (c) => {
+    const status = c.req.query('status');
+    if (status && !['created', 'paid', 'failed', 'expired', 'refunded'].includes(status))
+      throw bad('status is invalid');
+    const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
+    return c.json(await listPayOrders(c.env.DB, { userId: c.req.query('userId'), status, limit }));
   });
 
   app.get('/v1/admin/users/:id', async (c) => {

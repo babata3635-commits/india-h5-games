@@ -102,7 +102,7 @@
 }
 ```
 
-按时间倒序。`type`：`redeem`（兑换 Key）、`spend`（游戏内消耗）、`adjust`（客服调账）、`bonus`（新用户欢迎奖励，默认关闭）。有下一页时把 `nextCursor` 原样传回 `cursor`。
+按时间倒序。`type`：`redeem`（兑换 Key）、`spend`（游戏内消耗）、`adjust`（客服调账）、`bonus`（新用户欢迎奖励，默认关闭）、`purchase`（充值到账，`ref` 是支付订单号）。有下一页时把 `nextCursor` 原样传回 `cursor`。
 
 ### `POST /v1/keys/redeem`　兑换 Key
 
@@ -176,6 +176,17 @@
 - 同一局重复结算只有第一次生效，之后返回同样的结果。
 - 前端不需要因为 `ok: false` 做任何提示。
 
+## 2.5 充值支付
+
+对接细节、渠道选择、需要准备的密钥见 `docs/integration/payments.md`。
+
+- `GET /v1/pay/packages` → `{ testMode, methods: [{ id, currency, minMinor }], packages: [{ id, inr, usd, sun, bonus, firstOnly, best, available }] }`。没配密钥的支付方式不出现。`method.id`：`upi`、`card`、`google_pay`、`apple_pay`、`paypal`、`crypto`、`test`（仅测试模式）。
+- `POST /v1/pay/orders` `{ packageId, method, clientOrderId }` → `{ orderId, status, amount, currency, sun, checkoutUrl }`。前端跳到 `checkoutUrl` 付款。金额和 Sun 由服务端按档位决定；按 `(用户, clientOrderId)` 幂等。付款后跳回请求 `Origin`（必须在 `ALLOWED_ORIGINS` 里）的 `/recharge?order=<orderId>&pay=return|cancel`。
+- `GET /v1/pay/orders/:id` → 订单状态（`created`/`paid`/`failed`/`expired`/`refunded`）和当前 `balance`。未付款时服务器会向支付平台核对一次。
+- `POST /v1/pay/webhooks/:provider`（`stripe`/`razorpay`/`paypal`/`nowpayments`/`mock`）：支付平台回调，不用 token，靠各家签名；签名不对 400。
+- 错误：`PAY_UNAVAILABLE`（支付方式没开、档位太小、首充已用）、`PAY_PROVIDER`（支付平台出错，502）。
+- 管理：`GET /v1/admin/pay/orders?status=&userId=&limit=`。
+
 ## 3. 管理接口（运营后台 `apps/admin` 用）
 
 全部需要管理员 token；所有写操作都记审计日志（`admin_audit` 表）。
@@ -230,7 +241,7 @@
 | 游戏通过 `khelo24:spend` 自报 `sun` 数额                                           | 大厅调 `POST /v1/spend`，只传道具名                                                                                                |
 | `ItemBar` 里的复活卡                                                               | `item: "revive"`                                                                                                                   |
 | `ItemBar` 里的双倍阳光卡、24 小时黄金 VIP（限时生效，状态存 localStorage）         | v1 的道具表里没有。限时道具需要服务端记「生效到什么时候」，等玩法组在 economy.md 里定下来再加接口                                  |
-| `app/api/payment/*` 模拟充值（网关失败也加余额）                                   | **sun-api 没有任何充值接口**。接真实支付前，大厅的充值页只能做展示，不能加余额                                                     |
+| `app/api/payment/*` 模拟充值（网关失败也加余额）                                   | 充值走 `/v1/pay/*`（见 2.5 节），只有支付平台回调验签通过才入账                                                                    |
 | 流水类型 `bet` / `win`（用 Sun 下注、赢 Sun）                                      | **不支持，也不建议做**。服务端没有「游戏给玩家加 Sun」的接口：前端报的输赢不可信，而且押注玩法有合规风险                           |
 | `play_seconds` / `play_stars` 存 localStorage                                      | 服务端按对局时长发 Stars，从 `GET /v1/wallet` 读                                                                                   |
 

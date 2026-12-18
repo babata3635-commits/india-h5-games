@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { addSun, getBalance, getRedeemedKeys, getUser, isFirstRechargeUsed, markFirstRechargeUsed, redeemKeyAsync, useStore } from "@/lib/store";
 import { SERVER_WALLET } from "@/lib/server-wallet";
+import { METHOD_INFO, canShowMethod, createOrder, getCatalog, waitForOrder, type PayCatalog, type PayMethodId, type PayPackage } from "@/lib/pay";
 import { KEY_PLACEHOLDER, redeemErrorText } from "@/lib/redeem-text";
 import { celebrate } from "@/components/CoinBurst";
 import { useI18n } from "@/lib/i18n";
@@ -23,10 +24,10 @@ const GATEWAYS = [
   { id: "razorpay", label: "Razorpay", hint: "Cards · NetBanking · UPI" },
 ];
 
-const PAY_SOON: Record<string, string> = {
-  en: "Payments are not open yet. Redeem a Game Key to get Sun.",
-  hi: "भुगतान अभी शुरू नहीं हुआ है। Sun पाने के लिए Game Key रिडीम करें।",
-  zh: "支付暂未开通，请先用 Game Key 兑换阳光。",
+const PAY_TEXT: Record<string, Record<string, string>> = {
+  en: { soon: "Payments are not open yet. Redeem a Game Key to get Sun.", waiting: "Confirming your payment…", pending: "Payment not confirmed yet. If you paid, your Sun will arrive automatically within a few minutes.", cancelled: "Payment cancelled.", failed: "Payment failed or expired. You were not charged Sun.", error: "Could not start the payment. Please try again.", test: "TEST MODE · no real money is charged", usd: "Charged in USD", min: "Not available for this pack" },
+  hi: { soon: "भुगतान अभी शुरू नहीं हुआ है। Sun पाने के लिए Game Key रिडीम करें।", waiting: "आपका भुगतान कन्फ़र्म हो रहा है…", pending: "भुगतान अभी कन्फ़र्म नहीं हुआ। अगर आपने भुगतान किया है तो कुछ मिनटों में Sun अपने आप आ जाएगा।", cancelled: "भुगतान रद्द किया गया।", failed: "भुगतान विफल या समाप्त हो गया।", error: "भुगतान शुरू नहीं हो सका। फिर से कोशिश करें।", test: "टेस्ट मोड · कोई असली पैसा नहीं कटेगा", usd: "USD में चार्ज होगा", min: "इस पैक के लिए उपलब्ध नहीं" },
+  zh: { soon: "支付暂未开通，请先用 Game Key 兑换阳光。", waiting: "正在确认付款…", pending: "暂未确认到账。如果已经付款，几分钟内会自动到账。", cancelled: "已取消支付。", failed: "支付失败或已过期。", error: "无法发起支付，请稍后再试。", test: "测试模式 · 不会产生真实扣款", usd: "按美元收费", min: "此档位不支持该方式" },
 };
 
 export default function RechargePage() {
@@ -40,6 +41,46 @@ export default function RechargePage() {
   const [toast, setToast] = useState("");
   const [keyInput, setKeyInput] = useState("");
   const [keyMsg, setKeyMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [catalog, setCatalog] = useState<PayCatalog | null>(null);
+  const [pkg, setPkg] = useState<PayPackage | null>(null);
+  const [method, setMethod] = useState<PayMethodId | null>(null);
+  const [payNote, setPayNote] = useState("");
+  const tx = PAY_TEXT[lang] ?? PAY_TEXT.en!;
+
+  // 服务端钱包：档位和支付方式都从 sun-api 取；从支付页跳回来时等服务端确认到账
+  useEffect(() => {
+    if (!SERVER_WALLET) return;
+    const loadCatalog = () => getCatalog().then(setCatalog).catch((e) => console.warn("[khelo24] pay catalog failed", e));
+    void loadCatalog();
+    const q = new URLSearchParams(window.location.search);
+    const orderId = q.get("order");
+    const back = q.get("pay");
+    if (!orderId || !back) return;
+    window.history.replaceState(null, "", "/recharge");
+    if (back === "cancel") { notify(tx.cancelled); return; }
+    setPayNote(tx.waiting);
+    waitForOrder(orderId)
+      .then((o) => {
+        if (o.status === "paid") { setPayNote(""); celebrate(o.sun); notify(`${t("paySuccess")} +☀ ${o.sun.toLocaleString("en-IN")} ${t("sunUnit")}`); void loadCatalog(); }
+        else setPayNote(o.status === "created" ? tx.pending : tx.failed);
+      })
+      .catch(() => setPayNote(tx.pending));
+    // 只在进入页面时执行一次
+  }, []);
+
+  async function startPay(p: PayPackage, m: PayMethodId) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const o = await createOrder(p.id, m);
+      if (o.checkoutUrl) { window.location.assign(o.checkoutUrl); return; }
+      notify(tx.error);
+    } catch {
+      notify(tx.error);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (window.location.hash === "#redeem") window.setTimeout(() => document.getElementById("redeem")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
@@ -48,8 +89,8 @@ export default function RechargePage() {
 
   async function pay(tier: Tier) {
     if (("first" in tier && tier.first && firstUsed) || busy) return;
-    // 服务端钱包没有充值接口：接真实支付之前，充值页只做展示，不能加余额
-    if (SERVER_WALLET) { setSelected(null); notify(PAY_SOON[lang] ?? PAY_SOON.en); return; }
+    // 服务端钱包走 startPay；这里只剩没有后端时的本地演示
+    if (SERVER_WALLET) { setSelected(null); notify(tx.soon); return; }
     setBusy(true);
     try {
       let orderId = "SIM";
@@ -93,6 +134,26 @@ export default function RechargePage() {
         </div>
       </div>
 
+      {SERVER_WALLET && catalog?.testMode && <p data-testid="pay-test-mode" className="mt-4 w-fit rounded-full bg-[#f6c453] px-3 py-1 text-[10px] font-black text-[#241426]">{tx.test}</p>}
+      {payNote && <p data-testid="pay-note" className="mt-4 rounded-xl border border-[#3b2d60] bg-[#17131f] px-4 py-3 text-xs font-bold text-[#f6c453]">{payNote}</p>}
+
+      {SERVER_WALLET ? (
+        <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {(catalog?.packages ?? []).map((p) => {
+            const claimed = !p.available;
+            return (
+              <button key={p.id} data-testid="recharge-tier" disabled={claimed || !catalog?.methods.length} onClick={() => { setPkg(p); setMethod(null); }} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-all disabled:cursor-not-allowed ${claimed ? "border-[#29233a] bg-[#141019] opacity-60" : p.firstOnly ? "border-[#f6c453] bg-gradient-to-br from-[#2a1d12] to-[#17131f] hover:-translate-y-1 shadow-[0_0_24px_rgba(246,196,83,.25)]" : "border-[#3b2d60] bg-[#17131f] hover:-translate-y-1 hover:border-[#e755a7]"}`}>
+                {p.best && !claimed && <span className="absolute right-3 top-3 rounded-full bg-[#e755a7] px-2 py-1 text-[10px] font-black text-white">Best value</span>}
+                {p.bonus > 0 && !claimed && <span className="absolute left-3 top-3 rounded-full bg-[#f6c453] px-2 py-1 text-[10px] font-black text-[#241426]">+{p.bonus.toLocaleString("en-IN")} Bonus{p.firstOnly ? " · 1x only" : ""}</span>}
+                {claimed && <span className="absolute left-3 top-3 rounded-full bg-[#29233a] px-2 py-1 text-[10px] font-black text-[#aaa0bf]">Claimed</span>}
+                <div className="mt-8 text-2xl font-black text-white">₹{p.inr.toLocaleString("en-IN")}</div>
+                <div className="mt-1 text-sm font-bold text-[#f6c453]">☀ {p.sun.toLocaleString("en-IN")} Sun</div>
+                <div className="mt-4 text-xs font-bold text-[#aaa0bf]">{claimed ? "First top-up already used" : !catalog?.methods.length ? tx.soon : p.firstOnly ? "First top-up only" : "Tap to recharge"}</div>
+              </button>
+            );
+          })}
+        </section>
+      ) : (
       <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {TIERS.map((tier) => {
           const isFirst = "first" in tier && tier.first;
@@ -109,6 +170,7 @@ export default function RechargePage() {
           );
         })}
       </section>
+      )}
 
       <section id="redeem" className="mt-8 scroll-mt-28 rounded-2xl border border-[#3b2d60] bg-gradient-to-br from-[#1d1430] to-[#17131f] p-5 sm:p-6">
         <h2 className="text-lg font-black text-[#f6c453]">🎁 {t("redeemTitle")}</h2>
@@ -119,6 +181,37 @@ export default function RechargePage() {
         {keyMsg && <p className={`mt-3 text-xs font-bold ${keyMsg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{keyMsg.text}</p>}
         {redeemed.length > 0 && <p className="mt-2 text-[10px] text-[#756b88]">Redeemed on this device: {redeemed.join(", ")}</p>}
       </section>
+
+      {pkg && catalog && (
+        <div className="fixed inset-0 z-[60] grid place-items-end bg-black/70 p-0 sm:place-items-center sm:p-4" onClick={() => setPkg(null)}>
+          <div data-testid="pay-sheet" className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-t-3xl border border-[#3b2d60] bg-[#17131f] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-black text-white">{t("pay")} ₹{pkg.inr.toLocaleString("en-IN")}</h3>
+                <p className="mt-1 text-xs text-[#aaa0bf]">{t("receive")} ☀ {pkg.sun.toLocaleString("en-IN")} {t("sunUnit")}</p>
+              </div>
+              <button onClick={() => setPkg(null)} className="text-xl text-[#756b88]" aria-label="Close">×</button>
+            </div>
+            <div className="mt-4 space-y-2">
+              {catalog.methods.filter((m) => canShowMethod(m.id)).map((m) => {
+                const info = METHOD_INFO[m.id];
+                const price = m.currency === "USD" ? pkg.usd : pkg.inr;
+                const tooSmall = Math.round(price * 100) < m.minMinor;
+                const active = method === m.id;
+                return (
+                  <button key={m.id} data-testid={`pay-method-${m.id}`} disabled={tooSmall} onClick={() => setMethod(m.id)} className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-40 ${active ? "border-[#e755a7] bg-[#241d31]" : "border-[#3b2d60] bg-[#0f0b15]"}`}>
+                    <span className="w-6 text-center text-lg">{info.icon}</span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{info.label}</span><span className="text-[10px] text-[#756b88]">{tooSmall ? tx.min : info.hint}</span></span>
+                    <span className="text-right text-xs font-black text-[#f6c453]">{m.currency === "USD" ? `$${pkg.usd.toFixed(2)}` : `₹${pkg.inr.toLocaleString("en-IN")}`}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {catalog.testMode && <p className="mt-3 text-[10px] font-bold text-[#f6c453]">{tx.test}</p>}
+            <button data-testid="recharge-pay" disabled={busy || !method} onClick={() => method && startPay(pkg, method)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? t("payProcessing") : t("pay")}</button>
+          </div>
+        </div>
+      )}
 
       {selected && (
         <div className="fixed inset-0 z-[60] grid place-items-end bg-black/70 p-0 sm:place-items-center sm:p-4" onClick={() => setSelected(null)}>

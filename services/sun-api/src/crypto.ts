@@ -1,17 +1,21 @@
 const enc = new TextEncoder();
 
-async function hmacKey(secret: string): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
+type HmacHash = 'SHA-256' | 'SHA-512';
+
+async function hmacKey(secret: string, hash: HmacHash): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash }, false, [
+    'sign',
+  ]);
 }
 
-export async function hmac(secret: string, data: string): Promise<Uint8Array> {
-  return new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(data)));
+export async function hmac(
+  secret: string,
+  data: string,
+  hash: HmacHash = 'SHA-256',
+): Promise<Uint8Array> {
+  return new Uint8Array(
+    await crypto.subtle.sign('HMAC', await hmacKey(secret, hash), enc.encode(data)),
+  );
 }
 
 export function toHex(b: Uint8Array): string {
@@ -26,8 +30,12 @@ export function toB64Url(b: Uint8Array): string {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-export async function hmacHex(secret: string, data: string): Promise<string> {
-  return toHex(await hmac(secret, data));
+export async function hmacHex(
+  secret: string,
+  data: string,
+  hash: HmacHash = 'SHA-256',
+): Promise<string> {
+  return toHex(await hmac(secret, data, hash));
 }
 
 /** 固定时间比较：先各自做 HMAC 再比，长度不同也不泄露信息。 */
