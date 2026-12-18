@@ -70,20 +70,20 @@ export default function PortalHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#29233a] bg-[#0f0b15]/90 backdrop-blur-xl">
       <style>{STYLES}</style>
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-3 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#ff6ec7] via-[#7c5cff] to-[#38e1ff] text-base font-black text-white shadow-[0_0_18px_rgba(124,92,255,.6)]">K</span>
           <span className="k24-logo hidden text-xl font-black tracking-[-.04em] sm:block">KHELO24</span>
         </Link>
         <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
-        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-          <div className="flex items-center rounded-full border border-[#3b2d60] bg-[#17131f] p-1">
-            <span className="whitespace-nowrap px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
-            <Link href="/recharge" className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[11px] font-black text-white sm:px-3">{t("recharge")}</Link>
+        <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 items-center rounded-full border border-[#3b2d60] bg-[#17131f] p-1">
+            <span className="min-w-0 truncate px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
+            <Link href="/recharge" className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[11px] font-black text-white sm:px-3" aria-label={t("recharge")}><span className="sm:hidden">+</span><span className="hidden sm:inline">{t("recharge")}</span></Link>
           </div>
           <button onClick={openRedeem} className="k24-shimmer flex shrink-0 items-center rounded-full border-2 border-[#f6c453] bg-gradient-to-r from-[#3a2408] to-[#241d31] px-2.5 py-1.5 text-xs font-black text-[#f6c453] shadow-[0_0_22px_rgba(246,196,83,.55)]" aria-label={t("redeemKey")}>
             <span className="relative">🎁<span className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-[#ff3d7f]" /></span>
-            <span className="ml-1 sm:hidden">Key</span><span className="ml-1 hidden sm:inline">{t("redeemKey")}</span>
+            <span className="ml-1 hidden min-[400px]:inline sm:hidden">Key</span><span className="ml-1 hidden sm:inline">{t("redeemKey")}</span>
           </button>
           <span className="hidden md:block">{muteBtn}</span>
           <div ref={langRef} className="relative">
