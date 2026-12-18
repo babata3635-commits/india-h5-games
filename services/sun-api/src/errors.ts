@@ -1,0 +1,48 @@
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
+
+export type ErrorCode =
+  | 'BAD_REQUEST'
+  | 'UNAUTHORIZED'
+  | 'FORBIDDEN'
+  | 'NOT_FOUND'
+  | 'RATE_LIMITED'
+  | 'KEY_INVALID'
+  | 'KEY_USED'
+  | 'INSUFFICIENT'
+  | 'DAILY_LIMIT'
+  | 'ORDER_MISMATCH'
+  | 'SESSION_NOT_FOUND'
+  | 'SESSION_EXPIRED'
+  | 'CONFIG'
+  | 'INTERNAL';
+
+const STATUS: Record<ErrorCode, ContentfulStatusCode> = {
+  BAD_REQUEST: 400,
+  UNAUTHORIZED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  RATE_LIMITED: 429,
+  KEY_INVALID: 400,
+  KEY_USED: 409,
+  INSUFFICIENT: 402,
+  DAILY_LIMIT: 429,
+  ORDER_MISMATCH: 409,
+  SESSION_NOT_FOUND: 404,
+  SESSION_EXPIRED: 410,
+  CONFIG: 500,
+  INTERNAL: 500,
+};
+
+export class ApiError extends Error {
+  readonly status: ContentfulStatusCode;
+  constructor(
+    readonly code: ErrorCode,
+    message?: string,
+    readonly extra?: Record<string, unknown>,
+  ) {
+    super(message ?? code);
+    this.status = STATUS[code];
+  }
+}
+
+export const bad = (message: string) => new ApiError('BAD_REQUEST', message);

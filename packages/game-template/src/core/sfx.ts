@@ -7,7 +7,8 @@ import { loadJSON, saveJSON } from './storage';
 export type SfxName =
   'click' | 'jump' | 'jump2' | 'coin' | 'hit' | 'revive' | 'win' | 'tick' | 'lose';
 
-const MUTE_KEY = 'game:muted';
+// 和大厅、games/_kit 共用同一个键：大厅里静音后游戏也静音
+const MUTE_KEY = 'khelo:muted';
 
 class SfxPlayer {
   private ctx: AudioContext | null = null;

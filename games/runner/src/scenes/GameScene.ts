@@ -81,6 +81,20 @@ interface Thing {
 
 type HeroState = 'run' | 'jump' | 'slide' | 'hit';
 
+/** 等外卖的顾客：站在第 n 个送达点（n × 250m）的家门口。 */
+interface Customer {
+  n: number;
+  atM: number;
+  who: string;
+  door: Phaser.GameObjects.Image;
+  sprite: Phaser.GameObjects.Image;
+  heart?: Phaser.GameObjects.Image;
+  served: boolean;
+}
+const CUSTOMERS = ['aunty', 'uncle', 'kid'];
+/** 家门画在送达点前面：到达里程碑时主角把便当抛过去，跑过门口时顾客正在挥手 */
+const DOOR_AHEAD_PX = 340;
+
 export interface GameData {
   startShield?: boolean;
 }
@@ -90,6 +104,7 @@ export class GameScene extends Phaser.Scene {
   private L!: ReturnType<typeof layout>;
   private course!: Course;
   private things: Thing[] = [];
+  private customers: Customer[] = [];
 
   private hero!: Phaser.GameObjects.Sprite;
   private shadow!: Phaser.GameObjects.Ellipse;
@@ -137,6 +152,7 @@ export class GameScene extends Phaser.Scene {
     this.backdrop = new Backdrop(this);
 
     this.things = [];
+    this.customers = [];
     this.tutorial = [];
     this.tutUi = [];
     this.state = 'run';
@@ -518,6 +534,7 @@ export class GameScene extends Phaser.Scene {
       });
       burst(this, heroX, groundY - 120, 'fx-star', 14, { tint: [0xffc93c, 0x5bba47, 0xffffff] });
       Sfx.play('sun_gain');
+      this.serveCustomer(del);
       SunSDK.reportProgress({ level: this.revives + 1, score: this.score() });
     }
 
@@ -566,8 +583,109 @@ export class GameScene extends Phaser.Scene {
     while (this.course.cursorM < horizonM + 10) this.course.next().forEach((s) => this.spawn(s));
 
     this.updateThings(dt);
+    this.updateCustomers();
 
     this.distText.setText(t('runner.distance', { meters: num(Math.floor(this.dist)) }));
+  }
+
+  // ───────────────────────── 收件顾客
+
+  /** 顾客素材在内容组的图集里；图集还没更新时自动跳过，只保留飘字奖励。 */
+  private hasCustomerArt() {
+    return this.textures.get('runner').has('cust_aunty_wait');
+  }
+
+  private updateCustomers() {
+    if (!this.hasCustomerArt()) return;
+    const { W, groundY, heroX } = this.L;
+    const n = this.deliveries + 1;
+    const atM = n * DELIVERY_EVERY_M;
+    const visibleM = (W - heroX) / PX_PER_M + 5;
+    if (atM - this.dist < visibleM && !this.customers.some((c) => c.n === n)) {
+      const who = CUSTOMERS[(n - 1) % CUSTOMERS.length]!;
+      const door = this.add
+        .image(0, groundY + 2, 'runner', 'door')
+        .setOrigin(0.5, 1)
+        .setScale(1.25)
+        .setDepth(-5);
+      const sprite = this.add
+        .image(0, groundY + 6, 'runner', `cust_${who}_wait`)
+        .setOrigin(0.5, 1)
+        .setDepth(12);
+      this.tweens.add({
+        targets: sprite,
+        scaleY: 1.04,
+        duration: 380,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
+      this.customers.push({ n, atM, who, door, sprite, served: false });
+    }
+    for (const c of this.customers) {
+      const x = heroX + (c.atM - this.dist) * PX_PER_M + DOOR_AHEAD_PX;
+      c.door.x = x;
+      c.sprite.x = x - 34;
+      c.heart?.setX(x + 4);
+      if (x < -220) {
+        c.door.destroy();
+        c.sprite.destroy();
+        c.heart?.destroy();
+      }
+    }
+    this.customers = this.customers.filter((c) => c.door.active);
+  }
+
+  /** 送达：便当从主角手里飞到顾客那儿，顾客开心挥手、冒爱心。 */
+  private serveCustomer(n: number) {
+    const c = this.customers.find((k) => k.n === n);
+    if (!c || c.served) return;
+    c.served = true;
+    const { groundY, heroX } = this.L;
+    const tiffin = this.add
+      .image(heroX + 20, groundY - this.heroY - 110, 'runner', 'pick_tiffin')
+      .setScale(0.7)
+      .setDepth(25);
+    const sx = tiffin.x;
+    const sy = tiffin.y;
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 260,
+      onUpdate: (tw) => {
+        const k = tw.getValue() ?? 1;
+        // 顾客在跟着街景移动，所以每帧瞄准它当前的位置
+        const tx = c.sprite.x;
+        const ty = groundY - 110;
+        tiffin.setPosition(sx + (tx - sx) * k, sy + (ty - sy) * k - Math.sin(k * Math.PI) * 90);
+        tiffin.setAngle(k * 300);
+      },
+      onComplete: () => {
+        tiffin.destroy();
+        if (!c.sprite.active) return;
+        c.sprite.setFrame(`cust_${c.who}_happy`);
+        this.tweens.add({
+          targets: c.sprite,
+          y: c.sprite.y - 26,
+          duration: 130,
+          yoyo: true,
+          repeat: 1,
+        });
+        c.heart = this.add
+          .image(c.sprite.x + 38, groundY - 215, 'runner', 'bubble_heart')
+          .setDepth(26)
+          .setScale(0);
+        this.tweens.add({ targets: c.heart, scale: 1, duration: 200, ease: 'Back.Out' });
+        this.tweens.add({
+          targets: c.heart,
+          y: groundY - 250,
+          duration: 700,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.InOut',
+        });
+      },
+    });
   }
 
   private heroBox() {

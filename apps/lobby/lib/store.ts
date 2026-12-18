@@ -2,6 +2,7 @@
 // KHELO24 local account store. All data persists in localStorage, scoped per user ID.
 // Swap the AuthBackend implementation (lib/backend.ts) for Supabase/Firebase later.
 import { useEffect, useState } from "react";
+import { SERVER_WALLET, serverBalance, serverLedger, serverRedeem } from "./server-wallet";
 
 export type AuthMethod = "phone" | "email" | "guest";
 export type User = {
@@ -79,14 +80,23 @@ export function signIn(method: AuthMethod, contact: string): { user: User; isNew
 export function logout() { if (!isBrowser()) return; localStorage.removeItem(SESSION); write(USERS, getUsers()); }
 
 // ---------- wallet ----------
-export function getBalance(): number { return Number(read(scope("balance"), 0)); }
-export function getTransactions(): Transaction[] { return read(scope("tx"), [] as Transaction[]); }
+// 设置了 NEXT_PUBLIC_SUN_API（SERVER_WALLET）时，余额和流水来自服务端（lib/server-wallet.ts），
+// 这里的 getBalance 只是读显示用的缓存，addSun / spendSun / redeemKey 一律不生效：
+// 前端不能自己加减余额。没设置时沿用下面的浏览器本地钱包，只供本地开发。
+const SERVER_TX_TYPE = { redeem: "redeem", spend: "item", adjust: "welcome", bonus: "welcome" } as const;
+export function getBalance(): number { return SERVER_WALLET ? serverBalance() : Number(read(scope("balance"), 0)); }
+export function getTransactions(): Transaction[] {
+  if (SERVER_WALLET) return serverLedger().map((t) => ({ id: t.id, type: SERVER_TX_TYPE[t.type] ?? "item", sun: t.sun, note: t.note, at: t.at }));
+  return read(scope("tx"), [] as Transaction[]);
+}
 export function spendSun(amount: number, note: string): boolean {
+  if (SERVER_WALLET) return false; // 服务端钱包只能通过阳光 SDK 按道具扣费（POST /v1/spend）
   if (getBalance() < amount) return false;
   addSun(-amount, { type: "item", note });
   return true;
 }
 export function addSun(amount: number, tx?: Omit<Transaction, "id" | "at" | "sun">): number {
+  if (SERVER_WALLET) return getBalance(); // 服务端钱包：前端不能改余额
   const type = tx?.type;
   const next = getBalance() + amount;
   if (isBrowser()) localStorage.setItem(scope("balance"), JSON.stringify(next));
@@ -128,7 +138,7 @@ export function keyChecksum(key: string) {
   const sum = [...key.slice(0, 3)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   return KEY_ALPHABET[sum % 36];
 }
-export type RedeemResult = { ok: boolean; amount?: 100000 | 200000; reason?: string };
+export type RedeemResult = { ok: boolean; amount?: number; reason?: string; code?: "KEY_INVALID" | "KEY_USED" | "RATE_LIMITED" | "NETWORK" | "UNKNOWN" };
 export function validateRedeemKey(raw: string): RedeemResult {
   const key = raw.trim().toUpperCase();
   const m = /^KH(100|200)-([0-9A-Z]{4})$/.exec(key);
@@ -138,12 +148,29 @@ export function validateRedeemKey(raw: string): RedeemResult {
   return { ok: true, amount: m[1] === "100" ? 100000 : 200000 };
 }
 export function redeemKey(raw: string): RedeemResult {
+  if (SERVER_WALLET) return { ok: false, reason: "Use redeemKeyAsync with the server wallet." };
   const res = validateRedeemKey(raw);
   if (!res.ok || !res.amount) return res;
   const key = raw.trim().toUpperCase();
   rememberRedeemedKey(key);
   addSun(res.amount, { type: "redeem", note: `Drama key ${key}` });
   return res;
+}
+
+/**
+ * 兑换 Key（界面统一用这个）。
+ * 服务端钱包：直接交给 POST /v1/keys/redeem，前端不做任何校验。
+ * 本地钱包（仅开发）：沿用上面的旧 KH100/KH200 规则。
+ */
+export async function redeemKeyAsync(raw: string): Promise<RedeemResult> {
+  if (!SERVER_WALLET) {
+    const res = redeemKey(raw);
+    return res.ok ? res : { ...res, code: /already/.test(res.reason ?? "") ? "KEY_USED" : "KEY_INVALID" };
+  }
+  const r = await serverRedeem(raw);
+  if (r.ok) return { ok: true, amount: r.amount };
+  const code = r.code === "KEY_USED" || r.code === "RATE_LIMITED" || r.code === "NETWORK" || r.code === "KEY_INVALID" ? r.code : "UNKNOWN";
+  return { ok: false, code, reason: code };
 }
 
 // ---------- React hook ----------
