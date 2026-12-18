@@ -6,10 +6,9 @@ import { useUI } from "@/lib/ui";
 import { getWalletBackend } from "@/lib/sun-wallet";
 import { ITEM_ICON, ITEM_LABEL } from "@/components/SpendConfirmModal";
 
-const TEXT: Record<Lang, { title: string; sub: string; from: string; redeem: string }> = {
+const TEXT: Partial<Record<Lang, { title: string; sub: string; from: string; redeem: string }>> = {
   en: { title: "Use Sun in this game", sub: "Tap the item inside the game. You always confirm the price before any Sun is spent.", from: "from", redeem: "Redeem a Key" },
   hi: { title: "इस गेम में Sun इस्तेमाल करें", sub: "गेम के अंदर आइटम पर टैप करें। Sun खर्च होने से पहले आप हमेशा कीमत की पुष्टि करते हैं।", from: "से", redeem: "Key रिडीम करें" },
-  zh: { title: "在这款游戏里使用阳光", sub: "在游戏里点道具即可。每次扣阳光前都会先让你确认价格。", from: "起", redeem: "兑换 Key" },
 };
 
 /** 自研游戏详情页：列出这款游戏里能用 Sun 买的道具和价格（价格来自钱包，和游戏里一致）。 */
@@ -23,7 +22,7 @@ export default function SunItemsStrip({ gameId, items }: { gameId: string; items
     return () => { alive = false; };
   }, [gameId]);
   if (!prices?.length) return null;
-  const tx = TEXT[lang] ?? TEXT.en;
+  const tx = TEXT[lang] ?? TEXT.en!;
   const label = ITEM_LABEL[lang] ?? ITEM_LABEL.en;
   // 每个道具取最低价；有分档价时显示“xx 起”
   const rows = SUN_ITEMS.filter((item) => !items || items.includes(item)).map((item: SunItem) => {

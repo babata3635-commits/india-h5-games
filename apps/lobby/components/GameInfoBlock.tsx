@@ -78,7 +78,7 @@ export default function GameInfoBlock({ game }: { game: GameDefinition }) {
           <h1 className="mt-3 text-3xl font-black leading-[1.02] tracking-[-.04em] text-white sm:text-4xl">{title}</h1>
           {tagline && <p className="mt-2 text-sm font-bold leading-6 text-[#c5bbd4]">{tagline}</p>}
           <p className="mt-2 text-xs leading-5 text-[#8f83a8]">{description}</p>
-          {!game.sdkGameId && <p className="mt-3 rounded-xl border border-[#f6c453]/25 bg-[#f6c453]/5 px-4 py-2.5 text-xs font-bold text-[#f6c453]">⚡ 浏览器里直接玩，免下载 · 充值后每玩 5 分钟 +15 阳光</p>}
+          {!game.sdkGameId && <p className="mt-3 rounded-xl border border-[#f6c453]/25 bg-[#f6c453]/5 px-4 py-2.5 text-xs font-bold text-[#f6c453]">⚡ Play right in your browser, no download · After a top-up, earn +15 Sun for every 5 minutes of play</p>}
         </div>
       </div>
 
