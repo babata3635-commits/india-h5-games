@@ -412,19 +412,25 @@ export function createApp() {
 
   app.put('/v1/admin/game-limits', async (c) => {
     const b = await body(c);
+    const countedItems = b.countedItems;
+    if (countedItems !== undefined && (!Array.isArray(countedItems) || !countedItems.every(isItem)))
+      throw bad('countedItems must be an array of item names');
     const row = {
       gameId: gameId(b.gameId),
       maxScorePerSec: int(b.maxScorePerSec, 'maxScorePerSec', 1, 1e9),
       maxScoreBase: int(b.maxScoreBase ?? 0, 'maxScoreBase', 0, 1e12),
       maxLevel: int(b.maxLevel, 'maxLevel', 1, 1_000_000),
     };
+    // 不传 countedItems 时保留原来的设置
+    const counted = countedItems === undefined ? null : (countedItems as string[]).join(',');
     await c.env.DB.prepare(
-      `INSERT INTO game_limits (game_id, max_score_per_sec, max_score_base, max_level, updated_at)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO game_limits (game_id, max_score_per_sec, max_score_base, max_level, counted_items, updated_at)
+       VALUES (?1, ?2, ?3, ?4, COALESCE(?5, ''), ?6)
        ON CONFLICT (game_id) DO UPDATE SET max_score_per_sec = excluded.max_score_per_sec,
-         max_score_base = excluded.max_score_base, max_level = excluded.max_level, updated_at = excluded.updated_at`,
+         max_score_base = excluded.max_score_base, max_level = excluded.max_level,
+         counted_items = COALESCE(?5, game_limits.counted_items), updated_at = excluded.updated_at`,
     )
-      .bind(row.gameId, row.maxScorePerSec, row.maxScoreBase, row.maxLevel, Date.now())
+      .bind(row.gameId, row.maxScorePerSec, row.maxScoreBase, row.maxLevel, counted, Date.now())
       .run();
     await audit(c, 'game-limits.put', row);
     return c.json(row);

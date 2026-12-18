@@ -227,6 +227,7 @@ describe('价格与扣费', () => {
       { item: 'extra_moves', price: 3000 },
       { item: 'hint', price: 2000 },
       { item: 'reroll', price: 2000 },
+      { item: 'shield', price: 2000 },
     ]);
     await t.call('PUT', '/admin/prices', {
       token: ADMIN,
@@ -338,6 +339,89 @@ describe('价格与扣费', () => {
     const sum = led.json.items.reduce((n: number, x: { amount: number }) => n + x.amount, 0);
     expect(sum).toBe(2_000);
     expect(led.json.items[0].balanceAfter).toBe(2_000);
+  });
+
+  it('护盾可以买；跑酷的复活按本局第几次计价，客户端报的 level 不算数', async () => {
+    await t.call('PUT', '/admin/prices', {
+      token: ADMIN,
+      body: {
+        gameId: 'runner',
+        items: [
+          { item: 'shield', price: 2000 },
+          { item: 'revive', price: 12000 },
+          { item: 'revive', level: 1, price: 3000 },
+          { item: 'revive', level: 2, price: 6000 },
+          { item: 'revive', level: 3, price: 12000 },
+        ],
+      },
+    });
+    const g = await t.fundedGuest(100_000);
+    const buy = (item: string, level?: number) =>
+      t.call('POST', '/spend', {
+        token: g.token,
+        body: { gameId: 'runner', item, level, clientOrderId: oid() },
+      });
+    const start = async () =>
+      (await t.call('POST', '/sessions/start', { token: g.token, body: { gameId: 'runner' } })).json
+        .sessionId;
+
+    const s1 = await start();
+    expect((await buy('shield')).json.price).toBe(2000);
+    // 一直报 level 1 想占便宜：服务端自己数
+    expect((await buy('revive', 1)).json.price).toBe(3000);
+    expect((await buy('revive', 1)).json.price).toBe(6000);
+    expect((await buy('revive', 1)).json.price).toBe(12000);
+    expect((await buy('revive', 1)).json.price).toBe(12000);
+    await t.call('POST', '/sessions/end', {
+      token: g.token,
+      body: { sessionId: s1, score: 0, level: 1, tickets: [] },
+    });
+
+    // 新的一局重新从第 1 次算；重试同一笔不会被当成第 2 次
+    await start();
+    const body = { gameId: 'runner', item: 'revive', level: 1, clientOrderId: oid() };
+    const a = await t.call('POST', '/spend', { token: g.token, body });
+    const b = await t.call('POST', '/spend', { token: g.token, body: { ...body, level: 2 } });
+    expect(a.json.price).toBe(3000);
+    expect(b.json).toMatchObject({ orderId: a.json.orderId, price: 3000 });
+    expect((await buy('revive')).json.price).toBe(6000);
+  });
+
+  it('每日消耗上限（默认关闭，可配置）', async () => {
+    const env = { LIMITS_JSON: JSON.stringify({ dailySpendCap: 12_000 }) };
+    const g = await t.fundedGuest(100_000);
+    const buy = () =>
+      t.call('POST', '/spend', {
+        token: g.token,
+        body: { gameId: 'sun-runner', item: 'revive', clientOrderId: oid() },
+        env,
+      });
+    expect((await buy()).status).toBe(200);
+    expect((await buy()).status).toBe(200);
+    const third = await buy();
+    expect(third.status).toBe(429);
+    expect(third.json).toMatchObject({ error: 'DAILY_LIMIT', balance: 90_000 });
+    // 并发也不会超过上限
+    const g2 = await t.fundedGuest(100_000);
+    const burst = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        t.call('POST', '/spend', {
+          token: g2.token,
+          body: { gameId: 'sun-runner', item: 'revive', clientOrderId: oid() },
+          env,
+        }),
+      ),
+    );
+    expect(burst.filter((r) => r.status === 200)).toHaveLength(2);
+    // 不开上限时不受影响
+    expect(
+      (
+        await t.call('POST', '/spend', {
+          token: g.token,
+          body: { gameId: 'sun-runner', item: 'revive', clientOrderId: oid() },
+        })
+      ).status,
+    ).toBe(200);
   });
 
   it('不认识的道具、非法的 gameId 被拒绝', async () => {

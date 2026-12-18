@@ -1,5 +1,5 @@
 import { hashDevice, hashKeyCode, normalizeKeyCode, signTicket, uuid } from './crypto';
-import type { Env } from './env';
+import { getLimits, type Env } from './env';
 import { ApiError } from './errors';
 import { resolvePrice, type Item } from './prices';
 
@@ -149,11 +149,11 @@ export async function spend(env: Env, userId: string, input: SpendInput, now: nu
       .bind(userId, input.clientOrderId)
       .first<OrderRow>();
 
-  const replay = async (o: OrderRow) => {
+  const replay = async (o: OrderRow, counted: boolean) => {
     if (
       o.game_id !== input.gameId ||
       o.item !== input.item ||
-      (o.level ?? undefined) !== input.level
+      (!counted && (o.level ?? undefined) !== input.level)
     )
       throw new ApiError(
         'ORDER_MISMATCH',
@@ -168,11 +168,39 @@ export async function spend(env: Env, userId: string, input: SpendInput, now: nu
     };
   };
 
-  const existing = await findOrder();
-  if (existing) return replay(existing);
+  // 「按次数计价」的道具：level = 本局（该游戏最近一个未结算的对局）里已买次数 + 1
+  const gl = await db
+    .prepare('SELECT counted_items FROM game_limits WHERE game_id = ?')
+    .bind(input.gameId)
+    .first<{ counted_items: string }>();
+  const counted = (gl?.counted_items ?? '').split(',').includes(input.item);
 
-  const price = await resolvePrice(db, input.gameId, input.item, input.level);
+  const existing = await findOrder();
+  if (existing) return replay(existing, counted);
+
+  let level = input.level;
+  if (counted) {
+    const n = await db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM orders
+         WHERE user_id = ?1 AND game_id = ?2 AND item = ?3 AND created_at >= COALESCE(
+           (SELECT MAX(started_at) FROM sessions WHERE user_id = ?1 AND game_id = ?2 AND ended_at IS NULL),
+           ?4)`,
+      )
+      .bind(userId, input.gameId, input.item, now)
+      .first<{ n: number }>();
+    level = (n?.n ?? 0) + 1;
+  }
+
+  const price = await resolvePrice(db, input.gameId, input.item, level);
   if (price === null) throw new ApiError('BAD_REQUEST', 'item is not for sale');
+
+  const limits = getLimits(env);
+  const tz = limits.statsTzOffsetMin * 60_000;
+  const dayStart = Math.floor((now + tz) / 86_400_000) * 86_400_000 - tz;
+  const cap = limits.dailySpendCap > 0 ? limits.dailySpendCap : Number.MAX_SAFE_INTEGER;
+  const spentToday = `(SELECT COALESCE(-SUM(amount), 0) FROM ledger
+                       WHERE user_id = ?2 AND type = 'spend' AND created_at >= ?9)`;
 
   const orderId = `o_${uuid()}`;
   const [created, debited] = await db.batch<{ balance: number }>([
@@ -181,6 +209,7 @@ export async function spend(env: Env, userId: string, input: SpendInput, now: nu
         `INSERT INTO orders (id, user_id, client_order_id, game_id, item, level, price, created_at)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
          WHERE (SELECT balance FROM users WHERE id = ?2 AND status = 'active') >= ?7
+           AND ${spentToday} + ?7 <= ?10
          ON CONFLICT (user_id, client_order_id) DO NOTHING`,
       )
       .bind(
@@ -189,9 +218,11 @@ export async function spend(env: Env, userId: string, input: SpendInput, now: nu
         input.clientOrderId,
         input.gameId,
         input.item,
-        input.level ?? null,
+        level ?? null,
         price,
         now,
+        dayStart,
+        cap,
       ),
     db
       .prepare(
@@ -216,9 +247,11 @@ export async function spend(env: Env, userId: string, input: SpendInput, now: nu
 
   // 没建成订单：要么同一个 clientOrderId 的并发请求抢先了，要么余额不足
   const raced = await findOrder();
-  if (raced) return replay(raced);
+  if (raced) return replay(raced, counted);
   const u = await getUser(db, userId);
   if (u.status !== 'active') throw new ApiError('FORBIDDEN', 'account disabled');
+  if (u.balance >= price)
+    throw new ApiError('DAILY_LIMIT', 'daily spend limit reached', { balance: u.balance, price });
   throw new ApiError('INSUFFICIENT', 'not enough Sun', { balance: u.balance, price });
 }
 

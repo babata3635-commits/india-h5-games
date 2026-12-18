@@ -1,6 +1,6 @@
 import { bad } from './errors';
 
-export const ITEMS = ['revive', 'skip_level', 'extra_moves', 'hint', 'reroll'] as const;
+export const ITEMS = ['revive', 'skip_level', 'extra_moves', 'hint', 'reroll', 'shield'] as const;
 export type Item = (typeof ITEMS)[number];
 export const isItem = (x: unknown): x is Item => ITEMS.includes(x as Item);
 

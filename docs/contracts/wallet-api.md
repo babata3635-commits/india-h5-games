@@ -25,21 +25,22 @@
 { "error": "INSUFFICIENT", "message": "not enough Sun", "balance": 4999, "price": 5000 }
 ```
 
-| `error`             | HTTP | 含义                                                           |
-| ------------------- | ---- | -------------------------------------------------------------- |
-| `BAD_REQUEST`       | 400  | 参数不对                                                       |
-| `UNAUTHORIZED`      | 401  | 没带 token、token 无效或过期。前端应重新登录后重试一次         |
-| `FORBIDDEN`         | 403  | 账号被封禁                                                     |
-| `NOT_FOUND`         | 404  | 路径或资源不存在                                               |
-| `KEY_INVALID`       | 400  | Key 不存在、已作废、已过期，或格式不对（对外不区分，防止试探） |
-| `KEY_USED`          | 409  | Key 已经被兑换过（不管是谁兑换的）                             |
-| `RATE_LIMITED`      | 429  | 太频繁。带 `Retry-After` 头（秒）时可以按它提示玩家            |
-| `INSUFFICIENT`      | 402  | 余额不足。附带 `balance`（当前余额）和 `price`（服务端价格）   |
-| `ORDER_MISMATCH`    | 409  | 同一个 `clientOrderId` 被用来买了不一样的东西                  |
-| `SESSION_NOT_FOUND` | 404  | 对局不存在或不是这个玩家的                                     |
-| `SESSION_EXPIRED`   | 410  | 对局开始超过 6 小时，不能再结算                                |
-| `CONFIG`            | 500  | 服务端密钥没配好（部署问题）                                   |
-| `INTERNAL`          | 500  | 服务端错误                                                     |
+| `error`             | HTTP | 含义                                                                                     |
+| ------------------- | ---- | ---------------------------------------------------------------------------------------- |
+| `BAD_REQUEST`       | 400  | 参数不对                                                                                 |
+| `UNAUTHORIZED`      | 401  | 没带 token、token 无效或过期。前端应重新登录后重试一次                                   |
+| `FORBIDDEN`         | 403  | 账号被封禁                                                                               |
+| `NOT_FOUND`         | 404  | 路径或资源不存在                                                                         |
+| `KEY_INVALID`       | 400  | Key 不存在、已作废、已过期，或格式不对（对外不区分，防止试探）                           |
+| `KEY_USED`          | 409  | Key 已经被兑换过（不管是谁兑换的）                                                       |
+| `RATE_LIMITED`      | 429  | 太频繁。带 `Retry-After` 头（秒）时可以按它提示玩家                                      |
+| `INSUFFICIENT`      | 402  | 余额不足。附带 `balance`（当前余额）和 `price`（服务端价格）                             |
+| `DAILY_LIMIT`       | 429  | 今天的消耗达到每日上限（配置项 `dailySpendCap`，默认 0 = 不限）。附带 `balance`、`price` |
+| `ORDER_MISMATCH`    | 409  | 同一个 `clientOrderId` 被用来买了不一样的东西                                            |
+| `SESSION_NOT_FOUND` | 404  | 对局不存在或不是这个玩家的                                                               |
+| `SESSION_EXPIRED`   | 410  | 对局开始超过 6 小时，不能再结算                                                          |
+| `CONFIG`            | 500  | 服务端密钥没配好（部署问题）                                                             |
+| `INTERNAL`          | 500  | 服务端错误                                                                               |
 
 `HttpWallet` 目前只识别 `KEY_INVALID | KEY_USED | RATE_LIMITED | INSUFFICIENT`（以及 401），其他都归为 `UNKNOWN`，这样是兼容的。
 
@@ -131,7 +132,7 @@
 
 - 没有 `level` 的是该道具的默认价格；有 `level` 的只对那一关生效。查价顺序：先找该关卡，再找默认（就是 SDK 里的 `findPrice`）。
 - 返回的是合并后的结果：该游戏自己的价格优先，没有的用全局默认价格。
-- `item` 取值：`revive | skip_level | extra_moves | hint | reroll`。`gameId` 是小写字母、数字、连字符，最长 40。
+- `item` 取值：`revive | skip_level | extra_moves | hint | reroll | shield`。`gameId` 是小写字母、数字、连字符，最长 40。
 - 这里的价格只用来显示。真正扣多少以 `POST /v1/spend` 当时的服务端价格为准。
 
 ### `POST /v1/spend`　扣费
@@ -147,6 +148,7 @@
 - **幂等**：同一个用户用同一个 `clientOrderId` 再请求，返回同一个 `orderId` 和 `ticket`，不会再扣，`balance` 是当前余额。所以网络超时后可以放心用原来的 `clientOrderId` 重试。
 - 同一个 `clientOrderId` 换了 `gameId/item/level` 再请求：`ORDER_MISMATCH`。
 - 余额不足：`INSUFFICIENT`，不产生订单和流水。并发请求不会把余额扣成负数。
+- **按次数计价的道具**：有些游戏的道具一局里越买越贵（跑酷 `runner` 的 `revive`：第 1/2/3 次分别是 level 1/2/3 的价格）。这类道具的 `level` 由服务端自己数（该游戏最近一个未结算对局开始之后已经买了几次，再加 1），**不看客户端传的 `level`**。哪些道具这样算，在 `PUT /v1/admin/game-limits` 的 `countedItems` 里配置。响应里的 `price` 是实际扣的金额。
 - `ticket` 是服务端签名的一次性凭证，前端不要解析，结算时原样带回。
 
 ### `POST /v1/sessions/start`
@@ -191,7 +193,7 @@
 | `POST /v1/admin/users/:id/status`             | `{status: "active" \| "banned"}`                                                                                                                                                                                                                                                           |
 | `GET /v1/admin/prices`                        | 全部价格（`gameId` 为 `*` 的是全局默认）                                                                                                                                                                                                                                                   |
 | `PUT /v1/admin/prices`                        | 整体替换一个游戏的价格表：`{gameId?, items:[{item, level?, price}]}`；不传 `gameId` 或传 `*` 是全局默认                                                                                                                                                                                    |
-| `PUT /v1/admin/game-limits`                   | 某个游戏的分数合理性上限：`{gameId, maxScorePerSec, maxScoreBase?, maxLevel}`                                                                                                                                                                                                              |
+| `PUT /v1/admin/game-limits`                   | 某个游戏的分数合理性上限：`{gameId, maxScorePerSec, maxScoreBase?, maxLevel, countedItems?}`；`countedItems` 是按次数计价的道具名数组，不传则保持原值                                                                                                                                      |
 | `GET /v1/admin/sessions/flagged`              | 最近被判定为可疑的对局                                                                                                                                                                                                                                                                     |
 | `GET /v1/admin/stats?days=14`                 | 看板数据：每日兑换量/消耗量、按游戏和道具的消耗分布、总览（按印度时间分天）                                                                                                                                                                                                                |
 

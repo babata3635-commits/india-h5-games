@@ -39,7 +39,51 @@ code,amount,batch_id,source,expires_at
 7K2M-9QXD-4T0H,100000,b_3f0e…,dramapx,
 ```
 
-下面都是方式 A。
+### 方式 B 怎么做（批量导入，现在就能上线）
+
+khelo24 会给两个 CSV 文件：一个是 50,000 Sun 的 Key，一个是 100,000 Sun 的 Key。
+
+1. **建一张库存表**，把 CSV 导进去：
+
+   ```sql
+   CREATE TABLE game_keys (
+     code        VARCHAR(20) PRIMARY KEY,   -- CSV 的 code 列，例如 7K2M-9QXD-4T0H
+     amount      INT NOT NULL,              -- CSV 的 amount 列：50000 或 100000
+     batch_id    VARCHAR(64) NOT NULL,      -- CSV 的 batch_id 列，对账用
+     expires_at  DATETIME NULL,             -- CSV 的 expires_at 列，空表示不过期
+     user_id     VARCHAR(64) NULL,          -- 发给了谁；NULL 表示还没发
+     issued_at   DATETIME NULL
+   );
+   ```
+
+2. **用户兑换时，在一个数据库事务里**：扣用户的阳光，再「认领」一个还没发出去的 Key。认领必须是原子的，保证一个 Key 不会发给两个人：
+
+   ```sql
+   -- MySQL 8 / PostgreSQL
+   START TRANSACTION;
+   SELECT code FROM game_keys
+    WHERE amount = 50000 AND user_id IS NULL
+      AND (expires_at IS NULL OR expires_at > NOW())
+    ORDER BY code LIMIT 1
+    FOR UPDATE SKIP LOCKED;
+   -- 没查到 → 库存用完了：回滚，提示用户稍后再试
+   UPDATE game_keys SET user_id = :userId, issued_at = NOW() WHERE code = :code;
+   -- 这里扣用户的阳光
+   COMMIT;
+   ```
+
+3. **把 Key 显示给用户**（见第 6 节），并在「我的 Key」里能再次看到。
+
+注意：
+
+- CSV 文件等同于现金券，**不要放进代码仓库、聊天群或前端**，导入后删掉本地文件。
+- 每档库存低于大约 20% 时找 khelo24 要下一批；库存用完时不要自己生成 Key，自己生成的在 khelo24 兑换不了。
+- 已经发给用户的 Key 不要回收再发给别人。
+- 如果 CSV 泄露或导错了，把 `batch_id` 告诉 khelo24，可以把这一批里还没被兑换的 Key 全部作废。
+
+以后想换成方式 A（实时领取）时，库存表可以保留，只是 Key 的来源从 CSV 换成接口。
+
+下面第 3 到 5 节是方式 A 的接口说明，用方式 B 可以跳过，直接看第 6 节。
 
 ## 3. 接口
 

@@ -9,6 +9,7 @@ export type ErrorCode =
   | 'KEY_INVALID'
   | 'KEY_USED'
   | 'INSUFFICIENT'
+  | 'DAILY_LIMIT'
   | 'ORDER_MISMATCH'
   | 'SESSION_NOT_FOUND'
   | 'SESSION_EXPIRED'
@@ -24,6 +25,7 @@ const STATUS: Record<ErrorCode, ContentfulStatusCode> = {
   KEY_INVALID: 400,
   KEY_USED: 409,
   INSUFFICIENT: 402,
+  DAILY_LIMIT: 429,
   ORDER_MISMATCH: 409,
   SESSION_NOT_FOUND: 404,
   SESSION_EXPIRED: 410,
