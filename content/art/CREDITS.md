@@ -12,3 +12,5 @@
 OFL 要求：字体可以随游戏分发和修改，但不能单独出售；裁剪后的文件保留了原字体名（OFL 允许，未声明 Reserved Font Name）。合并时请把以上三条加入根目录 THIRD_PARTY_NOTICES.md（该文件归引擎组）。
 
 以后如果引入 Kenney（CC0）或 OpenGameArt 素材，必须在本表逐条登记；CC-BY 素材还要在游戏"关于"页署名。
+
+大厅封面/轮播横幅/详情海报（`content/art/src/lobby/**`，导出的 webp 在 `apps/lobby/public/{covers,banners,posters}/`）：khelo24 内容组原创，由 `content/art/pipeline/posters.py` 用游戏精灵的 SVG 源文件合成，项目自有。
