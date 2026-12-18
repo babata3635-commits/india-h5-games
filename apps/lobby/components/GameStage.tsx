@@ -1,0 +1,103 @@
+"use client";
+// Immersive game stage: adaptive portrait/landscape viewport, touch-lock,
+// draggable float ball in fullscreen, theater mode and a loading skeleton.
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { GameDefinition } from "@/data/games";
+import GameRenderer from "@/components/GameRenderer";
+import FullscreenButton from "@/components/FullscreenButton";
+import ItemBar from "@/components/ItemBar";
+import { POSTERS } from "@/lib/posters";
+import { getBalance, useStore } from "@/lib/store";
+import { SERVER_WALLET } from "@/lib/server-wallet";
+
+function useTheater() {
+  const [theater, setTheater] = useState(false);
+  useEffect(() => {
+    document.documentElement.classList.toggle("k24-theater", theater);
+    return () => document.documentElement.classList.remove("k24-theater");
+  }, [theater]);
+  return [theater, () => setTheater((v) => !v)] as const;
+}
+
+function FloatBall() {
+  const balance = useStore(getBalance, 0);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
+  useEffect(() => {
+    if (pos === null) setPos({ x: window.innerWidth - 64, y: window.innerHeight - 96 });
+  }, [pos]);
+  const onDown = (e: React.PointerEvent) => {
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { dx: e.clientX - (pos?.x || 0), dy: e.clientY - (pos?.y || 0), moved: false };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    if (!drag.current) return;
+    const dx = Math.abs(e.clientX - (pos?.x || 0)), dy = Math.abs(e.clientY - (pos?.y || 0));
+    if (dx > 4 || dy > 4) drag.current.moved = true;
+    setPos({ x: Math.min(window.innerWidth - 48, Math.max(8, e.clientX - drag.current.dx)), y: Math.min(window.innerHeight - 48, Math.max(8, e.clientY - drag.current.dy)) });
+  };
+  const onUp = () => {
+    if (drag.current && !drag.current.moved) document.exitFullscreen?.();
+    drag.current = null;
+  };
+  if (!pos) return null;
+  return (
+    <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} className="fixed z-[90] flex h-11 w-11 touch-none flex-col items-center justify-center rounded-full border border-[#f6c453]/60 bg-black/60 text-[10px] font-black text-[#f6c453] backdrop-blur-md" style={{ left: pos.x, top: pos.y }} title="Drag to move · tap to exit fullscreen">
+      <span>☀️</span><span className="leading-none">{balance >= 1000 ? `${Math.round(balance / 1000)}k` : balance}</span>
+    </div>
+  );
+}
+
+export default function GameStage({ game }: { game: GameDefinition }) {
+  const [theater, toggleTheater] = useTheater();
+  const [fullscreen, setFullscreen] = useState(false);
+  const [loaded, setLoaded] = useState(game.component !== undefined); // internal games need no iframe load gate
+  const poster = game.thumb || POSTERS[game.slug];
+  const portrait = game.orientation !== "landscape";
+
+  useEffect(() => {
+    const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
+
+  const enterFullscreen = useCallback(() => { document.getElementById("k24-stage")?.requestFullscreen?.(); }, []);
+
+  return (
+    <>
+      <style>{`
+.k24-theater .k24-hide-theater{display:none!important}
+.k24-theater .k24-stage-wrap{max-width:100%!important;padding-left:0!important;padding-right:0!important}
+.k24-theater .k24-stage-box{border-radius:0!important;border-left:none!important;border-right:none!important}
+`}</style>
+      <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-3 pb-4 sm:px-6">
+        {/* 自研游戏在游戏里通过阳光 SDK 花 Sun，不显示站外道具栏。
+            接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
+        {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
+        <div id="k24-stage" className={`k24-stage-box mt-3 rounded-3xl border border-[#29233a] bg-[#120d19] p-2 sm:p-4 ${fullscreen ? "flex h-[100dvh] flex-col justify-center" : ""}`}>
+          <div className={`mb-3 flex items-center justify-between gap-2 ${fullscreen ? "px-1" : ""}`}>
+            <span className="text-xs font-black uppercase tracking-widest text-[#8f83a8]">Live stage</span>
+            <div className="flex items-center gap-2">
+              <button onClick={toggleTheater} className={`rounded-full px-4 py-2 text-xs font-black transition-colors ${theater ? "bg-[#f6c453] text-[#1a1024]" : "bg-[#241d31] text-[#f6c453] hover:bg-[#2a2037]"}`}> Reeves Theater {theater ? "✕" : "▭"}</button>
+              <FullscreenButton />
+            </div>
+          </div>
+
+          <div className={`relative w-full overflow-hidden bg-black touch-none overscroll-none ${fullscreen ? (portrait ? "h-[100dvh]" : "h-[100dvh]") : portrait ? "mx-auto aspect-[9/16] max-h-[82dvh] w-auto max-w-[420px] rounded-2xl" : "aspect-video rounded-2xl"}`}>
+            {!loaded && (
+              <div className="absolute inset-0 z-10 grid place-items-center" style={{ background: `linear-gradient(rgba(10,7,15,.92),rgba(10,7,15,.96)), url("${poster}") center/cover` }}>
+                <div className="w-56 text-center">
+                  <div className="text-5xl animate-bounce">{game.emoji}</div>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="k24-loadbar h-full rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7]" /></div>
+                  <div className="mt-2 text-[10px] font-bold text-[#c5bbd4]">Loading {game.title}…</div>
+                </div>
+              </div>
+            )}
+            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} />
+          </div>
+        </div>
+      </div>
+      {fullscreen && <FloatBall />}
+    </>
+  );
+}

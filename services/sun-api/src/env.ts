@@ -1,0 +1,99 @@
+export interface Env {
+  DB: D1Database;
+  /** 签发登录 token 和扣费 ticket 的密钥（≥32 字符） */
+  TOKEN_SECRET: string;
+  /** Key 哈希用的 pepper（≥32 字符）。一旦发过 Key 就不能再换，否则已发的 Key 全部失效 */
+  KEY_PEPPER: string;
+  /** 管理接口的 Bearer token（≥24 字符） */
+  ADMIN_TOKEN: string;
+  /** 允许的前端 origin，逗号分隔；`*` 表示全部（仅本地开发用） */
+  ALLOWED_ORIGINS?: string;
+  /** "true" 时才接受导入的旧 Key */
+  LEGACY_KEYS_ENABLED?: string;
+  /** 可选：合作方（短剧站）发 Key 接口的配置，见 src/partner.ts。含密钥，用 wrangler secret 设置 */
+  PARTNERS_JSON?: string;
+  /** 可选：用 JSON 覆盖 DEFAULT_LIMITS 里的任意字段 */
+  LIMITS_JSON?: string;
+}
+
+export interface Limits {
+  /** 登录 token 有效期（秒） */
+  tokenTtlSec: number;
+  /** 新用户欢迎奖励（Sun）。默认 0：游客账号可以无限注册，开了就能被刷 */
+  welcomeBonus: number;
+  /** 游客登录：每 IP 每 10 分钟次数（印度运营商大量共用出口 IP，按 IP 的限制要放宽） */
+  authPerIp: number;
+  /** Key 兑换：每用户 / 每 IP 每 10 分钟的尝试次数 */
+  redeemPerUser: number;
+  redeemPerIp: number;
+  /** Key 兑换：每用户 / 每 IP 每小时允许的失败次数 */
+  redeemFailPerUser: number;
+  redeemFailPerIp: number;
+  /** 每个用户每天最多消耗多少 Sun（按统计时区分天）。0 = 不限 */
+  dailySpendCap: number;
+  /** 扣费、开局：每用户每分钟次数 */
+  spendPerUser: number;
+  sessionPerUser: number;
+  /** 对局最长时间（秒），超过后不能再结算 */
+  sessionMaxSec: number;
+  /** 没有单独配置的游戏用的分数/关卡上限 */
+  maxScorePerSec: number;
+  maxScoreBase: number;
+  maxLevel: number;
+  /** Stars：每满 starsEverySec 秒给 starsPerStep，每天最多 starsDailyCap */
+  starsEverySec: number;
+  starsPerStep: number;
+  starsDailyCap: number;
+  /** 管理接口：单批 Key 数量和面额上限 */
+  batchMaxCount: number;
+  keyMaxAmount: number;
+  /** 统计按天分组用的时区偏移（分钟），默认印度时间 +5:30 */
+  statsTzOffsetMin: number;
+}
+
+export const DEFAULT_LIMITS: Limits = {
+  tokenTtlSec: 30 * 24 * 3600,
+  welcomeBonus: 0,
+  authPerIp: 300,
+  redeemPerUser: 10,
+  redeemPerIp: 200,
+  redeemFailPerUser: 5,
+  redeemFailPerIp: 100,
+  dailySpendCap: 0,
+  spendPerUser: 60,
+  sessionPerUser: 30,
+  sessionMaxSec: 6 * 3600,
+  maxScorePerSec: 2000,
+  maxScoreBase: 5000,
+  maxLevel: 1000,
+  starsEverySec: 300,
+  starsPerStep: 10,
+  starsDailyCap: 200,
+  batchMaxCount: 2000,
+  keyMaxAmount: 10_000_000,
+  statsTzOffsetMin: 330,
+};
+
+export function getLimits(env: Env): Limits {
+  if (!env.LIMITS_JSON) return DEFAULT_LIMITS;
+  try {
+    const o = JSON.parse(env.LIMITS_JSON) as Record<string, unknown>;
+    const out = { ...DEFAULT_LIMITS };
+    for (const k of Object.keys(DEFAULT_LIMITS) as (keyof Limits)[]) {
+      const v = o[k];
+      if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    }
+    return out;
+  } catch {
+    return DEFAULT_LIMITS;
+  }
+}
+
+/** 密钥没配好就拒绝服务，避免带着空密钥上线。 */
+export function configProblem(env: Env): string | null {
+  if (!env.DB) return 'DB binding missing';
+  if (!env.TOKEN_SECRET || env.TOKEN_SECRET.length < 32) return 'TOKEN_SECRET missing or too short';
+  if (!env.KEY_PEPPER || env.KEY_PEPPER.length < 32) return 'KEY_PEPPER missing or too short';
+  if (!env.ADMIN_TOKEN || env.ADMIN_TOKEN.length < 24) return 'ADMIN_TOKEN missing or too short';
+  return null;
+}

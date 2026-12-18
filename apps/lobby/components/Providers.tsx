@@ -1,0 +1,87 @@
+"use client";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { I18nProvider, useI18n } from "@/lib/i18n";
+import { UICtx } from "@/lib/ui";
+import AuthModal from "@/components/AuthModal";
+import RedeemModal from "@/components/RedeemModal";
+import CoinBurst from "@/components/CoinBurst";
+import SpendConfirmModal from "@/components/SpendConfirmModal";
+import type { SpendPrompt } from "@khelo/sun-sdk";
+import { SERVER_WALLET, refreshWallet } from "@/lib/server-wallet";
+import { usePathname } from "next/navigation";
+import { musicPlaying, useLobbyMusic } from "@/lib/music";
+
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+
+function InstallGuide({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="fixed inset-0 z-[65] grid place-items-end bg-black/70 sm:place-items-center" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-t-3xl border border-[#3b2d60] bg-[#17131f] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="text-3xl">📲</div>
+        <h3 className="mt-2 text-lg font-black text-white">{t("installTitle")}</h3>
+        <p className="mt-2 text-sm leading-6 text-[#aaa0bf]">{t("installGuide")}</p>
+        <button onClick={onClose} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white">{t("gotIt")}</button>
+      </div>
+    </div>
+  );
+}
+
+export default function Providers({ children }: { children: ReactNode }) {
+  const [auth, setAuth] = useState(false);
+  // redeem: 兑换窗口。need/resolve 只在游戏里余额不足被引导过来时有值。
+  const [redeem, setRedeem] = useState<{ need?: SpendPrompt; resolve?: (redeemed: boolean) => void } | null>(null);
+  const [spend, setSpend] = useState<{ prompt: SpendPrompt; resolve: (ok: boolean) => void } | null>(null);
+  const [guide, setGuide] = useState(false);
+  const [toastMsg, setToastMsg] = useState("");
+  const deferred = useRef<InstallPromptEvent | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
+  // 背景音乐只在大厅页面放；游戏页由游戏自己放音乐
+  const pathname = usePathname();
+  useLobbyMusic(!pathname.startsWith("/game/"));
+  useEffect(() => { (window as unknown as { __lobbyMusicPlaying?: () => boolean }).__lobbyMusicPlaying = musicPlaying; }, []);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => { e.preventDefault(); deferred.current = e as InstallPromptEvent; };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+
+  // 服务端钱包：打开页面、切回页面时刷新余额
+  useEffect(() => {
+    if (!SERVER_WALLET) return;
+    void refreshWallet();
+    const onVisible = () => { if (!document.hidden) void refreshWallet(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
+  const install = useCallback(async () => {
+    if (deferred.current) { await deferred.current.prompt(); deferred.current = null; }
+    else setGuide(true);
+  }, []);
+  const toast = useCallback((message: string) => {
+    setToastMsg(message);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToastMsg(""), 2600);
+  }, []);
+  const openAuth = useCallback(() => setAuth(true), []);
+  const openRedeem = useCallback(() => setRedeem((prev) => { prev?.resolve?.(false); return {}; }), []);
+  const promptRedeem = useCallback((need: SpendPrompt) => new Promise<boolean>((resolve) => setRedeem((prev) => { prev?.resolve?.(false); return { need, resolve }; })), []);
+  const confirmSpend = useCallback((prompt: SpendPrompt) => new Promise<boolean>((resolve) => setSpend((prev) => { prev?.resolve(false); return { prompt, resolve }; })), []);
+  const modalOpen = auth || !!redeem || !!spend || guide;
+
+  return (
+    <I18nProvider>
+      <UICtx.Provider value={{ openAuth, openRedeem, install, toast, confirmSpend, promptRedeem, modalOpen }}>
+        {children}
+        <CoinBurst />
+        {auth && <AuthModal onClose={() => setAuth(false)} />}
+        {spend && <SpendConfirmModal prompt={spend.prompt} onClose={(ok) => { spend.resolve(ok); setSpend(null); }} />}
+        {redeem && <RedeemModal need={redeem.need} onClose={(redeemed) => { redeem.resolve?.(redeemed); setRedeem(null); }} />}
+        {guide && <InstallGuide onClose={() => setGuide(false)} />}
+        {toastMsg && <div className="fixed inset-x-0 bottom-6 z-[80] mx-auto w-fit max-w-[90vw] rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-2xl">{toastMsg}</div>}
+      </UICtx.Provider>
+    </I18nProvider>
+  );
+}

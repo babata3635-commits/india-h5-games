@@ -1,0 +1,127 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { LANGS, useI18n } from "@/lib/i18n";
+import { useUI } from "@/lib/ui";
+import { backend } from "@/lib/backend";
+import { getBalance, getUser, useStore, type User } from "@/lib/store";
+import { setMuted, useMuted } from "@/lib/music";
+
+const STYLES = `
+.k24-logo{background:linear-gradient(90deg,#f6c453,#ff6ec7,#7c5cff,#38e1ff,#f6c453);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(255,110,199,.45))}
+@keyframes k24-flow{to{background-position:300% 0}}
+.k24-shimmer{position:relative;overflow:hidden}
+.k24-shimmer:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:k24-shine 2.6s ease-in-out infinite}
+@keyframes k24-shine{60%,100%{transform:translateX(120%)}}
+`;
+
+function SearchBox({ className = "" }: { className?: string }) {
+  const { t } = useI18n();
+  const pathname = usePathname();
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  useEffect(() => { setQ(new URLSearchParams(window.location.search).get("q") || ""); }, []);
+  function change(v: string) {
+    setQ(v);
+    if (pathname === "/") {
+      window.dispatchEvent(new CustomEvent("k24:search", { detail: v }));
+      window.history.replaceState(null, "", v ? `/?q=${encodeURIComponent(v)}` : "/");
+    }
+  }
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (pathname !== "/") router.push(q ? `/?q=${encodeURIComponent(q)}` : "/");
+  }
+  return (
+    <form onSubmit={submit} className={`flex items-center gap-2 rounded-full border border-[#3b2d60] bg-[#17131f] px-4 focus-within:border-[#e755a7] ${className}`}>
+      <span className="text-[#f6c453]">⌕</span>
+      <input aria-label="Search games" value={q} onChange={(e) => change(e.target.value)} placeholder={t("search")} className="w-full bg-transparent py-2 text-sm text-white outline-none placeholder:text-[#756b88]" />
+    </form>
+  );
+}
+
+function useOutsideClose(open: boolean, close: () => void) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close(); };
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, [open, close]);
+  return ref;
+}
+
+export default function PortalHeader() {
+  const { t, lang, setLang } = useI18n();
+  const { openAuth, openRedeem } = useUI();
+  const user = useStore<User | null>(getUser, null);
+  const balance = useStore(getBalance, 0);
+  const muted = useMuted();
+  const [menu, setMenu] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const menuRef = useOutsideClose(menu, () => setMenu(false));
+  const langRef = useOutsideClose(langOpen, () => setLangOpen(false));
+  const current = LANGS.find((l) => l.id === lang) || LANGS[0];
+
+  // 手机上页头已经很挤，静音按钮放到搜索框那一行
+  const muteBtn = <button data-testid="mute-toggle" onClick={() => setMuted(!muted)} aria-pressed={muted} aria-label={muted ? "Unmute sound" : "Mute sound"} className="shrink-0 rounded-full border border-[#3b2d60] px-2.5 py-1.5 text-sm text-[#ddd5eb]">{muted ? "🔇" : "🔊"}</button>;
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[#29233a] bg-[#0f0b15]/90 backdrop-blur-xl">
+      <style>{STYLES}</style>
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-3 sm:px-6">
+        <Link href="/" className="flex shrink-0 items-center gap-2">
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#ff6ec7] via-[#7c5cff] to-[#38e1ff] text-base font-black text-white shadow-[0_0_18px_rgba(124,92,255,.6)]">K</span>
+          <span className="k24-logo hidden text-xl font-black tracking-[-.04em] sm:block">KHELO24</span>
+        </Link>
+        <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center rounded-full border border-[#3b2d60] bg-[#17131f] p-1">
+            <span className="px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
+            <Link href="/recharge" className="rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[11px] font-black text-white sm:px-3">{t("recharge")}</Link>
+          </div>
+          <button onClick={openRedeem} className="k24-shimmer flex shrink-0 items-center rounded-full border-2 border-[#f6c453] bg-gradient-to-r from-[#3a2408] to-[#241d31] px-2.5 py-1.5 text-xs font-black text-[#f6c453] shadow-[0_0_22px_rgba(246,196,83,.55)]" aria-label={t("redeemKey")}>
+            <span className="relative">🎁<span className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-[#ff3d7f]" /></span>
+            <span className="ml-1 sm:hidden">Key</span><span className="ml-1 hidden sm:inline">{t("redeemKey")}</span>
+          </button>
+          <span className="hidden md:block">{muteBtn}</span>
+          <div ref={langRef} className="relative">
+            <button onClick={() => setLangOpen((o) => !o)} className="rounded-full border border-[#3b2d60] px-2.5 py-1.5 text-xs font-bold text-[#ddd5eb]" aria-label="Language">🌐 {current.short}</button>
+            {langOpen && (
+              <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-xl border border-[#3b2d60] bg-[#17131f] shadow-2xl">
+                {LANGS.map((l) => (
+                  <button key={l.id} onClick={() => { setLang(l.id); setLangOpen(false); }} className={`block w-full px-4 py-2.5 text-left text-sm font-bold ${l.id === lang ? "bg-[#241d31] text-[#f6c453]" : "text-[#ddd5eb] hover:bg-[#241d31]"}`}>{l.label}</button>
+                ))}
+              </div>
+            )}
+          </div>
+          {user ? (
+            <div ref={menuRef} className="relative">
+              <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-1.5 rounded-full border border-[#3b2d60] bg-[#17131f] py-1 pl-1 pr-2">
+                <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7] text-sm">{user.avatar}</span>
+                {user.vip && <span className="rounded bg-gradient-to-r from-[#f6c453] to-[#ffdf8a] px-1.5 text-[9px] font-black text-[#3a2400]">{t("vip")}</span>}
+                <span className="text-[10px] text-[#aaa0bf]">▾</span>
+              </button>
+              {menu && (
+                <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-[#3b2d60] bg-[#17131f] shadow-2xl">
+                  <div className="border-b border-[#29233a] px-4 py-3">
+                    <div className="truncate text-sm font-black text-white">{user.nickname}</div>
+                    <div className="text-[10px] text-[#756b88]">{t("uid")} {user.uid}</div>
+                  </div>
+                  <Link href="/profile" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">👤 {t("profile")}</Link>
+                  <Link href="/recharge" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">☀️ {t("rechargeCenter")}</Link>
+                  <button onClick={() => { setMenu(false); openRedeem(); }} className="block w-full px-4 py-2.5 text-left text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">🎁 {t("redeemKey")}</button>
+                  <button onClick={() => { setMenu(false); backend.signOut(); }} className="block w-full border-t border-[#29233a] px-4 py-2.5 text-left text-sm font-bold text-[#ff7a9a] hover:bg-[#241d31]">{t("logout")}</button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button onClick={openAuth} className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0f0b15] hover:bg-[#f6c453]">{t("login")}</button>
+          )}
+        </div>
+      </div>
+      <div className="flex items-center gap-2 px-3 pb-3 md:hidden"><SearchBox className="flex-1" />{muteBtn}</div>
+    </header>
+  );
+}
