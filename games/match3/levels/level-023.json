@@ -1,0 +1,43 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 23,
+  "version": 1,
+  "difficulty": "normal",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      "bbbbbbb"
+    ]
+  },
+  "colors": 6,
+  "moves": 36,
+  "goals": [
+    {
+      "type": "crate"
+    },
+    {
+      "type": "collect",
+      "tile": "mango",
+      "count": 20
+    }
+  ],
+  "stars": [
+    3400,
+    4900,
+    6400
+  ],
+  "sim": {
+    "bot": "greedy-no-specials",
+    "runs": 200,
+    "botWinRate": 0.75,
+    "botMedianMoves": 25
+  }
+}

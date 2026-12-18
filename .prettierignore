@@ -14,3 +14,7 @@ apps/lobby/public
 apps/lobby/README.md
 apps/lobby/tsconfig.json
 apps/lobby/next.config.ts
+# 内容组交付的素材：图集 JSON、SVG 源文件、生成脚本、关卡数据（由调参脚本生成）
+content/art
+games/*/assets
+games/*/levels

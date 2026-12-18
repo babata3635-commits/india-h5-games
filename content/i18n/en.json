@@ -1,4 +1,259 @@
 {
+  "common": {
+    "sun": "Sun",
+    "sunAmount": "{amount} Sun",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "back": "Back",
+    "retry": "Try again",
+    "continue": "Continue",
+    "play": "Play",
+    "playAgain": "Play again",
+    "home": "Home",
+    "loading": "Loading…",
+    "level": "Level {level}",
+    "score": "Score",
+    "best": "Best",
+    "paused": "Paused",
+    "resume": "Resume",
+    "settings": "Settings",
+    "sound": "Sound",
+    "music": "Music",
+    "language": "Language",
+    "on": "On",
+    "off": "Off",
+    "free": "Free",
+    "new": "New",
+    "comingSoon": "Coming soon"
+  },
+  "lobby": {
+    "title": "khelo24 Games",
+    "tagline": "Play free. Earn Sun from dramas. Spend it in games.",
+    "balance": "Your Sun",
+    "stars": "Stars",
+    "redeemCta": "Redeem Key",
+    "allGames": "All games",
+    "continuePlaying": "Continue playing",
+    "newGames": "New games",
+    "carousel": {
+      "s1": {
+        "title": "Watch dramas, earn Sun",
+        "body": "Every episode on Dramapx gives you Sun. Get a Game Key and redeem it here.",
+        "cta": "How it works"
+      },
+      "s2": {
+        "title": "One more try? Use Sun!",
+        "body": "Revive, skip a tough level or get extra moves — your Sun works in every khelo24 game.",
+        "cta": "Play now"
+      },
+      "s3": {
+        "title": "Gully Sixes is here",
+        "body": "Time your shot, hit it out of the gully and chase the target!",
+        "cta": "Play Gully Sixes"
+      }
+    }
+  },
+  "redeem": {
+    "title": "Redeem Game Key",
+    "subtitle": "Enter the Key you got from watching dramas on Dramapx.",
+    "inputLabel": "Game Key",
+    "inputPlaceholder": "e.g. SUN-ABCD-1234",
+    "submit": "Redeem",
+    "success": "Done! {amount} Sun added to your balance.",
+    "newBalance": "New balance: {balance} Sun",
+    "howTitle": "How to get a Game Key",
+    "how1": "Open Dramapx and watch dramas to earn Sun.",
+    "how2": "Tap \"Get Game Key\" to turn your Sun into a Key (₹100 Key = 1,00,000 Sun, ₹200 Key = 2,00,000 Sun).",
+    "how3": "Copy the Key, come back here and redeem it.",
+    "how4": "Use your Sun in any game to revive, skip levels and more.",
+    "note": "Each Key can be used only once. Keys are not cash and can't be exchanged for money.",
+    "errors": {
+      "KEY_INVALID": "This Key doesn't look right. Please check and try again.",
+      "KEY_USED": "This Key has already been used.",
+      "RATE_LIMITED": "Too many tries. Please wait a minute and try again.",
+      "network": "No connection. Check your internet and try again.",
+      "empty": "Please enter a Key."
+    }
+  },
+  "spend": {
+    "confirmTitle": "Use Sun?",
+    "confirmBody": "{item} costs {price} Sun. Your balance: {balance} Sun.",
+    "confirmCta": "Use {price} Sun",
+    "dontAskAgain": "Don't ask again this session",
+    "insufficientTitle": "Not enough Sun",
+    "insufficientBody": "You need {price} Sun but have {balance} Sun. Redeem a Game Key to get more.",
+    "insufficientCta": "Redeem Key",
+    "insufficientLater": "Maybe later",
+    "success": "{item} used!",
+    "error": "Something went wrong. Your Sun was not deducted.",
+    "cancelled": "No Sun was used.",
+    "items": {
+      "revive": "Revive",
+      "skip_level": "Skip level",
+      "extra_moves": "+5 moves",
+      "hint": "Hint",
+      "reroll": "Re-bowl",
+      "shield": "Start shield"
+    },
+    "itemDesc": {
+      "revive": "Continue right where you stopped.",
+      "skip_level": "Unlock the next level now.",
+      "extra_moves": "Get 5 more moves for this level.",
+      "hint": "Show a good move.",
+      "reroll": "Replay this ball.",
+      "shield": "Start the run with a shield that blocks one hit."
+    }
+  },
+  "gameover": {
+    "title": "Game over",
+    "reviveTitle": "Keep going?",
+    "reviveBody": "Revive and continue from here.",
+    "reviveCountdown": "{seconds}",
+    "noThanks": "No thanks",
+    "newBest": "New best!",
+    "levelComplete": "Level complete!",
+    "levelFailed": "Out of moves",
+    "starsEarned": "You earned {count} stars"
+  },
+  "onboarding": {
+    "welcomeTitle": "Welcome to khelo24!",
+    "welcomeBody": "Free games made for you. Play any game without paying.",
+    "sunTitle": "Meet Sun ☀",
+    "sunBody": "Sun is your game power. Use it to revive, skip levels or get extra moves.",
+    "keyTitle": "Get Sun from dramas",
+    "keyBody": "Watch dramas on Dramapx, get a Game Key, and redeem it here.",
+    "start": "Let's play",
+    "skip": "Skip"
+  },
+  "games": {
+    "runner": {
+      "name": "Tiffin Dash",
+      "short": "Run the streets and deliver lunch on time!",
+      "store": "Tinku has a hot tiffin to deliver and the lanes are busy! Jump over carts and puddles, slide under banners and dodge playful street dogs. Grab Sun coins, pick up magnets and shields, and see how far you can run. Use Sun to revive and keep your best run going."
+    },
+    "match3": {
+      "name": "Masala Match",
+      "short": "Swap spices, clear the board, beat the level!",
+      "store": "A colourful puzzle full of chillies, marigolds, mangoes and more. Match three or more to clear jelly, break crates and reach the goal before you run out of moves. Hundreds of combos, easy to learn and fun to master. Stuck? Use Sun for +5 moves or a hint."
+    },
+    "cricket": {
+      "name": "Gully Sixes",
+      "short": "Time your shot. Chase the target. Hit it out of the gully!",
+      "store": "Step up to the crease in your own street match. Read the bowler, tap at the right moment and smash fours and sixes to chase down the target. Face swing, spin, bouncers and yorkers across rooftops, beaches and maidans. Got out? Use Sun to revive once and finish the chase."
+    }
+  },
+  "runner": {
+    "distance": "{meters} m",
+    "coins": "Coins",
+    "tapToStart": "Tap to start",
+    "tut": {
+      "jump": "Swipe up or tap the top half to JUMP",
+      "slide": "Swipe down or tap the bottom half to SLIDE",
+      "coins": "Collect Sun coins for a higher score!"
+    },
+    "pickup": {
+      "shield": "Shield!",
+      "magnet": "Magnet!",
+      "tiffin": "Bonus tiffin! +500"
+    },
+    "result": {
+      "distance": "Distance",
+      "coins": "Coins",
+      "total": "Total",
+      "bonus": "Bonus"
+    },
+    "faster": "Faster!",
+    "delivery": "Delivery #{n}! +{bonus}",
+    "close": "Close call!"
+  },
+  "match3": {
+    "movesLeft": "Moves",
+    "goal": "Goal",
+    "goals": {
+      "score": "Score {target} points",
+      "collect": "Collect {count} {tile}",
+      "jelly": "Clear all jelly",
+      "crate": "Break all crates"
+    },
+    "tiles": {
+      "chili": "chillies",
+      "marigold": "marigolds",
+      "mango": "mangoes",
+      "leaf": "leaves",
+      "drop": "peacock drops",
+      "brinjal": "brinjals"
+    },
+    "tut": {
+      "swap": "Swap two neighbouring tiles to make a line of 3 or more.",
+      "collect": "Match the tiles shown in the goal to collect them.",
+      "jelly": "Make matches on top of the jelly to clear it.",
+      "crate": "Make matches next to crates to break them."
+    },
+    "praise": {
+      "good": "Good!",
+      "great": "Great!",
+      "amazing": "Amazing!",
+      "masala": "Full Masala!"
+    },
+    "noMoves": "No moves left — shuffling!",
+    "outOfMoves": "Out of moves! Get +5 moves?"
+  },
+  "cricket": {
+    "target": "Target {runs}",
+    "need": "Need {runs} from {balls} balls",
+    "runs": "Runs",
+    "balls": "Balls",
+    "wickets": "Wickets",
+    "tut": {
+      "timing": "Tap when the ball reaches the glowing ring to hit it.",
+      "swing": "Swing balls curve in the air. Watch the ring move!",
+      "bouncer": "Bouncers come in high and fast. Tap a little earlier.",
+      "yorker": "Yorkers hit near your feet. Wait for it!"
+    },
+    "shot": {
+      "perfect": "Perfect!",
+      "good": "Good shot",
+      "early": "Too early",
+      "late": "Too late",
+      "four": "FOUR!",
+      "six": "SIX!",
+      "out": "OUT!",
+      "caught": "Caught!",
+      "bowled": "Bowled!",
+      "dot": "Dot ball"
+    },
+    "result": {
+      "won": "You won the chase!",
+      "lost": "Fell short by {runs} runs",
+      "wonBy": "Won with {balls} balls to spare"
+    },
+    "bowler": {
+      "raju": "Raju",
+      "meena": "Meena",
+      "vikram": "Vikram",
+      "salma": "Salma",
+      "kabir": "Kabir"
+    },
+    "venue": {
+      "gully": "Home Gully",
+      "rooftop": "Rooftop Nets",
+      "beach": "Beach Cup",
+      "maidan": "Big Maidan"
+    },
+    "kmh": "{speed} km/h",
+    "tap": "TAP!",
+    "replayed": "Ball replayed!",
+    "allOut": "All out!",
+    "wicketsLeft": "Wickets left"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "offline": "You are offline.",
+    "sessionExpired": "Please reopen the game.",
+    "INSUFFICIENT": "Not enough Sun."
+  },
   "common.loading": "Loading…",
   "common.play": "Play",
   "common.retry": "Play again",

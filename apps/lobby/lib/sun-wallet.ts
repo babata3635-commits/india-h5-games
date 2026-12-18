@@ -23,6 +23,7 @@ const ITEM_NOTE: Record<string, string> = {
   extra_moves: "Extra moves",
   hint: "Hint",
   reroll: "Re-roll",
+  shield: "Start shield",
 };
 
 function rid(prefix: string) {

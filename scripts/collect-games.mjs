@@ -29,7 +29,9 @@ const sources = [{ dir: path.join(root, 'packages/game-template'), slug: undefin
 const gamesDir = path.join(root, 'games');
 if (existsSync(gamesDir)) {
   for (const name of readdirSync(gamesDir, { withFileTypes: true })) {
-    if (name.isDirectory()) sources.push({ dir: path.join(gamesDir, name.name), slug: name.name });
+    // 以下划线开头的目录是共用代码（games/_kit），不是游戏
+    if (name.isDirectory() && !name.name.startsWith('_'))
+      sources.push({ dir: path.join(gamesDir, name.name), slug: name.name });
   }
 }
 

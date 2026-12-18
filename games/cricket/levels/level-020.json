@@ -1,0 +1,45 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 20,
+  "version": 1,
+  "difficulty": "super_hard",
+  "venue": "cricket.venue.maidan",
+  "bowler": {
+    "name": "cricket.bowler.kabir",
+    "style": "spin",
+    "speedKmh": [
+      125,
+      148
+    ]
+  },
+  "balls": 24,
+  "wickets": 2,
+  "target": 68,
+  "deliveries": {
+    "straight": 0.25,
+    "swing": 0.25,
+    "spin": 0.2,
+    "bouncer": 0.15,
+    "yorker": 0.2
+  },
+  "timing": {
+    "perfectMs": 38,
+    "goodMs": 85
+  },
+  "fielders": 8,
+  "stars": {
+    "2": {
+      "ballsLeft": 4
+    },
+    "3": {
+      "ballsLeft": 8,
+      "wicketsLost": 0
+    }
+  },
+  "sim": {
+    "model": "avg-player-sigma42ms",
+    "runs": 3000,
+    "winRate": 0.59,
+    "winRateWithRevive": 0.7
+  }
+}

@@ -9,7 +9,8 @@ test('home shows first-party games with real artwork in hero, originals and top 
   await page.goto('/');
   const hero = page.locator('.k24-hero');
   await expect(hero.locator('[data-slide="sun-runner"] a[href="/game/sun-runner"]')).toBeAttached();
-  const banner = hero.locator('[data-slide="sun-runner"] img');
+  // 第一张横幅立即加载；后面的滑到才加载
+  const banner = hero.locator('[data-slide] img').first();
   await expect
     .poll(() => banner.evaluate((el: HTMLImageElement) => el.naturalWidth))
     .toBeGreaterThan(0);

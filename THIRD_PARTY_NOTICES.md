@@ -32,3 +32,13 @@ TypeScript（Apache-2.0）、Vite（MIT）、Vitest（MIT）、ESLint（MIT）�
 ## 已移除
 
 `cricket-3d`、`ludo-3d`、`sniper-arena` 三款游戏的代码来自没有许可证或许可证未确认的仓库，已从仓库删除，不得再拷回或参考其代码。
+
+## 字体（content/art/fonts，随游戏打包）
+
+| 字体                 | 许可证  | 来源                                                     | 许可证文件                                     |
+| -------------------- | ------- | -------------------------------------------------------- | ---------------------------------------------- |
+| Baloo 2              | OFL-1.1 | https://github.com/google/fonts (ofl/baloo2)             | `content/art/fonts/OFL-Baloo2.txt`             |
+| Noto Sans            | OFL-1.1 | https://github.com/google/fonts (ofl/notosans)           | `content/art/fonts/OFL-NotoSans.txt`           |
+| Noto Sans Devanagari | OFL-1.1 | https://github.com/google/fonts (ofl/notosansdevanagari) | `content/art/fonts/OFL-NotoSansDevanagari.txt` |
+
+三款首发游戏（games/runner、games/match3、games/cricket）的玩法代码、美术和音效均为原创，没有复制第三方游戏代码。

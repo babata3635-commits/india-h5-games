@@ -1,0 +1,45 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 17,
+  "version": 1,
+  "difficulty": "hard",
+  "venue": "cricket.venue.maidan",
+  "bowler": {
+    "name": "cricket.bowler.meena",
+    "style": "pace",
+    "speedKmh": [
+      120,
+      142
+    ]
+  },
+  "balls": 24,
+  "wickets": 2,
+  "target": 72,
+  "deliveries": {
+    "straight": 0.37,
+    "swing": 0.23,
+    "spin": 0.19,
+    "bouncer": 0.15,
+    "yorker": 0.18
+  },
+  "timing": {
+    "perfectMs": 41,
+    "goodMs": 91
+  },
+  "fielders": 7,
+  "stars": {
+    "2": {
+      "ballsLeft": 4
+    },
+    "3": {
+      "ballsLeft": 8,
+      "wicketsLost": 0
+    }
+  },
+  "sim": {
+    "model": "avg-player-sigma42ms",
+    "runs": 3000,
+    "winRate": 0.71,
+    "winRateWithRevive": 0.81
+  }
+}

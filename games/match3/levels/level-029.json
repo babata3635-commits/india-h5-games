@@ -1,0 +1,43 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 29,
+  "version": 1,
+  "difficulty": "normal",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      "#.....#",
+      ".......",
+      ".jjjjj.",
+      ".jjjjj.",
+      ".jjjjj.",
+      ".jjjjj.",
+      ".......",
+      "#.....#"
+    ]
+  },
+  "colors": 6,
+  "moves": 37,
+  "goals": [
+    {
+      "type": "jelly"
+    },
+    {
+      "type": "collect",
+      "tile": "drop",
+      "count": 30
+    }
+  ],
+  "stars": [
+    4000,
+    5800,
+    7600
+  ],
+  "sim": {
+    "bot": "greedy-no-specials",
+    "runs": 200,
+    "botWinRate": 0.72,
+    "botMedianMoves": 34
+  }
+}

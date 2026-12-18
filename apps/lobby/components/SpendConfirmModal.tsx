@@ -5,11 +5,11 @@ import { useEffect } from "react";
 import type { SpendPrompt, SunItem } from "@khelo/sun-sdk";
 import { useI18n, type Lang } from "@/lib/i18n";
 
-export const ITEM_ICON: Record<SunItem, string> = { revive: "💖", skip_level: "⏭️", extra_moves: "➕", hint: "💡", reroll: "🎲" };
+export const ITEM_ICON: Record<SunItem, string> = { revive: "💖", skip_level: "⏭️", extra_moves: "➕", hint: "💡", reroll: "🎲", shield: "🛡️" };
 
 export const ITEM_LABEL: Record<Lang, Record<SunItem, string>> = {
-  en: { revive: "Revive", skip_level: "Skip level", extra_moves: "Extra moves", hint: "Hint", reroll: "Re-roll" },
-  hi: { revive: "रिवाइव", skip_level: "लेवल स्किप", extra_moves: "अतिरिक्त चालें", hint: "हिंट", reroll: "दोबारा पासा" },
+  en: { revive: "Revive", skip_level: "Skip level", extra_moves: "Extra moves", hint: "Hint", reroll: "Re-roll", shield: "Start shield" },
+  hi: { revive: "रिवाइव", skip_level: "लेवल स्किप", extra_moves: "अतिरिक्त चालें", hint: "हिंट", reroll: "दोबारा पासा", shield: "शुरुआती शील्ड" },
 };
 
 const TEXT: Record<Lang, { title: string; level: (n: number) => string; balance: string; after: string; cancel: string; confirm: (p: string) => string }> = {

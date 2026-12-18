@@ -1,0 +1,40 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 1,
+  "version": 1,
+  "difficulty": "easy",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      "......."
+    ]
+  },
+  "colors": 4,
+  "moves": 17,
+  "goals": [
+    {
+      "type": "score",
+      "target": 5600
+    }
+  ],
+  "stars": [
+    5600,
+    7300,
+    9500
+  ],
+  "tutorial": "match3.tut.swap",
+  "sim": {
+    "bot": "greedy-no-specials",
+    "runs": 200,
+    "botWinRate": 0.99,
+    "botMedianMoves": 8
+  }
+}
