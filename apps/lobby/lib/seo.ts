@@ -2,6 +2,7 @@
 // 印地语页面放在 /hi 前缀下（/hi、/hi/game/<slug>），只给有印地语文案的自研游戏做。
 import type { Metadata } from "next";
 import { allGames, getGame, type GameDefinition } from "@/data/games";
+import { categoryBySlug, categoryPageFor, type CategoryPage } from "@/lib/categories";
 
 /** 正式站点地址（不带结尾斜杠）。www 和 *.pages.dev 都用 canonical 指回这里。 */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://sunqq.app").replace(/\/+$/, "");
@@ -11,11 +12,11 @@ export const DEFAULT_OG_IMAGE = "/banners/cricket.webp";
 export type SeoLang = "en" | "hi";
 
 /**
- * 竞猜类（Prediction）页面不进搜索索引，也不进 sitemap：
- * 合规还没定（待律师），避免被搜索引擎当成赌博类页面。页面本身照常能玩。
+ * 只有自研游戏做 SEO（用户要求）：第三方（GameMonetize）游戏页不进索引、不进 sitemap。
+ * 竞猜类（Prediction）也不进：合规还没定（待律师），避免被当成赌博类页面。页面本身照常能玩。
  */
 export function isIndexable(game: GameDefinition) {
-  return game.category !== "Prediction";
+  return !!game.exclusive && game.category !== "Prediction";
 }
 
 /** 有印地语页面的游戏：自研游戏（有 hindiTitle/hindiDescription） */
@@ -33,6 +34,8 @@ export function altPath(pathname: string, to: SeoLang): string | null {
   if (base === "/") return "/hi";
   const m = base.match(/^\/game\/([^/]+)\/?$/);
   if (m) { const g = getGame(decodeURIComponent(m[1])); return g && hasHindi(g) ? `/hi/game/${g.slug}` : null; }
+  const c = base.match(/^\/([a-z-]+)\/?$/);
+  if (c && categoryBySlug(c[1])) return `/hi/${c[1]}`;
   return null;
 }
 
@@ -94,6 +97,7 @@ export function gameJsonLd(game: GameDefinition, lang: SeoLang) {
   const hi = lang === "hi" && hasHindi(game);
   const url = abs(hi ? `/hi/game/${game.slug}` : `/game/${game.slug}`);
   const name = hi ? game.hindiTitle : game.title;
+  const cp = isIndexable(game) ? categoryPageFor(game.category) : undefined;
   return [
     {
       "@context": "https://schema.org",
@@ -117,7 +121,8 @@ export function gameJsonLd(game: GameDefinition, lang: SeoLang) {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: hi ? "होम" : "Home", item: abs(hi ? "/hi" : "/") },
-        { "@type": "ListItem", position: 2, name, item: url },
+        ...(cp ? [{ "@type": "ListItem", position: 2, name: cp[hi ? "hi" : "en"].name, item: abs(`${hi ? "/hi" : ""}/${cp.slug}`) }] : []),
+        { "@type": "ListItem", position: cp ? 3 : 2, name, item: url },
       ],
     },
   ];
@@ -163,4 +168,45 @@ export function homeMetadata(lang: SeoLang): Metadata {
     openGraph: { title: m.title, description: m.description, url: path, type: "website", siteName: SITE_NAME, locale: lang === "hi" ? "hi_IN" : "en_IN", images: [{ url: DEFAULT_OG_IMAGE, alt: SITE_NAME }] },
     twitter: { card: "summary_large_image", title: m.title, description: m.description, images: [DEFAULT_OG_IMAGE] },
   };
+}
+
+export function categoryMetadata(cp: CategoryPage, lang: SeoLang): Metadata {
+  const m = cp[lang];
+  const path = `${lang === "hi" ? "/hi" : ""}/${cp.slug}`;
+  const first = allGames.find((g) => g.category === cp.category && g.exclusive);
+  const image = first ? gameImage(first) : DEFAULT_OG_IMAGE;
+  return {
+    title: m.title,
+    description: m.description,
+    alternates: { canonical: path, languages: { en: `/${cp.slug}`, hi: `/hi/${cp.slug}`, "x-default": `/${cp.slug}` } },
+    openGraph: { title: m.title, description: m.description, url: path, type: "website", siteName: SITE_NAME, locale: lang === "hi" ? "hi_IN" : "en_IN", images: [{ url: image, alt: m.h1 }] },
+    twitter: { card: "summary_large_image", title: m.title, description: m.description, images: [image] },
+  };
+}
+
+export function categoryJsonLd(cp: CategoryPage, lang: SeoLang, games: GameDefinition[]) {
+  const hi = lang === "hi";
+  const url = abs(`${hi ? "/hi" : ""}/${cp.slug}`);
+  const gameUrl = (g: GameDefinition) => abs(hi && hasHindi(g) ? `/hi/game/${g.slug}` : `/game/${g.slug}`);
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: cp[lang].h1,
+      url,
+      inLanguage: lang,
+      mainEntity: {
+        "@type": "ItemList",
+        itemListElement: games.map((g, i) => ({ "@type": "ListItem", position: i + 1, url: gameUrl(g), name: hi && hasHindi(g) ? g.hindiTitle : g.title })),
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: hi ? "होम" : "Home", item: abs(hi ? "/hi" : "/") },
+        { "@type": "ListItem", position: 2, name: cp[lang].name, item: url },
+      ],
+    },
+  ];
 }

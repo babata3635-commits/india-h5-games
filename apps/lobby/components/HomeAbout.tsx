@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { allGames } from "@/data/games";
 import { hasHindi, isIndexable, type SeoLang } from "@/lib/seo";
+import { categoryPageFor } from "@/lib/categories";
 
 const CAT_HI: Record<string, string> = { Cricket: "क्रिकेट", "Ludo & Board": "लूडो और बोर्ड", Action: "एक्शन", Racing: "रेसिंग", Puzzle: "पज़ल", Shooting: "शूटिंग" };
 
@@ -34,7 +35,11 @@ export default function HomeAbout({ lang }: { lang: SeoLang }) {
         <div className="mt-2 grid gap-x-6 gap-y-2 text-xs sm:grid-cols-3">
           {[...byCat].map(([cat, games]) => (
             <p key={cat} className="leading-6 text-[#8f83a8]">
-              <span className="font-bold text-[#b9aed0]">{hi ? CAT_HI[cat] || cat : cat}: </span>
+              {(() => {
+                const cp = categoryPageFor(cat);
+                const label = hi ? CAT_HI[cat] || cat : cat;
+                return cp ? <Link href={`${hi ? "/hi" : ""}/${cp.slug}`} className="font-bold text-[#b9aed0] hover:text-[#f6c453]">{label}: </Link> : <span className="font-bold text-[#b9aed0]">{label}: </span>;
+              })()}
               {games.map((g, i) => (
                 <span key={g.slug}>{i > 0 && ", "}<Link href={hi && hasHindi(g) ? `/hi/game/${g.slug}` : `/game/${g.slug}`} className="hover:text-[#f6c453]">{hi && hasHindi(g) ? g.hindiTitle : g.title}</Link></span>
               ))}
