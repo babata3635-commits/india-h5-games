@@ -21,7 +21,7 @@ export default function SiteFooter() {
           <span className="shrink-0 rounded-md border border-[#e755a7]/50 px-1.5 py-0.5 text-[10px] font-black text-[#ff8fd3]">18+</span>
           <span>{t("footerNote")}</span>
         </p>
-        <p className="mt-3 text-[11px] text-[#6c6280]">© {year} KHELO24</p>
+        <p className="mt-3 text-[11px] text-[#6c6280]">© {year} SunQQ</p>
       </div>
     </footer>
   );

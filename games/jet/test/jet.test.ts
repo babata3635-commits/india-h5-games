@@ -475,7 +475,8 @@ describe('stage generator', () => {
       expect(t).toBeLessThan(90);
       if (n % 97 === 0) expect(makeStage(n)).toEqual(s);
     }
-  });
+    // 999 关全部生成并校验，CI 上和其他包的测试并行跑时会超过默认 5 秒
+  }, 30_000);
   it('introduces each enemy kind exactly on schedule', () => {
     const first: Partial<Record<MobKind, number>> = {};
     for (let n = 1; n <= 40; n++) for (const k of kindsOf(makeStage(n))) first[k] ??= n;

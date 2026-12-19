@@ -37,13 +37,13 @@ export default function GameInfoBlock({ game }: { game: GameDefinition }) {
   function favorite() { const added = toggleFavorite(game.slug); toast(added ? t("favAdded") : t("favRemoved")); }
   async function share() {
     const url = `${window.location.origin}/game/${game.slug}`;
-    const text = `${game.emoji} ${title} — play free on KHELO24!`;
+    const text = `${game.emoji} ${title} — play free on SunQQ!`;
     if (navigator.share) { try { await navigator.share({ title, text, url }); } catch { return; } return; }
     window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener,noreferrer");
   }
 
   const FAQS = [
-    { q: "Is the game free to play?", a: `Yes. ${title} runs free in your browser on KHELO24 — no download, no install. Optional Sun-value items are the only purchases, and Sun is a virtual currency.` },
+    { q: "Is the game free to play?", a: `Yes. ${title} runs free in your browser on SunQQ — no download, no install. Optional Sun-value items are the only purchases, and Sun is a virtual currency.` },
     { q: "Which devices and platforms are supported?", a: "Any modern browser: Android phones and tablets, iPhone Safari, and desktop Chrome/Edge/Firefox. Low-end phones are fine — the game streams instantly over 4G." },
     { q: "How do I control the game?", a: "On phones use touch taps and swipes; on desktop use the mouse or keyboard. Most games show an on-screen guide for the first round." },
     { q: "Portrait or landscape?", a: "Both work. The stage auto-fits your screen, and the Full Screen button gives you a distraction-free view." },
