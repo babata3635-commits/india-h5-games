@@ -486,13 +486,13 @@ describe('对局与 ticket', () => {
     const g = await t.fundedGuest(20_000);
     const s1 = await play(g);
     const ticket = await buy(g);
-    expect((await end(g, s1, [ticket])).json).toEqual({ ok: true });
+    expect((await end(g, s1, [ticket])).json).toMatchObject({ ok: true });
     // 重复结算同一局：结果不变
-    expect((await end(g, s1, [ticket])).json).toEqual({ ok: true });
+    expect((await end(g, s1, [ticket])).json).toMatchObject({ ok: true });
 
     const s2 = await play(g);
     const reuse = await end(g, s2, [ticket]);
-    expect(reuse.json).toEqual({ ok: false });
+    expect(reuse.json).toMatchObject({ ok: false });
     const flagged = await t.call('GET', '/admin/sessions/flagged', { token: ADMIN });
     expect(flagged.json.items.find((x: { sessionId: string }) => x.sessionId === s2).flags).toBe(
       'bad_ticket',
@@ -508,9 +508,9 @@ describe('对局与 ticket', () => {
     const forged = real.slice(0, -4) + (real.endsWith('AAAA') ? 'BBBB' : 'AAAA');
     for (const bad of [forged, 't1.o_fake.sig', await buy(b), await buy(a, 'other-game'), early]) {
       const sid = await play(a);
-      expect((await end(a, sid, [bad])).json).toEqual({ ok: false });
+      expect((await end(a, sid, [bad])).json).toMatchObject({ ok: false });
     }
-    expect((await end(a, s, [real])).json).toEqual({ ok: true });
+    expect((await end(a, s, [real])).json).toMatchObject({ ok: true });
   });
 
   it('分数和关卡超过合理上限会被标记', async () => {
@@ -519,11 +519,15 @@ describe('对局与 ticket', () => {
       token: ADMIN,
       body: { gameId: 'capped-game', maxScorePerSec: 10, maxScoreBase: 100, maxLevel: 20 },
     });
-    expect((await end(g, await play(g, 'capped-game'), [], 100, 5)).json).toEqual({ ok: true });
-    expect((await end(g, await play(g, 'capped-game'), [], 999_999, 5)).json).toEqual({
+    expect((await end(g, await play(g, 'capped-game'), [], 100, 5)).json).toMatchObject({
+      ok: true,
+    });
+    expect((await end(g, await play(g, 'capped-game'), [], 999_999, 5)).json).toMatchObject({
       ok: false,
     });
-    expect((await end(g, await play(g, 'capped-game'), [], 50, 21)).json).toEqual({ ok: false });
+    expect((await end(g, await play(g, 'capped-game'), [], 50, 21)).json).toMatchObject({
+      ok: false,
+    });
   });
 
   it('Stars 按服务端计时发放，有每日上限，可疑对局不发', async () => {

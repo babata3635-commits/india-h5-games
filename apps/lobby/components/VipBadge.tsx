@@ -1,126 +1,169 @@
 "use client";
-// VIP 等级徽章和头像框。10 个等级分 5 个材质档：铜 → 银 → 金 → 红宝石/紫晶 → 蓝钻 → 太阳王。
-// 画法按内容组风格指南：扁平矢量 + Ink Navy 描边 + 左上高光。
-// VIP3 起带动效（扫光；VIP5 起加呼吸光；VIP7 起光芒旋转；VIP9 起闪星），系统开了"减少动态"时全部静止。
+// VIP 等级徽章、名字旁的等级标签、头像框。
+// 10 级材质：铜 → 青铜 → 银 → 铂金 → 金 → 玫瑰金 → 红宝石 → 紫晶 → 蓝钻 → 暗金（太阳王，特殊标志）。
+// 质感做法：多段金属渐变 + 外缘斜面（亮上暗下）+ 内圈反向斜面 + 釉面芯 + 顶部高光 + 投影；宝石档加切面。
+// 动效从 VIP3 开始：扫光；VIP5 起呼吸光；VIP7 起光芒旋转；VIP9 起闪星；VIP10 火焰日冕。系统"减少动态"时静止。
 import { useId, type ReactNode } from "react";
 
-const INK = "#1D2B53";
+type Shape = "coin" | "hex" | "shield" | "crest" | "gem" | "sun";
 
-type Look = {
-  /** 主体渐变 上 → 下 */
-  fill: [string, string];
-  /** 内圈/镶边色 */
-  rim: string;
-  /** 光芒色（VIP5+） */
-  ray?: string;
-  shape: "coin" | "hex" | "shield" | "crest" | "gem" | "sun";
+export type VipLook = {
+  /** 金属渐变 5 段：高光、亮、中、暗、最暗 */
+  metal: [string, string, string, string, string];
+  /** 描边（金属本色里最深的那一档，比纯黑更有质感） */
+  edge: string;
+  /** 釉面芯：中心 → 外圈 */
+  face: [string, string];
+  /** 数字颜色：上 → 下 */
+  digit: [string, string];
+  shape: Shape;
+  rays?: boolean;
   wings?: boolean;
   crown?: boolean;
   laurel?: boolean;
   ribbon?: boolean;
-  /** 头像框渐变（3 色循环） */
-  frame: [string, string, string];
+  facets?: boolean;
+  /** 发光色（VIP5+） */
+  glow?: string;
 };
 
-export const VIP_LOOKS: Record<number, Look> = {
-  1: { fill: ["#F0B488", "#B86A3C"], rim: "#FFD9B8", shape: "coin", frame: ["#B86A3C", "#F0B488", "#B86A3C"] },
-  2: { fill: ["#F6C27A", "#B8732E"], rim: "#FFE2B0", shape: "coin", ribbon: true, frame: ["#B8732E", "#F6C27A", "#8E5522"] },
-  3: { fill: ["#EEF3FA", "#9AA9C2"], rim: "#FFFFFF", shape: "hex", frame: ["#9AA9C2", "#FFFFFF", "#7F8DA8"] },
-  4: { fill: ["#E4FBF7", "#62B8B0"], rim: "#FFFFFF", shape: "hex", laurel: true, frame: ["#1FA398", "#E4FBF7", "#62B8B0"] },
-  5: { fill: ["#FFE07A", "#FF9F1C"], rim: "#FFF4DC", ray: "#FFC93C", shape: "shield", frame: ["#FF9F1C", "#FFE07A", "#FFC93C"] },
-  6: { fill: ["#FFE07A", "#F2832D"], rim: "#FFF4DC", ray: "#FFC93C", shape: "shield", wings: true, frame: ["#F2542D", "#FFE07A", "#FF9F1C"] },
-  7: { fill: ["#FF8DB4", "#C2185B"], rim: "#FFE0EC", ray: "#FF6FA0", shape: "crest", crown: true, frame: ["#C2185B", "#FF8DB4", "#FFC93C"] },
-  8: { fill: ["#C6A8FF", "#6A3FC9"], rim: "#F1E8FF", ray: "#B48CFF", shape: "crest", crown: true, wings: true, frame: ["#6A3FC9", "#C6A8FF", "#FF8DB4"] },
-  9: { fill: ["#B8ECFF", "#2D6FD0"], rim: "#EAFBFF", ray: "#7FD1F2", shape: "gem", crown: true, wings: true, frame: ["#2D6FD0", "#B8ECFF", "#C6A8FF"] },
-  10: { fill: ["#FFF2A8", "#FF6A1C"], rim: "#FFFBE6", ray: "#FFC93C", shape: "sun", crown: true, wings: true, frame: ["#FF6A1C", "#FFF2A8", "#E84A7F"] },
+export const VIP_LOOKS: Record<number, VipLook> = {
+  1: { metal: ["#FFE2C6", "#E9A272", "#C0703F", "#8A4522", "#5A2A12"], edge: "#3D1D0C", face: ["#D98A55", "#8A4522"], digit: ["#FFFFFF", "#FFE2C6"], shape: "coin" },
+  2: { metal: ["#FFE9BC", "#E6AD5E", "#B97A2E", "#7E4E17", "#55320B"], edge: "#3A2206", face: ["#D69A48", "#7E4E17"], digit: ["#FFFFFF", "#FFE9BC"], shape: "coin", ribbon: true },
+  3: { metal: ["#FFFFFF", "#E6ECF4", "#AEB9CB", "#78859C", "#4F5A6E"], edge: "#2B3242", face: ["#9AA7BC", "#4F5A6E"], digit: ["#FFFFFF", "#E6ECF4"], shape: "hex" },
+  4: { metal: ["#F4FFFD", "#C4EFE8", "#7CC7BC", "#3F8F86", "#24605A"], edge: "#123B37", face: ["#5FB3A8", "#24605A"], digit: ["#FFFFFF", "#DFFBF6"], shape: "hex", laurel: true },
+  5: { metal: ["#FFF7CF", "#FFDB63", "#E6A817", "#A86F00", "#6E4500"], edge: "#3F2700", face: ["#E3A52A", "#7A4C00"], digit: ["#FFFFFF", "#FFF1B0"], shape: "shield", rays: true, glow: "#FFC93C" },
+  6: { metal: ["#FFF1DA", "#FFC484", "#E8873A", "#A9521C", "#6B300C"], edge: "#3E1A05", face: ["#E07C3A", "#7A3510"], digit: ["#FFFFFF", "#FFE5C6"], shape: "shield", rays: true, wings: true, glow: "#FFA24D" },
+  7: { metal: ["#FFE4EE", "#FF86B3", "#E0306F", "#9C1048", "#5E0628"], edge: "#3A0318", face: ["#E23D78", "#6A0A30"], digit: ["#FFFFFF", "#FFD6E5"], shape: "crest", rays: true, crown: true, facets: true, glow: "#FF6FA0" },
+  8: { metal: ["#F5EDFF", "#CDAEFF", "#9058F0", "#5B2DB0", "#36167A"], edge: "#1F0B4D", face: ["#8A52EA", "#3A1784"], digit: ["#FFFFFF", "#EADCFF"], shape: "crest", rays: true, crown: true, wings: true, facets: true, glow: "#B48CFF" },
+  9: { metal: ["#F2FCFF", "#AEEAFF", "#4FB3F2", "#1D6FC4", "#0D3F80"], edge: "#062550", face: ["#3C9EE8", "#0D3F80"], digit: ["#FFFFFF", "#DDF6FF"], shape: "gem", rays: true, crown: true, wings: true, facets: true, glow: "#7FD1F2" },
+  // 暗金：太阳王。黑釉芯 + 暗金浮雕，特殊标志
+  10: { metal: ["#FFF1B8", "#E9C766", "#B8892A", "#6E4F12", "#2E2006"], edge: "#140D02", face: ["#2A1F08", "#0A0702"], digit: ["#FFF1B8", "#C9962E"], shape: "sun", rays: true, crown: true, wings: true, glow: "#E9C766" },
 };
 
 const clampLevel = (l: number) => Math.min(10, Math.max(1, Math.floor(l) || 1));
+const CX = 32;
+const CY = 33;
+const scaleAt = (k: number) => `translate(${CX} ${CY}) scale(${k}) translate(${-CX} ${-CY})`;
 
-function bodyPath(shape: Look["shape"]): ReactNode {
+function shapeEl(shape: Shape): ReactNode {
   switch (shape) {
     case "coin":
-      return <circle cx="32" cy="32" r="18" />;
+      return <circle cx={CX} cy={CY} r="19" />;
     case "hex":
-      return <path d="M32 12 L49.3 22 L49.3 42 L32 52 L14.7 42 L14.7 22 Z" />;
+      return <path d="M32 12 L50.2 22.5 L50.2 43.5 L32 54 L13.8 43.5 L13.8 22.5 Z" />;
     case "shield":
-      return <path d="M32 11 C39 15 45 16 50 16 C50 34 45 45 32 53 C19 45 14 34 14 16 C19 16 25 15 32 11 Z" />;
+      return <path d="M32 11 C39 15 45 16 51 16 C51 35 45.5 46 32 54 C18.5 46 13 35 13 16 C19 16 25 15 32 11 Z" />;
     case "crest":
-      return <path d="M32 12 L48 19 L50 34 C48 43 41 49 32 53 C23 49 16 43 14 34 L16 19 Z" />;
+      return <path d="M32 11 L49 18.5 L51 34 C49 44 41.5 50 32 54.5 C22.5 50 15 44 13 34 L15 18.5 Z" />;
     case "gem":
-      return <path d="M32 10 L50 26 L44 46 L32 54 L20 46 L14 26 Z" />;
+      return <path d="M32 10 L51 26 L45 47 L32 55 L19 47 L13 26 Z" />;
     case "sun":
-      return <circle cx="32" cy="33" r="17" />;
+      return <circle cx={CX} cy={CY} r="18" />;
   }
 }
 
-/** 光芒：VIP5+。sun 档是火焰式长短芒 */
-function Rays({ look, sun }: { look: Look; sun: boolean }) {
+/** 宝石切面：从中心向各顶点的明暗三角 */
+function Facets({ shape }: { shape: Shape }) {
+  const pts: Record<string, [number, number][]> = {
+    crest: [[32, 11], [49, 18.5], [51, 34], [32, 54.5], [13, 34], [15, 18.5]],
+    gem: [[32, 10], [51, 26], [45, 47], [32, 55], [19, 47], [13, 26]],
+  };
+  const p = pts[shape];
+  if (!p) return null;
+  return (
+    <g>
+      {p.map(([x, y], i) => {
+        const [x2, y2] = p[(i + 1) % p.length]!;
+        const light = i % 2 === 0;
+        return <polygon key={i} points={`${CX},${CY} ${x},${y} ${x2},${y2}`} fill={light ? "#fff" : "#000"} opacity={light ? 0.16 : 0.14} />;
+      })}
+    </g>
+  );
+}
+
+function Rays({ fill, edge, sun }: { fill: string; edge: string; sun: boolean }) {
   const n = sun ? 16 : 12;
   const pts: string[] = [];
   for (let i = 0; i < n * 2; i++) {
     const a = (Math.PI * i) / n - Math.PI / 2;
-    const r = i % 2 === 0 ? (sun ? (i % 4 === 0 ? 31 : 27) : 28) : 20;
-    pts.push(`${(32 + r * Math.cos(a)).toFixed(1)},${(33 + r * Math.sin(a)).toFixed(1)}`);
+    const r = i % 2 === 0 ? (sun ? (i % 4 === 0 ? 31.5 : 27) : 28.5) : 20;
+    pts.push(`${(CX + r * Math.cos(a)).toFixed(1)},${(CY + r * Math.sin(a)).toFixed(1)}`);
   }
-  return <polygon points={pts.join(" ")} fill={look.ray} stroke={INK} strokeWidth="2" strokeLinejoin="round" />;
+  return <polygon points={pts.join(" ")} fill={fill} stroke={edge} strokeWidth="1.6" strokeLinejoin="round" />;
 }
 
-function Wings({ color }: { color: string }) {
-  const wing = "M15 24 C7 22 2 25 1 29 C5 29 7 30 6 32 C10 32 11 34 10 36 C13 36 15 37 15 39";
+function Wings({ fill, edge }: { fill: string; edge: string }) {
+  const wing = (
+    <g>
+      <path d="M15 22 C7 19 1.5 22 0.5 27 C4 27 6 28 5.5 30.5 C9 30.5 10.5 32.5 9.5 35 C12.5 35 14.5 36.5 15 39 Z" />
+      <path d="M8 26 C5 26.2 3 27 2.2 28" fill="none" strokeWidth="0.9" opacity=".6" />
+      <path d="M10.5 30.8 C8 31 6.6 31.6 6 32.6" fill="none" strokeWidth="0.9" opacity=".6" />
+    </g>
+  );
   return (
-    <g fill={color} stroke={INK} strokeWidth="2" strokeLinejoin="round">
-      <path d={`${wing} Z`} />
-      <path d={`${wing} Z`} transform="translate(64 0) scale(-1 1)" />
+    <g fill={fill} stroke={edge} strokeWidth="1.6" strokeLinejoin="round">
+      {wing}
+      <g transform="translate(64 0) scale(-1 1)">{wing}</g>
     </g>
   );
 }
 
-function Laurel() {
-  const leaf = (x: number, y: number, r: number) => <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="3.4" ry="1.7" transform={`rotate(${r} ${x} ${y})`} />;
+function Laurel({ fill, edge }: { fill: string; edge: string }) {
+  const leaf = (x: number, y: number, r: number) => <ellipse key={`${x}-${y}`} cx={x} cy={y} rx="3.6" ry="1.8" transform={`rotate(${r} ${x} ${y})`} />;
   return (
-    <g fill="#5BBA47" stroke={INK} strokeWidth="1.2">
-      {[leaf(12, 42, -50), leaf(10, 35, -75), leaf(11, 28, -100), leaf(52, 42, 50), leaf(54, 35, 75), leaf(53, 28, 100)]}
+    <g fill={fill} stroke={edge} strokeWidth="1">
+      {[leaf(12, 43, -50), leaf(9.6, 36, -75), leaf(10.4, 28.6, -100), leaf(52, 43, 50), leaf(54.4, 36, 75), leaf(53.6, 28.6, 100)]}
     </g>
   );
 }
 
-function Crown({ fill }: { fill: string }) {
+function Crown({ fill, edge, gem }: { fill: string; edge: string; gem: string }) {
   return (
-    <g stroke={INK} strokeWidth="2" strokeLinejoin="round">
-      <path d="M22 13 L24 3 L29 9 L32 1 L35 9 L40 3 L42 13 Z" fill={fill} />
-      <circle cx="32" cy="1.8" r="1.6" fill="#E84A7F" strokeWidth="1.2" />
+    <g stroke={edge} strokeWidth="1.6" strokeLinejoin="round">
+      <path d="M21.5 13.5 L23.5 3 L28.6 9 L32 0.8 L35.4 9 L40.5 3 L42.5 13.5 Z" fill={fill} />
+      <path d="M22.4 11 L41.6 11" stroke="#fff" strokeOpacity=".45" strokeWidth=".9" />
+      <circle cx="32" cy="1.6" r="1.6" fill={gem} strokeWidth="1" />
+      <circle cx="23.5" cy="3.2" r="1.1" fill={gem} strokeWidth=".8" />
+      <circle cx="40.5" cy="3.2" r="1.1" fill={gem} strokeWidth=".8" />
     </g>
   );
 }
 
-function Ribbon({ color }: { color: string }) {
+function Ribbon({ edge }: { edge: string }) {
   return (
-    <g fill={color} stroke={INK} strokeWidth="2" strokeLinejoin="round">
-      <path d="M22 44 L18 60 L24 56 L27 61 L30 47 Z" />
-      <path d="M42 44 L46 60 L40 56 L37 61 L34 47 Z" />
+    <g stroke={edge} strokeWidth="1.6" strokeLinejoin="round">
+      <path d="M22 44 L18 60 L24 56 L27 61 L30 47 Z" fill="#C8325F" />
+      <path d="M42 44 L46 60 L40 56 L37 61 L34 47 Z" fill="#A82450" />
     </g>
   );
 }
 
 function Sparkles() {
   const star = (x: number, y: number, s: number, d: string) => (
-    <path key={`${x}${y}`} className="vip-twinkle" style={{ animationDelay: d, transformOrigin: `${x}px ${y}px` }} d={`M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z`} fill="#fff" />
+    <path
+      key={`${x}${y}`}
+      className="vip-twinkle"
+      style={{ animationDelay: d, transformOrigin: `${x}px ${y}px` }}
+      d={`M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z`}
+      fill="#fff"
+    />
   );
-  return <g>{[star(8, 12, 4, "0s"), star(56, 50, 3.5, ".6s"), star(55, 9, 3, "1.1s"), star(9, 53, 3, "1.6s")]}</g>;
+  return <g>{[star(7, 12, 4, "0s"), star(57, 50, 3.5, ".6s"), star(56, 9, 3, "1.1s"), star(8, 54, 3, "1.6s")]}</g>;
 }
 
 /**
- * VIP 等级徽章。size 是像素边长；label=true 时在下方加 "VIP" 字样（大图用，头像角标别开）。
+ * VIP 等级徽章。size 是像素边长；label=true 时在下方加铭牌（大图用）。
  */
 export function VipBadge({ level, size = 28, label = false, className = "", title }: { level: number; size?: number; label?: boolean; className?: string; title?: string }) {
   const lv = clampLevel(level);
-  const look = VIP_LOOKS[lv]!;
-  const uid = useId().replace(/[:]/g, "");
-  const g = `vg${uid}`;
-  const clip = `vc${uid}`;
+  const L = VIP_LOOKS[lv]!;
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const id = (s: string) => `v${s}${uid}`;
+  const [hi, li, mid, dk, deep] = L.metal;
   const animated = lv >= 3;
-  const body = bodyPath(look.shape);
+  const body = shapeEl(L.shape);
+  const isSun = L.shape === "sun";
   return (
     <svg
       viewBox="0 0 64 64"
@@ -128,52 +171,90 @@ export function VipBadge({ level, size = 28, label = false, className = "", titl
       height={size}
       role="img"
       aria-label={title ?? `VIP ${lv}`}
-      className={`vip-badge ${animated ? "vip-anim" : ""} ${lv >= 5 ? "vip-glow" : ""} ${className}`}
-      style={{ overflow: "visible", ["--vip-glow" as string]: look.ray ?? look.fill[0] }}
+      className={`vip-badge ${lv >= 5 ? "vip-glow" : ""} ${className}`}
+      style={{ overflow: "visible", ["--vip-glow" as string]: L.glow ?? li }}
     >
       <defs>
-        <linearGradient id={g} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={look.fill[0]} />
-          <stop offset="1" stopColor={look.fill[1]} />
+        {/* 主金属：斜向多段，模拟金属的明暗带 */}
+        <linearGradient id={id("m")} x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0" stopColor={hi} />
+          <stop offset=".22" stopColor={li} />
+          <stop offset=".48" stopColor={mid} />
+          <stop offset=".62" stopColor={li} />
+          <stop offset=".82" stopColor={dk} />
+          <stop offset="1" stopColor={deep} />
         </linearGradient>
-        <clipPath id={clip}>{body}</clipPath>
+        {/* 反向斜面：内圈暗上亮下，让外缘看起来凸起 */}
+        <linearGradient id={id("b")} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={deep} />
+          <stop offset=".5" stopColor={dk} />
+          <stop offset="1" stopColor={hi} />
+        </linearGradient>
+        <radialGradient id={id("f")} cx=".42" cy=".35" r=".75">
+          <stop offset="0" stopColor={L.face[0]} />
+          <stop offset="1" stopColor={L.face[1]} />
+        </radialGradient>
+        <linearGradient id={id("d")} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={L.digit[0]} />
+          <stop offset="1" stopColor={L.digit[1]} />
+        </linearGradient>
+        <linearGradient id={id("g")} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity=".7" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <clipPath id={id("c")}>{body}</clipPath>
+        <filter id={id("s")} x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="1.6" stdDeviation="1.2" floodColor="#000" floodOpacity=".45" />
+        </filter>
       </defs>
-      {look.ribbon && <Ribbon color="#E84A7F" />}
-      {look.ray && (
-        <g className={lv >= 7 ? "vip-spin" : ""} style={{ transformOrigin: "32px 33px" }}>
-          <Rays look={look} sun={look.shape === "sun"} />
+
+      <g filter={`url(#${id("s")})`}>
+        {L.ribbon && <Ribbon edge={L.edge} />}
+        {L.rays && (
+          <g className={lv >= 7 ? "vip-spin" : ""} style={{ transformOrigin: `${CX}px ${CY}px` }}>
+            <Rays fill={`url(#${id("m")})`} edge={L.edge} sun={isSun} />
+          </g>
+        )}
+        {isSun && (
+          <g className="vip-spin-rev" style={{ transformOrigin: `${CX}px ${CY}px` }}>
+            <circle cx={CX} cy={CY} r="22.5" fill="none" stroke={li} strokeWidth="1" strokeDasharray="1.5 3" opacity=".9" />
+          </g>
+        )}
+        {L.wings && <Wings fill={`url(#${id("m")})`} edge={L.edge} />}
+        {L.laurel && <Laurel fill={`url(#${id("m")})`} edge={L.edge} />}
+
+        {/* 外缘：金属 + 深色描边 */}
+        <g fill={`url(#${id("m")})`} stroke={L.edge} strokeWidth="2.2" strokeLinejoin="round">{body}</g>
+        {/* 内圈斜面 */}
+        <g fill={`url(#${id("b")})`} transform={scaleAt(0.84)}>{body}</g>
+        {/* 釉面芯 */}
+        <g fill={`url(#${id("f")})`} stroke={L.edge} strokeWidth="0.8" strokeOpacity=".6" transform={scaleAt(0.74)}>{body}</g>
+        {L.facets && <g transform={scaleAt(0.74)}><Facets shape={L.shape} /></g>}
+        {isSun && (
+          <g transform={scaleAt(0.74)} fill="none" stroke={li} strokeOpacity=".55" strokeWidth=".8">
+            <circle cx={CX} cy={CY} r="15" />
+            <circle cx={CX} cy={CY} r="12.5" strokeDasharray="1 2.2" />
+          </g>
+        )}
+
+        {/* 顶部高光 + 扫光（只在主体内） */}
+        <g clipPath={`url(#${id("c")})`}>
+          <ellipse cx="28" cy="18" rx="17" ry="8" fill={`url(#${id("g")})`} opacity=".55" />
+          {animated && <rect className="vip-sheen" x="-30" y="0" width="10" height="64" fill="#fff" opacity=".6" transform="skewX(-20)" />}
         </g>
-      )}
-      {look.wings && <Wings color={look.rim} />}
-      {look.laurel && <Laurel />}
-      <g fill={`url(#${g})`} stroke={INK} strokeWidth="3" strokeLinejoin="round">{body}</g>
-      {/* 内圈镶边 */}
-      <g fill="none" stroke={look.rim} strokeWidth="1.6" opacity=".9" transform="translate(32 32) scale(.8) translate(-32 -32)">{body}</g>
-      {/* 高光 + 扫光 */}
-      <g clipPath={`url(#${clip})`}>
-        <ellipse cx="25" cy="21" rx="8" ry="3.6" fill="#fff" opacity=".45" transform="rotate(-30 25 21)" />
-        {animated && <rect className="vip-sheen" x="-30" y="0" width="12" height="64" fill="#fff" opacity=".55" transform="skewX(-20)" />}
+
+        {L.crown && <Crown fill={`url(#${id("m")})`} edge={L.edge} gem={lv === 10 ? "#E0233F" : lv === 9 ? "#C6A8FF" : "#7FD1F2"} />}
+
+        {/* 浮雕数字：先压一层暗影，再叠渐变字 */}
+        <text x={CX} y={isSun ? 39.6 : 39.4} textAnchor="middle" fontFamily='"Baloo 2", system-ui, sans-serif' fontWeight="900" fontSize={lv === 10 ? 16.5 : 19.5} fill={L.edge} opacity=".85" transform="translate(0 1.2)">{lv}</text>
+        <text x={CX} y={isSun ? 39.6 : 39.4} textAnchor="middle" fontFamily='"Baloo 2", system-ui, sans-serif' fontWeight="900" fontSize={lv === 10 ? 16.5 : 19.5} fill={`url(#${id("d")})`} stroke={L.edge} strokeWidth="1.4" paintOrder="stroke">{lv}</text>
       </g>
-      {look.crown && <Crown fill="#FFC93C" />}
-      <text
-        x="32"
-        y={look.shape === "sun" ? 39.5 : 39}
-        textAnchor="middle"
-        fontFamily='"Baloo 2", system-ui, sans-serif'
-        fontWeight="900"
-        fontSize={lv === 10 ? 17 : 20}
-        fill="#fff"
-        stroke={INK}
-        strokeWidth="3.2"
-        paintOrder="stroke"
-      >
-        {lv}
-      </text>
+
       {lv >= 9 && <Sparkles />}
       {label && (
         <g>
-          <rect x="17" y="53" width="30" height="11" rx="5.5" fill={INK} />
-          <text x="32" y="61.5" textAnchor="middle" fontFamily='"Baloo 2", system-ui, sans-serif' fontWeight="800" fontSize="8.5" fill={look.fill[0]} letterSpacing=".5">VIP</text>
+          <rect x="13.5" y="52.5" width="37" height="11.5" rx="5.75" fill={lv === 10 ? "#0A0702" : L.edge} stroke={`url(#${id("m")})`} strokeWidth="1.2" />
+          <text x={CX} y="61.3" textAnchor="middle" fontFamily='"Baloo 2", system-ui, sans-serif' fontWeight="800" fontSize={lv === 10 ? 6.3 : 8.2} fill={`url(#${id("d")})`} letterSpacing={lv === 10 ? 0.2 : 0.5}>{lv === 10 ? "SUN KING" : "VIP"}</text>
         </g>
       )}
     </svg>
@@ -181,29 +262,36 @@ export function VipBadge({ level, size = 28, label = false, className = "", titl
 }
 
 /**
- * 小号等级标签（胶囊）："VIP7"。头像角标、昵称旁、列表里用；VIP3 起带扫光，VIP7 起带小皇冠。
+ * 名字旁的等级标签："VIP7"。金属渐变底 + 深色金属描边；VIP3 起扫光，VIP7 起带小皇冠，VIP10 黑底暗金字。
  */
 export function VipTag({ level, height = 16, className = "" }: { level: number; height?: number; className?: string }) {
   const lv = clampLevel(level);
-  const look = VIP_LOOKS[lv]!;
-  const fs = Math.round(height * 0.62);
+  const L = VIP_LOOKS[lv]!;
+  const [hi, li, mid, dk, deep] = L.metal;
+  const fs = Math.round(height * 0.6);
+  const dark = lv === 10;
+  const bw = Math.max(1, Math.round(height / 12));
   return (
     <span
       role="img"
       aria-label={`VIP ${lv}`}
-      className={`vip-tag relative inline-flex items-center overflow-hidden whitespace-nowrap rounded-full font-black leading-none ${lv >= 5 ? "vip-glow" : ""} ${className}`}
+      className={`relative inline-flex shrink-0 items-center overflow-hidden whitespace-nowrap rounded-full font-black leading-none ${lv >= 5 ? "vip-glow" : ""} ${className}`}
       style={{
         height,
-        padding: `0 ${Math.round(height * 0.38)}px`,
+        padding: `0 ${Math.round(height * 0.42)}px`,
         fontSize: fs,
-        color: "#fff",
-        background: `linear-gradient(180deg, ${look.fill[0]}, ${look.fill[1]})`,
-        border: `${Math.max(1, Math.round(height / 12))}px solid ${INK}`,
-        textShadow: `0 1px 0 ${INK}, 1px 0 0 ${INK}, -1px 0 0 ${INK}, 0 -1px 0 ${INK}`,
-        ["--vip-glow" as string]: look.ray ?? look.fill[0],
+        letterSpacing: ".02em",
+        border: `${bw}px solid transparent`,
+        background: dark
+          ? `linear-gradient(180deg,#2A1F08,#0A0702) padding-box, linear-gradient(135deg,${hi},${mid} 45%,${deep} 60%,${li}) border-box`
+          : `linear-gradient(170deg,${hi} 0%,${li} 30%,${mid} 55%,${li} 70%,${dk} 100%) padding-box, linear-gradient(180deg,${L.edge},${deep}) border-box`,
+        color: dark ? li : "#fff",
+        textShadow: dark ? "0 1px 0 #000" : `0 1px 0 ${L.edge}, 0 -0.5px 0 ${L.edge}, 0.5px 0 0 ${L.edge}, -0.5px 0 0 ${L.edge}`,
+        boxShadow: `inset 0 1px 0 rgba(255,255,255,${dark ? 0.25 : 0.55}), inset 0 -1px 0 rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.4)`,
+        ["--vip-glow" as string]: L.glow ?? li,
       }}
     >
-      {lv >= 7 && <span aria-hidden style={{ fontSize: fs * 0.9, marginRight: 1, textShadow: "none" }}>👑</span>}
+      {lv >= 7 && <span aria-hidden style={{ fontSize: fs * 0.9, marginRight: 2, textShadow: "none" }}>👑</span>}
       VIP{lv}
       {lv >= 3 && <span aria-hidden className="vip-tag-sheen pointer-events-none absolute inset-y-0 w-1/3" />}
     </span>
@@ -211,39 +299,73 @@ export function VipTag({ level, height = 16, className = "" }: { level: number; 
 }
 
 /**
- * 带等级框的头像：外圈是等级色的环（VIP3 起环会流动），底部挂等级标签（tag=false 不挂，空间太小时在旁边另放 VipTag）。
+ * 带等级框的头像：金属环（斜面 + 内外细线）随等级变化，VIP3 起环上有流光，VIP5 起外发光，
+ * VIP7 起头顶小皇冠，VIP10 暗金双环 + 火焰日冕。等级标签放在名字旁边（VipTag），不挂在头像上。
  * 只给登录用户用：游客没有等级，直接显示普通头像。
- * children 是头像内容（emoji 或图片）。size 是头像直径（px）。
  */
-export function VipAvatar({ level, size = 40, children, className = "", onClick, title, tag: showTag = true }: { level: number | null | undefined; size?: number; children: ReactNode; className?: string; onClick?: () => void; title?: string; tag?: boolean }) {
+export function VipAvatar({ level, size = 40, children, className = "", onClick, title }: { level: number | null | undefined; size?: number; children: ReactNode; className?: string; onClick?: () => void; title?: string }) {
   const lv = clampLevel(level ?? 1);
-  const look = VIP_LOOKS[lv]!;
-  const ring = Math.max(2, Math.round(size * 0.07));
-  const tag = Math.max(11, Math.min(20, Math.round(size * 0.3)));
-  const [a, b, c] = look.frame;
+  const L = VIP_LOOKS[lv]!;
+  const [hi, li, mid, dk, deep] = L.metal;
+  const ring = Math.max(3, Math.round(size * (lv === 10 ? 0.11 : 0.085)));
   const Tag = onClick ? "button" : "span";
+  const crown = lv >= 7 && size >= 24;
+  const inner = size / 2 - ring;
   return (
     <Tag
       type={onClick ? "button" : undefined}
       onClick={onClick}
       title={title}
+      aria-label={title}
       className={`relative inline-grid shrink-0 place-items-center rounded-full ${className}`}
       style={{ width: size, height: size }}
     >
+      {lv === 10 && (
+        <span
+          aria-hidden
+          className="vip-spin pointer-events-none absolute rounded-full"
+          style={{ inset: -Math.round(size * 0.1), background: `conic-gradient(from 0deg, transparent, ${li}cc, transparent 12%, ${mid}aa, transparent 25%, ${li}cc, transparent 37%, ${mid}aa, transparent 50%, ${li}cc, transparent 62%, ${mid}aa, transparent 75%, ${li}cc, transparent 87%, ${mid}aa, transparent)`, filter: `blur(${Math.max(1, size * 0.03)}px)` }}
+        />
+      )}
+      {/* 金属环：多段锥形渐变模拟环面反光 */}
       <span
         aria-hidden
-        className={`absolute inset-0 rounded-full ${lv >= 3 ? "vip-ring-spin" : ""}`}
-        style={{ background: `conic-gradient(from 0deg, ${a}, ${b}, ${c}, ${b}, ${a})`, boxShadow: lv >= 5 ? `0 0 ${Math.round(size * 0.18)}px ${look.ray}88` : undefined }}
+        className="absolute inset-0 rounded-full"
+        style={{
+          background: `conic-gradient(from 200deg, ${hi}, ${li}, ${mid}, ${dk}, ${deep}, ${dk}, ${mid}, ${li}, ${hi}, ${li}, ${dk}, ${hi})`,
+          boxShadow: `0 0 0 1px ${L.edge}, inset 0 0 0 1px rgba(255,255,255,.35)${lv >= 5 ? `, 0 0 ${Math.round(size * 0.2)}px ${L.glow}88` : ""}, 0 2px 4px rgba(0,0,0,.5)`,
+        }}
       />
+      {lv >= 3 && (
+        <span
+          aria-hidden
+          className="vip-ring-spin absolute inset-0 rounded-full"
+          style={{
+            background: "conic-gradient(from 0deg, transparent 0 70%, rgba(255,255,255,.85) 78%, transparent 86% 100%)",
+            WebkitMask: `radial-gradient(circle, transparent ${inner}px, #000 ${inner + 0.5}px)`,
+            mask: `radial-gradient(circle, transparent ${inner}px, #000 ${inner + 0.5}px)`,
+          }}
+        />
+      )}
+      {lv === 10 && <span aria-hidden className="absolute rounded-full" style={{ inset: Math.round(ring * 0.45), border: `1px solid ${deep}`, boxShadow: `0 0 0 1px ${hi}66` }} />}
       <span
         className="relative grid place-items-center overflow-hidden rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7]"
-        style={{ width: size - ring * 2, height: size - ring * 2, fontSize: Math.round(size * 0.48), lineHeight: 1 }}
+        style={{ width: size - ring * 2, height: size - ring * 2, fontSize: Math.round(size * 0.46), lineHeight: 1, boxShadow: `inset 0 2px 4px rgba(0,0,0,.45), 0 0 0 1px ${L.edge}` }}
       >
         {children}
       </span>
-      {showTag && (
-        <span className="absolute left-1/2 -translate-x-1/2" style={{ bottom: -Math.round(tag * 0.45) }}>
-          <VipTag level={lv} height={tag} />
+      {crown && (
+        <span aria-hidden className="pointer-events-none absolute left-1/2 -translate-x-1/2" style={{ top: -Math.round(size * 0.2) }}>
+          <svg width={Math.round(size * 0.42)} height={Math.round(size * 0.26)} viewBox="20 0 24 15" style={{ display: "block", filter: "drop-shadow(0 1px 1px rgba(0,0,0,.5))" }}>
+            <defs>
+              <linearGradient id={`vcr${lv}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor={lv === 10 ? hi : "#FFF3B0"} />
+                <stop offset="1" stopColor={lv === 10 ? dk : "#E6A817"} />
+              </linearGradient>
+            </defs>
+            <path d="M21.5 13.5 L23.5 3 L28.6 9 L32 0.8 L35.4 9 L40.5 3 L42.5 13.5 Z" fill={`url(#vcr${lv})`} stroke={lv === 10 ? "#140D02" : "#3F2700"} strokeWidth="1.4" strokeLinejoin="round" />
+            <circle cx="32" cy="2" r="1.5" fill="#E0233F" />
+          </svg>
         </span>
       )}
     </Tag>

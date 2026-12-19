@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { VIP_TIERS, spentFromTotals, vipLevelFor, vipRedeemBonus, vipStatus } from '../src';
+import {
+  VIP_TIERS,
+  spentFromTotals,
+  vipLevelFor,
+  vipPlayAmount,
+  vipRedeemBonus,
+  vipStatus,
+} from '../src';
 
 describe('vip', () => {
   it('has 10 increasing tiers ending at 100M', () => {
@@ -29,6 +36,16 @@ describe('vip', () => {
     expect(vipRedeemBonus(1, 100_000)).toBe(0);
     expect(vipRedeemBonus(5, 50_000)).toBe(4_000);
     expect(vipRedeemBonus(10, 100_000)).toBe(25_000);
+  });
+  it('multiplies online play rewards', () => {
+    expect(VIP_TIERS.map((t) => t.playBonusPct)).toEqual([
+      0, 5, 10, 20, 30, 50, 100, 200, 300, 500,
+    ]);
+    expect(vipPlayAmount(null, 200)).toBe(200);
+    expect(vipPlayAmount(1, 200)).toBe(200);
+    expect(vipPlayAmount(4, 200)).toBe(240);
+    expect(vipPlayAmount(7, 200)).toBe(400);
+    expect(vipPlayAmount(10, 200)).toBe(1200);
   });
   it('counts only net wager loss', () => {
     expect(spentFromTotals({ spend: -5000, bet: -1000, win: 1500 })).toBe(5000);

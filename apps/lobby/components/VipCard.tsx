@@ -32,29 +32,39 @@ export function VipCard({ vip, onLogin }: { vip: VipStatus | null; onLogin?: () 
   return (
     <section
       className="relative mt-5 overflow-hidden rounded-2xl border p-4 sm:p-5"
-      style={{ borderColor: `${look.fill[1]}99`, background: `linear-gradient(135deg, ${look.fill[1]}33, #17131f 55%)` }}
+      style={{ borderColor: `${look.metal[2]}99`, background: `linear-gradient(135deg, ${look.metal[2]}33, #17131f 55%)` }}
       data-testid="vip-card"
     >
       <div className="flex items-center gap-4">
         <VipBadge level={vip.level} size={84} label />
         <div className="min-w-0 flex-1">
           <div className="text-xs font-bold text-[#aaa0bf]">{t("vipStatus")}</div>
-          <div className="text-2xl font-black" style={{ color: look.fill[0] }} data-testid="vip-level">VIP {vip.level}</div>
+          <div className="text-2xl font-black" style={{ color: look.metal[1] }} data-testid="vip-level">VIP {vip.level}</div>
           <div className="text-xs text-[#aaa0bf]">{t("vipSpent")}: <b className="text-white"><SunMark /> {fmt(vip.spent)}</b></div>
         </div>
       </div>
 
       <div className="mt-4">
         <div className="h-2.5 overflow-hidden rounded-full bg-[#0f0b15]">
-          <div className="h-full rounded-full" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${look.fill[1]}, ${look.fill[0]})` }} />
+          <div className="h-full rounded-full" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${look.metal[2]}, ${look.metal[1]})` }} />
         </div>
         <div className="mt-1.5 text-xs font-bold text-[#ddd5eb]">
           {vip.nextAt === null ? t("vipMaxed") : <SunText text={t("vipToNext").replace("{n}", fmt(vip.nextAt - vip.spent)).replace("{l}", String(vip.level + 1))} />}
         </div>
       </div>
 
-      <div className="mt-3 rounded-xl bg-[#0f0b15]/70 px-3 py-2 text-xs font-black text-[#f6c453]">
-        🎁 {vip.redeemBonusPct > 0 ? t("vipBonus").replace("{p}", String(vip.redeemBonusPct)) : t("vipNoBonus")}
+      {/* 当前等级的特权 */}
+      <div className="mt-4 text-[11px] font-black uppercase tracking-widest text-[#8f83a8]">{t("vipPerks")}</div>
+      <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+        <li className="rounded-xl bg-[#0f0b15]/70 px-3 py-2 text-xs font-black text-[#f6c453]">🎮 {vip.playBonusPct > 0 ? t("vipPlayBonus").replace("{p}", String(vip.playBonusPct)) : t("vipPlayBase")}</li>
+        <li className="rounded-xl bg-[#0f0b15]/70 px-3 py-2 text-xs font-black text-[#f6c453]">🎁 {vip.redeemBonusPct > 0 ? t("vipBonus").replace("{p}", String(vip.redeemBonusPct)) : t("vipNoBonus")}</li>
+        <li className="rounded-xl bg-[#0f0b15]/70 px-3 py-2 text-xs font-black text-[#f6c453]">👑 {t("vipFrame")}</li>
+      </ul>
+
+      {/* 介绍 */}
+      <div className="mt-4 rounded-xl border border-[#29233a] bg-[#0f0b15]/50 p-3">
+        <div className="text-xs font-black text-white">{t("vipIntroTitle")}</div>
+        <p className="mt-1 text-xs leading-5 text-[#aaa0bf]"><SunText text={t("vipHow")} /></p>
       </div>
 
       <button onClick={() => setOpen((o) => !o)} className="mt-3 text-xs font-black text-[#ff6ec7]" aria-expanded={open}>
@@ -62,7 +72,6 @@ export function VipCard({ vip, onLogin }: { vip: VipStatus | null; onLogin?: () 
       </button>
       {open && (
         <div className="mt-3">
-          <p className="mb-3 text-xs leading-5 text-[#aaa0bf]">{t("vipHow")}</p>
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {VIP_TIERS.map((tier) => {
               const me = tier.level === vip.level;
@@ -71,6 +80,7 @@ export function VipCard({ vip, onLogin }: { vip: VipStatus | null; onLogin?: () 
                   <VipBadge level={tier.level} size={52} />
                   <div className="mt-1 text-xs font-black text-white">VIP{tier.level}{me && <span className="ml-1 text-[10px] text-[#f6c453]">· {t("vipYou")}</span>}</div>
                   <div className="text-[10px] text-[#aaa0bf]">{t("vipNeed")} <SunMark /> {short(tier.minSpent)}</div>
+                  <div className="text-[10px] font-bold text-[#7ee2a8]">{t("vipPlayShort")} +{tier.playBonusPct}%</div>
                   <div className="text-[10px] font-bold text-[#7ee2a8]">{t("vipKeyBonus")} +{tier.redeemBonusPct}%</div>
                 </li>
               );
