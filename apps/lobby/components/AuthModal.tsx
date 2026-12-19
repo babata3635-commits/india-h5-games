@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
@@ -75,7 +76,7 @@ function LocalAuthModal({ onClose }: { onClose: () => void }) {
 
           <div className="my-4 flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-[#756b88]"><span className="h-px flex-1 bg-[#29233a]" />{t("or")}<span className="h-px flex-1 bg-[#29233a]" /></div>
           <button disabled={busy} onClick={() => submit("guest")} className="w-full rounded-xl border border-[#3b2d60] bg-[#17131f] py-3 text-sm font-black text-white hover:border-[#f6c453] disabled:opacity-60">🎮 {t("guest")}</button>
-          <p className="mt-4 text-center text-[10px] text-[#756b88]">{t("terms")}</p>
+          <p className="mt-4 text-center text-[10px] leading-relaxed text-[#756b88]">{t("termsPre")}<Link href="/terms" onClick={onClose} className="font-bold text-[#aaa0bf] underline hover:text-white">{t("termsOfService")}</Link>{t("termsAnd")}<Link href="/privacy" onClick={onClose} className="font-bold text-[#aaa0bf] underline hover:text-white">{t("privacyPolicy")}</Link>{t("termsPost")}</p>
         </div>
       </div>
     </div>

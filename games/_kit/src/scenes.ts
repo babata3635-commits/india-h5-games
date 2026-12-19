@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import uiAtlas from '../../../content/art/ui/ui.json';
 import uiImage from '../../../content/art/ui/ui.webp';
-import { queueCommonAudio } from './audio';
+import { Sfx, queueCommonAudio } from './audio';
 import { FONT, makeFxTextures } from './fx';
 import { t } from './i18n';
 import { SunSDK, initSdk } from './sdk';
@@ -52,6 +52,7 @@ export function makeBootScene(hooks: BootHooks) {
 
     create() {
       makeFxTextures(this);
+      Sfx.music();
       hooks.create?.(this);
       // SDK 初始化最多等 1.5 秒；失败也能玩（只是不能花 Sun）
       const timeout = new Promise((r) => setTimeout(r, 1500));
