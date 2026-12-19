@@ -1,25 +1,40 @@
 "use client";
 // 大厅背景音乐。文件由 collect-games 从 content/art/music 拷到 public/audio（内容组提供）。
-// 静音开关和 games/_kit、游戏模板共用同一个 localStorage 键，大厅里静音后进游戏也是静音。
+// 开关和 games/_kit、游戏模板共用 localStorage：
+//   khelo:muted      全部声音关（游戏里的喇叭按钮）
+//   khelo:music-off  只关背景音乐（大厅页头的音乐按钮、游戏里的音符按钮）
+// 大厅只有音乐没有音效，所以页头只放音乐开关；两个键任一为 true 大厅都不放音乐。
 import { useEffect, useState } from "react";
 
 export const MUTE_KEY = "khelo:muted";
+export const MUSIC_OFF_KEY = "khelo:music-off";
 const EVT = "k24:mute";
 const VOLUME = 0.3;
 
-export function isMuted(): boolean {
-  try { return JSON.parse(localStorage.getItem(MUTE_KEY) || "false") === true; } catch { return false; }
+function flag(key: string): boolean {
+  try { return JSON.parse(localStorage.getItem(key) || "false") === true; } catch { return false; }
 }
 
-export function setMuted(m: boolean) {
-  try { localStorage.setItem(MUTE_KEY, JSON.stringify(m)); } catch { /* 无痕模式 */ }
+function save(key: string, v: boolean) {
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* 无痕模式 */ }
+}
+
+/** 大厅音乐是否关闭（关了音乐或全部静音）。 */
+export function isMusicOff(): boolean {
+  return flag(MUSIC_OFF_KEY) || flag(MUTE_KEY);
+}
+
+/** 打开时把"全部静音"也一起解除，否则用户点了开却还是没声音。 */
+export function setMusicOn(on: boolean) {
+  save(MUSIC_OFF_KEY, !on);
+  if (on) save(MUTE_KEY, false);
   window.dispatchEvent(new Event(EVT));
 }
 
-export function useMuted(): boolean {
+export function useMusicOff(): boolean {
   const [m, setM] = useState(false);
   useEffect(() => {
-    const sync = () => setM(isMuted());
+    const sync = () => setM(isMusicOff());
     sync();
     window.addEventListener(EVT, sync);
     window.addEventListener("storage", sync);
@@ -45,7 +60,7 @@ function el(): HTMLAudioElement {
 }
 
 function apply() {
-  const on = wanted && unlocked && !broken && !isMuted() && !document.hidden;
+  const on = wanted && unlocked && !broken && !isMusicOff() && !document.hidden;
   if (!on) { audio?.pause(); return; }
   void el().play().catch(() => { /* 还没解锁或文件缺失 */ });
 }

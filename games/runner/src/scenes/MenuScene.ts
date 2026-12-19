@@ -4,7 +4,7 @@ import { fadeIn, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { priceOf, sdkReady, spend } from '../../../_kit/src/sdk';
 import { loadJSON } from '../../../_kit/src/storage';
-import { label, makeButton, soundButton, spendButton, sunPill, toast } from '../../../_kit/src/ui';
+import { label, makeButton, audioButtons, spendButton, sunPill, toast } from '../../../_kit/src/ui';
 import { Backdrop, layout } from '../world';
 
 export class MenuScene extends Phaser.Scene {
@@ -123,7 +123,7 @@ export class MenuScene extends Phaser.Scene {
     }
 
     sunPill(this, 20, 62);
-    soundButton(this, W - 62, 62, 76);
+    audioButtons(this, W - 62, 62, 76);
   }
 
   override update(_time: number, delta: number) {

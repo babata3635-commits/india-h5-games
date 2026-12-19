@@ -3,7 +3,7 @@ import { GAME_CONFIG } from '../../game.config';
 import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, goto } from '../../../_kit/src/fx';
 import { t } from '../../../_kit/src/i18n';
-import { label, makeButton, makePanel, soundButton, sunPill } from '../../../_kit/src/ui';
+import { label, makeButton, makePanel, audioButtons, sunPill } from '../../../_kit/src/ui';
 import { LEVELS, loadProgress } from '../levels';
 import { drawVenue } from '../venue';
 
@@ -110,6 +110,6 @@ export class MenuScene extends Phaser.Scene {
       },
     );
     sunPill(this, 20, 62);
-    soundButton(this, W - 62, 62, 76);
+    audioButtons(this, W - 62, 62, 76);
   }
 }

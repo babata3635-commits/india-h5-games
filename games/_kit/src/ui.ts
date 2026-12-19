@@ -171,10 +171,13 @@ export function iconButton(
   const img = scene.add.image(x, y, UI, frame);
   const base = size / img.height;
   img.setScale(base);
-  img.setInteractive({ useHandCursor: true });
-  // 触控区域比图标大一圈
-  if (img.input)
-    img.input.hitArea = new Phaser.Geom.Circle(img.width / 2, img.height / 2, img.width * 0.7);
+  // 触控区域比图标大一圈。命中判断必须同时换成 Circle.Contains：
+  // 只换 hitArea 而保留默认的 Rectangle.Contains 时，圆形没有 width/height，永远点不中。
+  img.setInteractive({
+    hitArea: new Phaser.Geom.Circle(img.width / 2, img.height / 2, img.width * 0.7),
+    hitAreaCallback: Phaser.Geom.Circle.Contains,
+    useHandCursor: true,
+  });
   img.on('pointerdown', () =>
     scene.tweens.add({ targets: img, scale: base * 0.88, duration: 60, ease: 'Quad.Out' }),
   );
@@ -199,6 +202,38 @@ export function soundButton(scene: Phaser.Scene, x: number, y: number, size = 84
     size,
   );
   return b;
+}
+
+export function musicButton(scene: Phaser.Scene, x: number, y: number, size = 84) {
+  const b = iconButton(
+    scene,
+    x,
+    y,
+    Sfx.musicOff ? 'btn_music_off' : 'btn_music_on',
+    () => b.setFrame(Sfx.toggleMusic() ? 'btn_music_off' : 'btn_music_on'),
+    size,
+  );
+  return b;
+}
+
+/**
+ * 音乐 + 声音两个开关。(x, y) 是声音按钮的位置，音乐按钮放在它的 dir 方向（默认左边）。
+ * 返回一个容器，可直接 setDepth / 加进面板。
+ */
+export function audioButtons(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  size = 84,
+  dir: 'left' | 'right' | 'down' = 'left',
+) {
+  const gap = size * 1.18;
+  const mx = dir === 'left' ? x - gap : dir === 'right' ? x + gap : x;
+  const my = dir === 'down' ? y + gap : y;
+  return scene.add.container(0, 0, [
+    musicButton(scene, mx, my, size),
+    soundButton(scene, x, y, size),
+  ]);
 }
 
 /** 奶油色面板（九宫格）。 */

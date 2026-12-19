@@ -80,6 +80,46 @@
     "h": 96
    }
   },
+  "btn_music_off": {
+   "frame": {
+    "x": 590,
+    "y": 506,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "btn_music_on": {
+   "frame": {
+    "x": 834,
+    "y": 430,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
   "btn_pause": {
    "frame": {
     "x": 830,

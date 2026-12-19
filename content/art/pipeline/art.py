@@ -110,6 +110,10 @@ round_btn("btn_settings", C["purple"], f'<circle cx="48" cy="46" r="10" fill="no
     f'<path d="M{48 + 16 * math.cos(math.radians(a)):.1f} {46 + 16 * math.sin(math.radians(a)):.1f} L{48 + 24 * math.cos(math.radians(a)):.1f} {46 + 24 * math.sin(math.radians(a)):.1f}" {W}/>' for a in range(0, 360, 60)))
 round_btn("btn_sound_on", C["teal"], f'<path d="M28 38 h10 l12 -10 v36 l-12 -10 h-10Z" fill="#fff" {W}/><path d="M60 36 q8 10 0 20 M66 30 q14 16 0 32" fill="none" {W}/>')
 round_btn("btn_sound_off", C["grey"], f'<path d="M28 38 h10 l12 -10 v36 l-12 -10 h-10Z" fill="#fff" {W}/><path d="M60 36 l14 20 M74 36 l-14 20" {W}/>')
+NOTE = (f'<path d="M40 60 V30 L66 24 V54" fill="none" {W}/><path d="M40 33 L66 27" stroke="#fff" stroke-width="10" stroke-linecap="round"/>'
+        f'<ellipse cx="33" cy="61" rx="9" ry="7" fill="#fff" transform="rotate(-20 33 61)"/><ellipse cx="59" cy="55" rx="9" ry="7" fill="#fff" transform="rotate(-20 59 55)"/>')
+round_btn("btn_music_on", C["saffron"], NOTE)
+round_btn("btn_music_off", C["grey"], NOTE + f'<path d="M24 24 L72 70" stroke="{C["grey"]}" stroke-width="16" stroke-linecap="round"/><path d="M24 24 L72 70" {W}/>')
 for nm, fill, sh in [("btn_primary", C["saffron"], C["orange"]), ("btn_secondary", C["teal"], "#167A72"), ("btn_disabled", C["lgrey"], C["grey"])]:
     add("ui", nm, 240, 96, f'<rect x="4" y="12" width="232" height="80" rx="40" fill="{sh}" stroke="{INK}" stroke-width="{SW}"/>'
         f'<rect x="4" y="4" width="232" height="78" rx="39" {st(fill)}/><rect x="28" y="14" width="150" height="14" rx="7" fill="#fff" opacity=".35"/>')

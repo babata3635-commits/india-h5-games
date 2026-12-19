@@ -16,7 +16,15 @@ import {
   waveBanner,
   type OutcomeOpts,
 } from '../../../_kit/src/tdui';
-import { iconButton, itemChip, label, makeButton, sunPill, toast } from '../../../_kit/src/ui';
+import {
+  audioButtons,
+  iconButton,
+  itemChip,
+  label,
+  makeButton,
+  sunPill,
+  toast,
+} from '../../../_kit/src/ui';
 import { Battle, cellOf, colOf, rowOf, type BattleEvent, type Pest } from '../logic/battle';
 import {
   CELLS,
@@ -146,6 +154,7 @@ export class GameScene extends Phaser.Scene {
       restart: () => this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
     });
     iconButton(this, 56, 58, 'btn_pause', () => this.openPause(), 72);
+    audioButtons(this, 141, 58, 72, 'right');
     this.water = coinPill(this, 104, 58, [DEF.atlas, 'drop'], this.logic.water);
     sunPill(this, W - 236, 58);
     for (let i = 0; i < HEARTS; i++)

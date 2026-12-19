@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { fadeIn, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
-import { label, makeButton, soundButton, sunPill } from '../../../_kit/src/ui';
+import { label, makeButton, audioButtons, sunPill } from '../../../_kit/src/ui';
 import { SHAPE_BY_ID } from '../logic/blocks';
 import { loadBest } from '../store';
 import { addBackground } from './art';
@@ -77,6 +77,6 @@ export class MenuScene extends Phaser.Scene {
       icon: 'btn_play',
     });
     sunPill(this, 20, 62);
-    soundButton(this, W - 62, 62, 76);
+    audioButtons(this, W - 62, 62, 76);
   }
 }

@@ -5,7 +5,7 @@ import { Sfx, queueCommonAudio } from './audio';
 import { FONT, makeFxTextures } from './fx';
 import { t } from './i18n';
 import { SunSDK, initSdk } from './sdk';
-import { dim, iconButton, label, makeButton, makePanel, popIn, soundButton } from './ui';
+import { audioButtons, dim, iconButton, label, makeButton, makePanel, popIn } from './ui';
 
 export interface BootHooks {
   gameId: string;
@@ -79,7 +79,7 @@ export class PauseScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     dim(this);
     const hasRestart = !!data.restart;
-    const ph = hasRestart ? 560 : 450;
+    const ph = hasRestart ? 600 : 490;
     const panel = this.add.container(W / 2, H / 2);
     panel.add(makePanel(this, 540, ph));
     panel.add(label(this, 0, -ph / 2 + 80, t('common.paused'), { size: 60, color: '#1D2B53' }));
@@ -120,7 +120,7 @@ export class PauseScene extends Phaser.Scene {
         { width: 400, style: 'secondary', height: 88 },
       ),
     );
-    panel.add(soundButton(this, 0, y + 100, 72));
+    panel.add(audioButtons(this, 43, y + 100, 72));
     panel.add(iconButton(this, 250, -ph / 2 + 20, 'btn_close', () => this.resumeGame(data), 64));
     popIn(this, panel);
   }
