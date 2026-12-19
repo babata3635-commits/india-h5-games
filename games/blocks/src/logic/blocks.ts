@@ -132,7 +132,8 @@ export class Game {
   }
 
   fits(shape: Shape): boolean {
-    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (this.canPlace(shape, r, c)) return true;
+    for (let r = 0; r < SIZE; r++)
+      for (let c = 0; c < SIZE; c++) if (this.canPlace(shape, r, c)) return true;
     return false;
   }
 
@@ -214,7 +215,15 @@ export class Game {
     if (perfect) gained += SCORE.perfect;
     this.score += gained;
     if (this.tray.every((p) => !p)) this.deal();
-    return { placed: piece.shape.cells.length, rows, cols, cleared, gained, combo: this.combo, perfect };
+    return {
+      placed: piece.shape.cells.length,
+      rows,
+      cols,
+      cleared,
+      gained,
+      combo: this.combo,
+      perfect,
+    };
   }
 
   /** 把 shape 放在 (r, c) 会消掉哪些行列（拖动时预览用）。放不下返回 null。 */

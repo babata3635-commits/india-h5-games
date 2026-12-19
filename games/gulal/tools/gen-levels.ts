@@ -27,7 +27,9 @@ interface Spec {
 }
 
 const SPECS: Spec[] = [];
-const COLORS = [2, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7, 8, 6, 7, 7, 8, 8, 8, 9, 9, 9, 9, 10, 10, 10, 10, 10];
+const COLORS = [
+  2, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 7, 7, 8, 6, 7, 7, 8, 8, 8, 9, 9, 9, 9, 10, 10, 10, 10, 10,
+];
 COLORS.forEach((colors, i) => {
   const id = i + 1;
   SPECS.push({
@@ -35,7 +37,16 @@ COLORS.forEach((colors, i) => {
     colors,
     empty: id === 1 ? 1 : 2,
     hidden: id >= 16 && id % 3 !== 2,
-    tutorial: id === 1 ? 'gulal.tut.pour' : id === 2 ? 'gulal.tut.same' : id === 4 ? 'gulal.tut.undo' : id === 16 ? 'gulal.tut.hidden' : undefined,
+    tutorial:
+      id === 1
+        ? 'gulal.tut.pour'
+        : id === 2
+          ? 'gulal.tut.same'
+          : id === 4
+            ? 'gulal.tut.undo'
+            : id === 16
+              ? 'gulal.tut.hidden'
+              : undefined,
   });
 });
 
@@ -78,5 +89,7 @@ for (const spec of SPECS) {
   const lv = make(spec);
   const file = `level-${String(lv.id).padStart(3, '0')}.json`;
   writeFileSync(path.join(dir, file), JSON.stringify(lv) + '\n');
-  console.log(`${file}  colors ${spec.colors}  tubes ${lv.tubes.length}  hidden ${lv.hidden}  par ${lv.par}  stars ≤${lv.stars[0]}/≤${lv.stars[1]}`);
+  console.log(
+    `${file}  colors ${spec.colors}  tubes ${lv.tubes.length}  hidden ${lv.hidden}  par ${lv.par}  stars ≤${lv.stars[0]}/≤${lv.stars[1]}`,
+  );
 }

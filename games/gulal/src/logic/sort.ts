@@ -239,6 +239,8 @@ export class Board {
   }
 
   score(): number {
-    return this.solved ? this.stars() * 1000 + Math.max(0, this.level.stars[1] - this.moves) * 20 : 0;
+    return this.solved
+      ? this.stars() * 1000 + Math.max(0, this.level.stars[1] - this.moves) * 20
+      : 0;
   }
 }

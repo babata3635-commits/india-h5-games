@@ -1,7 +1,16 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { Board, CAP, canPour, isSolved, pour, shortest, solve, type LevelData } from '../src/logic/sort';
+import {
+  Board,
+  CAP,
+  canPour,
+  isSolved,
+  pour,
+  shortest,
+  solve,
+  type LevelData,
+} from '../src/logic/sort';
 
 const dir = path.join(__dirname, '../levels');
 const LEVELS: LevelData[] = readdirSync(dir)
@@ -73,7 +82,12 @@ describe('Board', () => {
   });
 
   it('extra tube helps', () => {
-    const b = new Board(lv([[1, 2, 1, 2], [2, 1, 2, 1]]));
+    const b = new Board(
+      lv([
+        [1, 2, 1, 2],
+        [2, 1, 2, 1],
+      ]),
+    );
     expect(b.stuck).toBe(true);
     b.addTube();
     expect(b.stuck).toBe(false);

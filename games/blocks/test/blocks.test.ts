@@ -34,7 +34,16 @@ describe('Game', () => {
 
   it('clears full rows and columns at once and scores combos', () => {
     const g = new Game(2);
-    fill(g, ['#######.', '.......#', '.......#', '.......#', '.......#', '.......#', '.......#', '........']);
+    fill(g, [
+      '#######.',
+      '.......#',
+      '.......#',
+      '.......#',
+      '.......#',
+      '.......#',
+      '.......#',
+      '........',
+    ]);
     g.tray[0] = { shape: SHAPE_BY_ID.dot!, color: 3 };
     g.grid[7]![7] = 1;
     const r = g.place(0, 0, 7)!;
@@ -58,7 +67,10 @@ describe('Game', () => {
 
   it('detects game over and revive frees the centre', () => {
     const g = new Game(4);
-    fill(g, Array.from({ length: SIZE }, (_, r) => (r % 2 ? '#.#.#.#.' : '.#.#.#.#')));
+    fill(
+      g,
+      Array.from({ length: SIZE }, (_, r) => (r % 2 ? '#.#.#.#.' : '.#.#.#.#')),
+    );
     g.tray = [{ shape: SHAPE_BY_ID.o2!, color: 1 }, null, null];
     expect(g.over).toBe(true);
     const cleared = g.revive();
@@ -70,7 +82,10 @@ describe('Game', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const g = new Game(seed);
       // 只剩零散单格的棋盘：大多数块放不下
-      fill(g, Array.from({ length: SIZE }, (_, r) => (r % 2 ? '#.#.#.#.' : '.#.#.#.#')));
+      fill(
+        g,
+        Array.from({ length: SIZE }, (_, r) => (r % 2 ? '#.#.#.#.' : '.#.#.#.#')),
+      );
       g.tray = [{ shape: SHAPE_BY_ID.o3!, color: 1 }, null, null];
       g.reroll();
       expect(g.tray.filter(Boolean)).toHaveLength(1);
@@ -80,7 +95,16 @@ describe('Game', () => {
 
   it('previews the lines a placement would clear without changing the board', () => {
     const g = new Game(6);
-    fill(g, ['######..', '........', '........', '........', '........', '........', '........', '........']);
+    fill(g, [
+      '######..',
+      '........',
+      '........',
+      '........',
+      '........',
+      '........',
+      '........',
+      '........',
+    ]);
     expect(g.previewClears(SHAPE_BY_ID.i2h!, 0, 6)).toEqual({ rows: [0], cols: [] });
     expect(g.previewClears(SHAPE_BY_ID.i2h!, 1, 0)).toEqual({ rows: [], cols: [] });
     expect(g.previewClears(SHAPE_BY_ID.i2h!, 0, 5)).toBeNull();
