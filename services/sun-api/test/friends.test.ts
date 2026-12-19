@@ -430,3 +430,65 @@ describe('好友互转 Sun', () => {
     expect((await send(a, cb, 5_000)).status).toBe(403);
   });
 });
+
+describe('玩家资料卡', () => {
+  it('能看到对方昵称、头像、签名、VIP、阳光余额和关系；关系随加好友变化', async () => {
+    const a = await t.guest();
+    const b = await t.fundedGuest(123_000);
+    const cb = await code(b);
+    await t.db
+      .prepare(
+        `INSERT INTO profiles (user_id, nickname, avatar, bio, registered_at, updated_at) VALUES (?, 'Asha', '🦚', 'Cricket fan', ?, ?)`,
+      )
+      .bind(b.userId, Date.now(), Date.now())
+      .run();
+    const card = async (g: G, pid: string) => t.call('GET', `/players/${pid}`, { token: g.token });
+
+    let r = await card(a, cb);
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({
+      playerId: cb,
+      name: 'Asha',
+      avatar: '🦚',
+      bio: 'Cricket fan',
+      registered: true,
+      balance: 123_000,
+      relation: 'none',
+      canSendAt: null,
+    });
+    expect(typeof r.json.level).toBe('number');
+    expect(r.json).not.toHaveProperty('userId');
+
+    const ca = await code(a);
+    await t.call('POST', '/friends/request', { token: a.token, body: { code: cb } });
+    expect((await card(a, cb)).json.relation).toBe('requested');
+    // b 注册后游客 token 失效，用 a 的视角看 b、用 DB 模拟 b 同意
+    await t.db
+      .prepare('INSERT INTO friends (user_id, friend_id, since) VALUES (?1, ?2, ?3), (?2, ?1, ?3)')
+      .bind(a.userId, b.userId, Date.now())
+      .run();
+    r = await card(a, cb);
+    expect(r.json.relation).toBe('friend');
+    expect(r.json.canSendAt).toBeGreaterThan(Date.now());
+
+    const self = await card(a, ca);
+    expect(self.json).toMatchObject({ relation: 'self', registered: false, name: null });
+  });
+
+  it('对方给我发了申请 → incoming；封号的人 404；格式不对 400；没登录 401', async () => {
+    const a = await t.guest();
+    const b = await t.guest();
+    await t.call('POST', '/friends/request', { token: b.token, body: { code: await code(a) } });
+    const cb = await code(b);
+    expect((await t.call('GET', `/players/${cb}`, { token: a.token })).json.relation).toBe(
+      'incoming',
+    );
+    expect((await t.call('GET', '/players/abc', { token: a.token })).status).toBe(400);
+    expect((await t.call('GET', `/players/${cb}`)).status).toBe(401);
+    await t.call('POST', `/admin/users/${b.userId}/status`, {
+      token: ADMIN,
+      body: { status: 'banned' },
+    });
+    expect((await t.call('GET', `/players/${cb}`, { token: a.token })).status).toBe(404);
+  });
+});

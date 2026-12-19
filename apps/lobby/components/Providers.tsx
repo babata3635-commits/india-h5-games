@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store";
 import AuthModal from "@/components/AuthModal";
 import RedeemModal from "@/components/RedeemModal";
 import CoinBurst from "@/components/CoinBurst";
+import PlayerCardHost from "@/components/PlayerCardHost";
 import SpendConfirmModal from "@/components/SpendConfirmModal";
 import type { SpendPrompt } from "@khelo/sun-sdk";
 import { SERVER_WALLET, refreshWallet } from "@/lib/server-wallet";
@@ -93,6 +94,7 @@ export default function Providers({ children }: { children: ReactNode }) {
         {children}
         <CoinBurst />
         {SERVER_WALLET && <AccountLangSync />}
+        {SERVER_WALLET && <PlayerCardHost />}
         {auth && <AuthModal open={auth} onClose={() => setAuth(null)} />}
         {spend && <SpendConfirmModal prompt={spend.prompt} onClose={(ok) => { spend.resolve(ok); setSpend(null); }} />}
         {redeem && <RedeemModal need={redeem.need} onClose={(redeemed) => { redeem.resolve?.(redeemed); setRedeem(null); }} />}

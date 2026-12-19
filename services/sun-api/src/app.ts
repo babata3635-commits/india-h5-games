@@ -64,6 +64,7 @@ import {
 import {
   adminTransfers,
   friendsOverview,
+  playerCard,
   myTransfers,
   putTransferSettings,
   removeFriend,
@@ -268,6 +269,7 @@ export function createApp() {
     '/v1/friends',
     '/v1/friends/*',
     '/v1/transfers',
+    '/v1/players/*',
   ])
     app.use(p, auth);
 
@@ -793,6 +795,12 @@ export function createApp() {
   app.post('/v1/friends/remove', async (c) => {
     await friendLimit(c);
     return c.json(await removeFriend(c.env.DB, c.get('userId'), (await body(c)).code));
+  });
+
+  /** 玩家资料卡（排行榜、好友列表、按 ID 搜索点开时用） */
+  app.get('/v1/players/:playerId', async (c) => {
+    await enforce(c.env.DB, `player-card:user:${c.get('userId')}`, 120, 60, Date.now());
+    return c.json(await playerCard(c.env, c.get('userId'), c.req.param('playerId'), Date.now()));
   });
 
   app.get('/v1/transfers', async (c) => {
