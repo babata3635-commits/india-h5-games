@@ -102,9 +102,19 @@ export function serverLedger(): ServerTx[] { return ledger; }
 /** 服务端返回了新余额（兑换、扣费之后）时调用。 */
 export function setServerBalance(next: number) {
   if (next === balance) return;
+  const spent = balance !== null && next < balance;
   balance = next;
   ls.set(CACHE, String(next));
   emit();
+  // 花了 Sun 之后 VIP 等级可能变了：稍等合并几笔扣费，再拉一次钱包（带 vip），头像和等级图标随之更新
+  if (spent) scheduleVipRefresh();
+}
+
+let vipTimer: ReturnType<typeof setTimeout> | null = null;
+function scheduleVipRefresh() {
+  if (typeof window === "undefined") return;
+  if (vipTimer) clearTimeout(vipTimer);
+  vipTimer = setTimeout(() => { vipTimer = null; void refreshWallet(); }, 1500);
 }
 
 let inflight: Promise<void> | null = null;

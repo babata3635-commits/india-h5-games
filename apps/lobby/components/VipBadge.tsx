@@ -265,8 +265,16 @@ export function VipBadge({ level, size = 28, label = false, mini = false, classN
 /**
  * 名字旁的等级标签："VIP7"。金属渐变底 + 深色金属描边；VIP3 起扫光，VIP7 起带小皇冠，VIP10 黑底暗金字。
  */
-export function VipTag({ level, height = 16, className = "" }: { level: number; height?: number; className?: string }) {
+export function VipTag({ level, height = 16, className = "", icon = true }: { level: number; height?: number; className?: string; /** 标签左边放当前等级的徽章图标（用户要求），默认开 */ icon?: boolean }) {
   const lv = clampLevel(level);
+  if (icon) {
+    return (
+      <span className={`inline-flex shrink-0 items-center ${className}`} style={{ gap: Math.max(1, Math.round(height * 0.1)) }}>
+        <VipBadge level={lv} size={Math.round(height * 1.9)} mini={height < 24} />
+        <VipTag level={lv} height={height} icon={false} />
+      </span>
+    );
+  }
   const L = VIP_LOOKS[lv]!;
   const [hi, li, mid, dk, deep] = L.metal;
   const fs = Math.round(height * 0.6);
