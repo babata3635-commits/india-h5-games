@@ -2,7 +2,7 @@
 // Cricket Super Over Predictor — a Sun-value prediction game with realistic
 // T20 outcome probabilities. Bet, pick an outcome, watch the ball resolve.
 import { useEffect, useRef, useState } from "react";
-import { getBalance, getUser, addSun, spendSun } from "@/lib/store";
+import { getBalance, addSun, spendSun } from "@/lib/store";
 import { celebrate } from "@/components/CoinBurst";
 import { useUI } from "@/lib/ui";
 import { SunMark } from "@/components/SunMark";
