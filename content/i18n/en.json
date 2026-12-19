@@ -163,6 +163,16 @@
     "drop": {
       "name": "Gulal Drop",
       "tagline": "Drop the colour ball, hit the big pot!"
+    },
+    "blocks": {
+      "name": "Rangoli Blocks",
+      "short": "Drop the blocks, fill the lines, make it bloom!",
+      "store": "Drag colourful rangoli blocks onto the board. Fill a whole row or column to clear it, clear several at once for big points and keep clearing to build a combo. How long can you keep the board open? Use Sun to swap your blocks or revive when you run out of space."
+    },
+    "rang": {
+      "name": "Rang Sort",
+      "short": "Pour the colours until every bottle is one shade!",
+      "store": "Holi is here and the colours got mixed up! Tap a bottle, then tap another to pour the top colour across. Sort every bottle into one colour to finish the level. 30 levels, from easy warm-ups to mystery bottles that only show their top layer. Undo is always free. Stuck? Use Sun for a hint, an extra bottle or to skip."
     }
   },
   "runner": {
@@ -450,5 +460,37 @@
     "rules2": "Higher risk = tiny middle pots but huge edge pots.",
     "rules3": "Drop 1, 3 or 5 balls at once; each ball costs your bet. Paths are decided by the server.",
     "rules4": "Some balls are golden: that ball's win is multiplied ×2 to ×{max}."
+  },
+  "blocks": {
+    "perfect": "Board clear!",
+    "combo": "Combo ×{n}",
+    "noSpace": "No space left!",
+    "reviveBody": "Clear the middle of the board and get new blocks.",
+    "lines": "{n} lines cleared",
+    "praise": {
+      "b": "Double!",
+      "c": "Triple!",
+      "d": "Rangoli Magic!"
+    }
+  },
+  "rang": {
+    "moves": "Moves",
+    "undo": "Undo",
+    "extraTube": "+1 bottle",
+    "noMoves": "No moves left — undo or use a hint",
+    "sorted": "Sorted!",
+    "noHint": "Undo a few moves first — this mix has no way out",
+    "tut": {
+      "pour": "Tap a bottle, then tap another to pour the top colour.",
+      "same": "You can only pour onto the same colour or into an empty bottle.",
+      "undo": "Made a mistake? Undo is free!",
+      "hidden": "Mystery bottles! Lower colours show up when you uncover them."
+    },
+    "praise": {
+      "a": "Rang Barse!",
+      "b": "Colourful!",
+      "c": "Holi Hai!",
+      "d": "Super Sort!"
+    }
   }
 }
