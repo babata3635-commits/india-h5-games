@@ -83,7 +83,7 @@ export function logout() { if (!isBrowser()) return; localStorage.removeItem(SES
 // 设置了 NEXT_PUBLIC_SUN_API（SERVER_WALLET）时，余额和流水来自服务端（lib/server-wallet.ts），
 // 这里的 getBalance 只是读显示用的缓存，addSun / spendSun / redeemKey 一律不生效：
 // 前端不能自己加减余额。没设置时沿用下面的浏览器本地钱包，只供本地开发。
-const SERVER_TX_TYPE = { redeem: "redeem", spend: "item", adjust: "welcome", bonus: "welcome" } as const;
+const SERVER_TX_TYPE = { redeem: "redeem", spend: "item", adjust: "welcome", bonus: "welcome", bet: "bet", win: "win" } as const;
 export function getBalance(): number { return SERVER_WALLET ? serverBalance() : Number(read(scope("balance"), 0)); }
 export function getTransactions(): Transaction[] {
   if (SERVER_WALLET) return serverLedger().map((t) => ({ id: t.id, type: SERVER_TX_TYPE[t.type] ?? "item", sun: t.sun, note: t.note, at: t.at }));

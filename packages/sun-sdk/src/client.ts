@@ -13,9 +13,17 @@ import {
   type Envelope,
   type InitResult,
   type ResponsePayload,
+  type RoundPayload,
   type SpendOkResult,
 } from './protocol';
-import { WalletError, findPrice, type PriceItem, type SunItem } from './types';
+import {
+  WalletError,
+  findPrice,
+  type PriceItem,
+  type RoundRequest,
+  type RoundResponse,
+  type SunItem,
+} from './types';
 
 export interface InitOptions {
   gameId: string;
@@ -38,6 +46,15 @@ export type SpendOutcome =
   | { ok: true; ticket: string; balance: number }
   | { ok: false; reason: 'cancelled' | 'insufficient' | 'error' };
 
+export type RoundOutcome =
+  | { ok: true; result: RoundResponse }
+  | {
+      ok: false;
+      /** insufficient = 余额不足；其余见 message：DAILY_LIMIT / ROUND_CONFLICT / WAGER_DISABLED / timeout … */
+      reason: 'insufficient' | 'error';
+      message?: string;
+    };
+
 export interface ClientEnv {
   /** 强制模式；不传则自动判断 */
   mode?: 'host' | 'mock';
@@ -47,7 +64,7 @@ export interface ClientEnv {
   mockWallet?: MockWallet;
   /** mock 模式的确认弹窗；返回 true 表示确认 */
   mockConfirm?: (info: { title: string; message: string }) => Promise<boolean>;
-  timeouts?: { init?: number; spend?: number };
+  timeouts?: { init?: number; spend?: number; round?: number };
 }
 
 type Unsub = () => void;
@@ -290,6 +307,63 @@ export class SunSDKClient {
     } finally {
       this.resumeCbs.forEach((cb) => cb());
     }
+  }
+
+  /**
+   * 竞猜对局请求（开局/走一步/查当前局/查配置）。结果由服务端产生，游戏只负责演出来。
+   * 不会抛异常。defer: true 时大厅先不更新余额显示，等游戏调 reveal()（防止开奖动画还没播完就剧透）。
+   */
+  async requestRound(req: RoundPayload): Promise<RoundOutcome> {
+    if (!this.mode) return { ok: false, reason: 'error', message: 'not_initialized' };
+    const defer = 'defer' in req && req.defer === true;
+    try {
+      if (this.mode === 'mock') {
+        const w = this.wallet!;
+        const res = await w.round({ ...req, gameId: this.gameId } as RoundRequest);
+        if (res.op === 'start' || res.op === 'act') {
+          if (!defer) this.setBalance(res.round.balance);
+          else this.deferred = res.round.balance;
+        }
+        return { ok: true, result: res };
+      }
+      const res = await this.request('round', req, this.env.timeouts?.round ?? TIMEOUTS.round);
+      if (!res.ok)
+        return {
+          ok: false,
+          reason: res.error.code === 'insufficient' ? 'insufficient' : 'error',
+          message: res.error.message,
+        };
+      const r = res.result as RoundResponse;
+      if (r.op === 'start' || r.op === 'act') {
+        if (!defer) this.setBalance(r.round.balance);
+        else this.deferred = r.round.balance;
+      }
+      return { ok: true, result: r };
+    } catch (e) {
+      if (e instanceof WalletError)
+        return {
+          ok: false,
+          reason: e.code === 'INSUFFICIENT' ? 'insufficient' : 'error',
+          message: e.code,
+        };
+      return { ok: false, reason: 'error' };
+    }
+  }
+
+  private deferred: number | null = null;
+
+  /** 开奖动画播完：更新余额显示（游戏内和大厅）。 */
+  reveal() {
+    if (this.deferred !== null) {
+      this.setBalance(this.deferred);
+      this.deferred = null;
+    }
+    this.channel?.send(makeEnvelope('reveal'));
+  }
+
+  /** 请大厅打开 Key 兑换窗口（模拟模式下没有效果）。 */
+  openRedeem() {
+    this.channel?.send(makeEnvelope('openRedeem'));
   }
 
   reportProgress(p: { level: number; score: number }) {

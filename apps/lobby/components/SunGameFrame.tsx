@@ -42,6 +42,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad 
       ui: {
         confirmSpend: (p) => uiRef.current.confirmSpend(p),
         promptRedeem: (p) => uiRef.current.promptRedeem(p),
+        openRedeem: () => uiRef.current.openRedeem(),
       },
       onError: (e) => console.warn("[khelo24] SunHost error", e),
     });

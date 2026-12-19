@@ -222,3 +222,101 @@ describe('SunSDK mock mode', () => {
     expect(await sdk.requestSpend('skip_level')).toEqual({ ok: false, reason: 'insufficient' });
   });
 });
+
+describe('竞猜对局 round', () => {
+  it('gameId 由大厅填（游戏不能冒充别的游戏）；defer 时等 reveal 再更新余额', async () => {
+    const [gameCh, hostCh] = memoryChannelPair();
+    const wallet = new MockWallet({ initialBalance: 10_000 });
+    const onBalance = vi.fn();
+    new SunHost({
+      gameId: 'hilo',
+      channel: hostCh,
+      wallet,
+      ui: { confirmSpend: async () => true, promptRedeem: async () => false },
+      onBalance,
+    });
+    const sdk = new SunSDKClient({ channel: gameCh, timeouts: { init: 200, round: 500 } });
+    await sdk.init({ gameId: 'hilo' });
+
+    const cfg = await sdk.requestRound({ op: 'config' });
+    expect(cfg.ok && cfg.result.op === 'config' && cfg.result.info.gameId).toBe('hilo');
+
+    const r = await sdk.requestRound({
+      op: 'start',
+      clientRoundId: 'hilo-test-0001',
+      params: { stake: 1000 },
+      gameId: 'rally',
+    } as never);
+    expect(r.ok).toBe(true);
+    if (!r.ok || r.result.op !== 'start') throw new Error('start failed');
+    expect(r.result.round.gameId).toBe('hilo');
+    expect(r.result.round.balance).toBe(9_000);
+    expect(onBalance).toHaveBeenLastCalledWith(9_000);
+    expect(sdk.getBalance()).toBe(9_000);
+
+    // defer：先不更新显示，reveal 后才更新
+    onBalance.mockClear();
+    const round = r.result.round;
+    const skip = await sdk.requestRound({
+      op: 'act',
+      roundId: round.roundId,
+      actionId: 'hilo-act-0001',
+      seq: 0,
+      action: { type: 'skip' },
+      defer: true,
+    });
+    expect(skip.ok).toBe(true);
+    expect(onBalance).not.toHaveBeenCalled();
+    sdk.reveal();
+    await new Promise((res) => setTimeout(res, 0));
+    expect(onBalance).toHaveBeenCalledWith(9_000);
+  });
+
+  it('余额不足返回 insufficient；不支持竞猜的钱包返回 error', async () => {
+    const { sdk } = setup({ balance: 100 });
+    await sdk.init({ gameId: 'demo' });
+    const r = await sdk.requestRound({ op: 'config' });
+    // demo 不是竞猜游戏
+    expect(r.ok).toBe(false);
+
+    const [gameCh, hostCh] = memoryChannelPair();
+    const w = new MockWallet({ initialBalance: 100 });
+    new SunHost({
+      gameId: 'hilo',
+      channel: hostCh,
+      wallet: w,
+      ui: { confirmSpend: async () => true, promptRedeem: async () => false },
+    });
+    const s2 = new SunSDKClient({ channel: gameCh, timeouts: { init: 200, round: 500 } });
+    await s2.init({ gameId: 'hilo' });
+    const poor = await s2.requestRound({
+      op: 'start',
+      clientRoundId: 'hilo-poor-0001',
+      params: { stake: 500 },
+    });
+    expect(poor).toMatchObject({ ok: false, reason: 'insufficient' });
+
+    const [g3, h3] = memoryChannelPair();
+    const bare: WalletBackend = {
+      login: () => w.login(),
+      getWallet: () => w.getWallet(),
+      redeem: (c) => w.redeem(c),
+      getPrices: (g) => w.getPrices(g),
+      spend: (q) => w.spend(q),
+      startSession: (g) => w.startSession(g),
+      endSession: (q) => w.endSession(q),
+    };
+    new SunHost({
+      gameId: 'hilo',
+      channel: h3,
+      wallet: bare,
+      ui: { confirmSpend: async () => true, promptRedeem: async () => false },
+    });
+    const s3 = new SunSDKClient({ channel: g3, timeouts: { init: 200, round: 500 } });
+    await s3.init({ gameId: 'hilo' });
+    expect(await s3.requestRound({ op: 'config' })).toMatchObject({
+      ok: false,
+      message: 'unsupported',
+    });
+  });
+});

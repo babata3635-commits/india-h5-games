@@ -1,0 +1,335 @@
+{
+ "frames": {
+  "arrow_down": {
+   "frame": {
+    "x": 474,
+    "y": 610,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "arrow_up": {
+   "frame": {
+    "x": 374,
+    "y": 610,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "charkhi": {
+   "frame": {
+    "x": 2,
+    "y": 610,
+    "w": 120,
+    "h": 160
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 160
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 160
+   }
+  },
+  "chip_lose": {
+   "frame": {
+    "x": 642,
+    "y": 610,
+    "w": 64,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 80
+   }
+  },
+  "chip_win": {
+   "frame": {
+    "x": 574,
+    "y": 610,
+    "w": 64,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 80
+   }
+  },
+  "flyer_0": {
+   "frame": {
+    "x": 246,
+    "y": 306,
+    "w": 170,
+    "h": 210
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 210
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 210
+   }
+  },
+  "flyer_1": {
+   "frame": {
+    "x": 420,
+    "y": 306,
+    "w": 170,
+    "h": 210
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 210
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 210
+   }
+  },
+  "flyer_cheer": {
+   "frame": {
+    "x": 594,
+    "y": 306,
+    "w": 170,
+    "h": 210
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 210
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 210
+   }
+  },
+  "flyer_sad": {
+   "frame": {
+    "x": 768,
+    "y": 306,
+    "w": 170,
+    "h": 210
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 210
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 210
+   }
+  },
+  "kite_back": {
+   "frame": {
+    "x": 2,
+    "y": 306,
+    "w": 240,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 300
+   }
+  },
+  "kite_leaf": {
+   "frame": {
+    "x": 734,
+    "y": 2,
+    "w": 240,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 300
+   }
+  },
+  "kite_rose": {
+   "frame": {
+    "x": 246,
+    "y": 2,
+    "w": 240,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 300
+   }
+  },
+  "kite_saffron": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 240,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 300
+   }
+  },
+  "kite_teal": {
+   "frame": {
+    "x": 490,
+    "y": 2,
+    "w": 240,
+    "h": 300
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 300
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 300
+   }
+  },
+  "potli": {
+   "frame": {
+    "x": 126,
+    "y": 610,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "swap": {
+   "frame": {
+    "x": 258,
+    "y": 610,
+    "w": 112,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 112
+   }
+  }
+ },
+ "meta": {
+  "app": "khelo24 content pipeline",
+  "version": "1",
+  "image": "hilo.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 1024
+  },
+  "scale": "1"
+ }
+}
