@@ -149,6 +149,10 @@ class ServerWallet implements WalletBackend {
   endSession(req: { sessionId: string; score: number; level: number; tickets: string[] }) {
     return this.api.endSession(req);
   }
+  /** 好友房间入场券（游戏凭它建房、连实时对战） */
+  partyTicket() {
+    return this.api.partyTicket();
+  }
   /** 竞猜对局：结果由 sun-api 产生。defer 时先不更新页头余额，等游戏播完开奖动画发 reveal。 */
   async round(req: RoundRequest) {
     const r = await this.api.round(req);

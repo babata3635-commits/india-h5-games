@@ -16,9 +16,12 @@ import {
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
+import { getParty, type PartyMsg } from '../../../_kit/src/party';
+import { countdown } from '../../../_kit/src/partyui';
 import { Game, SIZE, shapeSize, type Piece, type PlaceResult } from '../logic/blocks';
 import { loadBest, saveBest } from '../store';
 import { addBackground } from './art';
+import { RaceHud, type RaceStart } from './race';
 
 /** 每局最多复活几次、换几次（和 prices.json 的 limits.perRun 一致） */
 const MAX_REVIVES = 2;
@@ -54,12 +57,22 @@ export class GameScene extends Phaser.Scene {
   private ended = false;
   private busy = false;
   private openPause!: () => void;
+  /** 好友限时比分（同一个种子，服务端按步校验） */
+  private race: RaceHud | null = null;
+  /** 已发给服务器的步数 */
+  private sent = 0;
+  private moves: number[][] = [];
+  private seed = 0;
+  private round = 0;
 
   constructor() {
     super('Game');
   }
 
-  init() {
+  init(data: { party?: boolean } = {}) {
+    this.race = data.party && getParty() ? new RaceHud(this) : null;
+    this.sent = 0;
+    this.moves = [];
     this.views = [];
     this.slots = [];
     this.ghosts = [];
@@ -79,15 +92,20 @@ export class GameScene extends Phaser.Scene {
     addBackground(this, 'bg_rangoli');
     this.logic = new Game();
 
-    this.openPause = bindPause(this, { home: 'Menu', restart: () => this.scene.restart() });
-    iconButton(this, 62, 62, 'btn_pause', () => this.openPause(), 76);
-    sunPill(this, W - 236, 62);
-
+    if (this.race) {
+      // 好友对战不能暂停（时间照走）：左上角是离开
+      this.openPause = () => undefined;
+      iconButton(this, 62, 62, 'btn_home', () => this.confirmLeave(), 76);
+    } else {
+      this.openPause = bindPause(this, { home: 'Menu', restart: () => this.scene.restart() });
+      iconButton(this, 62, 62, 'btn_pause', () => this.openPause(), 76);
+      sunPill(this, W - 236, 62);
+      label(this, W / 2, 132, `${t('common.best')} ${num(loadBest())}`, {
+        size: 28,
+        color: '#FFC93C',
+      });
+    }
     // 分数
-    label(this, W / 2, 132, `${t('common.best')} ${num(loadBest())}`, {
-      size: 28,
-      color: '#FFC93C',
-    });
     this.scoreText = label(this, W / 2, 186, '0', {
       size: 76,
       color: '#FFFFFF',
@@ -142,7 +160,7 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerup', () => this.endDrag());
     this.input.on('pointerupoutside', () => this.endDrag());
 
-    if (sdkReady()) {
+    if (sdkReady() && !this.race) {
       this.rerollChip = itemChip(
         this,
         W - 76,
@@ -153,7 +171,149 @@ export class GameScene extends Phaser.Scene {
         84,
       );
     }
+    if (this.race) this.startRace();
+    else this.dealViews(true);
+  }
+
+  // ───────────────────────── 好友限时比分
+
+  private startRace() {
+    const race = this.race!;
+    this.busy = true; // 倒计时结束前不能拖
+    let started = false;
+    const off = race.party.follow((m: PartyMsg) => {
+      if (m.t === 'race:start') {
+        if (started) {
+          const mv = (m.moves as number[][] | null) ?? [];
+          const same =
+            m.round === this.round &&
+            mv.length <= this.moves.length &&
+            mv.every((x, i) => x.join() === this.moves[i]!.join());
+          if (same) {
+            // 断线重连：服务器记到哪一步，从下一步接着补发
+            this.sent = mv.length;
+            this.flush();
+          } else this.scene.restart({ party: true }); // 房主点了“再来一局”
+          return;
+        }
+        started = true;
+        this.onRaceStart(m as unknown as RaceStart);
+      } else if (m.t === 'race:score') race.onScore(m);
+      else if (m.t === 'race:reject') this.resync(m.moves as number[][]);
+      else if (m.t === 'race:end') {
+        this.ended = true;
+        this.busy = true;
+        this.time.delayedCall(300, () => race.results(m));
+      }
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
+    this.events.on('race:timeup', () => {
+      if (this.ended) return;
+      this.dragging = -1;
+      this.busy = true;
+      Sfx.play('gameover', { volume: 0.5 });
+      race.waiting(t('party.timeUp'));
+    });
+  }
+
+  private onRaceStart(st: RaceStart) {
+    const race = this.race!;
+    this.seed = st.seed;
+    this.round = st.round;
+    this.logic = new Game(st.seed);
+    race.build(st);
+    if (st.moves?.length) {
+      // 重连：按服务器记下的步重放，还原棋盘
+      this.resync(st.moves);
+      this.busy = false;
+      if (this.logic.over) this.onStuck();
+      return;
+    }
     this.dealViews(true);
+    countdown(this, st.startIn, () => {
+      this.busy = false;
+    });
+  }
+
+  /** 按服务器的步数重建棋盘（重连、或本地和服务器对不上时） */
+  private resync(moves: number[][]) {
+    const g = new Game(this.seed);
+    for (const [slot, r, c] of moves) g.place(slot!, r!, c!);
+    this.logic = g;
+    this.moves = moves.map((m) => m.slice());
+    this.sent = moves.length;
+    this.eachBlock((img) => img.destroy());
+    for (let r = 0; r < SIZE; r++)
+      for (let c = 0; c < SIZE; c++) {
+        const col = g.grid[r]![c]!;
+        if (!col) {
+          this.views[r]![c] = null;
+          continue;
+        }
+        const { x, y } = this.cellXY(r, c);
+        this.views[r]![c] = this.add.image(x, y, 'blocks', `block_${col}`).setScale(BLOCK_SCALE);
+      }
+    this.shownScore = g.score;
+    this.scoreText.setText(num(g.score));
+    this.dealViews();
+  }
+
+  private sendMove(slot: number, r: number, c: number) {
+    const mv = [slot, r, c];
+    this.moves.push(mv);
+    this.flush();
+  }
+
+  /** 把还没发出去的步按顺序发给服务器（断线重连后补发） */
+  private flush() {
+    const party = this.race?.party;
+    if (!party) return;
+    while (this.sent < this.moves.length) {
+      if (!party.send({ t: 'place', n: this.sent, mv: this.moves[this.sent] })) return;
+      this.sent++;
+    }
+  }
+
+  private confirmLeave() {
+    const { width: W, height: H } = this.scale;
+    const shade = dim(this, 0.55).setDepth(400);
+    const panel = this.add.container(W / 2, H / 2).setDepth(401);
+    panel.add(makePanel(this, 560, 360));
+    panel.add(
+      label(this, 0, -90, t('party.leaveAsk'), {
+        size: 38,
+        color: '#1D2B53',
+        stroke: false,
+        wrap: 480,
+      }),
+    );
+    panel.add(
+      makeButton(
+        this,
+        -130,
+        80,
+        t('party.leave'),
+        () => {
+          this.race?.party.leave();
+          goto(this, 'Menu');
+        },
+        { width: 230, height: 88, style: 'plain' },
+      ),
+    );
+    panel.add(
+      makeButton(
+        this,
+        130,
+        80,
+        t('common.back'),
+        () => {
+          shade.destroy();
+          panel.destroy();
+        },
+        { width: 230, height: 88 },
+      ),
+    );
+    popIn(this, panel);
   }
 
   private cellXY(r: number, c: number) {
@@ -297,6 +457,7 @@ export class GameScene extends Phaser.Scene {
     }
     const piece = this.logic.tray[i]!;
     const res = this.logic.place(i, target.r, target.c)!;
+    if (this.race) this.sendMove(i, target.r, target.c);
     s.view!.destroy();
     s.view = null;
     this.onPlaced(piece, target, res);
@@ -457,6 +618,14 @@ export class GameScene extends Phaser.Scene {
 
   private onStuck() {
     if (this.ended) return;
+    if (this.race) {
+      // 好友比分：棋盘满了就定分，等其他人打完
+      this.busy = true;
+      Sfx.play('gameover', { volume: 0.6 });
+      this.eachBlock((img) => this.tweens.add({ targets: img, alpha: 0.55, duration: 300 }));
+      this.race.waiting(t('blocks.noSpace'));
+      return;
+    }
     this.ended = true;
     Sfx.play('gameover', { volume: 0.6 });
     // 棋盘上剩下的块变灰

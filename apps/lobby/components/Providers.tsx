@@ -9,6 +9,8 @@ import RedeemModal from "@/components/RedeemModal";
 import CoinBurst from "@/components/CoinBurst";
 import PlayerCardHost from "@/components/PlayerCardHost";
 import SpendConfirmModal from "@/components/SpendConfirmModal";
+import ShareSheet, { type ShareOpen } from "@/components/ShareSheet";
+import TelegramBridge from "@/components/TelegramBridge";
 import type { SpendPrompt } from "@khelo/sun-sdk";
 import { SERVER_WALLET, refreshWallet } from "@/lib/server-wallet";
 import { usePathname } from "next/navigation";
@@ -45,6 +47,7 @@ export default function Providers({ children }: { children: ReactNode }) {
   const [redeem, setRedeem] = useState<{ need?: SpendPrompt; resolve?: (redeemed: boolean) => void } | null>(null);
   const [spend, setSpend] = useState<{ prompt: SpendPrompt; resolve: (ok: boolean) => void } | null>(null);
   const [guide, setGuide] = useState(false);
+  const [shareOpen, setShareOpen] = useState<ShareOpen | null>(null);
   const [toastMsg, setToastMsg] = useState("");
   const deferred = useRef<InstallPromptEvent | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -86,19 +89,23 @@ export default function Providers({ children }: { children: ReactNode }) {
   const openRedeem = useCallback(() => setRedeem((prev) => { prev?.resolve?.(false); return {}; }), []);
   const promptRedeem = useCallback((need: SpendPrompt) => new Promise<boolean>((resolve) => setRedeem((prev) => { prev?.resolve?.(false); return { need, resolve }; })), []);
   const confirmSpend = useCallback((prompt: SpendPrompt) => new Promise<boolean>((resolve) => setSpend((prev) => { prev?.resolve(false); return { prompt, resolve }; })), []);
+  const share = useCallback((req: ShareOpen) => setShareOpen(req), []);
+  // 分享面板不暂停游戏：好友对战里时间照走，暂停也没用
   const modalOpen = !!auth || !!redeem || !!spend || guide;
 
   return (
     <I18nProvider>
-      <UICtx.Provider value={{ openAuth, openRedeem, install, toast, confirmSpend, promptRedeem, modalOpen }}>
+      <UICtx.Provider value={{ openAuth, openRedeem, install, toast, confirmSpend, promptRedeem, share, modalOpen }}>
         {children}
         <CoinBurst />
+        <TelegramBridge />
         {SERVER_WALLET && <AccountLangSync />}
         {SERVER_WALLET && <PlayerCardHost />}
         {auth && <AuthModal open={auth} onClose={() => setAuth(null)} />}
         {spend && <SpendConfirmModal prompt={spend.prompt} onClose={(ok) => { spend.resolve(ok); setSpend(null); }} />}
         {redeem && <RedeemModal need={redeem.need} onClose={(redeemed) => { redeem.resolve?.(redeemed); setRedeem(null); }} />}
         {guide && <InstallGuide onClose={() => setGuide(false)} />}
+        {shareOpen && <ShareSheet open={shareOpen} onClose={() => setShareOpen(null)} />}
         {toastMsg && <div className="fixed inset-x-0 bottom-6 z-[80] mx-auto w-fit max-w-[90vw] rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-2xl"><SunText text={toastMsg} /></div>}
       </UICtx.Provider>
     </I18nProvider>

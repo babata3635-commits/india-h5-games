@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { fadeIn, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { label, makeButton, audioButtons, sunPill } from '../../../_kit/src/ui';
+import { roomFromUrl } from '../../../_kit/src/party';
+import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import { SHAPE_BY_ID } from '../logic/blocks';
 import { loadBest } from '../store';
 import { addBackground } from './art';
@@ -15,6 +17,8 @@ export class MenuScene extends Phaser.Scene {
   create() {
     const { width: W, height: H } = this.scale;
     fadeIn(this);
+    // 点好友的邀请链接进来：直接进房间
+    if (autoJoin(this, roomFromUrl())) return;
     addBackground(this, 'bg_rangoli');
 
     // 一组飘浮的方块拼成小图案
@@ -66,15 +70,21 @@ export class MenuScene extends Phaser.Scene {
 
     const best = loadBest();
     if (best > 0) {
-      label(this, W / 2, H - 250, `${t('common.best')}: ${num(best)}`, {
+      label(this, W / 2, H - 390, `${t('common.best')}: ${num(best)}`, {
         size: 40,
         color: '#FFC93C',
       });
     }
-    makeButton(this, W / 2, H - 140, t('common.play'), () => goto(this, 'Game'), {
+    makeButton(this, W / 2, H - 280, t('common.play'), () => goto(this, 'Game'), {
       width: 420,
       height: 124,
       icon: 'btn_play',
+    });
+    makeButton(this, W / 2, H - 140, `⚔ ${t('party.battle')}`, () => openFriendsBattle(this), {
+      width: 420,
+      height: 104,
+      style: 'secondary',
+      fontSize: 38,
     });
     sunPill(this, 20, 62);
     audioButtons(this, W - 62, 62, 76);

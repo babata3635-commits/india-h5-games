@@ -18,7 +18,15 @@ import {
   type RoundPayload,
   type SpendOkResult,
 } from './protocol';
-import { WalletError, findPrice, type PriceItem, type RoundResponse, type SunItem } from './types';
+import {
+  WalletError,
+  findPrice,
+  type PartyTicket,
+  type PriceItem,
+  type RoundResponse,
+  type ShareRequest,
+  type SunItem,
+} from './types';
 
 export interface InitOptions {
   gameId: string;
@@ -41,6 +49,11 @@ export type SpendOutcome =
   | { ok: true; ticket: string; balance: number }
   | { ok: false; reason: 'cancelled' | 'insufficient' | 'error' };
 
+export type PartyOutcome =
+  | { ok: true; ticket: PartyTicket }
+  /** unsupported = 本地钱包 / 模拟模式，没有服务器，不能开房间 */
+  | { ok: false; reason: 'unsupported' | 'error'; message?: string };
+
 export type RoundOutcome =
   | { ok: true; result: RoundResponse }
   | {
@@ -59,7 +72,9 @@ export interface ClientEnv {
   mockWallet?: MockWallet;
   /** mock 模式的确认弹窗；返回 true 表示确认 */
   mockConfirm?: (info: { title: string; message: string }) => Promise<boolean>;
-  timeouts?: { init?: number; spend?: number; round?: number };
+  timeouts?: { init?: number; spend?: number; round?: number; party?: number };
+  /** 模拟模式下的好友房间入场券（本地联调 sun-api 时用） */
+  partyTicket?: () => Promise<PartyTicket>;
 }
 
 type Unsub = () => void;
@@ -356,6 +371,42 @@ export class SunSDKClient {
       this.deferred = null;
     }
     this.channel?.send(makeEnvelope('reveal'));
+  }
+
+  /**
+   * 好友房间入场券。不会抛异常。模拟模式下返回 unsupported，
+   * 除非 ClientEnv.partyTicket 提供了（本地联调用）。
+   */
+  async partyTicket(): Promise<PartyOutcome> {
+    if (!this.mode) return { ok: false, reason: 'error', message: 'not_initialized' };
+    if (this.mode === 'mock') {
+      if (!this.env.partyTicket) return { ok: false, reason: 'unsupported' };
+      try {
+        return { ok: true, ticket: await this.env.partyTicket() };
+      } catch (e) {
+        return { ok: false, reason: 'error', message: String(e) };
+      }
+    }
+    const res = await this.request('party', {}, this.env.timeouts?.party ?? TIMEOUTS.party);
+    if (res.ok) return { ok: true, ticket: res.result as PartyTicket };
+    const m = res.error.message;
+    return { ok: false, reason: m === 'unsupported' ? 'unsupported' : 'error', message: m };
+  }
+
+  /**
+   * 请大厅弹出分享面板（WhatsApp / Telegram / 复制链接 / 分数图卡）。
+   * 模拟模式下用浏览器自带的分享或复制链接。
+   */
+  share(req: ShareRequest) {
+    if (this.mode === 'host') {
+      this.channel?.send(makeEnvelope('share', req));
+      return;
+    }
+    if (typeof window === 'undefined') return;
+    const url = window.location.href;
+    const nav = window.navigator as Navigator & { share?: (d: object) => Promise<void> };
+    if (nav.share) void nav.share({ url }).catch(() => undefined);
+    else void nav.clipboard?.writeText(url).catch(() => undefined);
   }
 
   /** 请大厅打开 Key 兑换窗口（模拟模式下没有效果）。 */

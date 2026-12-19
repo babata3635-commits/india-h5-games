@@ -5,10 +5,16 @@ import { expireBans } from './moderation';
 import { cleanupOtp } from './otp';
 import { cleanup } from './ratelimit';
 
+import { partySocket } from './party/routes';
+export { PartyRoom } from './party/room';
+
 const app = createApp();
 
 export default {
-  fetch: app.fetch,
+  async fetch(req: Request, env: Env, ctx: ExecutionContext) {
+    // 好友房间的 WebSocket 不经过 Hono（见 party/routes.ts）
+    return (await partySocket(req, env)) ?? app.fetch(req, env, ctx);
+  },
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(
       Promise.all([

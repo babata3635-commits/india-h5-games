@@ -34,6 +34,9 @@ export type ErrorCode =
   | 'TRANSFER_TOO_SOON'
   | 'NOT_FRIENDS'
   | 'FRIEND_LIMIT'
+  | 'PARTY_UNAVAILABLE'
+  | 'PARTY_TICKET'
+  | 'ROOM_NOT_FOUND'
   | 'CONFIG'
   | 'INTERNAL';
 
@@ -72,6 +75,10 @@ const STATUS: Record<ErrorCode, ContentfulStatusCode> = {
   TRANSFER_TOO_SOON: 403,
   NOT_FRIENDS: 403,
   FRIEND_LIMIT: 409,
+  PARTY_UNAVAILABLE: 503,
+  // 不用 401：游戏拿新票重试，不要触发大厅的“登录失效”
+  PARTY_TICKET: 403,
+  ROOM_NOT_FOUND: 404,
   CONFIG: 500,
   INTERNAL: 500,
 };

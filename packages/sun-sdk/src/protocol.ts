@@ -14,6 +14,7 @@ export const TIMEOUTS = {
   init: 5_000,
   spend: 120_000,
   round: 20_000,
+  party: 15_000,
 } as const;
 
 export interface Envelope<P = unknown> {
@@ -78,7 +79,15 @@ export function toRoundRequest(p: RoundPayload, gameId: string): RoundRequest {
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 export type GameToHostType =
-  'init' | 'spend' | 'progress' | 'gameOver' | 'round' | 'reveal' | 'openRedeem';
+  | 'init'
+  | 'spend'
+  | 'progress'
+  | 'gameOver'
+  | 'round'
+  | 'reveal'
+  | 'openRedeem'
+  | 'party'
+  | 'share';
 export type HostToGameType = 'response' | 'pause' | 'resume' | 'balance' | 'lang';
 
 /** 生成一条消息；name 是不带前缀的短名（例如 'spend'）。 */

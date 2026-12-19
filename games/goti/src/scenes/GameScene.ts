@@ -50,6 +50,9 @@ import {
   SAVE_KEY,
 } from '../def';
 import { loadSave } from './MenuScene';
+import { getParty, type Party, type PartyMsg } from '../../../_kit/src/party';
+import { countdown, emoteBar, popEmote } from '../../../_kit/src/partyui';
+import { SunSDK as Sdk } from '../../../_kit/src/sdk';
 
 const HUMAN = 0;
 const HOP_MS = 115;
@@ -95,12 +98,43 @@ export class GameScene extends Phaser.Scene {
   private waitChoice: ((c: Choice) => void) | null = null;
   private selectable: number[] = [];
   private rank = 0;
+  /** 我的颜色（单机永远是 0；好友对战看座位） */
+  private me = HUMAN;
+  /** 好友对战：房间、座位名字、已处理的动作序号 */
+  private net: Party | null = null;
+  private netNames = new Map<number, string>();
+  private netBots = new Set<number>();
+  private netQueue: PartyMsg[] = [];
+  private netBusy = false;
+  private netSeq = 0;
+  private netRound = 0;
+  /** 等我掷骰 / 选子（已发出的不重复发） */
+  private netAwait: 'roll' | 'move' | null = null;
+  /** 开局倒计时结束后才开始播服务器的动作 */
+  private netReady = false;
+  /** 场景已关闭（重开 / 离开），不再播 */
+  private netGone = false;
+  private netPids = new Map<number, string>();
+  private turnBar?: Phaser.GameObjects.Graphics;
+  private offs: Array<() => void> = [];
 
   constructor() {
     super('Game');
   }
 
-  init(data: { tokens?: 2 | 4; resume?: boolean }) {
+  init(data: { tokens?: 2 | 4; resume?: boolean; party?: boolean }) {
+    this.net = data.party ? getParty() : null;
+    this.me = HUMAN;
+    this.netNames = new Map();
+    this.netBots = new Set();
+    this.netQueue = [];
+    this.netBusy = false;
+    this.netSeq = 0;
+    this.netAwait = null;
+    this.netReady = false;
+    this.netGone = false;
+    this.netPids = new Map();
+    this.offs = [];
     this.tokensN = data.tokens === 2 ? 2 : 4;
     this.gotis = new Map();
     this.bubbles = new Map();
@@ -116,6 +150,10 @@ export class GameScene extends Phaser.Scene {
     this.selectable = [];
     const save = loadSave();
     this.rank = rankOf(save.trophies).id;
+    if (this.net) {
+      this.initNet(this.net);
+      return;
+    }
     if (data.resume && save.resume && save.resume.phase !== 'over') {
       this.s = save.resume;
       this.tokensN = this.s.tokens;
@@ -145,7 +183,11 @@ export class GameScene extends Phaser.Scene {
     g.fillStyle(0x000000, 0.35).fillRoundedRect(this.bx - 4, this.by + 6, B + 8, B + 8, 28);
     g.fillStyle(0x8a5a35, 1).fillRoundedRect(this.bx - 8, this.by - 8, B + 16, B + 16, 30);
     g.lineStyle(4, INK_N, 1).strokeRoundedRect(this.bx - 8, this.by - 8, B + 16, B + 16, 30);
-    this.add.image(this.bx, this.by, 'board').setOrigin(0).setDisplaySize(B, B);
+    // 好友对战：转动棋盘，让自己的营地总在左下角
+    this.add
+      .image(this.bx + B / 2, this.by + B / 2, 'board')
+      .setDisplaySize(B, B)
+      .setAngle(-90 * this.me);
 
     this.buildSeats();
     for (const p of this.s.players)
@@ -167,15 +209,384 @@ export class GameScene extends Phaser.Scene {
     this.hand = this.add.image(0, 0, 'fx-arrow').setScale(0.4).setDepth(700).setVisible(false);
     this.buildHud();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onBoardTap(p.x, p.y));
+    if (this.net) {
+      this.startNet();
+      return;
+    }
     if (loadSave().matches === 0 && this.s.rollNo === 0)
       this.time.delayedCall(400, () => toast(this, t('goti.tutorial'), 4200));
     this.time.delayedCall(450, () => void this.loop());
+  }
+
+  // ───────────────────────── 好友对战（服务端掷骰、判定；这里只播动画、发操作）
+
+  /** 用 ludo:sync 快照建对局状态（create 之前） */
+  private initNet(net: Party) {
+    // 先把本局已收到的对局消息都拿过来：第一条是快照
+    this.offs.push(net.follow((m) => this.onNetMsg(m)));
+    const sync = this.netQueue.shift();
+    if (!sync || sync.t !== 'ludo:sync') {
+      this.net = null;
+      return;
+    }
+    this.applySync(sync);
+  }
+
+  private applySync(m: PartyMsg) {
+    const seats = m.seats as Array<{ color: number; pid: string; name: string; bot: boolean }>;
+    this.s = m.state as MatchState;
+    this.tokensN = this.s.tokens;
+    this.netSeq = m.seq as number;
+    this.netRound = m.round as number;
+    this.netNames = new Map(seats.map((x) => [x.color, x.name]));
+    this.netPids = new Map(seats.map((x) => [x.color, x.pid]));
+    this.netBots = new Set(seats.filter((x) => x.bot).map((x) => x.color));
+    this.me = seats.find((x) => x.pid === this.net!.me)?.color ?? 0;
+    for (const p of this.s.players) p.kind = 'human';
+  }
+
+  private onNetMsg(m: PartyMsg) {
+    this.netQueue.push(m);
+    void this.pump();
+  }
+
+  private startNet() {
+    const net = this.net!;
+    const { width: W, height: H } = this.scale;
+    this.offs.push(
+      net.on('emote', (m) => {
+        const color = [...this.netPids].find(([, pid]) => pid === m.pid)?.[0];
+        if (color !== undefined)
+          popEmote(this, this.cardX(color), this.cardY(color) - 40, m.e as number);
+      }),
+      net.on('offline', () => this.status.setText(t('party.reconnecting'))),
+    );
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.netGone = true;
+      this.offs.forEach((f) => f());
+    });
+    this.add.existing(emoteBar(this, net, W / 2, H - 92, 64).setDepth(500));
+    this.turnBar = this.add.graphics().setDepth(310);
+    const go = () => {
+      this.netReady = true;
+      void this.pump();
+    };
+    if (this.s.rollNo === 0) countdown(this, 2500, go);
+    else go();
+  }
+
+  private async pump() {
+    if (this.netBusy || !this.netReady) return;
+    this.netBusy = true;
+    try {
+      while (this.netQueue.length && !this.netGone) {
+        // 落后好几步（网络卡了一下、切到后台回来）：动画加速追上
+        const fast = this.netQueue.length > 3 ? 3 : 1;
+        this.tweens.timeScale = fast;
+        this.time.timeScale = fast;
+        await this.applyNet(this.netQueue.shift()!);
+      }
+    } finally {
+      this.tweens.timeScale = 1;
+      this.time.timeScale = 1;
+      this.netBusy = false;
+    }
+  }
+
+  private async applyNet(m: PartyMsg) {
+    switch (m.t) {
+      case 'ludo:sync':
+        // 重连或再来一局：按新快照重建
+        if (m.round !== this.netRound || m.seq !== this.netSeq) this.scene.restart({ party: true });
+        return;
+      case 'ludo:act': {
+        const seq = m.seq as number;
+        if (seq <= this.netSeq) return;
+        if (seq !== this.netSeq + 1) return this.scene.restart({ party: true });
+        this.netSeq = seq;
+        this.netAwait = null;
+        this.showSelectable([]);
+        this.hand.setVisible(false);
+        const color = m.color as number;
+        if (m.a === 'roll') {
+          await this.animateRoll(color, () => netRoll(this.s, m.die as number));
+          if (color === this.me) this.promptMove();
+        } else if (m.a === 'move') {
+          await this.play(move(this.s, m.token as number));
+        } else {
+          if (isForfeit(this.s)) {
+            if (color === this.me) toast(this, t('goti.tripleSix'));
+            else
+              floatText(this, this.cardX(color), this.cardY(color) - 60, '6 6 6 ✕', { size: 32 });
+          } else if (color === this.me) {
+            const allIn = current(this.s).pos.every((p) => p < 0 || p >= HOME);
+            this.status.setText(allIn ? t('goti.needSix') : t('goti.noMove'));
+          }
+          await this.wait(650);
+          await this.play(passTurn(this.s));
+        }
+        return;
+      }
+      case 'ludo:turn':
+        this.onTurn(m);
+        return;
+      case 'ludo:seat': {
+        const color = m.color as number;
+        if (m.bot) this.netBots.add(color);
+        else this.netBots.delete(color);
+        this.seats.get(color)?.card.setAlpha(m.bot ? 0.6 : 1);
+        if (m.bot && color !== this.me)
+          toast(this, `${this.netNames.get(color) ?? ''}: ${t('party.auto')}`, 1400);
+        return;
+      }
+      case 'ludo:end':
+        this.layout();
+        await this.wait(500);
+        this.finishNet(m);
+        return;
+    }
+  }
+
+  private onTurn(m: PartyMsg) {
+    if (this.s.phase === 'over' || this.ended) return;
+    const color = m.color as number;
+    this.setActive(color);
+    // 计时条：在当前玩家卡下面慢慢缩短
+    const bar = this.turnBar!;
+    bar.clear();
+    this.tweens.killTweensOf(bar);
+    const left = m.left as number;
+    if (left > 2000) {
+      const x = this.cardX(color) - 140;
+      const y = this.cardY(color) + 40;
+      const o = { k: 1 };
+      this.tweens.add({
+        targets: o,
+        k: 0,
+        duration: left,
+        onUpdate: () => {
+          bar.clear();
+          bar.fillStyle(0x000000, 0.35).fillRoundedRect(x, y, 280, 8, 4);
+          bar
+            .fillStyle(o.k < 0.3 ? 0xff6b5b : 0xffe14d, 1)
+            .fillRoundedRect(x, y, Math.max(8, 280 * o.k), 8, 4);
+        },
+      });
+    }
+    if (color !== this.me) {
+      this.status.setText(t('party.theirTurn', { name: this.netNames.get(color) ?? '' }));
+      return;
+    }
+    if (this.s.phase === 'roll') {
+      this.netAwait = 'roll';
+      this.status.setText(`${t('party.yourTurn')} ${t('goti.tapDice')}`);
+      const seat = this.seats.get(this.me)!;
+      const mt = seat.card.getWorldTransformMatrix();
+      this.hand
+        .setPosition(mt.tx + seat.die.x, mt.ty - 70)
+        .setVisible(true)
+        .setAngle(180);
+      this.tweens.add({
+        targets: this.hand,
+        y: this.hand.y - 16,
+        duration: 380,
+        yoyo: true,
+        repeat: -1,
+      });
+      Sfx.play('turn');
+      vibrate(30);
+    } else this.promptMove();
+  }
+
+  /** 我掷完骰：亮出能走的子；只有一种走法时自动走 */
+  private promptMove() {
+    if (this.s.phase !== 'move' || current(this.s).color !== this.me) return;
+    const legal = legalMoves(this.s);
+    if (!legal.length || isForfeit(this.s)) return; // 服务器会直接跳过
+    const distinct = distinctMoves(this.s);
+    this.netAwait = 'move';
+    this.status.setText(t('goti.pickGoti'));
+    this.showSelectable(distinct.length === 1 ? distinct : legal);
+    if (distinct.length === 1) {
+      const seq = this.netSeq;
+      this.time.delayedCall(AUTO_MS, () => {
+        if (this.netSeq === seq && this.netAwait === 'move')
+          this.netSend({ t: 'move', token: distinct[0]! });
+      });
+    }
+  }
+
+  private netSend(m: PartyMsg) {
+    if (!this.net?.send(m)) {
+      toast(this, t('party.reconnecting'));
+      return;
+    }
+    this.netAwait = null;
+    this.hand.setVisible(false);
+    this.tweens.killTweensOf(this.hand);
+    this.showSelectable([]);
+  }
+
+  private finishNet(m: PartyMsg) {
+    if (this.ended) return;
+    this.ended = true;
+    this.turnBar?.clear();
+    const net = this.net!;
+    const { width: W, height: H } = this.scale;
+    const rows = m.results as Array<{
+      pid: string;
+      name: string;
+      place: number;
+      color: number;
+      score: number;
+    }>;
+    const mine = rows.find((r) => r.pid === net.me);
+    const won = mine?.place === 1;
+    if (won) {
+      Sfx.play('win');
+      confetti(this, 120);
+    } else Sfx.play('lose', { volume: 0.7 });
+    dim(this, 0.6).setDepth(800);
+    const ph = 380 + rows.length * 86;
+    const panel = this.add.container(W / 2, H / 2 - 30).setDepth(801);
+    panel.add(makePanel(this, 620, ph));
+    let y = -ph / 2 + 70;
+    if (won) panel.add(this.add.image(0, y - 70, ATLAS, 'crown').setScale(1.1));
+    panel.add(
+      label(this, 0, y, won ? t('goti.win') : t('goti.wonBy', { name: rows[0]?.name ?? '' }), {
+        size: 46,
+        color: INK,
+        stroke: false,
+        maxWidth: 540,
+      }),
+    );
+    y += 80;
+    for (const r of rows) {
+      const row = this.add.container(0, y);
+      const bg = this.add.graphics();
+      bg.fillStyle(COLOR_HEX[r.color]!, r.pid === net.me ? 0.35 : 0.15).fillRoundedRect(
+        -270,
+        -36,
+        540,
+        72,
+        20,
+      );
+      row.add(bg);
+      row.add(label(this, -232, 0, t(`goti.p${r.place}`), { size: 28, color: INK, stroke: false }));
+      row.add(this.add.image(-160, 0, ATLAS, `goti_${r.color}`).setScale(0.5));
+      row.add(
+        label(this, -110, 0, r.name, {
+          size: 30,
+          color: INK,
+          stroke: false,
+          align: 'left',
+          maxWidth: 210,
+        }).setOrigin(0, 0.5),
+      );
+      for (let i = 0; i < this.s.tokens; i++)
+        row.add(
+          this.add
+            .image(130 + i * 34, 0, ATLAS, `goti_${r.color}`)
+            .setScale(0.36)
+            .setAlpha(i < r.score ? 1 : 0.25),
+        );
+      panel.add(row);
+      y += 86;
+    }
+    const by = ph / 2 - 160;
+    panel.add(
+      net.isHost
+        ? makeButton(this, 0, by, t('party.rematch'), () => net.send({ t: 'start' }), {
+            width: 420,
+            height: 92,
+            fontSize: 34,
+          })
+        : label(this, 0, by, t('party.waitRematch'), {
+            size: 26,
+            color: '#5a6690',
+            stroke: false,
+            wrap: 540,
+          }),
+    );
+    panel.add(
+      makeButton(
+        this,
+        -150,
+        by + 96,
+        t('party.share'),
+        () =>
+          Sdk.share({
+            kind: 'score',
+            score: mine?.place ?? 0,
+            detail: t('party.shareDetail', { place: mine?.place ?? '-', n: rows.length }),
+          }),
+        { width: 260, height: 84, fontSize: 28, style: 'secondary' },
+      ),
+    );
+    panel.add(
+      makeButton(this, 150, by + 96, t('party.room'), () => goto(this, 'Party', { back: true }), {
+        width: 260,
+        height: 84,
+        fontSize: 26,
+        style: 'plain',
+      }),
+    );
+    popIn(this, panel);
+  }
+
+  private confirmLeave() {
+    const { width: W, height: H } = this.scale;
+    const shade = dim(this, 0.55).setDepth(900);
+    const panel = this.add.container(W / 2, H / 2).setDepth(901);
+    panel.add(makePanel(this, 560, 360));
+    panel.add(
+      label(this, 0, -90, t('party.leaveAskLudo'), {
+        size: 34,
+        color: INK,
+        stroke: false,
+        wrap: 480,
+      }),
+    );
+    panel.add(
+      makeButton(
+        this,
+        -130,
+        80,
+        t('party.leave'),
+        () => {
+          this.net?.leave();
+          goto(this, 'Menu');
+        },
+        { width: 230, height: 88, style: 'plain' },
+      ),
+    );
+    panel.add(
+      makeButton(
+        this,
+        130,
+        80,
+        t('common.back'),
+        () => {
+          shade.destroy();
+          panel.destroy();
+        },
+        { width: 230, height: 88 },
+      ),
+    );
+    popIn(this, panel);
   }
 
   // ───────────────────────── 坐标与布局
 
   private tokScale() {
     return (this.cs * 1.32) / 88;
+  }
+
+  /** 棋盘坐标按“我”的颜色转过来（单机不转） */
+  private cell(color: number, progress: number, token?: number): Pt {
+    let p = cellOf(color, progress, token);
+    for (let k = 0; k < this.me; k++) p = { x: p.y, y: 15 - p.x };
+    return p;
   }
 
   private px(p: Pt) {
@@ -187,7 +598,7 @@ export class GameScene extends Phaser.Scene {
     const groups = new Map<string, { color: number; token: number; pt: Pt }[]>();
     for (const p of this.s.players)
       p.pos.forEach((pr, i) => {
-        const pt = cellOf(p.color, pr, i);
+        const pt = this.cell(p.color, pr, i);
         const k =
           pr < 0 || pr >= HOME ? `${p.color}:${i}:${pr}` : `${pt.x.toFixed(2)},${pt.y.toFixed(2)}`;
         const arr = groups.get(k) ?? [];
@@ -227,14 +638,19 @@ export class GameScene extends Phaser.Scene {
     const B = this.cs * 15;
     let ri = Math.floor(Math.random() * RIVALS.length);
     // 颜色 → 角落：1 左上、2 右上、0 左下、3 右下
-    const corner = (c: number) => ({
-      left: c === 0 || c === 1,
-      top: c === 1 || c === 2,
-    });
+    const corner = (color: number) => {
+      const c = (color - this.me + 4) % 4;
+      return { left: c === 0 || c === 1, top: c === 1 || c === 2 };
+    };
     for (const p of this.s.players) {
       const { left, top } = corner(p.color);
-      const human = p.kind === 'human';
+      const human = p.color === this.me;
       const rv = RIVALS[ri++ % RIVALS.length]!;
+      const name = this.net
+        ? (this.netNames.get(p.color) ?? rv.name)
+        : human
+          ? t('goti.you')
+          : rv.name;
       const cx = left ? 180 : W - 180;
       const cy = top ? this.by - 80 : this.by + B + 72;
       const card = this.add.container(cx, cy).setDepth(300);
@@ -250,7 +666,7 @@ export class GameScene extends Phaser.Scene {
       card.add(av);
       const nameX = left ? -50 : 50;
       card.add(
-        label(this, nameX, -18, human ? t('goti.you') : rv.name, {
+        label(this, nameX, -18, human && !this.net ? t('goti.you') : name, {
           size: 28,
           color: '#FFFFFF',
           align: left ? 'left' : 'right',
@@ -276,9 +692,10 @@ export class GameScene extends Phaser.Scene {
         die.on('pointerdown', () => this.tapDie());
         av.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.tapDie());
       }
+      if (this.net && this.netBots.has(p.color)) card.setAlpha(0.6);
       this.seats.set(p.color, {
         color: p.color,
-        name: human ? t('goti.you') : rv.name,
+        name: human && !this.net ? t('goti.you') : name,
         av: rv.av,
         card,
         glow,
@@ -321,6 +738,11 @@ export class GameScene extends Phaser.Scene {
 
   private buildHud() {
     const { width: W, height: H } = this.scale;
+    if (this.net) {
+      // 好友对战不能暂停；不用 Sun 道具（公平）
+      iconButton(this, 56, 58, 'btn_home', () => this.confirmLeave(), 72).setDepth(500);
+      return;
+    }
     const open = bindPause(this, { home: 'Menu' });
     iconButton(this, 56, 58, 'btn_pause', open, 72).setDepth(500);
     sunPill(this, W - 236, 58).setDepth(500);
@@ -368,6 +790,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private persist() {
+    if (this.net) return;
     const save = loadSave();
     save.resume = this.s.phase === 'over' ? null : this.s;
     saveJSON(SAVE_KEY, save);
@@ -376,7 +799,7 @@ export class GameScene extends Phaser.Scene {
   private async humanTurn() {
     if (this.s.phase === 'roll') {
       this.status.setText(t('goti.tapDice'));
-      const seat = this.seats.get(HUMAN)!;
+      const seat = this.seats.get(this.me)!;
       const m = seat.card.getWorldTransformMatrix();
       this.hand
         .setPosition(m.tx + seat.die.x, m.ty - 70)
@@ -397,7 +820,7 @@ export class GameScene extends Phaser.Scene {
       this.waitRoll = null;
       this.tweens.killTweensOf(this.hand);
       this.hand.setVisible(false);
-      await this.animateRoll(HUMAN, () => roll(this.s));
+      await this.animateRoll(this.me, () => roll(this.s));
     }
     for (;;) {
       if (isForfeit(this.s)) {
@@ -437,7 +860,7 @@ export class GameScene extends Phaser.Scene {
         const r = await this.buy('reroll');
         if (r) {
           this.rerolls++;
-          await this.animateRoll(HUMAN, () => roll(this.s));
+          await this.animateRoll(this.me, () => roll(this.s));
         }
         continue;
       }
@@ -471,7 +894,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async offerRevive() {
-    const lost = revivable(this.s, HUMAN);
+    const lost = revivable(this.s, this.me);
     if (!lost.length || this.ended || !sdkReady() || this.revives >= MAX_REVIVE) return;
     const c = lost[lost.length - 1]!;
     await new Promise<void>((res) => {
@@ -484,7 +907,7 @@ export class GameScene extends Phaser.Scene {
           if (revive(this.s, c.color, c.token, c.progress)) {
             Sfx.play('shield');
             const img = this.gotis.get(key(c.color, c.token))!;
-            const p = this.px(cellOf(c.color, c.progress));
+            const p = this.px(this.cell(c.color, c.progress));
             burst(
               this,
               p.x,
@@ -509,13 +932,24 @@ export class GameScene extends Phaser.Scene {
   // ───────────────────────── 输入
 
   private tapDie() {
+    if (this.net) {
+      if (this.netAwait === 'roll' && current(this.s).color === this.me)
+        this.netSend({ t: 'roll' });
+      return;
+    }
     if (this.waitRoll && !this.busy) this.waitRoll();
   }
 
   private onBoardTap(x: number, y: number) {
+    if (this.net) {
+      if (this.netAwait !== 'move' || this.ended) return;
+      const t = this.nearestSelectable(x, y);
+      if (t >= 0) this.netSend({ t: 'move', token: t });
+      return;
+    }
     if (this.busy || this.ended) return;
     if (!this.waitChoice && !(this.shieldMode && this.waitRoll)) return;
-    const human = playerOf(this.s, HUMAN);
+    const human = playerOf(this.s, this.me);
     const cand = this.shieldMode
       ? human.pos
           .map((p, i) => (p >= 0 && p <= LAST_TRACK && human.shield[i] === 0 ? i : -1))
@@ -524,7 +958,7 @@ export class GameScene extends Phaser.Scene {
     let best = -1;
     let bd = this.cs * 0.95;
     for (const i of cand) {
-      const img = this.gotis.get(key(HUMAN, i))!;
+      const img = this.gotis.get(key(this.me, i))!;
       const d = Phaser.Math.Distance.Between(x, y, img.x, img.y - this.cs * 0.35);
       if (d < bd) {
         bd = d;
@@ -536,12 +970,26 @@ export class GameScene extends Phaser.Scene {
     else this.waitChoice?.({ k: 'move', token: best });
   }
 
+  private nearestSelectable(x: number, y: number) {
+    let best = -1;
+    let bd = this.cs * 0.95;
+    for (const i of this.selectable) {
+      const img = this.gotis.get(key(this.me, i))!;
+      const d = Phaser.Math.Distance.Between(x, y, img.x, img.y - this.cs * 0.35);
+      if (d < bd) {
+        bd = d;
+        best = i;
+      }
+    }
+    return best;
+  }
+
   private showSelectable(tokens: number[]) {
     this.rings.forEach((r) => r.destroy());
     this.rings = [];
     this.selectable = tokens;
     for (const i of tokens) {
-      const img = this.gotis.get(key(HUMAN, i))!;
+      const img = this.gotis.get(key(this.me, i))!;
       const r = this.add
         .image(img.x, img.y - this.cs * 0.1, ATLAS, 'sel_ring')
         .setScale((this.cs * 1.1) / 96)
@@ -572,7 +1020,7 @@ export class GameScene extends Phaser.Scene {
       this.status.setText(this.waitRoll ? t('goti.tapDice') : t('goti.pickGoti'));
       return;
     }
-    const human = playerOf(this.s, HUMAN);
+    const human = playerOf(this.s, this.me);
     const any = human.pos.some((p, i) => p >= 0 && p <= LAST_TRACK && human.shield[i] === 0);
     if (!any) {
       toast(this, t('goti.shieldNone'));
@@ -586,12 +1034,12 @@ export class GameScene extends Phaser.Scene {
   private async useShield(token: number) {
     this.shieldMode = false;
     const ok = await this.buy('shield');
-    if (ok && applyShield(this.s, HUMAN, token)) {
+    if (ok && applyShield(this.s, this.me, token)) {
       this.shields++;
       Sfx.play('shield');
-      this.addBubble(HUMAN, token);
+      this.addBubble(this.me, token);
       this.layout(false);
-      const img = this.gotis.get(key(HUMAN, token))!;
+      const img = this.gotis.get(key(this.me, token))!;
       floatText(this, img.x, img.y - 40, t('goti.shielded'), { size: 28, color: '#7FD1F2' });
       this.persist();
     }
@@ -641,7 +1089,7 @@ export class GameScene extends Phaser.Scene {
     this.refreshChips();
     const seat = this.seats.get(color)!;
     const die = seat.die;
-    const base = color === HUMAN ? 0.82 : 0.6;
+    const base = color === this.me ? 0.82 : 0.6;
     Sfx.play('roll');
     const v = doRoll();
     for (let i = 0; i < 6; i++) {
@@ -691,13 +1139,13 @@ export class GameScene extends Phaser.Scene {
           const img = this.gotis.get(key(e.color, e.token))!;
           if (e.exit) {
             Sfx.play('exit');
-            await this.hop(img, cellOf(e.color, 0), this.cs * 1.4, 300);
+            await this.hop(img, this.cell(e.color, 0), this.cs * 1.4, 300);
           } else
             for (const p of e.path) {
-              await this.hop(img, cellOf(e.color, p, e.token), this.cs * 0.5, HOP_MS);
+              await this.hop(img, this.cell(e.color, p, e.token), this.cs * 0.5, HOP_MS);
               Sfx.play('hop', { rate: 0.9 + Math.random() * 0.2 });
             }
-          if (e.to <= LAST_TRACK && isSafe(e.color, e.to) && e.color === HUMAN)
+          if (e.to <= LAST_TRACK && isSafe(e.color, e.to) && e.color === this.me)
             floatText(this, img.x, img.y - 50, t('goti.safe'), {
               size: 24,
               color: '#FFE14D',
@@ -731,8 +1179,8 @@ export class GameScene extends Phaser.Scene {
             800,
           );
           const home = this.px({
-            ...cellOf(e.victim, -1, e.victimToken),
-            y: cellOf(e.victim, -1, e.victimToken).y + 0.28,
+            ...this.cell(e.victim, -1, e.victimToken),
+            y: this.cell(e.victim, -1, e.victimToken).y + 0.28,
           });
           vic.setDepth(450);
           await this.tween({
@@ -744,15 +1192,15 @@ export class GameScene extends Phaser.Scene {
             ease: 'Cubic.Out',
           });
           vic.setAngle(0);
-          if (e.victim === HUMAN) {
+          if (e.victim === this.me) {
             Sfx.play('captured');
             toast(this, t('goti.captured', { name: this.seats.get(e.color)!.name }), 1500);
-          } else if (e.color === HUMAN)
+          } else if (e.color === this.me)
             floatText(this, home.x, home.y - 50, '+40', { size: 36, color: '#FFE14D' });
           break;
         }
         case 'jodi':
-          if (e.color === HUMAN && !this.seenJodi) {
+          if (e.color === this.me && !this.seenJodi) {
             this.seenJodi = true;
             toast(this, t('goti.jodi'), 1600);
           }
@@ -772,7 +1220,7 @@ export class GameScene extends Phaser.Scene {
             { tint: COLOR_HEX[e.color], speed: { min: 100, max: 360 } },
             800,
           );
-          if (e.color === HUMAN)
+          if (e.color === this.me)
             floatText(this, c.x, c.y - 40, '+100', { size: 40, color: '#FFE14D' });
           void img;
           this.refreshDots();
@@ -794,7 +1242,7 @@ export class GameScene extends Phaser.Scene {
               : e.why === 'capture'
                 ? 'goti.extraCapture'
                 : 'goti.extraHome';
-          if (e.color === HUMAN) this.status.setText(t(msg));
+          if (e.color === this.me) this.status.setText(t(msg));
           floatText(this, this.cardX(e.color), this.cardY(e.color) - 70, t(msg), {
             size: 26,
             color: COLOR_CSS[e.color],
@@ -822,7 +1270,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ended) return;
     this.ended = true;
     const { width: W, height: H } = this.scale;
-    const r = resultOf(this.s, HUMAN);
+    const r = resultOf(this.s, this.me);
     const sum = applyResult(loadSave(), r, true);
     saveJSON(SAVE_KEY, sum.save);
     const level = sum.rankAfter.id + 1;
@@ -858,7 +1306,7 @@ export class GameScene extends Phaser.Scene {
       const seat = this.seats.get(pl.color)!;
       const row = this.add.container(0, y);
       const bg = this.add.graphics();
-      bg.fillStyle(COLOR_HEX[pl.color]!, pl.color === HUMAN ? 0.35 : 0.15).fillRoundedRect(
+      bg.fillStyle(COLOR_HEX[pl.color]!, pl.color === this.me ? 0.35 : 0.15).fillRoundedRect(
         -270,
         -36,
         540,
@@ -870,7 +1318,7 @@ export class GameScene extends Phaser.Scene {
         label(this, -232, 0, t(`goti.p${pl.place}`), { size: 28, color: INK, stroke: false }),
       );
       row.add(
-        this.add.image(-160, 0, ATLAS, pl.color === HUMAN ? HUMAN_AV : seat.av).setScale(0.5),
+        this.add.image(-160, 0, ATLAS, pl.color === this.me ? HUMAN_AV : seat.av).setScale(0.5),
       );
       row.add(
         label(this, -110, 0, seat.name, {
@@ -950,6 +1398,16 @@ export class GameScene extends Phaser.Scene {
 }
 
 const INK_N = 0x1d2b53;
+
+/** 好友对战：骰子点数由服务器给（随机数不下发，防止预测），其余跟 roll() 一样记账。 */
+function netRoll(s: MatchState, die: number): number {
+  if (s.phase === 'roll') s.lastCaptures = [];
+  s.die = die;
+  s.phase = 'move';
+  s.rollNo++;
+  current(s).rolls++;
+  return die;
+}
 function key(color: number, token: number) {
   return `${color}:${token}`;
 }

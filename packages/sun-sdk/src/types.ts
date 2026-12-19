@@ -102,6 +102,30 @@ export class WalletError extends Error {
 }
 
 /**
+ * 好友房间的入场券（见 docs/contracts/party-protocol.md）。大厅用登录 token 向 sun-api 换来，
+ * 交给游戏；游戏凭它建房、连 WebSocket。15 分钟过期，过期了再要一张。
+ */
+export interface PartyTicket {
+  ticket: string;
+  expiresAt: number;
+  /** 8 位公开玩家 ID */
+  playerId: string;
+  name: string;
+  /** sun-api 地址（不含 /v1），游戏直接连它 */
+  api: string;
+}
+
+/** 游戏请大厅弹出分享面板。kind=room：邀请进房间；score：晒分数。 */
+export interface ShareRequest {
+  kind: 'room' | 'score';
+  /** room：房间码 */
+  room?: string;
+  score?: number;
+  /** 分数卡上的小字，例如 "2 min battle · 1st of 3" */
+  detail?: string;
+}
+
+/**
  * 大厅使用的钱包后端。MockWallet（本地假钱包）和 HttpWallet（sun-api）都实现它。
  * 方法与 docs/contracts/wallet-api.md 一一对应。
  */
@@ -121,6 +145,8 @@ export interface WalletBackend {
    * 不支持竞猜的后端可以不实现。见 docs/contracts/wallet-api.md「竞猜对局」。
    */
   round?(req: RoundRequest): Promise<RoundResponse>;
+  /** 好友房间入场券。不支持（本地钱包）的后端不实现，游戏里“好友对战”会提示需要联网。 */
+  partyTicket?(): Promise<PartyTicket>;
 }
 
 /** 根据道具和关卡查价格：先找同关卡的价格，再找默认价格。 */

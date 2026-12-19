@@ -6,6 +6,7 @@ import {
   type SpendResult,
   type WalletBackend,
   type WalletErrorCode,
+  type PartyTicket,
   type RedeemInfo,
   type WalletInfo,
 } from './types';
@@ -162,6 +163,12 @@ export class HttpWallet implements WalletBackend {
 
   endSession(req: { sessionId: string; score: number; level: number; tickets: string[] }) {
     return this.call<{ ok: boolean; sunEarned?: number }>('POST', '/sessions/end', req);
+  }
+
+  /** 好友房间入场券（POST /v1/party/ticket） */
+  async partyTicket(): Promise<PartyTicket> {
+    const r = await this.call<Omit<PartyTicket, 'api'>>('POST', '/party/ticket', {});
+    return { ...r, api: this.opts.baseUrl.replace(/\/$/, '') };
   }
 
   async round(req: RoundRequest): Promise<RoundResponse> {
