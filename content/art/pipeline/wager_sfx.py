@@ -20,3 +20,10 @@ save(R + 'go', seq((0, tone(523, .18, None, 'tri')), (.6, tone(523, .18, None, '
 c = noise(2.4, .12, r=6); c *= (0.4 + 0.6 * np.sin(np.pi * t(2.4) / 2.4))
 save(R + 'crowd', c)
 save(R + 'chip', seq((0, tone(1500, .05, None, 'sq') * .5), (.03, tone(2200, .08, None, 'tri') * .5)))
+# 幸运风筝 / 节日加倍：上行琶音 + 闪光
+sparkle = seq(*[(i * .045, tone(880 * (2 ** (k / 12)), .22, None, 'tri') * .55) for i, k in enumerate([0, 4, 7, 12, 16, 19, 24])])
+save(H + 'lucky', seq((0, sparkle), (.32, tone(1760, .5, 2640, 'sine') * .35), (.3, noise(.4, .08) * .3)))
+save(R + 'festival', seq((0, tone(523, .12, None, 'sq') * .4), (.12, tone(659, .12, None, 'sq') * .4),
+                          (.24, tone(784, .12, None, 'sq') * .4), (.36, tone(1047, .45, None, 'tri') * .6), (.3, sparkle * .6)))
+# 冲线险胜：两声短促的快门
+save(R + 'photo', seq((0, noise(.04, .9) * .7), (.09, noise(.04, .9) * .7), (.1, tone(1800, .08, None, 'sine') * .3)))

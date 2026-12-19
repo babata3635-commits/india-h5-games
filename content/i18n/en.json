@@ -360,7 +360,11 @@
     "rules2": "Guess if the next kite is Higher or Lower. Get it right and your pot grows by the shown multiplier.",
     "rules3": "Same number = tie, pot stays. Wrong guess = kite cut, pot lost.",
     "rules4": "Collect any time after one right guess. Swap the kite once per round for free.",
-    "rules5": "Rarer guesses pay more. Results are decided by the server."
+    "rules5": "Rarer guesses pay more. Results are decided by the server.",
+    "lucky": "LUCKY KITE ×{x}!",
+    "mega": "MEGA WIN!",
+    "luckyHint": "✨ Golden lucky kites pay up to ×{max}",
+    "rules6": "Some kites are golden Lucky Kites. Guess right onto one and your whole pot is multiplied ×2 to ×{max}. Nobody knows which kite is lucky until it flies."
   },
   "rally": {
     "title1": "Rickshaw",
@@ -396,6 +400,12 @@
     "rules1": "4 autos race. Each has a form rating; better form = lower odds.",
     "rules2": "Winner: pick the 1st place. Top 2: your auto finishes 1st or 2nd. Forecast: pick 1st and 2nd in order.",
     "rules3": "Up to {n} bets per race. Pick a bet size, then tap the odds.",
-    "rules4": "The finishing order is decided by the server when you press Race!"
+    "rules4": "The finishing order is decided by the server when you press Race!",
+    "festival": "FESTIVAL RACE!",
+    "festivalX": "All winnings ×{x}",
+    "festivalHint": "🎉 Festival races pay up to ×{max}",
+    "photo": "PHOTO FINISH!",
+    "rules5": "Some races turn into Festival Races after the bets close: every winning bet is multiplied ×2 to ×{max}.",
+    "unavailable": "—"
   }
 }

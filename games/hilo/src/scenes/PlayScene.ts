@@ -59,6 +59,7 @@ export class PlayScene extends Phaser.Scene {
   private potBox!: Phaser.GameObjects.Container;
   private potText!: Phaser.GameObjects.Text;
   private streakText!: Phaser.GameObjects.Text;
+  private luckyHint!: Phaser.GameObjects.Text;
   private shownPot = 0;
   private title!: Phaser.GameObjects.Container;
   private idleUI!: Phaser.GameObjects.Container;
@@ -132,6 +133,7 @@ export class PlayScene extends Phaser.Scene {
       ease: 'Back.Out',
     });
 
+    this.makeRays();
     this.history = this.add.container(W / 2, this.KY + 238).setDepth(20);
     this.buildPot();
     this.buildIdleUI();
@@ -157,9 +159,47 @@ export class PlayScene extends Phaser.Scene {
 
   // ------------------------------------------------------------ 画面元素
 
-  private makeKite(n: number | null) {
+  /** 幸运风筝背后的金色光芒（程序生成一次）。 */
+  private makeRays() {
+    if (this.textures.exists('hilo-rays')) return;
+    const R = 260;
+    const g = this.make.graphics({ x: 0, y: 0 }, false);
+    for (let i = 0; i < 16; i++) {
+      const a0 = (i / 16) * Math.PI * 2;
+      const a1 = a0 + Math.PI / 16;
+      g.fillStyle(i % 2 ? 0xfff3b0 : 0xffc93c, 0.55);
+      g.beginPath();
+      g.moveTo(R, R);
+      g.lineTo(R + Math.cos(a0) * R, R + Math.sin(a0) * R);
+      g.lineTo(R + Math.cos(a1) * R, R + Math.sin(a1) * R);
+      g.closePath();
+      g.fillPath();
+    }
+    for (let r = 150; r > 0; r -= 10) {
+      g.fillStyle(0xfff6c8, 0.05);
+      g.fillCircle(R, R, r);
+    }
+    g.generateTexture('hilo-rays', R * 2, R * 2);
+    g.destroy();
+  }
+
+  private makeKite(n: number | null, boost = 0) {
     const c = this.add.container(0, 0);
+    if (boost > 1) {
+      const rays = this.add.image(0, -10, 'hilo-rays').setScale(0.95);
+      c.add(rays);
+      this.tweens.add({ targets: rays, angle: 360, duration: 9000, repeat: -1 });
+      this.tweens.add({
+        targets: rays,
+        scale: 1.08,
+        duration: 600,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
+    }
     const img = this.add.image(0, 0, 'hilo', n === null ? 'kite_back' : schemeOf(n));
+    if (boost > 1) img.setTint(0xffe9a0, 0xffe9a0, 0xffc93c, 0xffc93c);
     c.add(img);
     if (n !== null) {
       c.add(
@@ -172,6 +212,22 @@ export class PlayScene extends Phaser.Scene {
           })
           .setOrigin(0.5),
       );
+    }
+    if (boost > 1) {
+      const tag = this.add.container(86, 70);
+      tag.add(this.add.circle(0, 0, 44, 0xf2542d).setStrokeStyle(6, 0xffffff));
+      tag.add(
+        this.add
+          .text(0, -2, `×${boost}`, {
+            fontFamily: FONT,
+            fontSize: boost >= 10 ? '34px' : '40px',
+            fontStyle: 'bold',
+            color: '#FFFFFF',
+          })
+          .setOrigin(0.5),
+      );
+      tag.setAngle(12);
+      c.add(tag);
     }
     c.setScale(KITE_SCALE);
     c.setData('n', n);
@@ -279,6 +335,19 @@ export class PlayScene extends Phaser.Scene {
     const stakes = [500, 1000, 2000, 5000, 10_000];
     this.stake = stakes.includes(saved) ? saved : 1000;
     const y = Math.round(H * 0.665);
+    this.luckyHint = label(this, W / 2, y - 150, t('hilo.luckyHint', { max: 25 }), {
+      size: 30,
+      color: '#FFC93C',
+    });
+    this.tweens.add({
+      targets: this.luckyHint,
+      scale: 1.06,
+      duration: 800,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
+    c.add(this.luckyHint);
     c.add(label(this, W / 2, y - 66, t('wager.stake'), { size: 32 }));
     const picker = stakePicker(this, W / 2, y, stakes, this.stake, (v) => {
       this.stake = v;
@@ -318,6 +387,8 @@ export class PlayScene extends Phaser.Scene {
     });
     this.idleUI.add(picker.container);
     this.idleUI.setData('picker', picker);
+    const max = this.luckyMax();
+    this.luckyHint.setVisible(max > 1).setText(t('hilo.luckyHint', { max }));
     this.limitText.setText(
       info.dailyLossCap > 0
         ? t('wager.limitLine', { used: num(info.lossToday), cap: num(info.dailyLossCap) })
@@ -484,7 +555,8 @@ export class PlayScene extends Phaser.Scene {
 
   private enterRound(r: Round, resumed: boolean) {
     this.history.removeAll(true);
-    for (const h of r.state.history) if (h.guess !== 'skip') this.pushHistory(h.from, h.x100 > 0);
+    for (const h of r.state.history)
+      if (h.guess !== 'skip') this.pushHistory(h.from, h.x100 > 0, h.boost);
     this.shownPot = resumed ? r.state.pot : r.state.stake;
     this.setPot(r.state.pot, r.state.streak, false);
     this.showPlaying();
@@ -512,8 +584,10 @@ export class PlayScene extends Phaser.Scene {
       return;
     }
     const tie = last?.to === from;
-    this.pushHistory(from, !tie);
-    if (tie) {
+    this.pushHistory(from, !tie, last?.boost);
+    if (last?.boost) {
+      await this.luckyAnim(next.state.card, last.boost);
+    } else if (tie) {
       Sfx.play('tie');
       floatText(this, this.KX, this.KY - 180, t('hilo.tie'), { size: 40, color: '#FFFFFF' });
     } else {
@@ -670,9 +744,24 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
-  private pushHistory(n: number, good: boolean) {
+  private pushHistory(n: number, good: boolean, boost?: number) {
     const chip = this.add.container(0, 0);
-    chip.add(this.add.image(0, 0, 'hilo', good ? 'chip_win' : 'chip_lose').setScale(0.9));
+    const bg = this.add.image(0, 0, 'hilo', good ? 'chip_win' : 'chip_lose').setScale(0.9);
+    if (boost) bg.setTint(0xffd34d);
+    chip.add(bg);
+    if (boost)
+      chip.add(
+        this.add
+          .text(0, -40, `×${boost}`, {
+            fontFamily: FONT,
+            fontSize: '22px',
+            fontStyle: 'bold',
+            color: '#FFC93C',
+            stroke: INK,
+            strokeThickness: 5,
+          })
+          .setOrigin(0.5),
+      );
     chip.add(
       this.add
         .text(0, -4, String(n), {
@@ -696,6 +785,55 @@ export class PlayScene extends Phaser.Scene {
         this.tweens.add({ targets: c, scale: 1, duration: 260, ease: 'Back.Out' });
       } else this.tweens.add({ targets: c, x, duration: 200 });
     });
+  }
+
+  /** 最大的幸运倍数（后台配置；还没拿到配置时按默认表）。 */
+  private luckyMax() {
+    const table = this.info?.lucky ?? [[25, 1]];
+    return table.reduce((m, [x]) => Math.max(m, x), 1);
+  }
+
+  /** 猜对且飞出来的是幸运风筝：风筝变金色，大字报倍数。 */
+  private async luckyAnim(card: number, boost: number) {
+    const old = this.kite;
+    this.tweens.killTweensOf(old);
+    const k = this.makeKite(card, boost).setDepth(10);
+    k.setPosition(old.x, old.y).setScale(0.2);
+    old.destroy();
+    this.kite = k;
+    this.cameras.main.flash(220, 255, 240, 190);
+    Sfx.play('lucky');
+    vibrate([30, 30, 60]);
+    this.tweens.add({
+      targets: k,
+      scale: KITE_SCALE,
+      duration: 520,
+      ease: 'Back.Out',
+      onComplete: () => this.sway(k),
+    });
+    burst(this, this.KX, this.KY, 'fx-star', boost >= 5 ? 40 : 26, {
+      tint: [0xffc93c, 0xfff3b0, 0xffffff, 0xff9f1c],
+      speed: { min: 260, max: 720 },
+    });
+    floatText(this, this.KX, this.KY - 200, t('hilo.lucky', { x: boost }), {
+      size: boost >= 10 ? 76 : 66,
+      color: '#FFC93C',
+      hold: 1000,
+    });
+    if (boost >= 5) confetti(this, boost >= 10 ? 160 : 90);
+    if (boost >= 10) {
+      this.cameras.main.shake(300, 0.008);
+      this.time.delayedCall(450, () =>
+        floatText(this, this.KX, this.KY - 110, t('hilo.mega'), {
+          size: 58,
+          color: '#FFFFFF',
+          hold: 900,
+        }),
+      );
+    }
+    this.flyer.setFrame('flyer_cheer');
+    this.time.delayedCall(1100, () => this.phase !== 'over' && this.flyer.setFrame('flyer_0'));
+    await this.wait(boost >= 10 ? 1100 : 750);
   }
 
   private async loseAnim() {
@@ -802,7 +940,10 @@ export class PlayScene extends Phaser.Scene {
   private showRules() {
     showModal(this, {
       title: t('wager.rules'),
-      lines: [1, 2, 3, 4, 5].map((i) => t(`hilo.rules${i}`)).concat(t('wager.gateNoCash')),
+      lines: [1, 2, 3, 4, 5]
+        .map((i) => t(`hilo.rules${i}`))
+        .concat(this.luckyMax() > 1 ? [t('hilo.rules6', { max: this.luckyMax() })] : [])
+        .concat(t('wager.gateNoCash')),
       ok: t('common.ok'),
       icon: 'hint',
     });

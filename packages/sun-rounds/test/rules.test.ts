@@ -7,6 +7,9 @@ import {
   hiloOdds,
   hiloRules,
   mergeConfig,
+  baseBps,
+  drawLucky,
+  luckyEvBps,
   rallyOdds,
   rallyProbabilities,
   rallyRules,
@@ -20,10 +23,11 @@ const cfgH = hiloRules.defaults;
 const cfgR = rallyRules.defaults;
 
 describe('Hi-Lo 赔率', () => {
-  it('每一步猜对的期望 ≤ 返奖率（任何策略都不会赚）', () => {
+  it('每一步猜对的期望（含幸运加倍）≤ 返奖率（任何策略都不会赚）', () => {
+    const luck = luckyEvBps(cfgH.lucky) / 10000;
     for (let c = 1; c <= HILO_MAX; c++) {
       for (const g of ['hi', 'lo'] as const) {
-        const o = hiloOdds(c, g, cfgH.rtpBps);
+        const o = hiloOdds(c, g, cfgH.rtpBps, baseBps(cfgH));
         if (!o) {
           expect(g === 'hi' ? c === HILO_MAX : c === 1).toBe(true);
           continue;
@@ -31,9 +35,9 @@ describe('Hi-Lo 赔率', () => {
         expect(o.x100).toBeGreaterThanOrEqual(100);
         // 平局退回奖池（不赢不输），所以只看非平局的条件期望
         const ev = o.chance * (o.x100 / 100);
-        // ×1 下限只出现在必中的猜法上（期望正好 1，且不计连胜）
+        // 能出幸运风筝的猜法乘上加倍期望后 ≤ 返奖率；×1 只出现在必中的猜法上
         if (o.x100 === 100) expect(o.chance).toBe(1);
-        else expect(ev).toBeLessThanOrEqual(cfgH.rtpBps / 10000 + 1e-9);
+        else expect(ev * (o.lucky ? luck : 1)).toBeLessThanOrEqual(cfgH.rtpBps / 10000 + 1e-9);
       }
     }
   });
@@ -59,6 +63,35 @@ describe('Hi-Lo 赔率', () => {
     const rtp = paid / staked;
     expect(rtp).toBeLessThan(1);
     expect(rtp).toBeGreaterThan(0.85);
+  });
+
+  it('幸运风筝：大约 12% 出现，只在猜对且倍数 > ×1 时加倍，奖池按加倍增长', () => {
+    const rng = seededRng(77);
+    let wins = 0;
+    let boosted = 0;
+    const seen = new Set<number>();
+    for (let i = 0; i < 40_000; i++) {
+      const s0 = hiloRules.create({ stake: 1000 }, cfgH, rng).state as HiloState;
+      const guess = s0.card <= 7 ? 'hi' : 'lo';
+      const step = hiloRules.act(s0, { type: 'guess', guess }, cfgH, rng);
+      const s = step.state as HiloState;
+      const h = s.history[s.history.length - 1]!;
+      if (
+        s.history.length &&
+        h.x100 > 0 &&
+        hiloOdds(s0.card, guess, s0.rtpBps, s0.baseBps)!.lucky
+      ) {
+        wins++;
+        if (h.boost) {
+          boosted++;
+          seen.add(h.boost);
+          expect(s.pot).toBe(Math.floor((1000 * h.x100) / 100) * h.boost);
+        }
+      } else expect(h?.boost).toBeUndefined();
+    }
+    expect(boosted / wins).toBeGreaterThan(0.1);
+    expect(boosted / wins).toBeLessThan(0.15);
+    expect(seen.has(2) && seen.has(3) && seen.has(5)).toBe(true);
   });
 
   it('校验：押注越界、没猜对就收手、不可能的猜法、结束后再操作都被拒绝', () => {
@@ -99,15 +132,17 @@ describe('Rally 赔率与开奖', () => {
       const st = rallyRules.create({}, cfgR, rng).state as RallyState;
       expect(st.weights.reduce((a, b) => a + b, 0)).toBe(1000);
       const pr = rallyProbabilities(st.weights);
-      const od = rallyOdds(st.weights, cfgR.rtpBps);
-      const rtp = cfgR.rtpBps / 10000;
+      const od = rallyOdds(st.weights, baseBps(cfgR));
+      expect(st.odds).toEqual(od);
+      // 乘上节日加倍的期望
+      const luck = luckyEvBps(cfgR.lucky) / 10000;
+      const rtp = cfgR.rtpBps / 10000 + 1e-9;
       for (let i = 0; i < RALLY_RUNNERS; i++) {
-        expect(pr.win[i]! * (od.win[i]! / 100)).toBeLessThanOrEqual(rtp + 1e-9);
-        // place 在大热门时可能被 ×1.01 下限托底；只要 < 1 就没有正期望
-        expect(pr.place[i]! * (od.place[i]! / 100)).toBeLessThan(1);
+        expect(pr.win[i]! * (od.win[i]! / 100) * luck).toBeLessThanOrEqual(rtp);
+        expect(pr.place[i]! * (od.place[i]! / 100) * luck).toBeLessThanOrEqual(rtp);
         for (let j = 0; j < RALLY_RUNNERS; j++)
           if (i !== j)
-            expect(pr.exacta[i]![j]! * (od.exacta[i]![j]! / 100)).toBeLessThanOrEqual(rtp + 1e-9);
+            expect(pr.exacta[i]![j]! * (od.exacta[i]![j]! / 100) * luck).toBeLessThanOrEqual(rtp);
       }
       const placeSum = pr.place.reduce((a, b) => a + b, 0);
       expect(placeSum).toBeCloseTo(2, 9);
@@ -137,6 +172,13 @@ describe('Rally 赔率与开奖', () => {
       const b = (a + 1 + rng.int(3)) % 4;
       const kinds = ['win', 'place', 'exacta'] as const;
       const kind = kinds[rng.int(3)]!;
+      const x =
+        kind === 'win'
+          ? st.odds.win[a]
+          : kind === 'place'
+            ? st.odds.place[a]
+            : st.odds.exacta[a]![b];
+      if (!x) continue;
       const step = rallyRules.act(
         st,
         { type: 'bet', bets: [{ kind, a, b: kind === 'exacta' ? b : undefined, stake: 1000 }] },
@@ -148,6 +190,38 @@ describe('Rally 赔率与开奖', () => {
     }
     expect(paid / staked).toBeLessThan(1);
     expect(paid / staked).toBeGreaterThan(0.85);
+  });
+
+  it('节日加倍：约 14% 的比赛出现，中奖的注都乘同一个倍数；未开放的玩法不能下注', () => {
+    const rng = seededRng(21);
+    let boosted = 0;
+    const N = 20_000;
+    for (let n = 0; n < N; n++) {
+      const st = rallyRules.create({}, cfgR, rng).state as RallyState;
+      expect(st.boost).toBe(1);
+      const step = rallyRules.act(
+        st,
+        { type: 'bet', bets: [0, 1, 2, 3].map((a) => ({ kind: 'win', a, stake: 500 })) },
+        cfgR,
+        rng,
+      );
+      const s = step.state as RallyState;
+      if (s.boost > 1) boosted++;
+      const w = s.bets.find((b) => b.won)!;
+      expect(w.payout).toBe(Math.floor((500 * w.x100) / 100) * s.boost);
+    }
+    expect(boosted / N).toBeGreaterThan(0.12);
+    expect(boosted / N).toBeLessThan(0.16);
+    const st = rallyRules.create({}, cfgR, rng).state as RallyState;
+    const closed = { ...st, odds: { ...st.odds, place: [0, 0, 0, 0] } };
+    expect(() =>
+      rallyRules.act(
+        closed,
+        { type: 'bet', bets: [{ kind: 'place', a: 0, stake: 500 }] },
+        cfgR,
+        rng,
+      ),
+    ).toThrow();
   });
 
   it('校验：重复注、超额、同一辆车的 exacta、比赛结束后再下注都被拒绝', () => {
@@ -192,6 +266,21 @@ describe('配置', () => {
     expect(() => mergeConfig(cfgH, { rtpBps: 10000 })).toThrow();
     expect(() => mergeConfig(cfgH, { foo: 1 })).toThrow();
     expect(mergeConfig(cfgH, { maxStake: 1000 }).stakes).toEqual([500, 1000]);
+    expect(() => mergeConfig(cfgH, { lucky: [[1, 100]] })).toThrow();
+    expect(() =>
+      mergeConfig(cfgH, {
+        lucky: [
+          [2, 3000],
+          [3, 3000],
+        ],
+      }),
+    ).toThrow();
+    const none = mergeConfig(cfgH, { lucky: [] });
+    expect(baseBps(none)).toBe(none.rtpBps);
+    expect(drawLucky([], seededRng(1))).toBe(1);
+    // 默认表：加倍期望 ×1.219，基础返奖率 ≈ 78.8%
+    expect(luckyEvBps(cfgH.lucky)).toBe(12190);
+    expect(baseBps(cfgH)).toBe(7875);
   });
 
   it('cryptoRng 范围正确', () => {

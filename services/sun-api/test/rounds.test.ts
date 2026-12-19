@@ -227,6 +227,22 @@ describe('上限和开关', () => {
     });
     expect(put.status).toBe(200);
     expect(put.json.config.stakes).toEqual([500, 1000]);
+    // 幸运加倍表可调：非法的被拒绝，设成空表则关掉加倍
+    expect(
+      (
+        await t.call('PUT', '/admin/wager-games/hilo', {
+          token: ADMIN,
+          body: { lucky: [[1, 100]] },
+        })
+      ).status,
+    ).toBe(400);
+    const plain = await t.call('PUT', '/admin/wager-games/hilo', {
+      token: ADMIN,
+      body: { maxStake: 1000, lucky: [] },
+    });
+    expect(plain.json.config.lucky).toEqual([]);
+    const cfg = await t.call('GET', '/rounds/config?gameId=hilo', { token: g.token });
+    expect(cfg.json.info.lucky).toEqual([]);
     expect((await start(g.token, 'hilo', { stake: 2000 })).status).toBe(400);
     await t.call('PUT', '/admin/wager-games/hilo', { token: ADMIN, body: { enabled: false } });
     expect((await start(g.token, 'hilo', { stake: 500 })).json.error).toBe('WAGER_DISABLED');

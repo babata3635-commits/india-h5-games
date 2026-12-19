@@ -184,13 +184,13 @@
 
 **结果只在服务端产生。** 规则是 `packages/sun-rounds` 里的纯函数（服务端和本地假钱包共用同一份），随机数用 Workers 的 `crypto.getRandomValues`。客户端只能说「押多少、猜什么」，拿到的是规则给出的公开视图。
 
-| 接口                                    | 说明                                                                                                                                                    |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/rounds/config?gameId=`         | `{info}`：押注范围、快捷押注额、返奖率、每日上限和今日用量、`wagerable`（可押注余额）、`regionBlocked`、`minAge`、`cashOut:false`、`transferable:false` |
-| `GET /v1/rounds/current?gameId=`        | `{round}`：这个游戏没结束的那一局，没有为 `null`                                                                                                        |
-| `POST /v1/rounds/start`                 | `{gameId, clientRoundId, params}` → `{round}`。按 `clientRoundId` 幂等；已有没结束的局时返回那一局（`resumed: true`，不扣钱）                           |
-| `POST /v1/rounds/act`                   | `{gameId, roundId, actionId, seq, action}` → `{round}`。按 `actionId` 幂等；`seq` 必须等于当前步数，否则 `ROUND_CONFLICT`                               |
-| `GET/PUT /v1/admin/wager-games/:gameId` | 读/改单个游戏的覆盖项 `{enabled?, minStake?, maxStake?, stakes?, rtpBps?, maxPayout?}`。`rtpBps` 只能在 5000–9900（返奖率不能 ≥ 100%）                  |
+| 接口                                    | 说明                                                                                                                                                                                                                                                                                   |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/rounds/config?gameId=`         | `{info}`：押注范围、快捷押注额、返奖率、每日上限和今日用量、`wagerable`（可押注余额）、`regionBlocked`、`minAge`、`cashOut:false`、`transferable:false`                                                                                                                                |
+| `GET /v1/rounds/current?gameId=`        | `{round}`：这个游戏没结束的那一局，没有为 `null`                                                                                                                                                                                                                                       |
+| `POST /v1/rounds/start`                 | `{gameId, clientRoundId, params}` → `{round}`。按 `clientRoundId` 幂等；已有没结束的局时返回那一局（`resumed: true`，不扣钱）                                                                                                                                                          |
+| `POST /v1/rounds/act`                   | `{gameId, roundId, actionId, seq, action}` → `{round}`。按 `actionId` 幂等；`seq` 必须等于当前步数，否则 `ROUND_CONFLICT`                                                                                                                                                              |
+| `GET/PUT /v1/admin/wager-games/:gameId` | 读/改单个游戏的覆盖项 `{enabled?, minStake?, maxStake?, stakes?, rtpBps?, maxPayout?, lucky?}`。`rtpBps` 只能在 5000–9900（返奖率不能 ≥ 100%）。`lucky` 是幸运加倍表 `[[倍数, 万分比概率], …]`（倍数 2–100，概率合计 ≤ 5000），基础赔率按加倍期望自动调低，总返奖率不变；`[]` 关掉加倍 |
 
 `round`：`{roundId, gameId, seq, status: "open"|"settled", stake, payout, state, balance, resumed?}`。`state` 的格式见 `packages/sun-rounds/src/hilo.ts`、`rally.ts`。
 

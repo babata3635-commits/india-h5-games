@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { RallyBet, RallyBetKind, RallyView, RoundView, WagerInfo } from '@khelo/sun-sdk';
 import { GAME_CONFIG } from '../../game.config';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
-import { FONT, INK, confetti, fadeIn, floatText } from '../../../_kit/src/fx';
+import { FONT, INK, burst, confetti, fadeIn, floatText } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { SunSDK } from '../../../_kit/src/sdk';
@@ -26,7 +26,7 @@ import {
   stakePicker,
   type WagerFail,
 } from '../../../_kit/src/wager';
-import { planRace, progress, type Lane } from '../race';
+import { planRace, progress, type Lane, type RacePlan } from '../race';
 
 type Round = RoundView<RallyView>;
 type Phase = 'loading' | 'betting' | 'busy' | 'racing' | 'results';
@@ -83,8 +83,12 @@ export class PlayScene extends Phaser.Scene {
   private panel!: Phaser.GameObjects.Container;
   private body!: Phaser.GameObjects.Container;
   private openPause!: () => void;
+  private festivalHint!: Phaser.GameObjects.Text;
   private lanes: Lane[] = [];
+  private plan: RacePlan | null = null;
   private raceT = 0;
+  /** 比赛中已经演过的节点：节日加倍揭晓、照片判定 */
+  private beats = new Set<string>();
   private cam = 0;
 
   constructor() {
@@ -131,6 +135,19 @@ export class PlayScene extends Phaser.Scene {
     title.add(
       label(this, 60, 40, t('rally.title2'), { size: 92, color: '#FFC93C', strokeThickness: 14 }),
     );
+    this.festivalHint = label(this, 20, 128, t('rally.festivalHint', { max: 10 }), {
+      size: 28,
+      color: '#FFFFFF',
+    });
+    title.add(this.festivalHint);
+    this.tweens.add({
+      targets: this.festivalHint,
+      scale: 1.06,
+      duration: 800,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
     title.setAngle(-3);
     this.tweens.add({ targets: title, scale: { from: 0, to: 1 }, duration: 500, ease: 'Back.Out' });
 
@@ -156,6 +173,8 @@ export class PlayScene extends Phaser.Scene {
       this.info = info;
       if (info) {
         this.maxStake = info.maxStake;
+        const max = this.festivalMax();
+        this.festivalHint.setVisible(max > 1).setText(t('rally.festivalHint', { max }));
         if (!info.stakes.includes(this.stake))
           this.stake = info.stakes[Math.min(1, info.stakes.length - 1)]!;
       }
@@ -249,6 +268,7 @@ export class PlayScene extends Phaser.Scene {
       for (const w of car.wheels) w.angle += (v + dCam / Math.max(dt, 1)) * dt * 1.6;
       car.dust.setPosition(x - 290 * car.scale, car.laneY - 10);
     });
+    this.raceBeats(pos);
     if (this.raceT > this.lanes.reduce((m, l) => Math.max(m, l.finish), 0) + 0.12) this.endRace();
   }
 
@@ -467,13 +487,23 @@ export class PlayScene extends Phaser.Scene {
       txt = b ? `☀${num(b.stake)}` : multText(this.oddsOf({ kind: this.mode, a: i }));
       on = !!b;
     }
+    // 基础赔率不到 ×1.01 的玩法本场不开放
+    const closed =
+      !on &&
+      !(this.mode === 'exacta' && (this.first === null || this.first === i)) &&
+      this.oddsOf(
+        this.mode === 'exacta'
+          ? { kind: 'exacta', a: this.first!, b: i }
+          : { kind: this.mode, a: i },
+      ) <= 0;
+    if (closed) txt = t('rally.unavailable');
     const btn = makeButton(this, W - 150, -2, txt, () => this.tapOdds(i), {
       width: 220,
       height: 60,
       style: on ? 'primary' : 'secondary',
       fontSize: 30,
     });
-    btn.setEnabled(this.phase === 'betting');
+    btn.setEnabled(this.phase === 'betting' && !closed);
     return btn;
   }
 
@@ -530,7 +560,9 @@ export class PlayScene extends Phaser.Scene {
     Sfx.play('sun_spend');
     this.round = res.round;
     const order = res.round.state.order!;
-    this.lanes = planRace(order);
+    this.plan = planRace(order);
+    this.lanes = this.plan.lanes;
+    this.beats.clear();
 
     // 面板滑下去，标题淡出，倒计时
     const title = this.children.getByName('title');
@@ -575,6 +607,62 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  /** 节日加倍的最大倍数（后台配置；还没拿到配置时按默认表）。 */
+  private festivalMax() {
+    const table = this.info?.lucky ?? [[10, 1]];
+    return table.reduce((m, [x]) => Math.max(m, x), 1);
+  }
+
+  /** 比赛中的演出节点：三成路程时揭晓节日加倍；冠军冲线时如果咬得很紧，来一个照片判定。 */
+  private raceBeats(pos: number[]) {
+    const r = this.round;
+    if (!r || !this.plan) return;
+    const boost = r.state.boost ?? 1;
+    if (boost > 1 && this.raceT > 0.3 && !this.beats.has('festival')) {
+      this.beats.add('festival');
+      this.festivalBanner(boost);
+    }
+    const winner = r.state.order![0]!;
+    if (this.plan.photo && !this.beats.has('photo') && pos[winner]! >= TRACK - 4) {
+      this.beats.add('photo');
+      Sfx.play('photo');
+      this.cameras.main.flash(160, 255, 255, 255);
+      floatText(this, this.W / 2, this.roadY - 120, t('rally.photo'), {
+        size: 72,
+        color: '#FFFFFF',
+        hold: 900,
+        depth: 300,
+      });
+    }
+  }
+
+  private festivalBanner(boost: number) {
+    const { W } = this;
+    Sfx.play('festival');
+    vibrate([20, 20, 40]);
+    const y = this.roadY - 150;
+    const c = this.add.container(W / 2, y).setDepth(300);
+    const band = this.add.rectangle(0, 0, W + 40, 150, 0xf2542d, 0.94).setStrokeStyle(6, 0xffc93c);
+    c.add(band);
+    c.add(label(this, 0, -30, t('rally.festival'), { size: 58, color: '#FFC93C' }));
+    c.add(label(this, 0, 36, t('rally.festivalX', { x: boost }), { size: 40, color: '#FFFFFF' }));
+    c.setScale(1, 0);
+    this.tweens.add({ targets: c, scaleY: 1, duration: 260, ease: 'Back.Out' });
+    this.tweens.add({
+      targets: c,
+      alpha: 0,
+      y: y - 40,
+      delay: 1900,
+      duration: 400,
+      onComplete: () => c.destroy(),
+    });
+    burst(this, W / 2, y, 'fx-star', boost >= 5 ? 40 : 24, {
+      tint: [0xffc93c, 0xfff3b0, 0xff9f1c, 0xffffff],
+      speed: { min: 220, max: 640 },
+    });
+    if (boost >= 5) confetti(this, 90);
+  }
+
   private endRace() {
     this.phase = 'results';
     for (const car of this.cars) car.dust.stop();
@@ -611,7 +699,18 @@ export class PlayScene extends Phaser.Scene {
     const r = this.round!;
     const { W } = this;
     this.body.removeAll(true);
-    this.body.add(label(this, W / 2, 50, t('rally.results'), { size: 44, color: INK }));
+    const boost = r.state.boost ?? 1;
+    this.body.add(
+      label(
+        this,
+        W / 2,
+        50,
+        boost > 1
+          ? `${t('rally.results')} · 🎉 ${t('rally.festivalX', { x: boost })}`
+          : t('rally.results'),
+        { size: boost > 1 ? 36 : 44, color: boost > 1 ? '#F2542D' : INK },
+      ),
+    );
     const order = r.state.order!;
     order.forEach((runner, place) => {
       const x = W / 2 + (place - 1.5) * 150;
@@ -763,6 +862,7 @@ export class PlayScene extends Phaser.Scene {
         t('rally.rules2'),
         t('rally.rules3', { n: MAX_BETS }),
         t('rally.rules4'),
+        ...(this.festivalMax() > 1 ? [t('rally.rules5', { max: this.festivalMax() })] : []),
         t('wager.gateNoCash'),
       ],
       ok: t('common.ok'),

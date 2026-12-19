@@ -32,6 +32,12 @@ export interface WagerConfig {
   rtpBps: number;
   /** 单局最高派奖（Sun）；到顶自动结算 */
   maxPayout: number;
+  /**
+   * 幸运加倍表：[倍数, 万分比概率]。每次开奖另外独立抽一次，抽中时这次赢的钱再乘倍数。
+   * 基础赔率会按加倍的期望相应调低，所以总返奖率仍是 rtpBps；只是输赢的波动更大、有惊喜。
+   * 空数组 = 不加倍。
+   */
+  lucky: Array<[number, number]>;
 }
 
 /** 规则走一步的结果：新状态、这一步要扣多少、要派多少、对局是否结束。 */

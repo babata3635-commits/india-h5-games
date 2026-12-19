@@ -1,4 +1,4 @@
-import { applyX100, checkStake } from './config';
+import { applyX100, baseBps, checkStake, drawLucky } from './config';
 import { badRound, type Rng, type Rules, type Step } from './types';
 
 /**
@@ -10,7 +10,10 @@ import { badRound, type Rng, type Rules, type Step } from './types';
  *     place  猜进前二
  *     exacta 猜冠军 + 亚军（顺序要对）
  * - 开奖：按权重不放回地依次抽出名次（第一名按权重抽，剩下的再按权重抽第二名……）。
- *   每种玩法的赔率 = 返奖率 ÷ 该结果的真实概率，向下取到 0.01，所以每一注的期望都 ≤ 押注。
+ *   每种玩法的赔率 = 基础返奖率 ÷ 该结果的真实概率，向下取到 0.01。
+ * - 节日加倍：下注锁定后，每场另外独立抽一次加倍（×2…×10，概率见 lucky 表），抽中时这一场所有中奖的注
+ *   都再乘这个倍数。基础返奖率 = rtpBps ÷ 加倍期望，所以每一注的期望仍 ≤ 返奖率。
+ *   基础赔率不到 ×1.01 的玩法不开放（避免「几乎必中 + 加倍」变成正期望）。
  * - 名次在下注请求里由服务端抽出并立即结算，客户端只是把结果演成一段比赛。
  */
 export const RALLY_RUNNERS = 4;
@@ -37,6 +40,11 @@ export interface RallyOdds {
 
 export interface RallyState {
   rtpBps: number;
+  /** 基础赔率用的返奖率（扣掉节日加倍的期望） */
+  baseBps: number;
+  lucky: Array<[number, number]>;
+  /** 这一场的节日加倍；下注前为 1 */
+  boost: number;
   /** 各车的权重（千分比，和为 1000） */
   weights: number[];
   odds: RallyOdds;
@@ -70,8 +78,12 @@ export function rallyProbabilities(weights: number[]) {
   return { win: p, place, exacta };
 }
 
-const toX100 = (rtpBps: number, prob: number) =>
-  prob <= 0 ? 0 : Math.max(101, Math.floor(rtpBps / prob / 100));
+/** 0 = 这种玩法本场不开放 */
+const toX100 = (rtpBps: number, prob: number) => {
+  if (prob <= 0) return 0;
+  const x = Math.floor(rtpBps / prob / 100);
+  return x >= 101 ? x : 0;
+};
 
 export function rallyOdds(weights: number[], rtpBps: number): RallyOdds {
   const pr = rallyProbabilities(weights);
@@ -135,14 +147,25 @@ export const rallyRules: Rules<RallyState, RallyView> = {
     stakes: [500, 1000, 2000, 5000],
     rtpBps: 9600,
     maxPayout: 2_000_000,
+    // 约 14% 的比赛是节日加倍；加倍期望 ×1.21，基础返奖率约 79.3%
+    lucky: [
+      [2, 1000],
+      [3, 300],
+      [5, 80],
+      [10, 20],
+    ],
   },
 
   create(_params, cfg, rng): Step<RallyState> {
     const weights = lineup(rng);
+    const base = baseBps(cfg);
     const state: RallyState = {
       rtpBps: cfg.rtpBps,
+      baseBps: base,
+      lucky: cfg.lucky,
+      boost: 1,
       weights,
-      odds: rallyOdds(weights, cfg.rtpBps),
+      odds: rallyOdds(weights, base),
       bets: [],
       order: null,
       result: 'betting',
@@ -177,6 +200,7 @@ export const rallyRules: Rules<RallyState, RallyView> = {
     if (debit > cfg.maxStake) throw badRound(`total stake must not exceed ${cfg.maxStake}`);
 
     const order = drawOrder(prev.weights, rng);
+    const boost = drawLucky(prev.lucky ?? [], rng);
     let payout = 0;
     const settled = bets.map((b) => {
       const x100 =
@@ -185,13 +209,14 @@ export const rallyRules: Rules<RallyState, RallyView> = {
           : b.kind === 'place'
             ? prev.odds.place[b.a]!
             : prev.odds.exacta[b.a]![b.b!]!;
+      if (!x100) throw badRound('that bet is not offered in this race');
       const won = betWins(b, order);
-      const p = won ? applyX100(b.stake, x100) : 0;
+      const p = won ? applyX100(b.stake, x100) * boost : 0;
       payout += p;
       return { ...b, x100, won, payout: p };
     });
     payout = Math.min(payout, cfg.maxPayout);
-    const state: RallyState = { ...prev, bets: settled, order, result: 'finished' };
+    const state: RallyState = { ...prev, boost, bets: settled, order, result: 'finished' };
     return { state, debit, payout, done: true };
   },
 
