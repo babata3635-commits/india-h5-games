@@ -22,6 +22,16 @@ test('home lists the first-party game and no unlicensed ones', async ({ page }) 
   }
 });
 
+test('first visit shows the How to play guide once', async ({ page }) => {
+  await page.goto('/game/sun-runner');
+  await expect(page.getByRole('dialog', { name: /Sun Runner/ })).toBeVisible();
+  await page.getByTestId('howto-play').click();
+  await expect(page.getByTestId('howto-play')).toHaveCount(0);
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId('howto-play')).toHaveCount(0);
+});
+
 test('die -> revive with Sun -> run out -> redeem a key -> revive again', async ({ page }) => {
   await page.goto('/game/sun-runner');
   const frame = await gameFrame(page);

@@ -171,8 +171,13 @@ export function iconButton(
   const img = scene.add.image(x, y, UI, frame);
   const base = size / img.height;
   img.setScale(base);
+<<<<<<< ours
   // 触控区域比图标大一圈。命中判断必须同时换成 Circle.Contains：
   // 只换 hitArea 而保留默认的 Rectangle.Contains 时，圆形没有 width/height，永远点不中。
+=======
+  // 触控区域比图标大一圈。圆形热区必须同时给 Circle.Contains：
+  // 只换 hitArea 会沿用默认的 Rectangle.Contains，圆没有 width/height，永远判定不中。
+>>>>>>> theirs
   img.setInteractive({
     hitArea: new Phaser.Geom.Circle(img.width / 2, img.height / 2, img.width * 0.7),
     hitAreaCallback: Phaser.Geom.Circle.Contains,
