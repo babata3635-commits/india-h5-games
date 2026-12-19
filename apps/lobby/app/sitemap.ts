@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { allGames as games } from "@/data/games";
 import { SITE_URL, hasHindi, isIndexable } from "@/lib/seo";
+import { CATEGORY_PAGES } from "@/lib/categories";
 
 // 只列能被收录的页面：竞猜类（Prediction）不进 sitemap；自研游戏带印地语版本的 hreflang。
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -13,6 +14,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: u("/terms"), changeFrequency: "monthly", priority: 0.2 },
     { url: u("/privacy"), changeFrequency: "monthly", priority: 0.2 },
   ];
+  for (const c of CATEGORY_PAGES) {
+    const alternates = { languages: { en: u(`/${c.slug}`), hi: u(`/hi/${c.slug}`) } };
+    list.push({ url: u(`/${c.slug}`), lastModified, changeFrequency: "weekly", priority: 0.85, alternates });
+    list.push({ url: u(`/hi/${c.slug}`), lastModified, changeFrequency: "weekly", priority: 0.75, alternates });
+  }
   for (const g of games.filter(isIndexable)) {
     const en = u(`/game/${g.slug}`);
     if (hasHindi(g)) {

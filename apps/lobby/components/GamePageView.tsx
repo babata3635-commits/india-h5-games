@@ -6,10 +6,12 @@ import GameInfoBlock from "@/components/GameInfoBlock";
 import PlayProgress from "@/components/PlayProgress";
 import PlayTimer from "@/components/PlayTimer";
 import { gameJsonLd, hasHindi, isIndexable, type SeoLang } from "@/lib/seo";
+import { categoryPageFor } from "@/lib/categories";
 
-/** 自研优先、同类其次的相关游戏（竞猜类不互相推荐到普通游戏页，反之亦然） */
+/** 自研优先、同类其次的相关游戏（竞猜类只和竞猜类互相推荐） */
 function related(game: GameDefinition, n = 8) {
-  const pool = allGames.filter((g) => g.slug !== game.slug && isIndexable(g) === isIndexable(game));
+  const wager = (g: GameDefinition) => g.category === "Prediction";
+  const pool = allGames.filter((g) => g.slug !== game.slug && wager(g) === wager(game));
   const score = (g: GameDefinition) => (g.exclusive ? 2 : 0) + (g.category === game.category ? 1 : 0);
   return [...pool].sort((a, b) => score(b) - score(a)).slice(0, n);
 }
@@ -18,6 +20,7 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
   const hi = lang === "hi";
   const link = (g: GameDefinition) => (hi && hasHindi(g) ? `/hi/game/${g.slug}` : `/game/${g.slug}`);
   const more = related(game);
+  const cp = isIndexable(game) ? categoryPageFor(game.category) : undefined;
   return (
     <main className="mx-auto max-w-6xl px-3 pb-16 sm:px-6">
       {gameJsonLd(game, lang).map((ld, i) => (
@@ -32,6 +35,7 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
       {/* Below the stage: breadcrumb, actions, poster, copy, FAQ */}
       <nav aria-label="Breadcrumb" className="mx-auto max-w-6xl pt-2">
         <Link href={hi ? "/hi" : "/"} className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-[#8f83a8] hover:text-white">← {hi ? "सभी गेम" : "All games"}</Link>
+        {cp && <Link href={`${hi ? "/hi" : ""}/${cp.slug}`} className="mb-4 ml-4 inline-flex items-center text-sm font-bold text-[#8f83a8] hover:text-white">{cp[lang].h1} →</Link>}
       </nav>
       <GameInfoBlock game={game} />
 
