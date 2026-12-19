@@ -1,11 +1,11 @@
 -- 充值支付：档位表、支付订单、支付平台回调记录；账本新增 purchase 类型。
 
 -- 账本的 type 有 CHECK 约束，SQLite 改不了约束，只能重建表（原样复制数据，id 不变）。
--- bet / win 是竞猜玩法（迁移 0004）用的类型：两个迁移都写完整列表，先后顺序无所谓。
+-- bet / win 是竞猜玩法（0007）、transfer_out / transfer_in 是好友互转（0008）用的类型：各迁移都写完整列表，先后顺序无所谓。
 CREATE TABLE ledger_new (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id TEXT NOT NULL REFERENCES users (id),
-  type TEXT NOT NULL CHECK (type IN ('redeem', 'spend', 'adjust', 'bonus', 'purchase', 'bet', 'win')),
+  type TEXT NOT NULL CHECK (type IN ('redeem', 'spend', 'adjust', 'bonus', 'purchase', 'bet', 'win', 'transfer_out', 'transfer_in')),
   amount INTEGER NOT NULL,
   balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
   ref TEXT NOT NULL,
