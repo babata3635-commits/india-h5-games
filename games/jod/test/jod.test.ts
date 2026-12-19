@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY, ICE, Jod, MAX_TIER, STONE, WILD, canMove, mergeOf, slide, unitsOf, type StageDef } from '../src/logic/board';
+import {
+  EMPTY,
+  ICE,
+  Jod,
+  MAX_TIER,
+  STONE,
+  WILD,
+  canMove,
+  mergeOf,
+  slide,
+  unitsOf,
+  type StageDef,
+} from '../src/logic/board';
 import { botPlay } from '../src/logic/bot';
 import { MAX_STAGE, makeStage, stageSeed, tension } from '../src/logic/stage';
 
@@ -10,7 +22,18 @@ function grid(rows: number[][]) {
   return rows.flat();
 }
 function stage(over: Partial<StageDef> = {}): StageDef {
-  return { n: 1, size: 4, stones: [], ice: [], start: [], spawn: [1], wild: 0, goals: [{ kind: 'make', tier: 3, count: 1 }], moves: 20, ...over };
+  return {
+    n: 1,
+    size: 4,
+    stones: [],
+    ice: [],
+    start: [],
+    spawn: [1],
+    wild: 0,
+    goals: [{ kind: 'make', tier: 3, count: 1 }],
+    moves: 20,
+    ...over,
+  };
 }
 
 describe('slide', () => {
@@ -22,44 +45,92 @@ describe('slide', () => {
       [1, 2, 1, 2],
     ]);
     const r = slide(c, 4, 0);
-    expect(c).toEqual(grid([
-      [2, 2, 0, 0],
-      [3, 0, 0, 0],
-      [3, 0, 0, 0],
-      [1, 2, 1, 2],
-    ]));
+    expect(c).toEqual(
+      grid([
+        [2, 2, 0, 0],
+        [3, 0, 0, 0],
+        [3, 0, 0, 0],
+        [1, 2, 1, 2],
+      ]),
+    );
     expect(r.merges.map((m) => m.tier).sort()).toEqual([2, 2, 3]);
     expect(r.gained).toBe(20 + 20 + 40);
   });
   it('a freshly merged tile does not merge again in the same move', () => {
-    const c = grid([[2, 1, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+    const c = grid([
+      [2, 1, 1, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
     slide(c, 4, 0);
     expect(c.slice(0, 4)).toEqual([2, 2, 0, 0]);
   });
   it('works in all four directions', () => {
-    const base = grid([[1, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 2]]);
+    const base = grid([
+      [1, 0, 0, 0],
+      [1, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 2],
+    ]);
     const down = base.slice();
     slide(down, 4, 3);
-    expect(down).toEqual(grid([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [2, 0, 0, 2]]));
+    expect(down).toEqual(
+      grid([
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [2, 0, 0, 2],
+      ]),
+    );
     const right = base.slice();
     slide(right, 4, 1);
-    expect(right).toEqual(grid([[0, 0, 0, 1], [0, 0, 0, 1], [0, 0, 0, 0], [0, 0, 0, 2]]));
+    expect(right).toEqual(
+      grid([
+        [0, 0, 0, 1],
+        [0, 0, 0, 1],
+        [0, 0, 0, 0],
+        [0, 0, 0, 2],
+      ]),
+    );
     const up = base.slice();
     slide(up, 4, 2);
-    expect(up).toEqual(grid([[2, 0, 0, 2], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]));
+    expect(up).toEqual(
+      grid([
+        [2, 0, 0, 2],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ]),
+    );
   });
   it('stones block sliding and merging', () => {
-    const c = grid([[1, S, 0, 1], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+    const c = grid([
+      [1, S, 0, 1],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
     const r = slide(c, 4, 0);
     expect(c.slice(0, 4)).toEqual([1, S, 1, 0]);
     expect(r.merges).toHaveLength(0);
   });
   it('reports no move when nothing changes', () => {
-    const c = grid([[1, 2, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+    const c = grid([
+      [1, 2, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
     expect(slide(c, 4, 0).moved).toBe(false);
   });
   it('ice blocks tiles until a merge happens next to it', () => {
-    const c = grid([[I, 1, 1, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+    const c = grid([
+      [I, 1, 1, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
     const r = slide(c, 4, 0);
     expect(r.iceBroken).toEqual([0]);
     expect(c.slice(0, 4)).toEqual([EMPTY, 2, 0, 0]);
@@ -70,13 +141,38 @@ describe('slide', () => {
     expect(mergeOf(W, W)).toBe(0);
     expect(mergeOf(MAX_TIER, MAX_TIER)).toBe(0);
     expect(mergeOf(3, 4)).toBe(0);
-    const c = grid([[5, 0, 0, W], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]);
+    const c = grid([
+      [5, 0, 0, W],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+    ]);
     slide(c, 4, 0);
     expect(c[0]).toBe(6);
   });
   it('canMove sees a full board with no pairs as stuck', () => {
-    expect(canMove(grid([[1, 2, 1, 2], [2, 1, 2, 1], [1, 2, 1, 2], [2, 1, 2, 1]]), 4)).toBe(false);
-    expect(canMove(grid([[1, 2, 1, 2], [2, 1, 2, 1], [1, 2, 1, 2], [2, 1, 2, 2]]), 4)).toBe(true);
+    expect(
+      canMove(
+        grid([
+          [1, 2, 1, 2],
+          [2, 1, 2, 1],
+          [1, 2, 1, 2],
+          [2, 1, 2, 1],
+        ]),
+        4,
+      ),
+    ).toBe(false);
+    expect(
+      canMove(
+        grid([
+          [1, 2, 1, 2],
+          [2, 1, 2, 1],
+          [1, 2, 1, 2],
+          [2, 1, 2, 2],
+        ]),
+        4,
+      ),
+    ).toBe(true);
   });
 });
 
@@ -100,7 +196,16 @@ describe('Jod', () => {
     expect(g.cells.filter((v) => v > 0)).toHaveLength(2);
   });
   it('wins when every goal is met, counting merges not tiles on board', () => {
-    const g = new Jod(stage({ start: [{ at: 0, tier: 2 }, { at: 1, tier: 2 }], goals: [{ kind: 'make', tier: 3, count: 1 }] }), 1);
+    const g = new Jod(
+      stage({
+        start: [
+          { at: 0, tier: 2 },
+          { at: 1, tier: 2 },
+        ],
+        goals: [{ kind: 'make', tier: 3, count: 1 }],
+      }),
+      1,
+    );
     g.move(0);
     expect(g.made[3]).toBe(1);
     expect(g.state).toBe('won');
@@ -108,13 +213,30 @@ describe('Jod', () => {
     expect(g.finalScore()).toBe(40 + 19 * 20);
   });
   it('needs ice broken too when the stage has an ice goal', () => {
-    const g = new Jod(stage({ ice: [15], start: [{ at: 0, tier: 2 }, { at: 1, tier: 2 }], goals: [{ kind: 'make', tier: 3, count: 1 }, { kind: 'ice' }] }), 1);
+    const g = new Jod(
+      stage({
+        ice: [15],
+        start: [
+          { at: 0, tier: 2 },
+          { at: 1, tier: 2 },
+        ],
+        goals: [{ kind: 'make', tier: 3, count: 1 }, { kind: 'ice' }],
+      }),
+      1,
+    );
     g.move(0);
     expect(g.state).toBe('play');
     expect(g.goalProgress({ kind: 'ice' })).toEqual({ have: 0, need: 1 });
   });
   it('runs out of moves, then extra moves or a revive carry on', () => {
-    const g = new Jod(stage({ moves: 1, start: [{ at: 0, tier: 1 }], goals: [{ kind: 'make', tier: 9, count: 1 }] }), 3);
+    const g = new Jod(
+      stage({
+        moves: 1,
+        start: [{ at: 0, tier: 1 }],
+        goals: [{ kind: 'make', tier: 9, count: 1 }],
+      }),
+      3,
+    );
     g.move(1);
     expect(g.state).toBe('out');
     expect(g.move(0).moved).toBe(false);
@@ -124,7 +246,12 @@ describe('Jod', () => {
   });
   it('revive sweeps the lowest tiers off a stuck board', () => {
     const g = new Jod(stage({ goals: [{ kind: 'make', tier: 9, count: 1 }] }), 3);
-    g.cells = grid([[1, 2, 1, 2], [2, 1, 2, 1], [1, 2, 1, 2], [2, 1, 2, 3]]);
+    g.cells = grid([
+      [1, 2, 1, 2],
+      [2, 1, 2, 1],
+      [1, 2, 1, 2],
+      [2, 1, 2, 3],
+    ]);
     g.state = 'stuck';
     const cleared = g.revive();
     expect(cleared.length).toBe(15);
@@ -150,7 +277,8 @@ describe('stages', () => {
       const used = [...s.stones, ...s.ice, ...s.start.map((t) => t.at)];
       expect(new Set(used).size).toBe(used.length);
       expect(s.goals.length).toBeGreaterThan(0);
-      const perMove = s.spawn.reduce((a, w, i) => a + w * unitsOf(i + 1), 0) / s.spawn.reduce((a, w) => a + w, 0);
+      const perMove =
+        s.spawn.reduce((a, w, i) => a + w * unitsOf(i + 1), 0) / s.spawn.reduce((a, w) => a + w, 0);
       for (const g of s.goals) {
         if (g.kind !== 'make') continue;
         expect(g.tier).toBeGreaterThanOrEqual(2);

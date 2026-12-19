@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["vite/client"] },
+  "include": ["src", "test", "tools", "vite.config.ts", "game.config.ts", "../_kit/src"]
+}

@@ -93,12 +93,19 @@ export function makeStage(n: number): StageDef {
   } else {
     goals.push({ kind: 'make', tier: top, count: 1 });
     const down = 2 + rng.int(2);
-    goals.push({ kind: 'make', tier: Math.max(2, top - down), count: 2 ** down + 1 + rng.int(2 ** (down - 1)) });
+    goals.push({
+      kind: 'make',
+      tier: Math.max(2, top - down),
+      count: 2 ** down + 1 + rng.int(2 ** (down - 1)),
+    });
   }
   if (ice.length) goals.push({ kind: 'ice' });
 
   // 开局摆两三块
-  const start = place(n <= 3 ? 2 : 2 + rng.int(2)).map((at) => ({ at, tier: rng.next() < 0.75 ? 1 : 2 }));
+  const start = place(n <= 3 ? 2 : 2 + rng.int(2)).map((at) => ({
+    at,
+    tier: rng.next() < 0.75 ? 1 : 2,
+  }));
 
   let need = 0;
   for (const g of goals) if (g.kind === 'make') need = Math.max(need, g.count * unitsOf(g.tier));
@@ -107,8 +114,10 @@ export function makeStage(n: number): StageDef {
   const tight = tension(n);
   // 富余：目标越高、棋盘越挤，需要的周转步数越多
   const free = cellsN - stones.length - ice.length;
-  const crowd = (size === 5 ? 0.85 + innerStones * 0.12 : 1 + innerStones * 0.25) * (16 / free) ** 0.5;
-  const pad = (lerp(16, 7, tight) + top * lerp(2.2, 1.2, tight) + ice.length * 3) * crowd * tune.pad;
+  const crowd =
+    (size === 5 ? 0.85 + innerStones * 0.12 : 1 + innerStones * 0.25) * (16 / free) ** 0.5;
+  const pad =
+    (lerp(16, 7, tight) + top * lerp(2.2, 1.2, tight) + ice.length * 3) * crowd * tune.pad;
   const moves = Math.ceil(least * lerp(1.12, 1.05, tight) + pad);
 
   return { n, size, stones, ice, start, spawn, wild, goals, moves };

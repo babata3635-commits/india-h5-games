@@ -140,7 +140,12 @@ export function slide(cells: number[], size: number, dir: Dir): Omit<MoveResult,
   for (const m of merges) {
     const r = Math.floor(m.at / size);
     const c = m.at % size;
-    for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+    for (const [dr, dc] of [
+      [0, 1],
+      [0, -1],
+      [1, 0],
+      [-1, 0],
+    ] as const) {
       const rr = r + dr;
       const cc = c + dc;
       if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
@@ -227,7 +232,14 @@ export class Jod {
   }
 
   move(dir: Dir): MoveResult {
-    const none: MoveResult = { moved: false, slides: [], merges: [], iceBroken: [], spawn: null, gained: 0 };
+    const none: MoveResult = {
+      moved: false,
+      slides: [],
+      merges: [],
+      iceBroken: [],
+      spawn: null,
+      gained: 0,
+    };
     if (this.state !== 'play') return none;
     const r = slide(this.cells, this.size, dir);
     if (!r.moved) return none;

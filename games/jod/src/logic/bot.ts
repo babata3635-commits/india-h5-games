@@ -68,7 +68,14 @@ export function botPlay(n: number, attempt: number) {
 }
 
 export function botCampaign(to = MAX_STAGE, maxTries = 40) {
-  const rows: { stage: number; attempts: number; stars: number; moves: number; left: number; won: boolean }[] = [];
+  const rows: {
+    stage: number;
+    attempts: number;
+    stars: number;
+    moves: number;
+    left: number;
+    won: boolean;
+  }[] = [];
   for (let n = 1; n <= to; n++) {
     let attempts = 0;
     let g: Jod;
@@ -76,7 +83,14 @@ export function botCampaign(to = MAX_STAGE, maxTries = 40) {
       attempts++;
       g = botPlay(n, attempts);
     } while (g.state !== 'won' && attempts < maxTries);
-    rows.push({ stage: n, attempts, stars: g.stars(), moves: g.stage!.moves, left: g.movesLeft, won: g.state === 'won' });
+    rows.push({
+      stage: n,
+      attempts,
+      stars: g.stars(),
+      moves: g.stage!.moves,
+      left: g.movesLeft,
+      won: g.state === 'won',
+    });
   }
   return rows;
 }
