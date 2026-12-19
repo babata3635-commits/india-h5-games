@@ -88,7 +88,7 @@ describe('好友', () => {
 
     await befriend(a, b);
     const fa = (await t.call('GET', '/friends', { token: a.token })).json;
-    expect(fa.friends).toMatchObject([{ code: cb, name: null }]);
+    expect(fa.friends).toMatchObject([{ code: cb, name: null, level: null }]);
     expect(fa.friends[0].canSendAt).toBeGreaterThan(Date.now());
     expect((await t.call('GET', '/friends', { token: b.token })).json.friends).toMatchObject([
       { code: ca },
@@ -96,6 +96,18 @@ describe('好友', () => {
 
     await t.call('POST', '/friends/remove', { token: b.token, body: { code: ca } });
     expect((await t.call('GET', '/friends', { token: a.token })).json.friends).toEqual([]);
+    // 对方是注册账号 → 显示昵称和 VIP 等级（注册后对方的游客 token 会失效，所以放在最后）
+    const c = await t.guest();
+    await befriend(a, c);
+    await t.db
+      .prepare(
+        `INSERT INTO profiles (user_id, nickname, registered_at, updated_at) VALUES (?, 'Ravi', ?, ?)`,
+      )
+      .bind(c.userId, Date.now(), Date.now())
+      .run();
+    const fa2 = (await t.call('GET', '/friends', { token: a.token })).json;
+    expect(fa2.friends[0].name).toBe('Ravi');
+    expect(typeof fa2.friends[0].level).toBe('number');
   });
 
   it('双方互相申请 → 自动成为好友', async () => {

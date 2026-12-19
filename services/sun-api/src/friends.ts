@@ -2,6 +2,7 @@ import { uuid } from './crypto';
 import { getLimits, type Env } from './env';
 import { ApiError, bad } from './errors';
 import { paidLeftSql } from './rounds';
+import { vipLevels } from './vip';
 import { getUser } from './wallet';
 
 /**
@@ -242,10 +243,14 @@ export async function friendsOverview(env: Env, userId: string, now: number) {
       .bind(userId),
   ]);
   const all = [...friends!.results, ...incoming!.results, ...outgoing!.results];
-  const names = await nicknames(db, [...new Set(all.map((r) => r.id))]);
+  const ids = [...new Set(all.map((r) => r.id))];
+  const names = await nicknames(db, ids);
+  // VIP 等级（只有注册账号有，游客是 null），头像上显示
+  const levels = await vipLevels(db, ids);
   const view = (r: { id: string; code: string; at: number }) => ({
     code: r.code,
     name: names.get(r.id) ?? null,
+    level: levels[r.id] ?? null,
     at: r.at,
   });
   const friendMs = s.friendMinHours * 3_600_000;

@@ -10,6 +10,7 @@ import {
 } from "@/lib/friends";
 import { celebrate } from "@/components/CoinBurst";
 import { SunMark, SunText } from "@/components/SunMark";
+import { VipAvatar, VipTag } from "@/components/VipBadge";
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
 const card = "rounded-3xl border border-[#3b2d60] bg-[#17131f] p-5";
@@ -134,7 +135,7 @@ export default function FriendsPage() {
           <ul className="mt-3 space-y-2">
             {data.incoming.map((p) => (
               <li key={p.code} data-testid="friend-incoming" className="flex items-center gap-3">
-                <Avatar code={p.code} />
+                <Avatar code={p.code} level={p.level} />
                 <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{name(p)}</span>
                 <button className={btnMain} disabled={busy} onClick={() => act(() => respondFriend(p.code, true))}>{tx.accept}</button>
                 <button className={btnGhost} disabled={busy} onClick={() => act(() => respondFriend(p.code, false))}>{tx.decline}</button>
@@ -155,9 +156,9 @@ export default function FriendsPage() {
             const wait = Math.max(f.canSendAt, rules?.accountReadyAt ?? 0) - now;
             return (
               <li key={f.code} data-testid="friend-row" className="flex items-center gap-3 py-2.5">
-                <Avatar code={f.code} />
+                <Avatar code={f.code} level={f.level} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-bold text-white">{name(f)}</div>
+                  <div className="flex min-w-0 items-center gap-1.5"><span className="truncate text-sm font-bold text-white">{name(f)}</span>{f.level != null && <VipTag level={f.level} height={14} />}</div>
                   {f.name && <div className="font-mono text-[11px] text-[#756b88]">{formatCode(f.code)}</div>}
                 </div>
                 {removing === f.code ? (
@@ -186,7 +187,7 @@ export default function FriendsPage() {
           <ul className="mt-3 space-y-2">
             {data.outgoing.map((p) => (
               <li key={p.code} data-testid="friend-outgoing" className="flex items-center gap-3">
-                <Avatar code={p.code} />
+                <Avatar code={p.code} level={p.level} />
                 <span className="min-w-0 flex-1 truncate text-sm text-[#ddd5eb]">{name(p)}</span>
                 <button className={btnGhost} disabled={busy} onClick={() => act(() => removeFriend(p.code))}>{tx.cancel}</button>
               </li>
@@ -227,13 +228,15 @@ export default function FriendsPage() {
 }
 
 /** 用好友码算出一个固定的颜色和字母当头像 */
-function Avatar({ code }: { code: string }) {
+function Avatar({ code, level }: { code: string; level?: number | null }) {
   const hue = [...code].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 360;
-  return (
-    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-black text-white" style={{ background: `linear-gradient(135deg, hsl(${hue} 70% 55%), hsl(${(hue + 50) % 360} 70% 40%))` }}>
+  const face = (px: number | string) => (
+    <span className="grid shrink-0 place-items-center rounded-full text-sm font-black text-white" style={{ width: px, height: px, background: `linear-gradient(135deg, hsl(${hue} 70% 55%), hsl(${(hue + 50) % 360} 70% 40%))` }}>
       {code.slice(0, 2)}
     </span>
   );
+  // 注册账号带 VIP 头像框；游客是普通头像
+  return level == null ? face(40) : <VipAvatar level={level} size={40} title={`VIP ${level}`}>{face("100%")}</VipAvatar>;
 }
 
 function GiftModal({ friend, friendName, rules, onClose }: {
@@ -277,7 +280,7 @@ function GiftModal({ friend, friendName, rules, onClose }: {
       <div data-testid="gift-modal" className="relative w-full max-w-md rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#241634] to-[#120d19] p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#756b88] hover:text-white">×</button>
         <div className="flex items-center gap-3">
-          <Avatar code={friend.code} />
+          <Avatar code={friend.code} level={friend.level} />
           <h2 className="text-lg font-black text-white">{tx.giftTitle(friendName)}</h2>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 text-center text-xs">

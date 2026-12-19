@@ -5,7 +5,8 @@ import { getHttpWallet, setServerBalance, SUN_API } from "./server-wallet";
 
 const TOKEN = "k24_sun_token"; // 和 server-wallet.ts 用同一个 token
 
-export type FriendPeer = { code: string; name: string | null; at: number };
+/** level：对方的 VIP 等级，游客（没注册）是 null */
+export type FriendPeer = { code: string; name: string | null; level: number | null; at: number };
 export type Friend = FriendPeer & { canSendAt: number };
 export type TransferRules = {
   enabled: boolean;
