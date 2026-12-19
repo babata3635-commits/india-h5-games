@@ -72,12 +72,27 @@ test('server wallet: redeem, spend in game, and the browser cannot change the ba
   await page.goto('/profile');
   await expect(shown(page)).toHaveText('95,000');
 
-  // 充值页只展示：点了也不会加余额
+  // 充值：走模拟支付渠道（测试模式），付款后由服务端回调入账，跳回大厅后显示到账
   await page.goto('/recharge');
   await expect(shown(page)).toHaveText('95,000');
-  await page.getByTestId('recharge-tier').first().click();
+  await expect(page.getByTestId('pay-test-mode')).toBeVisible();
+  await page.getByTestId('recharge-tier').first().click(); // ₹50 首充：150,000 Sun
+  await page.getByTestId('pay-method-test').click();
   await page.getByTestId('recharge-pay').click();
-  await page.waitForTimeout(800);
+  await page.waitForURL(/\/v1\/pay\/mock\/checkout/);
+  await page.getByTestId('mock-pay').click();
+  await page.waitForURL(/\/recharge/);
+  await expect(shown(page)).toHaveText('2,45,000');
+  // 首充用过之后不能再买
+  await expect(page.getByTestId('recharge-tier').first()).toBeDisabled();
+
+  // 取消支付：不加余额
+  await page.getByTestId('recharge-tier').nth(1).click();
+  await page.getByTestId('pay-method-test').click();
+  await page.getByTestId('recharge-pay').click();
+  await page.waitForURL(/\/v1\/pay\/mock\/checkout/);
+  await page.getByTestId('mock-cancel').click();
+  await page.waitForURL(/\/recharge/);
   await page.reload();
-  await expect(shown(page)).toHaveText('95,000');
+  await expect(shown(page)).toHaveText('2,45,000');
 });

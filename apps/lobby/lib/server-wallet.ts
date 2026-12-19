@@ -149,6 +149,23 @@ export async function refreshLedger(): Promise<void> {
   }
 }
 
+/** 带登录 token 调 sun-api（钱包 SDK 没覆盖的接口用，例如充值）。登录、token 失效的处理都交给 HttpWallet。 */
+export async function sunApi<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  const w = getHttpWallet();
+  for (let attempt = 0; ; attempt++) {
+    if (!ls.get(TOKEN) || attempt > 0) await w.getWallet();
+    const res = await fetch(`${SUN_API}/v1${path}`, {
+      method,
+      headers: { authorization: `Bearer ${ls.get(TOKEN) ?? ""}`, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (res.status === 401 && attempt === 0) continue;
+    const data = (await res.json().catch(() => ({}))) as T & { error?: string; message?: string };
+    if (!res.ok) throw new WalletError("UNKNOWN", data.error ?? String(res.status));
+    return data;
+  }
+}
+
 export type ServerRedeem = { ok: true; amount: number; vipBonus: number } | { ok: false; code: WalletErrorCode };
 export async function serverRedeem(code: string): Promise<ServerRedeem> {
   try {

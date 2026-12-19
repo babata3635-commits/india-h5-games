@@ -27,6 +27,30 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string;
   /** 可选：用 JSON 覆盖 DEFAULT_LIMITS 里的任意字段 */
   LIMITS_JSON?: string;
+
+  // ---------- 充值支付（见 docs/integration/payments.md）。全部可选，没配的渠道不会出现在充值页 ----------
+  /** 充值总开关：只有 "true" 才开放充值。默认关闭，Sun 只在生态内流转（Key 兑换、游戏内获得和消耗） */
+  PAY_ENABLED?: string;
+  /** "live" 才会走真实资金；其他任何值（包括不设置）都是测试模式，只接受各家的测试/沙箱密钥 */
+  PAY_MODE?: string;
+  /** 请求里没有可用的 Origin 时，付款后跳回的大厅地址，例如 https://khelo24.pages.dev */
+  PAY_RETURN_ORIGIN?: string;
+  /** Stripe：银行卡、Apple Pay、Google Pay */
+  STRIPE_SECRET_KEY?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
+  /** Razorpay：UPI（含印度的 Google Pay / PhonePe / Paytm）、印度本地卡 */
+  RAZORPAY_KEY_ID?: string;
+  RAZORPAY_KEY_SECRET?: string;
+  RAZORPAY_WEBHOOK_SECRET?: string;
+  /** PayPal */
+  PAYPAL_CLIENT_ID?: string;
+  PAYPAL_CLIENT_SECRET?: string;
+  PAYPAL_WEBHOOK_ID?: string;
+  /** NOWPayments：数字货币 */
+  NOWPAYMENTS_API_KEY?: string;
+  NOWPAYMENTS_IPN_SECRET?: string;
+  /** 模拟支付渠道（不连任何支付平台，用来联调和自动化测试）。只在测试模式下生效 */
+  PAY_MOCK_SECRET?: string;
   /** 可选：这些国家的 IP 不能玩竞猜，例如 "IN"。见 blockedCountries */
   WAGER_BLOCKED_COUNTRIES?: string;
 }
@@ -46,6 +70,10 @@ export interface Limits {
   redeemFailPerIp: number;
   /** 每个用户每天最多消耗多少 Sun（按统计时区分天）。0 = 不限 */
   dailySpendCap: number;
+  /** 充值下单：每用户每 10 分钟次数 */
+  payCreatePerUser: number;
+  /** 查订单时向支付平台核对状态：每用户每分钟次数 */
+  paySyncPerUser: number;
   /** 扣费、开局：每用户每分钟次数 */
   spendPerUser: number;
   sessionPerUser: number;
@@ -116,6 +144,8 @@ export const DEFAULT_LIMITS: Limits = {
   redeemFailPerUser: 5,
   redeemFailPerIp: 100,
   dailySpendCap: 0,
+  payCreatePerUser: 10,
+  paySyncPerUser: 20,
   spendPerUser: 60,
   sessionPerUser: 30,
   sessionMaxSec: 6 * 3600,

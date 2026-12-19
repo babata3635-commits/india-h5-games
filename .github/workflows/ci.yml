@@ -49,6 +49,8 @@ jobs:
     env:
       NEXT_PUBLIC_SUN_API: http://127.0.0.1:8787
       SUN_API_E2E: http://127.0.0.1:8787
+      # 充值默认关闭；这个任务打开它来测试支付流程
+      NEXT_PUBLIC_PAY_ENABLED: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -60,7 +62,7 @@ jobs:
       - name: Start sun-api locally
         working-directory: services/sun-api
         run: |
-          sed 's#^ALLOWED_ORIGINS=.*#ALLOWED_ORIGINS=http://localhost:4173#' .dev.vars.example > .dev.vars
+          sed -e 's#^ALLOWED_ORIGINS=.*#ALLOWED_ORIGINS=http://localhost:4173#' -e 's#^PAY_ENABLED=.*#PAY_ENABLED=true#' .dev.vars.example > .dev.vars
           # 注册 e2e 要在 60 秒内对同一号码发两次验证码
           echo 'LIMITS_JSON={"otpResendSec":0}' >> .dev.vars
           pnpm db:migrate:local

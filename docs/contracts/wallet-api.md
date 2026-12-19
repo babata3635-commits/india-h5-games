@@ -133,7 +133,7 @@
 }
 ```
 
-按时间倒序。`type`：`redeem`（兑换 Key）、`spend`（游戏内消耗）、`adjust`（客服调账）、`bonus`（新用户欢迎奖励，默认关闭）。有下一页时把 `nextCursor` 原样传回 `cursor`。
+按时间倒序。`type`：`redeem`（兑换 Key）、`spend`（游戏内消耗）、`adjust`（客服调账）、`bonus`（新用户欢迎奖励，默认关闭）、`purchase`（充值到账，`ref` 是支付订单号）。有下一页时把 `nextCursor` 原样传回 `cursor`。
 
 ### `POST /v1/keys/redeem`　兑换 Key
 
@@ -240,6 +240,19 @@
 
 > **法律风险（需要律师确认）**：印度对真钱博彩限制很严，2025 年的在线游戏法把「用钱买的虚拟币」押注也视为 money game。只要 Sun 可以充值购买，竞猜就可能被认定为被禁止的形式。上线前请律师确认，再决定打开 `wagerFreeSunOnly`、`WAGER_BLOCKED_COUNTRIES`，或者关掉 `wagerEnabled`。
 
+## 2.6 充值支付
+
+对接细节、渠道选择、需要准备的密钥见 `docs/integration/payments.md`。
+
+**默认关闭**：sun-api 设 `PAY_ENABLED=true` 才开放，关闭时档位为空、下单返回 `PAY_UNAVAILABLE`、回调 404。
+
+- `GET /v1/pay/packages` → `{ testMode, methods: [{ id, currency, minMinor, available }], packages: [{ id, inr, usd, sun, bonus, firstOnly, best, available }] }`。所有支付方式都列出，没配密钥的 `available: false`（充值页显示灰色）。`method.id`：`upi`、`card`、`google_pay`、`apple_pay`、`paypal`、`crypto`、`test`（仅测试模式）。
+- `POST /v1/pay/orders` `{ packageId, method, clientOrderId }` → `{ orderId, status, amount, currency, sun, checkoutUrl }`。前端跳到 `checkoutUrl` 付款。金额和 Sun 由服务端按档位决定；按 `(用户, clientOrderId)` 幂等。付款后跳回请求 `Origin`（必须在 `ALLOWED_ORIGINS` 里）的 `/recharge?order=<orderId>&pay=return|cancel`。
+- `GET /v1/pay/orders/:id` → 订单状态（`created`/`paid`/`failed`/`expired`/`refunded`）和当前 `balance`。未付款时服务器会向支付平台核对一次。
+- `POST /v1/pay/webhooks/:provider`（`stripe`/`razorpay`/`paypal`/`nowpayments`/`mock`）：支付平台回调，不用 token，靠各家签名；签名不对 400。
+- 错误：`PAY_UNAVAILABLE`（支付方式没开、档位太小、首充已用）、`PAY_PROVIDER`（支付平台出错，502）。
+- 管理：`GET /v1/admin/pay/orders?status=&userId=&limit=`。
+
 ## 3. 管理接口（运营后台 `apps/admin` 用）
 
 全部需要管理员 token；所有写操作都记审计日志（`admin_audit` 表）。
@@ -299,7 +312,7 @@
 | 游戏通过 `khelo24:spend` 自报 `sun` 数额                                           | 大厅调 `POST /v1/spend`，只传道具名                                                                                                |
 | `ItemBar` 里的复活卡                                                               | `item: "revive"`                                                                                                                   |
 | `ItemBar` 里的双倍阳光卡、24 小时黄金 VIP（限时生效，状态存 localStorage）         | v1 的道具表里没有。限时道具需要服务端记「生效到什么时候」，等玩法组在 economy.md 里定下来再加接口                                  |
-| `app/api/payment/*` 模拟充值（网关失败也加余额）                                   | **sun-api 没有任何充值接口**。接真实支付前，大厅的充值页只能做展示，不能加余额                                                     |
+| `app/api/payment/*` 模拟充值（网关失败也加余额）                                   | 充值走 `/v1/pay/*`（见 2.6 节），只有支付平台回调验签通过才入账                                                                    |
 | 流水类型 `bet` / `win`（用 Sun 下注、赢 Sun）                                      | 只用于竞猜对局（2.5 节）：输赢由服务端规则和服务端随机数决定，前端不能报输赢。合规风险见 2.5 节                                    |
 | `play_seconds` / `play_stars` 存 localStorage                                      | 服务端按对局时长发 Stars，从 `GET /v1/wallet` 读                                                                                   |
 

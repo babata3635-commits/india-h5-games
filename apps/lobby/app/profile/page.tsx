@@ -13,6 +13,7 @@ import { VipAvatar, VipTag } from "@/components/VipBadge";
 import { VipCard } from "@/components/VipCard";
 import { getAccountUser, getBalance, getVip, getFavorites, getHistory, getTransactions, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
 import { SunMark, SunText } from "@/components/SunMark";
+import { PAY_ENABLED } from "@/lib/pay-flag";
 
 const AVATARS = ["🏏", "🎮", "🦁", "🐯", "🚀", "👑", "⚡", "🎯", "🏎️", "🥷", "🦚", "🐘"];
 const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎲", win: "🏆", play: "🎮", gift: "🤝" };
@@ -240,7 +241,7 @@ export default function ProfilePage() {
             <div className="flex-1 rounded-2xl border border-[#f6c453]/40 bg-[#0f0b15]/60 px-5 py-3 sm:flex-none">
               <div className="text-[10px] font-bold uppercase tracking-widest text-[#8f83a8]">{t("balance")}</div>
               <div className="text-2xl font-black text-[#f6c453]" data-testid="profile-balance"><SunMark /> {balance.toLocaleString("en-IN")}</div>
-              <div className="mt-1 flex gap-3 text-xs font-black"><Link href="/recharge" className="text-[#ff6ec7]">{t("recharge")}</Link><button onClick={openRedeem} className="text-[#f6c453]">🎁 {t("redeemNow")}</button></div>
+              <div className="mt-1 flex gap-3 text-xs font-black">{PAY_ENABLED && <Link href="/recharge" className="text-[#ff6ec7]">{t("recharge")}</Link>}<button onClick={openRedeem} className="text-[#f6c453]">🎁 {t("redeemNow")}</button></div>
               {SERVER_WALLET && <Link href="/friends" data-testid="profile-friends" className="mt-1 block text-xs font-black text-[#7ee2a8]">🤝 {friendsText(lang).send}</Link>}
             </div>
             {SERVER_WALLET && (
