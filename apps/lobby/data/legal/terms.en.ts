@@ -78,7 +78,7 @@ const terms: LegalDoc = {
       id: "payments",
       title: "6. Buying Sun",
       body: [
-        "Where purchases are available, you can buy Sun with debit or credit cards, PayPal, Google Pay, Apple Pay or cryptocurrency. Payments are handled by third-party payment providers (such as {{CARD_PROVIDER}}, PayPal, Google, Apple and {{CRYPTO_PROVIDER}}) under their own terms. We do not see or store your full card number, card PIN or UPI PIN.",
+        "Where purchases are available, you can buy Sun with debit or credit cards, UPI, PayPal, Google Pay, Apple Pay or cryptocurrency. Payments are handled by third-party payment providers (such as {{CARD_PROVIDER}}, PayPal, Google, Apple and {{CRYPTO_PROVIDER}}) under their own terms. We do not see or store your full card number, card PIN or UPI PIN.",
         {
           ul: [
             "Prices are shown in Indian Rupees (INR) unless stated otherwise and include applicable taxes where required by law.",

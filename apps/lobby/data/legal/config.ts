@@ -26,9 +26,9 @@ export const LEGAL_VALUES = {
   /** 发 Key 的短剧合作平台 */
   PARTNER: "Dramapx",
   /** 加密货币支付服务商 */
-  CRYPTO_PROVIDER: "[CRYPTO PAYMENT PROVIDER]",
-  /** 银行卡收单服务商 */
-  CARD_PROVIDER: "[CARD PAYMENT PROCESSOR]",
+  CRYPTO_PROVIDER: "NOWPayments",
+  /** 银行卡 / UPI 收单服务商（支付 PR #8：卡=Stripe，UPI=Razorpay） */
+  CARD_PROVIDER: "Stripe, Razorpay",
   /** 短信 / 邮件验证码服务商 */
   OTP_PROVIDER: "[SMS / EMAIL OTP PROVIDER]",
 } as const;
