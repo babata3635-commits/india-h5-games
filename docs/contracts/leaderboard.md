@@ -15,7 +15,16 @@
   "period": "week",
   "since": 1797186600000,
   "updatedAt": 1797671083725,
-  "top": [{ "rank": 1, "name": "Arjun_King", "avatar": "👑", "level": 9, "spent": 86500000, "isMe": false }],
+  "top": [
+    {
+      "rank": 1,
+      "name": "Arjun_King",
+      "avatar": "👑",
+      "level": 9,
+      "spent": 86500000,
+      "isMe": false
+    }
+  ],
   "me": { "rank": 9, "spent": 52000 }
 }
 ```

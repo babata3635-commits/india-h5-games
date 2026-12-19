@@ -35,7 +35,13 @@ const SPENT_CTE = `WITH spent AS (
    GROUP BY l.user_id
 )`;
 
-type TopRow = { user_id: string; spent: number; nickname: string | null; avatar: string | null; at: number };
+type TopRow = {
+  user_id: string;
+  spent: number;
+  nickname: string | null;
+  avatar: string | null;
+  at: number;
+};
 export type LeaderEntry = {
   rank: number;
   name: string | null;
@@ -56,7 +62,12 @@ export type Leaderboard = {
 type Cached = { at: number; since: number; rows: TopRow[]; levels: Record<string, number | null> };
 const cache = new WeakMap<D1Database, Map<Period, Cached>>();
 
-async function loadTop(db: D1Database, period: Period, now: number, ttlMs: number): Promise<Cached> {
+async function loadTop(
+  db: D1Database,
+  period: Period,
+  now: number,
+  ttlMs: number,
+): Promise<Cached> {
   let byPeriod = cache.get(db);
   if (!byPeriod) cache.set(db, (byPeriod = new Map()));
   const since = period === 'week' ? weekStart(now) : 0;

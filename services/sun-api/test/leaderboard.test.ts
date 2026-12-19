@@ -66,7 +66,12 @@ describe('消耗排行榜', () => {
     const bad = await registered('Bad');
     await add(bad.userId, 'spend', -5_000_000);
     expect(
-      (await t.call('POST', `/admin/users/${bad.userId}/ban`, { token: ADMIN, body: { reason: '刷' } })).status,
+      (
+        await t.call('POST', `/admin/users/${bad.userId}/ban`, {
+          token: ADMIN,
+          body: { reason: '刷' },
+        })
+      ).status,
     ).toBe(200);
     // 上周的消耗只算总榜
     const old = await registered('Old');
@@ -75,8 +80,24 @@ describe('消耗排行榜', () => {
     const w = await t.call('GET', '/leaderboard/spend?period=week', { token: users[1]!.token });
     expect(w.status).toBe(200);
     expect(w.json.top).toHaveLength(8);
-    expect(w.json.top.map((e: { name: string }) => e.name)).toEqual(['P0', 'P9', 'P8', 'P7', 'P6', 'P5', 'P4', 'P3']);
-    expect(w.json.top[0]).toEqual({ rank: 1, name: 'P0', avatar: '🦁', level: 3, spent: 210_000, isMe: false });
+    expect(w.json.top.map((e: { name: string }) => e.name)).toEqual([
+      'P0',
+      'P9',
+      'P8',
+      'P7',
+      'P6',
+      'P5',
+      'P4',
+      'P3',
+    ]);
+    expect(w.json.top[0]).toEqual({
+      rank: 1,
+      name: 'P0',
+      avatar: '🦁',
+      level: 3,
+      spent: 210_000,
+      isMe: false,
+    });
     expect(JSON.stringify(w.json)).not.toContain('u_');
     // P1 只算 20k 道具消耗，排第 10
     expect(w.json.me).toEqual({ rank: 10, spent: 20_000 });
@@ -90,6 +111,9 @@ describe('消耗排行榜', () => {
     expect((await t.call('GET', '/leaderboard/spend', { token: g.token })).json.me).toBeNull();
     // 注册了但没消耗：me 有，名次为 null
     const idle = await registered('Idle');
-    expect((await t.call('GET', '/leaderboard/spend', { token: idle.token })).json.me).toEqual({ rank: null, spent: 0 });
+    expect((await t.call('GET', '/leaderboard/spend', { token: idle.token })).json.me).toEqual({
+      rank: null,
+      spent: 0,
+    });
   });
 });
