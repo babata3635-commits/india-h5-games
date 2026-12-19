@@ -24,7 +24,7 @@ khelo24 游戏大厅、阳光（Sun）SDK 和自研 H5 小游戏的 monorepo。
 
 ```bash
 pnpm install
-pnpm dev        # 同时启动大厅 http://localhost:3000 和模板游戏 http://localhost:5174
+pnpm dev        # 同时启动大厅 http://localhost:3000、模板游戏 :5174 和 games/ 下所有游戏（:5181 起）
 ```
 
 打开 http://localhost:3000 ，进入 Sun Runner，撞到障碍后点 Revive，就能看到完整的"死亡 → 花 Sun 复活 → 继续"流程。进游戏会自动游客登录并送 5,000 Sun，正好够复活一次；再死一次会提示余额不足并引导兑换 Key。

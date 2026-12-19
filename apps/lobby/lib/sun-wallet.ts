@@ -2,11 +2,10 @@
 // 阳光 SDK 用的钱包后端（SunHost 通过它查余额、查价格、扣费）。
 //
 // - 设置了 NEXT_PUBLIC_SUN_API：ServerWallet，全部走 sun-api（HttpWallet）。
-// - 没设置（本地开发）：StoreWallet，接浏览器本地账户（lib/store.ts），价格用大厅的默认价格表。
+// - 没设置（本地开发）：StoreWallet，接浏览器本地账户（lib/store.ts），价格读 content/economy/prices.json（含分档价）。
 // 两种情况下游戏都只报道具名，不能自己报价。
 import { LocalRounds, RoundError, type RoundRequest } from "@khelo/sun-rounds";
 import {
-  DEFAULT_PRICES,
   WalletError,
   findPrice,
   type PriceItem,
@@ -14,6 +13,7 @@ import {
   type SpendResult,
   type WalletBackend,
 } from "@khelo/sun-sdk";
+import { localPrices } from "@/lib/local-prices";
 import { SERVER_WALLET, getHttpWallet, setServerBalance } from "@/lib/server-wallet";
 import { addSun, getBalance, getUser, redeemKey, signIn } from "@/lib/store";
 
@@ -40,7 +40,12 @@ function loadOrders(): Record<string, SpendResult> {
 }
 
 export class StoreWallet implements WalletBackend {
-  constructor(private prices: PriceItem[] = DEFAULT_PRICES) {}
+  /** 不传价格表时按游戏读 content/economy/prices.json（见 lib/local-prices.ts）。 */
+  constructor(private prices?: PriceItem[]) {}
+
+  private pricesFor(gameId: string) {
+    return this.prices ?? localPrices(gameId);
+  }
 
   /** 没登录就自动用游客账号登录，这样进游戏就有钱包。 */
   async login() {
@@ -58,8 +63,8 @@ export class StoreWallet implements WalletBackend {
     return { credited: res.amount, balance: getBalance() };
   }
 
-  async getPrices(_gameId: string) {
-    return this.prices.map((p) => ({ ...p }));
+  async getPrices(gameId: string) {
+    return this.pricesFor(gameId).map((p) => ({ ...p }));
   }
 
   async spend(req: SpendRequest): Promise<SpendResult> {
@@ -67,7 +72,7 @@ export class StoreWallet implements WalletBackend {
     const done = orders[req.clientOrderId];
     if (done) return { ...done, balance: getBalance() };
 
-    const price = findPrice(this.prices, req.item, req.level);
+    const price = findPrice(this.pricesFor(req.gameId), req.item, req.level);
     if (price === undefined) throw new WalletError("UNKNOWN", `no price for ${req.item}`);
     if (getBalance() < price) throw new WalletError("INSUFFICIENT");
 
