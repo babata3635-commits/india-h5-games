@@ -6,7 +6,7 @@ import { LANGS, useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
 import { getBalance, getUser, getVip, useStore, type User } from "@/lib/store";
-import { VipAvatar } from "@/components/VipBadge";
+import { VipAvatar, VipTag } from "@/components/VipBadge";
 import { setMuted, useMuted } from "@/lib/music";
 import { SunMark } from "@/components/SunMark";
 
@@ -108,7 +108,7 @@ export default function PortalHeader() {
               {menu && (
                 <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-[#3b2d60] bg-[#17131f] shadow-2xl">
                   <div className="border-b border-[#29233a] px-4 py-3">
-                    <div className="truncate text-sm font-black text-white">{user.nickname}</div>
+                    <div className="flex items-center gap-1.5"><span className="truncate text-sm font-black text-white">{user.nickname}</span>{vip && <VipTag level={vip.level} height={16} />}</div>
                     <div className="text-[10px] text-[#756b88]">{t("uid")} {user.uid}</div>
                   </div>
                   <Link href="/profile" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">👤 {t("profile")}</Link>

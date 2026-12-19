@@ -54,9 +54,11 @@ export interface WalletInfo {
     level: number;
     spent: number;
     redeemBonusPct: number;
+    /** 在线游戏产出 Sun 的加成（%）；旧服务端没有 */
+    playBonusPct?: number;
     nextAt: number | null;
     progress: number;
-  };
+  } | null;
 }
 
 export interface RedeemInfo {
@@ -104,12 +106,10 @@ export interface WalletBackend {
   getPrices(gameId: string): Promise<PriceItem[]>;
   spend(req: SpendRequest): Promise<SpendResult>;
   startSession(gameId: string): Promise<{ sessionId: string }>;
-  endSession(req: {
-    sessionId: string;
-    score: number;
-    level: number;
-    tickets: string[];
-  }): Promise<{ ok: boolean }>;
+  endSession(req: { sessionId: string; score: number; level: number; tickets: string[] }): Promise<{
+    ok: boolean;
+    /** 本局发的在线 Sun（已按 VIP 加成）；旧服务端没有 */ sunEarned?: number;
+  }>;
   /**
    * 竞猜类游戏的对局（开局/走一步/查当前局/查配置）。结果由后端产生。
    * 不支持竞猜的后端可以不实现。见 docs/contracts/wallet-api.md「竞猜对局」。

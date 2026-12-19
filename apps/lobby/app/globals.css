@@ -35,3 +35,6 @@ button,input { font:inherit; }
 @keyframes vip-tag-sheen { 0%,60% { left: -40%; } 100% { left: 120%; } }
 .vip-tag-sheen { left: -40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.75), transparent); animation: vip-tag-sheen 2.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .vip-tag-sheen { animation: none !important; display: none; } }
+@keyframes vip-spin-rev { to { transform: rotate(-360deg); } }
+.vip-spin-rev { animation: vip-spin-rev 20s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .vip-spin-rev { animation: none !important; } }
