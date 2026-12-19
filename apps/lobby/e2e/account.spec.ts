@@ -25,7 +25,11 @@ const balance = (page: Page) => page.getByTestId('profile-balance');
 
 async function loginWith(page: Page, kind: 'phone' | 'email', value: string, shots = false) {
   const dialog = page.getByRole('dialog');
-  if (kind === 'email') await dialog.getByRole('tab', { name: /Email/ }).click().catch(() => {});
+  if (kind === 'email')
+    await dialog
+      .getByRole('tab', { name: /Email/ })
+      .click()
+      .catch(() => {});
   await dialog.getByPlaceholder(kind === 'phone' ? /mobile/i : /@/).fill(value);
   if (shots) await shot(page, '2-login');
   await page.getByRole('button', { name: 'Send code' }).click();
@@ -35,7 +39,9 @@ async function loginWith(page: Page, kind: 'phone' | 'email', value: string, sho
   await expect(page.getByRole('dialog')).toBeHidden();
 }
 
-test('guest signs up with phone OTP, keeps Sun, logs out, logs back in, deletes account', async ({ page }) => {
+test('guest signs up with phone OTP, keeps Sun, logs out, logs back in, deletes account', async ({
+  page,
+}) => {
   const phone = `9${String(Date.now()).slice(-9)}`;
   await page.goto('/profile');
   await expect(page.getByTestId('guest-banner')).toBeVisible();

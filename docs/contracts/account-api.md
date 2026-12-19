@@ -13,12 +13,12 @@
 
 `GET /v1/auth/methods` → `{ phone, email, googleClientId, testMode }`，大厅据此决定显示哪些入口。
 
-| 方式 | 需要的配置（wrangler secret / vars） |
-| --- | --- |
-| 手机号验证码 | `MSG91_AUTH_KEY`、`MSG91_TEMPLATE_ID`（模板需在印度 DLT 备案，变量 `##otp##`） |
-| 邮箱验证码 | `RESEND_API_KEY`、`EMAIL_FROM`（发件域名需在 Resend 验证） |
-| Google | `GOOGLE_CLIENT_ID`（Google Cloud 的 Web OAuth 客户端，授权来源加上大厅域名） |
-| 测试模式 | `OTP_TEST_MODE=true`：不发短信/邮件，验证码放在返回的 `devCode` 里。**生产不要开。** |
+| 方式         | 需要的配置（wrangler secret / vars）                                                 |
+| ------------ | ------------------------------------------------------------------------------------ |
+| 手机号验证码 | `MSG91_AUTH_KEY`、`MSG91_TEMPLATE_ID`（模板需在印度 DLT 备案，变量 `##otp##`）       |
+| 邮箱验证码   | `RESEND_API_KEY`、`EMAIL_FROM`（发件域名需在 Resend 验证）                           |
+| Google       | `GOOGLE_CLIENT_ID`（Google Cloud 的 Web OAuth 客户端，授权来源加上大厅域名）         |
+| 测试模式     | `OTP_TEST_MODE=true`：不发短信/邮件，验证码放在返回的 `devCode` 里。**生产不要开。** |
 
 ## 验证码
 
@@ -35,11 +35,11 @@
 - 错 5 次作废（`OTP_INVALID` 带 `attemptsLeft`，之后 `OTP_EXPIRED`）；用过的码不能再用。
 - 带的 token 决定结果：
 
-| 当前 | 身份是新的 | 身份已属于某账号 |
-| --- | --- | --- |
-| 没有 token | 新建注册账号（`isNew`） | 登录该账号 |
-| 游客 token | 游客**升级**为注册账号，余额不变（`upgraded`） | 登录该账号，游客余额/收藏/最近玩过**并入**（`merged` = 并入的 Sun） |
-| 注册账号 token | **绑定**到当前账号（`linked`，不返回新 token） | `IDENTITY_TAKEN`（409），除非就是自己 |
+| 当前           | 身份是新的                                     | 身份已属于某账号                                                    |
+| -------------- | ---------------------------------------------- | ------------------------------------------------------------------- |
+| 没有 token     | 新建注册账号（`isNew`）                        | 登录该账号                                                          |
+| 游客 token     | 游客**升级**为注册账号，余额不变（`upgraded`） | 登录该账号，游客余额/收藏/最近玩过**并入**（`merged` = 并入的 Sun） |
+| 注册账号 token | **绑定**到当前账号（`linked`，不返回新 token） | `IDENTITY_TAKEN`（409），除非就是自己                               |
 
 并入时账本记两笔 `adjust`：游客 `merge-out:<guestId>`（负数），账号 `merge-in:<guestId>`（正数），同一事务里完成，只会并一次。
 
@@ -49,16 +49,16 @@
 
 ## 个人中心
 
-| 接口 | 说明 |
-| --- | --- |
-| `GET /v1/me` | `{ userId, shortId, registered, registeredAt, createdAt, nickname, avatar, lang, phone, email, google, balance, stars, status }`。手机号/邮箱已打码。 |
-| `PUT /v1/me` | `{ nickname?, avatar?, lang? }`。昵称 2–20 字符（去掉控制字符和 `<>`）；头像只能是 accounts.ts 里 `AVATARS` 之一；语言 `en` / `hi`。返回新的 `/me`。 |
-| `POST /v1/me/delete` | `{ confirm: "DELETE" }`。解绑所有身份（号码可重新注册）、清资料/收藏/最近玩过、吊销所有登录。剩余 Sun 作废；账本作为财务记录保留。 |
-| `GET /v1/me/favorites` | `{ items: [{ slug, at }] }`，最多 200 个 |
-| `PUT` / `DELETE /v1/me/favorites/:slug` | 收藏 / 取消 |
-| `GET /v1/me/history?limit=` | 最近玩过 `{ items: [{ slug, plays, at }] }` |
-| `POST /v1/me/history` | `{ slug }`，大厅点开游戏时记一次（每用户每分钟 60 次） |
-| `GET /v1/wallet/ledger?type=` | 流水，可按类型筛选：`redeem`（Key 兑换记录）、`purchase`（充值记录）、`spend`、`bet`、`win`、`adjust`、`bonus` |
+| 接口                                    | 说明                                                                                                                                                  |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/me`                            | `{ userId, shortId, registered, registeredAt, createdAt, nickname, avatar, lang, phone, email, google, balance, stars, status }`。手机号/邮箱已打码。 |
+| `PUT /v1/me`                            | `{ nickname?, avatar?, lang? }`。昵称 2–20 字符（去掉控制字符和 `<>`）；头像只能是 accounts.ts 里 `AVATARS` 之一；语言 `en` / `hi`。返回新的 `/me`。  |
+| `POST /v1/me/delete`                    | `{ confirm: "DELETE" }`。解绑所有身份（号码可重新注册）、清资料/收藏/最近玩过、吊销所有登录。剩余 Sun 作废；账本作为财务记录保留。                    |
+| `GET /v1/me/favorites`                  | `{ items: [{ slug, at }] }`，最多 200 个                                                                                                              |
+| `PUT` / `DELETE /v1/me/favorites/:slug` | 收藏 / 取消                                                                                                                                           |
+| `GET /v1/me/history?limit=`             | 最近玩过 `{ items: [{ slug, plays, at }] }`                                                                                                           |
+| `POST /v1/me/history`                   | `{ slug }`，大厅点开游戏时记一次（每用户每分钟 60 次）                                                                                                |
+| `GET /v1/wallet/ledger?type=`           | 流水，可按类型筛选：`redeem`（Key 兑换记录）、`purchase`（充值记录）、`spend`、`bet`、`win`、`adjust`、`bonus`                                        |
 
 ## 错误码
 
