@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { I18nProvider, useI18n } from "@/lib/i18n";
-import { UICtx } from "@/lib/ui";
+import { UICtx, type AuthOpen } from "@/lib/ui";
+import { serverMe, startAccountSync } from "@/lib/account";
+import { useStore } from "@/lib/store";
 import AuthModal from "@/components/AuthModal";
 import RedeemModal from "@/components/RedeemModal";
 import CoinBurst from "@/components/CoinBurst";
@@ -27,8 +29,16 @@ function InstallGuide({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** 注册账号保存过语言偏好时，换设备登录后自动切过去。 */
+function AccountLangSync() {
+  const { lang, setLang } = useI18n();
+  const saved = useStore(() => serverMe()?.lang ?? null, null);
+  useEffect(() => { if (saved && saved !== lang) setLang(saved); }, [saved]);
+  return null;
+}
+
 export default function Providers({ children }: { children: ReactNode }) {
-  const [auth, setAuth] = useState(false);
+  const [auth, setAuth] = useState<AuthOpen | null>(null);
   // redeem: 兑换窗口。need/resolve 只在游戏里余额不足被引导过来时有值。
   const [redeem, setRedeem] = useState<{ need?: SpendPrompt; resolve?: (redeemed: boolean) => void } | null>(null);
   const [spend, setSpend] = useState<{ prompt: SpendPrompt; resolve: (ok: boolean) => void } | null>(null);
@@ -50,6 +60,7 @@ export default function Providers({ children }: { children: ReactNode }) {
   // 服务端钱包：打开页面、切回页面时刷新余额
   useEffect(() => {
     if (!SERVER_WALLET) return;
+    startAccountSync();
     void refreshWallet();
     const onVisible = () => { if (!document.hidden) void refreshWallet(); };
     document.addEventListener("visibilitychange", onVisible);
@@ -65,18 +76,23 @@ export default function Providers({ children }: { children: ReactNode }) {
     window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToastMsg(""), 2600);
   }, []);
-  const openAuth = useCallback(() => setAuth(true), []);
+  // 也会被直接当成 onClick 用（参数是点击事件），所以只认带 mode 的对象
+  const openAuth = useCallback((opts?: unknown) => {
+    const o = opts as AuthOpen | undefined;
+    setAuth(o && typeof o === "object" && "mode" in o ? o : { mode: "login" });
+  }, []);
   const openRedeem = useCallback(() => setRedeem((prev) => { prev?.resolve?.(false); return {}; }), []);
   const promptRedeem = useCallback((need: SpendPrompt) => new Promise<boolean>((resolve) => setRedeem((prev) => { prev?.resolve?.(false); return { need, resolve }; })), []);
   const confirmSpend = useCallback((prompt: SpendPrompt) => new Promise<boolean>((resolve) => setSpend((prev) => { prev?.resolve(false); return { prompt, resolve }; })), []);
-  const modalOpen = auth || !!redeem || !!spend || guide;
+  const modalOpen = !!auth || !!redeem || !!spend || guide;
 
   return (
     <I18nProvider>
       <UICtx.Provider value={{ openAuth, openRedeem, install, toast, confirmSpend, promptRedeem, modalOpen }}>
         {children}
         <CoinBurst />
-        {auth && <AuthModal onClose={() => setAuth(false)} />}
+        {SERVER_WALLET && <AccountLangSync />}
+        {auth && <AuthModal open={auth} onClose={() => setAuth(null)} />}
         {spend && <SpendConfirmModal prompt={spend.prompt} onClose={(ok) => { spend.resolve(ok); setSpend(null); }} />}
         {redeem && <RedeemModal need={redeem.need} onClose={(redeemed) => { redeem.resolve?.(redeemed); setRedeem(null); }} />}
         {guide && <InstallGuide onClose={() => setGuide(false)} />}

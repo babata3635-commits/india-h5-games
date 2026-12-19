@@ -204,15 +204,25 @@ export function createApp() {
     const now = Date.now();
     const b = await body(c);
     await enforce(c.env.DB, `otp-verify:ip:${ip(c)}`, 60, 600, now);
-    const { channel, target } = await checkOtp(c.env, str(b.otpId, 'otpId', 100), str(b.code, 'code', 12), now);
+    const { channel, target } = await checkOtp(
+      c.env,
+      str(b.otpId, 'otpId', 100),
+      str(b.code, 'code', 12),
+      now,
+    );
     return c.json(await signInWithIdentity(c.env, channel, target, await readAuth(c), now));
   });
 
   app.post('/v1/auth/google', async (c) => {
     const now = Date.now();
-    if (!c.env.GOOGLE_CLIENT_ID) throw new ApiError('GOOGLE_UNAVAILABLE', 'google login is not configured');
+    if (!c.env.GOOGLE_CLIENT_ID)
+      throw new ApiError('GOOGLE_UNAVAILABLE', 'google login is not configured');
     await enforce(c.env.DB, `google:ip:${ip(c)}`, 60, 600, now);
-    const claims = await verifyGoogleIdToken(str((await body(c)).idToken, 'idToken', 4096), c.env.GOOGLE_CLIENT_ID, now);
+    const claims = await verifyGoogleIdToken(
+      str((await body(c)).idToken, 'idToken', 4096),
+      c.env.GOOGLE_CLIENT_ID,
+      now,
+    );
     return c.json(await signInWithIdentity(c.env, 'google', claims.sub, await readAuth(c), now));
   });
 
@@ -237,7 +247,9 @@ export function createApp() {
     return c.json({ ok: true });
   });
 
-  app.get('/v1/me/favorites', async (c) => c.json({ items: await listFavorites(c.env.DB, c.get('userId')) }));
+  app.get('/v1/me/favorites', async (c) =>
+    c.json({ items: await listFavorites(c.env.DB, c.get('userId')) }),
+  );
   app.put('/v1/me/favorites/:slug', async (c) => {
     await setFavorite(c.env.DB, c.get('userId'), slug(c.req.param('slug')), true, Date.now());
     return c.json({ ok: true });

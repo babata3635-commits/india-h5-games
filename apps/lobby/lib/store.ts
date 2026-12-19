@@ -3,8 +3,9 @@
 // Swap the AuthBackend implementation (lib/backend.ts) for Supabase/Firebase later.
 import { useEffect, useState } from "react";
 import { SERVER_WALLET, serverBalance, serverLedger, serverRedeem } from "./server-wallet";
+import { recordServerPlay, serverFavorites, serverHistory, serverMe, signOutServer, toggleServerFavorite, type Me } from "./account";
 
-export type AuthMethod = "phone" | "email" | "guest";
+export type AuthMethod = "phone" | "email" | "google" | "guest";
 export type User = {
   uid: string;
   nickname: string;
@@ -18,7 +19,7 @@ export type User = {
 };
 export type TxType = "welcome" | "recharge" | "redeem" | "item" | "bet" | "win" | "play";
 export type Transaction = { id: string; type: TxType; sun: number; inr?: number; note: string; at: number };
-export type HistoryItem = { slug: string; title: string; thumb?: string; at: number };
+export type HistoryItem = { slug: string; title: string; thumb?: string; at: number; plays?: number };
 
 const USERS = "k24_users";
 const SESSION = "k24_session";
@@ -44,7 +45,35 @@ const scope = (name: string) => `k24_${currentUid() || "anon"}_${name}`;
 // ---------- accounts ----------
 export function getUsers(): Record<string, User> { return read(USERS, {} as Record<string, User>); }
 export function currentUid(): string | null { return isBrowser() ? localStorage.getItem(SESSION) : null; }
-export function getUser(): User | null { const uid = currentUid(); return uid ? getUsers()[uid] || null : null; }
+/**
+ * 当前登录的用户。服务端钱包模式下只有注册账号才算"已登录"（游客账号是隐式的，页头显示登录按钮），
+ * 游客也要看的地方（个人中心）用 getAccountUser()。
+ */
+export function getUser(): User | null {
+  if (SERVER_WALLET) { const u = getAccountUser(); return u && u.method !== "guest" ? u : null; }
+  const uid = currentUid(); return uid ? getUsers()[uid] || null : null;
+}
+
+function meToUser(m: Me): User {
+  const method: AuthMethod = !m.registered ? "guest" : m.phone ? "phone" : m.email ? "email" : m.google ? "google" : "guest";
+  return {
+    uid: m.shortId,
+    nickname: m.nickname || `${m.registered ? "Player" : "Guest"}${m.shortId.slice(-4)}`,
+    avatar: m.avatar || "🏏",
+    method,
+    contact: m.phone || m.email || (m.google ? "Google" : ""),
+    createdAt: m.createdAt,
+    reviveCards: 0,
+    vip: false,
+    totalRechargeInr: 0,
+  };
+}
+/** 包括游客在内的当前账号（服务端模式）；本地模式等同 getUser()。 */
+export function getAccountUser(): User | null {
+  if (!SERVER_WALLET) return getUser();
+  const m = serverMe();
+  return m ? meToUser(m) : null;
+}
 
 function newUid() { return String(Math.floor(10000000 + Math.random() * 89999999)); }
 
@@ -77,13 +106,17 @@ export function signIn(method: AuthMethod, contact: string): { user: User; isNew
   addSun(WELCOME_BONUS, { type: "welcome", note: "Welcome bonus" });
   return { user, isNew: true };
 }
-export function logout() { if (!isBrowser()) return; localStorage.removeItem(SESSION); write(USERS, getUsers()); }
+export function logout() {
+  if (!isBrowser()) return;
+  if (SERVER_WALLET) { void signOutServer(); return; }
+  localStorage.removeItem(SESSION); write(USERS, getUsers());
+}
 
 // ---------- wallet ----------
 // 设置了 NEXT_PUBLIC_SUN_API（SERVER_WALLET）时，余额和流水来自服务端（lib/server-wallet.ts），
 // 这里的 getBalance 只是读显示用的缓存，addSun / spendSun / redeemKey 一律不生效：
 // 前端不能自己加减余额。没设置时沿用下面的浏览器本地钱包，只供本地开发。
-const SERVER_TX_TYPE = { redeem: "redeem", spend: "item", adjust: "welcome", bonus: "welcome" } as const;
+const SERVER_TX_TYPE = { redeem: "redeem", spend: "item", adjust: "welcome", bonus: "welcome", purchase: "recharge", bet: "bet", win: "win" } as const;
 export function getBalance(): number { return SERVER_WALLET ? serverBalance() : Number(read(scope("balance"), 0)); }
 export function getTransactions(): Transaction[] {
   if (SERVER_WALLET) return serverLedger().map((t) => ({ id: t.id, type: SERVER_TX_TYPE[t.type] ?? "item", sun: t.sun, note: t.note, at: t.at }));
@@ -116,14 +149,19 @@ export function isFirstRechargeUsed(): boolean { return read(scope("first_rechar
 export function markFirstRechargeUsed() { write(scope("first_recharge"), true); }
 
 // ---------- favorites & history ----------
-export function getFavorites(): string[] { return read(scope("favs"), [] as string[]); }
+export function getFavorites(): string[] { return SERVER_WALLET ? serverFavorites() : read(scope("favs"), [] as string[]); }
 export function toggleFavorite(slug: string): boolean {
+  if (SERVER_WALLET) return toggleServerFavorite(slug);
   const list = getFavorites(); const i = list.indexOf(slug);
   if (i >= 0) list.splice(i, 1); else list.unshift(slug);
   write(scope("favs"), list); return i < 0;
 }
-export function getHistory(): HistoryItem[] { return read(scope("history"), [] as HistoryItem[]); }
+export function getHistory(): HistoryItem[] {
+  if (SERVER_WALLET) return serverHistory().map((h) => ({ slug: h.slug, title: h.slug, at: h.at, plays: h.plays }));
+  return read(scope("history"), [] as HistoryItem[]);
+}
 export function recordPlay(item: Omit<HistoryItem, "at">) {
+  if (SERVER_WALLET) { recordServerPlay(item.slug); return; }
   const list = getHistory().filter((h) => h.slug !== item.slug);
   list.unshift({ ...item, at: Date.now() }); write(scope("history"), list.slice(0, 50));
 }

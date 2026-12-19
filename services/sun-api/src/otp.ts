@@ -36,7 +36,8 @@ export function channelAvailable(env: Env, channel: OtpChannel): boolean {
     : !!(env.RESEND_API_KEY && env.EMAIL_FROM);
 }
 
-const codeHash = (env: Env, id: string, code: string) => hmacHex(env.TOKEN_SECRET, `otp|${id}|${code}`);
+const codeHash = (env: Env, id: string, code: string) =>
+  hmacHex(env.TOKEN_SECRET, `otp|${id}|${code}`);
 
 /** 测试时可以替换真实的发送函数。 */
 export let otpSender = deliver;
@@ -79,18 +80,29 @@ async function deliver(env: Env, channel: OtpChannel, target: string, code: stri
 }
 
 /** 发验证码。返回 otpId；测试模式下额外返回 devCode。 */
-export async function sendOtp(env: Env, channel: OtpChannel, target: string, ip: string, now: number) {
-  if (!channelAvailable(env, channel)) throw new ApiError('OTP_UNAVAILABLE', `${channel} login is not configured`);
+export async function sendOtp(
+  env: Env,
+  channel: OtpChannel,
+  target: string,
+  ip: string,
+  now: number,
+) {
+  if (!channelAvailable(env, channel))
+    throw new ApiError('OTP_UNAVAILABLE', `${channel} login is not configured`);
   const limits = getLimits(env);
   const db = env.DB;
   await enforce(db, `otp:ip:${ip}`, limits.otpPerIp, 600, now);
   const last = await db
-    .prepare('SELECT created_at FROM otp_codes WHERE kind = ? AND target = ? ORDER BY created_at DESC LIMIT 1')
+    .prepare(
+      'SELECT created_at FROM otp_codes WHERE kind = ? AND target = ? ORDER BY created_at DESC LIMIT 1',
+    )
     .bind(channel, target)
     .first<{ created_at: number }>();
   if (last && now - last.created_at < limits.otpResendSec * 1000) {
     const retryAfter = Math.ceil((last.created_at + limits.otpResendSec * 1000 - now) / 1000);
-    throw new ApiError('RATE_LIMITED', 'please wait before requesting another code', { retryAfter });
+    throw new ApiError('RATE_LIMITED', 'please wait before requesting another code', {
+      retryAfter,
+    });
   }
   await enforce(db, `otp:target:${target}`, limits.otpPerTargetHour, 3600, now);
 
@@ -98,7 +110,9 @@ export async function sendOtp(env: Env, channel: OtpChannel, target: string, ip:
   const code = generateOtp();
   const expiresAt = now + limits.otpTtlSec * 1000;
   await db
-    .prepare('INSERT INTO otp_codes (id, kind, target, code_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .prepare(
+      'INSERT INTO otp_codes (id, kind, target, code_hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)',
+    )
     .bind(id, channel, target, await codeHash(env, id, code), now, expiresAt)
     .run();
   if (!otpTestMode(env)) {
@@ -122,14 +136,27 @@ export async function checkOtp(env: Env, otpId: string, code: string, now: numbe
   const db = env.DB;
   const limits = getLimits(env);
   const row = await db
-    .prepare('SELECT id, kind, target, code_hash, attempts, expires_at, consumed_at FROM otp_codes WHERE id = ?')
+    .prepare(
+      'SELECT id, kind, target, code_hash, attempts, expires_at, consumed_at FROM otp_codes WHERE id = ?',
+    )
     .bind(otpId)
-    .first<{ id: string; kind: OtpChannel; target: string; code_hash: string; attempts: number; expires_at: number; consumed_at: number | null }>();
+    .first<{
+      id: string;
+      kind: OtpChannel;
+      target: string;
+      code_hash: string;
+      attempts: number;
+      expires_at: number;
+      consumed_at: number | null;
+    }>();
   if (!row || row.consumed_at !== null) throw new ApiError('OTP_INVALID', 'code is not valid');
   if (row.expires_at < now || row.attempts >= limits.otpMaxAttempts)
     throw new ApiError('OTP_EXPIRED', 'code expired, request a new one');
   if (!/^\d{6}$/.test(code) || (await codeHash(env, row.id, code)) !== row.code_hash) {
-    await db.prepare('UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?').bind(row.id).run();
+    await db
+      .prepare('UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?')
+      .bind(row.id)
+      .run();
     throw new ApiError('OTP_INVALID', 'code is not valid', {
       attemptsLeft: Math.max(0, limits.otpMaxAttempts - row.attempts - 1),
     });
@@ -144,5 +171,8 @@ export async function checkOtp(env: Env, otpId: string, code: string, now: numbe
 }
 
 export async function cleanupOtp(db: D1Database, now: number) {
-  await db.prepare('DELETE FROM otp_codes WHERE created_at < ?').bind(now - 2 * 86_400_000).run();
+  await db
+    .prepare('DELETE FROM otp_codes WHERE created_at < ?')
+    .bind(now - 2 * 86_400_000)
+    .run();
 }

@@ -36,7 +36,11 @@ export interface GoogleClaims {
   name?: string;
 }
 
-export async function verifyGoogleIdToken(idToken: string, clientId: string, now: number): Promise<GoogleClaims> {
+export async function verifyGoogleIdToken(
+  idToken: string,
+  clientId: string,
+  now: number,
+): Promise<GoogleClaims> {
   const parts = idToken.split('.');
   if (parts.length !== 3) throw new ApiError('GOOGLE_INVALID', 'invalid id token');
   let header: { alg?: string; kid?: string };
@@ -47,7 +51,8 @@ export async function verifyGoogleIdToken(idToken: string, clientId: string, now
   } catch {
     throw new ApiError('GOOGLE_INVALID', 'invalid id token');
   }
-  if (header.alg !== 'RS256' || !header.kid) throw new ApiError('GOOGLE_INVALID', 'invalid id token');
+  if (header.alg !== 'RS256' || !header.kid)
+    throw new ApiError('GOOGLE_INVALID', 'invalid id token');
   let list: Jwk[];
   try {
     list = await keys(now);
@@ -58,7 +63,13 @@ export async function verifyGoogleIdToken(idToken: string, clientId: string, now
   }
   const jwk = list.find((k) => k.kid === header.kid);
   if (!jwk) throw new ApiError('GOOGLE_INVALID', 'invalid id token');
-  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const key = await crypto.subtle.importKey(
+    'jwk',
+    jwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  );
   const ok = await crypto.subtle.verify(
     'RSASSA-PKCS1-v1_5',
     key,
@@ -69,7 +80,9 @@ export async function verifyGoogleIdToken(idToken: string, clientId: string, now
   if (claims.aud !== clientId) throw new ApiError('GOOGLE_INVALID', 'token is for another app');
   if (claims.iss !== 'https://accounts.google.com' && claims.iss !== 'accounts.google.com')
     throw new ApiError('GOOGLE_INVALID', 'invalid issuer');
-  if (typeof claims.exp !== 'number' || claims.exp * 1000 < now) throw new ApiError('GOOGLE_INVALID', 'token expired');
-  if (typeof claims.sub !== 'string' || !claims.sub) throw new ApiError('GOOGLE_INVALID', 'invalid id token');
+  if (typeof claims.exp !== 'number' || claims.exp * 1000 < now)
+    throw new ApiError('GOOGLE_INVALID', 'token expired');
+  if (typeof claims.sub !== 'string' || !claims.sub)
+    throw new ApiError('GOOGLE_INVALID', 'invalid id token');
   return claims;
 }
