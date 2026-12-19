@@ -78,6 +78,13 @@ export const HOWTO: Record<string, HowTo> = {
       sunTip("Keep pests out of the garden. Use Sun for a water bucket, a revive or a skip.", "कीड़ों को बग़ीचे से दूर रखें। Sun से पानी की बाल्टी, रिवाइव या स्किप लें।"),
     ],
   },
+  jet: {
+    steps: [
+      { gesture: "drag", icon: "✈️", en: "Drag anywhere to fly. Your jet fires fireworks by itself.", hi: "उड़ने के लिए कहीं भी खींचें। जेट अपने-आप आतिशबाज़ी चलाता है।" },
+      { gesture: "watch", icon: "🎆", en: "Dodge the pink smog bullets. Grab P orbs to power up and tap Anaar to clear the screen.", hi: "गुलाबी स्मॉग गोलियों से बचें। ताक़त के लिए P गोले पकड़ें, स्क्रीन साफ़ करने के लिए अनार दबाएँ।" },
+      sunTip("Shot down? Use Sun to revive, get +2 Anaar or skip a stage.", "जेट गिर गया? Sun से रिवाइव करें, +2 अनार लें या स्टेज स्किप करें।"),
+    ],
+  },
   "sun-runner": {
     steps: [
       { gesture: "tap", icon: "⬆️", en: "Tap to jump. Tap again in the air for a double jump.", hi: "कूदने के लिए टैप करें। हवा में दोबारा टैप करें तो डबल जंप।" },

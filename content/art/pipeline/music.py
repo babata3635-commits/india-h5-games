@@ -553,6 +553,13 @@ TRACKS = {
                  perc={"nagara": "x.......x.......", "kick": "x...x...x...x...", "tom": "....x.....x..x..",
                        "tomhi": ("..o.....o...o...", "..o..o..o.oxoxox"), "clap": "....x.......x...",
                        "shaker": "oooooooooooooooo"}),
+    # Jugaad Jet: fast, heroic air-battle groove — brass lead over driving bhangra bass and nagara.
+    "jet": dict(out="games/jet/assets/audio/music", bpm=136, root=62, mode="khamaj", mel=PENTA_MAJ, seed=131,
+                progA=[0, 6, 3, 4], progB=[3, 4, 5, 4], lead="brass", leadB="sitar", feel="busy", bass="bhangra",
+                bass_kind="synth", pad="strings", drone=False, echo="santoor", swing=.06,
+                perc={"nagara": "x.......x.......", "kick": "x...x...x...x...", "tom": "....x.....x..x..",
+                      "tomhi": ("..o.....o...o...", "..o..o..o.oxoxox"), "clap": "....x.......x...",
+                      "shaker": "oooooooooooooooo"}),
     "bagh": dict(out="games/bagh/assets/audio/music", bpm=118, root=64, mode="kafi", mel=PENTA_MIN, seed=97,
                  progA=[0, 3, 0, 6], progB=[2, 3, 6, 4], lead="flute", leadB="marimba", feel="mid", arp="marimba",
                  arp_pat=[0, 2, 1, 2, 3, 2, 1, 2], arp_gain=.12, arp_from_start=True, bass="walk", bass_kind="pluck",
