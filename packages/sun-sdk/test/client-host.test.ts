@@ -181,6 +181,68 @@ describe('SunSDK <-> SunHost', () => {
   });
 });
 
+describe('SunHost 减少等待', () => {
+  it('建好就预取 init 数据：游戏 init 时不再重新请求', async () => {
+    const wallet = new MockWallet({ initialBalance: 100_000 });
+    const login = vi.spyOn(wallet, 'login');
+    const getWallet = vi.spyOn(wallet, 'getWallet');
+    const getPrices = vi.spyOn(wallet, 'getPrices');
+    const startSession = vi.spyOn(wallet, 'startSession');
+    const { sdk } = setup({ wallet });
+    // 游戏还没 init，请求已经发出
+    await new Promise((r) => setTimeout(r, 0));
+    expect(login).toHaveBeenCalledTimes(1);
+    expect(getPrices).toHaveBeenCalledTimes(1);
+    const info = await sdk.init({ gameId: 'demo' });
+    expect(info.balance).toBe(100_000);
+    expect(login).toHaveBeenCalledTimes(1);
+    expect(getWallet).toHaveBeenCalledTimes(1);
+    expect(getPrices).toHaveBeenCalledTimes(1);
+    expect(startSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('预取失败时 init 会重试一次', async () => {
+    const wallet = new MockWallet({ initialBalance: 100_000 });
+    const getWallet = vi.spyOn(wallet, 'getWallet').mockRejectedValueOnce(new Error('offline'));
+    const { sdk } = setup({ wallet });
+    const info = await sdk.init({ gameId: 'demo' });
+    expect(info.balance).toBe(100_000);
+    expect(getWallet).toHaveBeenCalledTimes(2);
+  });
+
+  it('已知余额够付：确认前不再查余额', async () => {
+    const wallet = new MockWallet({ initialBalance: 100_000 });
+    const { sdk, ui } = setup({ wallet });
+    await sdk.init({ gameId: 'demo' });
+    const getWallet = vi.spyOn(wallet, 'getWallet');
+    expect(await sdk.requestSpend('revive')).toMatchObject({ ok: true, balance: 95_000 });
+    expect(await sdk.requestSpend('revive')).toMatchObject({ ok: true, balance: 90_000 });
+    expect(getWallet).not.toHaveBeenCalled();
+    expect(ui.confirmSpend).toHaveBeenLastCalledWith(expect.objectContaining({ balance: 95_000 }));
+  });
+
+  it('记的余额过时（别处花掉了）：服务器说不够就重新查，再引导兑换', async () => {
+    const wallet = new MockWallet({ initialBalance: 6_000 });
+    const promptRedeem = vi.fn(async () => false);
+    const { sdk } = setup({ wallet, ui: { promptRedeem } });
+    await sdk.init({ gameId: 'demo' });
+    // 另一个标签页花掉了 5,000，这边还以为有 6,000
+    await wallet.spend({ gameId: 'demo', item: 'revive', clientOrderId: 'other-tab-0001' });
+    expect(await sdk.requestSpend('revive')).toEqual({ ok: false, reason: 'insufficient' });
+    expect(promptRedeem).toHaveBeenCalledWith(expect.objectContaining({ balance: 1_000 }));
+  });
+
+  it('大厅推送新余额后按新余额判断', async () => {
+    const wallet = new MockWallet({ initialBalance: 0 });
+    const { sdk, host, ui } = setup({ wallet });
+    await sdk.init({ gameId: 'demo' });
+    await wallet.redeem('DEMO-100K');
+    host.pushBalance(100_000);
+    expect(await sdk.requestSpend('revive')).toMatchObject({ ok: true, balance: 95_000 });
+    expect(ui.promptRedeem).not.toHaveBeenCalled();
+  });
+});
+
 describe('wire format', () => {
   it('uses the khelo24: prefix and ignores legacy bridge messages without a version', () => {
     expect(makeEnvelope('spend', { item: 'revive' }, 'a')).toEqual({

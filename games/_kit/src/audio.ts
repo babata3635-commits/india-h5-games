@@ -22,8 +22,30 @@ const commonUrls = import.meta.glob<string>('../../../content/art/audio/*.{ogg,m
   import: 'default',
 });
 
+/** 体积大又不影响开局的音频（背景音乐约 200KB）：不放进加载条，进菜单后在后台下载。 */
+const DEFERRED_KEYS = new Set(['music']);
+const deferred: Record<string, string[]> = {};
+
 export function queueAudio(scene: Phaser.Scene, urls: Record<string, string>) {
-  for (const [key, list] of Object.entries(audioSources(urls))) scene.load.audio(key, list);
+  for (const [key, list] of Object.entries(audioSources(urls))) {
+    if (DEFERRED_KEYS.has(key)) deferred[key] = list;
+    else scene.load.audio(key, list);
+  }
+}
+
+/** 用一个常驻的空场景在后台下载延后的音频（普通场景的加载器在切场景时会被清掉）。 */
+function fetchAudio(game: Phaser.Game, key: string, urls: string[], done: () => void) {
+  const KEY = 'KitBackgroundLoader';
+  const scene = game.scene.getScene(KEY) ?? game.scene.add(KEY, {}, true);
+  if (!scene) return;
+  const go = () => {
+    if (scene.cache.audio.exists(key)) return done();
+    scene.load.audio(key, urls);
+    scene.load.once(`filecomplete-audio-${key}`, done);
+    if (!scene.load.isLoading()) scene.load.start();
+  };
+  if (scene.sys.isActive()) go();
+  else scene.events.once('create', go);
 }
 
 export function queueCommonAudio(scene: Phaser.Scene) {
@@ -32,6 +54,7 @@ export function queueCommonAudio(scene: Phaser.Scene) {
 
 class SfxPlayer {
   private game: Phaser.Game | null = null;
+  private fetching = new Set<string>();
   muted = loadJSON<boolean>(MUTE_KEY, false);
 
   attach(game: Phaser.Game) {
@@ -52,7 +75,15 @@ class SfxPlayer {
   /** 循环播放背景音乐（资源 key 默认 'music'，即 assets/audio/music.{ogg,mp3}）。静音设置同样生效；浏览器音频未解锁时等解锁后再开始。 */
   music(key = 'music', volume = 0.35) {
     const g = this.game;
-    if (!g || !g.cache.audio.exists(key)) return;
+    if (!g) return;
+    if (!g.cache.audio.exists(key)) {
+      // 还没下载：后台下完再回来播
+      const urls = deferred[key];
+      if (!urls || this.fetching.has(key)) return;
+      this.fetching.add(key);
+      fetchAudio(g, key, urls, () => this.music(key, volume));
+      return;
+    }
     if (g.sound.get(key)?.isPlaying) return;
     const start = () => {
       try {
