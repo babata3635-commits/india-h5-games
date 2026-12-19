@@ -59,17 +59,17 @@ describe('VIP 等级', () => {
     await addLedger(u.userId, 'win', 15_000);
     const w = await t.call('GET', '/wallet', { token: u.token });
     expect(w.json.vip).toMatchObject({
-      level: 2,
+      level: 3,
       spent: 105_000,
-      redeemBonusPct: 2,
-      nextAt: 300_000,
+      redeemBonusPct: 4,
+      nextAt: 500_000,
     });
 
     const { keys } = await t.mintKeys(1, 50_000);
     const r = await t.call('POST', '/keys/redeem', { token: u.token, body: { code: keys[0] } });
-    expect(r.json).toEqual({ credited: 50_000, vipBonus: 1_000, vipLevel: 2, balance: 51_000 });
+    expect(r.json).toEqual({ credited: 50_000, vipBonus: 2_000, vipLevel: 3, balance: 52_000 });
     const led = await t.call('GET', `/admin/ledger?userId=${u.userId}`, { token: ADMIN });
-    expect(led.json.items[0]).toMatchObject({ type: 'bonus', amount: 1_000, balanceAfter: 51_000 });
+    expect(led.json.items[0]).toMatchObject({ type: 'bonus', amount: 2_000, balanceAfter: 52_000 });
     expect(led.json.items[1]).toMatchObject({
       type: 'redeem',
       amount: 50_000,

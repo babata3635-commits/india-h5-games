@@ -26,9 +26,9 @@ export const VIP_MAX_SPENT = 100_000_000;
 
 export const VIP_TIERS: readonly VipTier[] = [
   { level: 1, minSpent: 0, redeemBonusPct: 0, playBonusPct: 0 },
-  { level: 2, minSpent: 100_000, redeemBonusPct: 2, playBonusPct: 5 },
-  { level: 3, minSpent: 300_000, redeemBonusPct: 4, playBonusPct: 10 },
-  { level: 4, minSpent: 800_000, redeemBonusPct: 6, playBonusPct: 20 },
+  { level: 2, minSpent: 30_000, redeemBonusPct: 2, playBonusPct: 5 },
+  { level: 3, minSpent: 100_000, redeemBonusPct: 4, playBonusPct: 10 },
+  { level: 4, minSpent: 500_000, redeemBonusPct: 6, playBonusPct: 20 },
   { level: 5, minSpent: 2_000_000, redeemBonusPct: 8, playBonusPct: 30 },
   { level: 6, minSpent: 5_000_000, redeemBonusPct: 10, playBonusPct: 50 },
   { level: 7, minSpent: 10_000_000, redeemBonusPct: 13, playBonusPct: 100 },

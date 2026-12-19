@@ -10,19 +10,45 @@ import { SunMark, SunText } from "./SunMark";
 const fmt = (n: number) => n.toLocaleString("en-IN");
 const short = (n: number) => (n >= 10_000_000 ? `${n / 10_000_000} Cr` : n >= 100_000 ? `${n / 100_000} L` : fmt(n));
 
+/** 等级图标墙：10 个徽章，已达到的点亮，没达到的灰暗 + 锁，下面写需要消耗多少 Sun。 */
+function BadgeWall({ level }: { level: number }) {
+  const { t } = useI18n();
+  return (
+    <ul className="grid grid-cols-5 gap-x-1 gap-y-3" data-testid="vip-wall">
+      {VIP_TIERS.map((tier) => {
+        const lit = tier.level <= level;
+        const me = tier.level === level;
+        return (
+          <li key={tier.level} className="flex flex-col items-center text-center" aria-label={`VIP${tier.level} ${lit ? "✓" : "🔒"}`}>
+            <div className={`relative grid h-14 w-14 place-items-center rounded-full ${me ? "bg-[#f6c453]/15 ring-1 ring-[#f6c453]/70" : ""}`}>
+              <div className={lit ? "" : "opacity-35 grayscale"}>
+                <VipBadge level={tier.level} size={me ? 50 : 44} />
+              </div>
+              {!lit && <span aria-hidden className="absolute bottom-0 right-0 text-[11px]">🔒</span>}
+            </div>
+            <div className={`mt-0.5 text-[10px] font-black ${lit ? "text-white" : "text-[#756b88]"}`}>VIP{tier.level}</div>
+            <div className={`text-[9px] ${lit ? "text-[#f6c453]" : "text-[#756b88]"}`}>{tier.minSpent === 0 ? t("vipStart") : <><SunMark /> {short(tier.minSpent)}</>}</div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export function VipCard({ vip, onLogin }: { vip: VipStatus | null; onLogin?: () => void }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
 
   if (!vip) {
     return (
-      <section className="mt-5 flex items-center gap-4 rounded-2xl border border-[#29233a] bg-[#17131f] p-4" data-testid="vip-card">
+      <section className="mt-5 flex flex-wrap items-center gap-4 rounded-2xl border border-[#29233a] bg-[#17131f] p-4" data-testid="vip-card">
         <div className="opacity-50 grayscale"><VipBadge level={1} size={56} /></div>
         <div className="min-w-0 flex-1">
           <div className="text-xs font-bold text-[#aaa0bf]">{t("vipStatus")}</div>
           <div className="text-sm font-black text-[#ddd5eb]">{t("vipLocked")}</div>
         </div>
         {onLogin && <button onClick={onLogin} className="shrink-0 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-3 py-2 text-xs font-black text-white">{t("login")}</button>}
+        <div className="mt-4 w-full"><BadgeWall level={0} /></div>
       </section>
     );
   }
@@ -53,6 +79,11 @@ export function VipCard({ vip, onLogin }: { vip: VipStatus | null; onLogin?: () 
         </div>
       </div>
 
+      {/* 等级图标：消耗到了就点亮 */}
+      <div className="mt-4 rounded-xl bg-[#0f0b15]/60 p-3">
+        <BadgeWall level={vip.level} />
+      </div>
+
       {/* 当前等级的特权 */}
       <div className="mt-4 text-[11px] font-black uppercase tracking-widest text-[#8f83a8]">{t("vipPerks")}</div>
       <ul className="mt-2 grid gap-2 sm:grid-cols-3">
@@ -77,7 +108,6 @@ export function VipCard({ vip, onLogin }: { vip: VipStatus | null; onLogin?: () 
               const me = tier.level === vip.level;
               return (
                 <li key={tier.level} className={`flex flex-col items-center rounded-xl border p-2 text-center ${me ? "border-[#f6c453] bg-[#2a2010]" : "border-[#29233a] bg-[#0f0b15]/60"}`}>
-                  <VipBadge level={tier.level} size={52} />
                   <div className="mt-1 text-xs font-black text-white">VIP{tier.level}{me && <span className="ml-1 text-[10px] text-[#f6c453]">· {t("vipYou")}</span>}</div>
                   <div className="text-[10px] text-[#aaa0bf]">{t("vipNeed")} <SunMark /> {short(tier.minSpent)}</div>
                   <div className="text-[10px] font-bold text-[#7ee2a8]">{t("vipPlayShort")} +{tier.playBonusPct}%</div>
