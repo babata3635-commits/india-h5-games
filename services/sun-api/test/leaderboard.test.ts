@@ -50,17 +50,17 @@ describe('消耗排行榜', () => {
     expect(dayStart(Date.UTC(2026, 11, 19, 18, 30))).toBe(Date.UTC(2026, 11, 19, 18, 30));
   });
 
-  it('按消耗 + 竞猜净输排前八，排除游客和被封禁用户，带名次奖励和自己的名次', async () => {
+  it('按道具消耗 + 竞猜下注（赢回的不抵扣）排前八，排除游客和被封禁用户，带名次奖励和自己的名次', async () => {
     const users = [];
     for (let i = 0; i < 10; i++) {
       const u = await registered(`P${i}`);
       await add(u.userId, 'spend', -(i + 1) * 10_000);
       users.push(u);
     }
-    // P0 竞猜净输 200k → 210k 第一；P1 竞猜净赢不抵消道具消耗
+    // P0 下注 300k（赢回 100k 不抵扣）→ 310k 第一；P1 下注 5k、赢回 500k → 25k
     await add(users[0]!.userId, 'bet', -300_000);
     await add(users[0]!.userId, 'win', 100_000);
-    await add(users[1]!.userId, 'bet', -10_000);
+    await add(users[1]!.userId, 'bet', -5_000);
     await add(users[1]!.userId, 'win', 500_000);
     // 游客消耗再多也不上榜
     const g = await t.guest();
@@ -101,14 +101,14 @@ describe('消耗排行榜', () => {
       name: 'P0',
       avatar: '🦁',
       level: 3,
-      spent: 210_000,
+      spent: 310_000,
       reward: 500_000,
       isMe: false,
     });
     expect(d.json.endsAt - d.json.since).toBe(86_400_000);
     expect(JSON.stringify(d.json)).not.toContain('u_');
-    // P1 只算 20k 道具消耗，排第 10
-    expect(d.json.me).toEqual({ rank: 10, spent: 20_000 });
+    // P1 = 20k 道具 + 5k 下注，排第 10
+    expect(d.json.me).toEqual({ rank: 10, spent: 25_000 });
 
     const w = await t.call('GET', '/leaderboard/spend?period=week', { token: old.token });
     expect(w.json.top[1]).toMatchObject({ reward: 2_000_000 });

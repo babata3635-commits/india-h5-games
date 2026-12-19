@@ -1,8 +1,8 @@
 /**
  * VIP 等级规则。
  *
- * - 等级只看「累计消耗的 Sun」：游戏道具扣费（ledger type=spend）+ 竞猜的净输额（bet+win 之和为负的部分）。
- *   竞猜只算净输，避免靠来回下注刷等级。好友互转、管理员调整都不算消耗。
+ * - 等级只看「累计消耗的 Sun」：游戏道具扣费（ledger type=spend）+ 竞猜下注额（ledger type=bet）。
+ *   用户定（2026-12-19）：消耗按实际花出去的 Sun 固定计算，竞猜赢回的 Sun 不抵扣消耗。好友互转、管理员调整都不算消耗。
  * - 一共 10 级，VIP1 是起点（0 消耗），VIP10 需要累计消耗 1 亿 Sun。
  * - 等级越高，产出越多：
  *   1) 兑换 Game Key 时按 redeemBonusPct 额外加赠（单独记一笔 bonus 流水，Key 面额不变）；
@@ -92,11 +92,9 @@ export function vipPlayAmount(level: number | null, base: number): number {
 }
 
 /**
- * 从流水算累计消耗：spend 的绝对值 + 竞猜净输（bet 为负、win 为正，合计为负时才算）。
- * 服务端用 SQL 算同样的数（见 sun-api src/vip.ts），本函数给本地钱包和测试用。
+ * 从流水算累计消耗：spend 的绝对值 + 竞猜下注的绝对值。赢回的 Sun（win）不抵扣。
+ * 服务端用 SQL 算同样的数（见 sun-api src/vip.ts、src/leaderboard.ts），本函数给本地钱包和测试用。
  */
-export function spentFromTotals(t: { spend: number; bet: number; win: number }): number {
-  const items = Math.abs(t.spend || 0);
-  const wagerNet = (t.bet || 0) + (t.win || 0);
-  return items + Math.max(0, -wagerNet);
+export function spentFromTotals(t: { spend: number; bet: number; win?: number }): number {
+  return Math.abs(t.spend || 0) + Math.abs(t.bet || 0);
 }
