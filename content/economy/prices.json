@@ -1650,6 +1650,60 @@
         }
       ]
     },
+    "qila": {
+      "gameId": "qila",
+      "items": [
+        {
+          "item": "revive",
+          "price": 8000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "skip_level",
+          "price": 10000
+        }
+      ]
+    },
+    "bagh": {
+      "gameId": "bagh",
+      "items": [
+        {
+          "item": "revive",
+          "price": 8000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "skip_level",
+          "price": 10000
+        }
+      ]
+    },
     "chakka": {
       "gameId": "chakka",
       "items": [
@@ -1992,6 +2046,10 @@
       "blocks.revive": 2,
       "blocks.reroll": 3,
       "rang.extra_moves": 1,
+      "qila.revive": 2,
+      "qila.extra_moves": 3,
+      "bagh.revive": 2,
+      "bagh.extra_moves": 3,
       "chakka.revive": 2
     },
     "dailySpendCapSun": 60000,
@@ -2031,6 +2089,18 @@
         "maxScorePerSec": 100,
         "maxScoreBase": 5000,
         "maxLevel": 30
+      },
+      {
+        "gameId": "qila",
+        "maxScorePerSec": 20,
+        "maxScoreBase": 4000,
+        "maxLevel": 999
+      },
+      {
+        "gameId": "bagh",
+        "maxScorePerSec": 20,
+        "maxScoreBase": 4000,
+        "maxLevel": 999
       },
       {
         "gameId": "chakka",

@@ -4,7 +4,7 @@
 import { currentToken, hasAccountToken, refreshWallet, SUN_API, sunApi } from "./server-wallet";
 
 export type LeaderPeriod = "day" | "week";
-export type LeaderEntry = { rank: number; name: string | null; avatar: string | null; level: number | null; spent: number; reward: number; isMe: boolean };
+export type LeaderEntry = { rank: number; playerId: string | null; name: string | null; avatar: string | null; level: number | null; spent: number; reward: number; isMe: boolean };
 export type LeaderBoard = {
   period: LeaderPeriod;
   since: number;

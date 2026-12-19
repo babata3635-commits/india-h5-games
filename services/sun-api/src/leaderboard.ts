@@ -1,3 +1,4 @@
+import { fixPlayerIds } from './player-id';
 import { generateKeyCode, hashKeyCode, normalizeKeyCode, uuid } from './crypto';
 import type { Env } from './env';
 import { ApiError, bad } from './errors';
@@ -59,15 +60,22 @@ const SPENT_CTE = `WITH spent AS (
    GROUP BY l.user_id
 )`;
 
-type TopRow = { user_id: string; spent: number; nickname: string | null; avatar: string | null };
+type TopRow = {
+  user_id: string;
+  spent: number;
+  nickname: string | null;
+  avatar: string | null;
+  code: string | null;
+};
 
 /** 某个周期的前八名（同分时最后一笔消耗更早的排前面） */
 async function topRows(db: D1Database, from: number, to: number, now: number): Promise<TopRow[]> {
   const { results } = await db
     .prepare(
       `${SPENT_CTE}
-       SELECT s.user_id, s.spent, p.nickname, p.avatar
+       SELECT s.user_id, s.spent, p.nickname, p.avatar, fc.code
          FROM spent s JOIN profiles p ON p.user_id = s.user_id
+         LEFT JOIN friend_codes fc ON fc.user_id = s.user_id
         WHERE s.spent > 0
         ORDER BY s.spent DESC, s.at ASC
         LIMIT ${TOP_N}`,
@@ -127,6 +135,8 @@ export async function putRewardTable(db: D1Database, body: unknown, now: number)
 
 export type LeaderEntry = {
   rank: number;
+  /** 8 位玩家 ID，点开资料卡用 */
+  playerId: string | null;
   name: string | null;
   avatar: string | null;
   level: number | null;
@@ -166,6 +176,8 @@ async function loadTop(
   const hit = byPeriod.get(period);
   if (hit && hit.since === since && now - hit.at < ttlMs) return hit;
   const rows = await topRows(db, since, since + periodLength(period), now);
+  // 点名字能打开资料卡：每人都要有玩家 ID
+  await fixPlayerIds(db, rows, (r) => r.user_id, now);
   const [levels, table] = await Promise.all([
     vipLevels(
       db,
@@ -186,6 +198,7 @@ export async function getLeaderboard(
   const t = await loadTop(db, period, now, opts.ttlSec * 1000);
   const top = t.rows.map((r, i) => ({
     rank: i + 1,
+    playerId: r.code,
     name: r.nickname,
     avatar: r.avatar,
     level: t.levels[r.user_id] ?? null,

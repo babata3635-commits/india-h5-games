@@ -97,6 +97,7 @@ describe('消耗排行榜', () => {
     ]);
     expect(d.json.top[0]).toEqual({
       rank: 1,
+      playerId: expect.stringMatching(/^[1-9]\d{7}$/),
       name: 'P0',
       avatar: '🦁',
       level: 3,

@@ -59,19 +59,23 @@ test('add a friend by code, accept, and gift Sun', async ({ browser }) => {
   });
   expect(r.ok).toBe(true);
 
-  // A 输入 B 的好友码（小写、不带横线也认）
+  // A 按 B 的玩家 ID 搜索 → 资料卡（显示阳光余额）→ 点「+好友」
   await a.page.getByTestId('friend-add-input').fill(b.code.replace(' ', ''));
   await a.page.getByTestId('friend-add-submit').click();
-  await expect(a.page.getByTestId('friend-add-ok')).toBeVisible();
+  await expect(a.page.getByTestId('player-card')).toContainText(b.code);
+  await expect(a.page.getByTestId('player-card-balance')).toHaveText('0');
+  await a.page.getByTestId('player-card-add').click();
+  await expect(a.page.getByTestId('player-card')).toContainText('Request sent');
+  await a.page.getByTestId('player-card').getByRole('button', { name: 'Close' }).click();
   await expect(a.page.getByTestId('friend-outgoing')).toContainText(b.code);
 
   // B 看到申请并同意
   await b.page.reload();
   await expect(b.page.getByTestId('friend-incoming')).toContainText(a.code);
-  await b.page.getByTestId('friend-incoming').getByRole('button').first().click();
+  await b.page.getByTestId('friend-incoming').getByRole('button', { name: 'Accept' }).click();
   await expect(b.page.getByTestId('friend-row')).toContainText(a.code);
 
-  // A 给 B 送 5,000
+  // A 在好友列表点 🎁 给 B 送 5,000
   await a.page.reload();
   await a.page.getByTestId('friend-row').getByTestId('friend-gift').click();
   await a.page.getByTestId('gift-amount').fill('5000');
@@ -82,4 +86,35 @@ test('add a friend by code, accept, and gift Sun', async ({ browser }) => {
   await b.page.reload();
   await expect(b.page.getByTestId('header-balance')).toHaveText('5,000');
   await expect(b.page.getByText('+5,000')).toBeVisible();
+});
+
+test('player card from a friend row shows 🎁 and gifts directly', async ({ browser }) => {
+  const a = await guestPage(browser);
+  const b = await guestPage(browser);
+  const { keys } = await admin('POST', '/admin/keys/batch', {
+    count: 1,
+    amount: 50_000,
+    source: 'friends-e2e',
+  });
+  const token = await a.page.evaluate(() => localStorage.getItem('k24_sun_token'));
+  const tokenB = await b.page.evaluate(() => localStorage.getItem('k24_sun_token'));
+  const call = (tok: string | null, path: string, body: unknown) =>
+    fetch(`${API}/v1${path}`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${tok}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  await call(token, '/keys/redeem', { code: keys[0] });
+  await call(token, '/friends/request', { code: b.code.replace(' ', '') });
+  await call(tokenB, '/friends/respond', { code: a.code.replace(' ', ''), accept: true });
+
+  await a.page.reload();
+  await a.page.getByTestId('friend-open').click();
+  await expect(a.page.getByTestId('player-card')).toContainText(b.code);
+  await a.page.getByTestId('player-card-gift').click();
+  await a.page.getByTestId('gift-amount').fill('2000');
+  await a.page.getByTestId('gift-submit').click();
+  await expect(a.page.getByTestId('gift-modal')).toBeHidden();
+  await expect(a.page.getByTestId('player-card-balance')).toHaveText('2,000');
+  await expect(a.page.getByTestId('header-balance')).toHaveText('48,000');
 });

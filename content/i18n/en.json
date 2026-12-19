@@ -174,6 +174,16 @@
       "short": "Pour the colours until every bottle is one shade!",
       "store": "Holi is here and the colours got mixed up! Tap a bottle, then tap another to pour the top colour across. Sort every bottle into one colour to finish the level. 30 levels, from easy warm-ups to mystery bottles that only show their top layer. Undo is always free. Stuck? Use Sun for a hint, an extra bottle or to skip."
     },
+    "qila": {
+      "name": "Qila Guard",
+      "short": "Summon, merge and defend the fort gate!",
+      "store": "Monsters march down the road to your fort. Summon weapons onto the wall and drag two of the same kind together to merge them: each merge changes the weapon's look and attack and more than doubles its damage. Six weapons, seven forms each, 999 stages that keep getting tougher, a boss every 10 stages and an Endless mode for high scores. Spend the gold you win in the Workshop for permanent upgrades. Use Sun for a supply crate, a revive or to skip a stage."
+    },
+    "bagh": {
+      "name": "Bagh Bachao",
+      "short": "Grow, merge and save the garden from pests!",
+      "store": "Beetles, locusts and snails crawl across your garden row by row. Plant chillies, mint, pumpkins and more, then merge two of the same plant to grow a stronger one with a new attack: fire chillies, whole-lane mint wind, exploding pumpkins. 999 stages, a boss beetle every 10 stages and an Endless mode for high scores. Upgrade your plants for good in the Workshop. Use Sun for a water bucket, a revive or to skip a stage."
+    },
     "chakka": {
       "name": "Chakka Champs",
       "short": "Read the ball, find the gap, hit it out of the park!",
@@ -499,6 +509,97 @@
       "b": "Colourful!",
       "c": "Holi Hai!",
       "d": "Super Sort!"
+    }
+  },
+  "td": {
+    "stage": "Stage {n}",
+    "cleared": "Cleared",
+    "workshop": "Workshop",
+    "endless": "Endless",
+    "endlessLocked": "Clear stage {n} to unlock Endless",
+    "bestWave": "Best wave",
+    "mergeHint": "Drag two of the same to merge: new look, new attack, more damage!",
+    "workshopHint": "Upgrades are permanent. Spend the gold you win in battles.",
+    "lv": "Lv {n}",
+    "power": "Power",
+    "unlockAt": "Unlocks at stage {n}",
+    "needGold": "Not enough gold. Win stages to earn more.",
+    "waveOf": "Wave {n}/{m}",
+    "waveN": "Wave {n}",
+    "bossComing": "Boss incoming!",
+    "breached": "Defences broken!",
+    "reviveBody": "Revive with full hearts and clear the small enemies off the field.",
+    "stageClear": "Stage clear!",
+    "failed": "Stage failed",
+    "endlessOver": "Endless over",
+    "wavesSurvived": "You held {n} waves",
+    "goldHint": "Spend gold in the Workshop to power up for good.",
+    "trait": {
+      "shots": "{n} shots!",
+      "storm": "Blizzard!",
+      "pierce": "Piercing!",
+      "burn": "Fire!",
+      "freeze": "Freeze!",
+      "nofalloff": "Full power chain!",
+      "chain": "Chains {n}!",
+      "spread": "Spreads!",
+      "vuln": "Weakens foes!",
+      "aura": "Wider beat!",
+      "lane": "Whole lane!",
+      "side": "Splash rows!",
+      "stun": "Stun!",
+      "regen": "Self-heal!",
+      "boom": "Explodes!",
+      "heal": "Waters friends!",
+      "rows": "3 rows!",
+      "thorns": "Thorns!"
+    }
+  },
+  "qila": {
+    "summon": "Summon",
+    "full": "No free slot. Merge or drag to make room.",
+    "needCoins": "Not enough coins yet.",
+    "tutorial": "Tap Summon to get a weapon. Drag two of the same kind and level together to merge!",
+    "unit": {
+      "archer": "Archer",
+      "cannon": "Cannon",
+      "frost": "Frost",
+      "bolt": "Tesla",
+      "venom": "Venom",
+      "drum": "Dhol"
+    },
+    "how": {
+      "archer": "{dmg} per arrow",
+      "cannon": "{dmg} splash",
+      "frost": "{dmg} + slow",
+      "bolt": "{dmg} chain",
+      "venom": "{dmg}/s poison",
+      "drum": "{dmg} to all + speeds up neighbours"
+    }
+  },
+  "bagh": {
+    "water": "Water",
+    "reroll": "New seeds",
+    "shovel": "Dig",
+    "needWater": "Not enough water yet.",
+    "tutorial": "Drag a seed onto the soil. Drop a seed on the same level 1 plant, or drag two same plants together, to merge!",
+    "cantPlant": "Plant on empty soil or on a level 1 of the same kind.",
+    "digHint": "Tap a plant to dig it up.",
+    "unit": {
+      "mirchi": "Chilli",
+      "matka": "Water pot",
+      "kaddu": "Pumpkin",
+      "pudina": "Mint",
+      "nariyal": "Coconut",
+      "haldi": "Turmeric"
+    },
+    "how": {
+      "mirchi": "{dmg} per seed",
+      "matka": "makes water",
+      "kaddu": "blocks pests, thorns",
+      "pudina": "{dmg} + slow",
+      "nariyal": "{dmg} smash",
+      "haldi": "{dmg} burst around it"
     }
   },
   "chakka": {
