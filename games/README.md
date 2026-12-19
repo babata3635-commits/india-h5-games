@@ -14,6 +14,7 @@
 | `games/runner`  | Tiffin Dash（跑酷）  | 5181     | `revive`（递增价）、`shield`        |
 | `games/match3`  | Masala Match（三消） | 5182     | `extra_moves`、`hint`、`skip_level` |
 | `games/cricket` | Gully Sixes（板球）  | 5183     | `reroll`、`revive`、`skip_level`    |
+| `games/diya`    | Diya Glow（益智）    | 5184     | `hint`、`extra_moves`、`skip_level` |
 | `games/_kit`    | 三款游戏共用的代码   | —        | —                                   |
 
 - 独立开发：`pnpm --filter @khelo/game-runner dev`（开发模式自动用假钱包；`?lang=hi` 切印地语，`?balance=0` 测余额不足）。
@@ -25,10 +26,10 @@
 
 | 目录          | 游戏           | gameId  | 端口 | 说明                                                                  |
 | ------------- | -------------- | ------- | ---- | --------------------------------------------------------------------- |
-| `games/hilo`  | Patang Hi-Lo   | `hilo`  | 5184 | 风筝猜大小：猜下一只风筝的数字更大还是更小，连对奖池涨，随时收手      |
+| `games/hilo`  | Patang Hi-Lo   | `hilo`  | 5186 | 风筝猜大小：猜下一只风筝的数字更大还是更小，连对奖池涨，随时收手      |
 | `games/rally` | Rickshaw Rally | `rally` | 5185 | 三轮车竞猜：4 辆车，押冠军 / 前二 / 冠亚军顺序，最多 4 注，看比赛开奖 |
 
 - 规则和赔率在 `packages/sun-rounds`（服务端开奖用的同一份代码），游戏里只做演出。接口见 `docs/contracts/wallet-api.md` 2.5 节。
 - 共用的 18+ 提示、规则弹窗、押注条、错误提示在 `games/_kit/src/wager.ts`。
 - 美术：`content/art/pipeline/wager.py`（SVG）→ `render.js` → `wager_pack.py`；音效：`wager_sfx.py`。都是原创、代码绘制/合成。
-- 本地试玩：`pnpm --filter @khelo/game-hilo dev`，打开 `http://localhost:5184/?sdk=mock`（假钱包，规则同服务端）。
+- 本地试玩：`pnpm --filter @khelo/game-hilo dev`，打开 `http://localhost:5186/?sdk=mock`（假钱包，规则同服务端）。

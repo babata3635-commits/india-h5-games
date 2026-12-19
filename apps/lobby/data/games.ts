@@ -25,6 +25,8 @@ export type GameDefinition = {
   exclusive?: boolean;
   /** 接了阳光 SDK 的自研游戏：SunSDK.init 用的 gameId */
   sdkGameId?: string;
+  /** 这款游戏里实际能用 Sun 买的道具（详情页只列这些；不填则列出价格表里的全部） */
+  sunItems?: string[];
   /** 本地开发时游戏 dev server 的地址（pnpm dev） */
   devUrl?: string;
 };
@@ -109,7 +111,7 @@ const exclusiveGames: GameDefinition[] = [
     type: "local",
     provider: "KHELO24",
     iframeUrl: "/games/hilo/index.html",
-    devUrl: "http://localhost:5184/",
+    devUrl: "http://localhost:5186/",
     sdkGameId: "hilo",
     views: "New",
     tags: ["prediction", "kites", "exclusive", "18+"],
@@ -141,6 +143,27 @@ const exclusiveGames: GameDefinition[] = [
     exclusive: true,
   },
   {
+    slug: "diya",
+    title: "Diya Glow",
+    hindiTitle: "दीया ग्लो",
+    category: "Puzzle",
+    emoji: "🪔",
+    accent: "#ffc93c",
+    description: "It is Diwali night and the courtyard is dark. Turn the tiles to join the strings of lights from the big brass lamp to every little diya. Fewer taps earn more stars. Stuck? Use Sun for a hint, +5 taps or to skip the level.",
+    hindiDescription: "दिवाली की रात है और आँगन में अँधेरा है। टाइलें घुमाकर बड़े पीतल के दीपक से हर छोटे दीये तक रोशनी की लड़ी जोड़ें। कम टैप में ज़्यादा सितारे। अटक गए? Sun से हिंट, +5 टैप या लेवल स्किप लें।",
+    type: "local",
+    provider: "KHELO24",
+    iframeUrl: "/games/diya/index.html",
+    devUrl: "http://localhost:5184/",
+    sdkGameId: "diya",
+    views: "New",
+    tags: ["puzzle", "logic", "exclusive"],
+    tagline: "Turn the tiles, light every diya!",
+    orientation: "portrait",
+    compliance: "Exclusive · Sun",
+    exclusive: true,
+  },
+  {
     slug: "sun-runner",
     title: "Sun Runner",
     hindiTitle: "सन रनर",
@@ -154,6 +177,7 @@ const exclusiveGames: GameDefinition[] = [
     iframeUrl: "/games/sun-runner-demo/index.html",
     devUrl: "http://localhost:5174/",
     sdkGameId: "sun-runner-demo",
+    sunItems: ["revive"],
     views: "New",
     tags: ["runner", "arcade", "exclusive"],
     tagline: "One-tap bazaar runner — double jump, grab suns, revive with Sun.",

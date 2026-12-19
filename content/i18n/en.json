@@ -150,6 +150,11 @@
     "rally": {
       "name": "Rickshaw Rally",
       "tagline": "Back your auto. Watch the race!"
+    },
+    "diya": {
+      "name": "Diya Glow",
+      "short": "Turn the tiles, light every diya!",
+      "store": "It is Diwali night and the courtyard is dark. Turn the tiles to join the strings of lights from the big brass lamp to every little diya. Fixed tiles, linked tiles and tricky shapes keep each of the 30 levels fresh. Plan your turns: fewer taps earn more stars. Stuck? Use Sun for a hint, +5 taps or to skip the level."
     }
   },
   "runner": {
@@ -255,6 +260,31 @@
     "replayed": "Ball replayed!",
     "allOut": "All out!",
     "wicketsLeft": "Wickets left"
+  },
+  "diya": {
+    "taps": "Taps",
+    "lit": "Lit",
+    "goal": "Light all {count} diyas",
+    "tut": {
+      "turn": "Tap a tile to turn it. Join the light from the big lamp to every diya!",
+      "all": "Every tile must glow. Leave no tile dark!",
+      "taps": "Each tap uses one tap. Fewer taps = more stars.",
+      "locked": "Tiles with brass nails are fixed. Use them as clues!",
+      "linked": "Tiles with the same gem turn together."
+    },
+    "praise": {
+      "a": "Shubh Deepavali!",
+      "b": "Glowing!",
+      "c": "Brilliant!",
+      "d": "Jagmag!"
+    },
+    "locked": "This tile is nailed down",
+    "hintUsed": "This tile is now set",
+    "noHint": "Everything is already in place",
+    "outOfTaps": "Out of taps",
+    "darkLeft": "{count} tiles still dark",
+    "levelsTitle": "Choose a level",
+    "extraTaps": "+5 taps"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",

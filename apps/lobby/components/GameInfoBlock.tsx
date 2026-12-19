@@ -6,12 +6,14 @@ import type { GameDefinition } from "@/data/games";
 import { getFavorites, toggleFavorite, useStore } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
+import PosterImage from "@/components/PosterImage";
+import SunItemsStrip from "@/components/SunItemsStrip";
 
 const LIKES_KEY = "k24_game_likes";
 function getLikes(): string[] { if (typeof window === "undefined") return []; try { return JSON.parse(localStorage.getItem(LIKES_KEY) || "[]"); } catch { return []; } }
 
 export default function GameInfoBlock({ game }: { game: GameDefinition }) {
-  const { t, cat } = useI18n();
+  const { t, cat, lang } = useI18n();
   const { toast } = useUI();
   const favs = useStore(getFavorites, [] as string[]);
   const [likes, setLikes] = useState<string[]>([]);
@@ -20,8 +22,11 @@ export default function GameInfoBlock({ game }: { game: GameDefinition }) {
   useEffect(() => { setLikes(getLikes()); setMounted(true); }, []);
   const fav = favs.includes(game.slug);
   const liked = likes.includes(game.slug);
-  const title = game.title;
-  const tagline = game.tagline || game.description;
+  // 自研游戏有印地语标题和简介；第三方游戏只有英文
+  const hindi = lang === "hi" && !!game.exclusive;
+  const title = hindi ? game.hindiTitle : game.title;
+  const description = hindi ? game.hindiDescription : game.description;
+  const tagline = hindi ? "" : game.tagline || game.description;
   const tag = `${cat(game.category)} · ${game.tags?.[0] || game.category}`;
 
   function like() {
@@ -42,7 +47,9 @@ export default function GameInfoBlock({ game }: { game: GameDefinition }) {
     { q: "Which devices and platforms are supported?", a: "Any modern browser: Android phones and tablets, iPhone Safari, and desktop Chrome/Edge/Firefox. Low-end phones are fine — the game streams instantly over 4G." },
     { q: "How do I control the game?", a: "On phones use touch taps and swipes; on desktop use the mouse or keyboard. Most games show an on-screen guide for the first round." },
     { q: "Portrait or landscape?", a: "Both work. The stage auto-fits your screen, and the Full Screen button gives you a distraction-free view." },
-    { q: "How does the Sun reward work?", a: "Keep playing in the tab — every 5 minutes of active play adds Sun to your wallet automatically. Top up to earn +15 Sun per 5-minute streak." },
+    game.sdkGameId
+      ? { q: "How do I use Sun in this game?", a: "Redeem a Key from the short-drama site with the 🎁 Key button to get Sun. Inside the game, tap an item such as Revive; you see the price and confirm before any Sun is spent." }
+      : { q: "How does the Sun reward work?", a: "Keep playing in the tab — every 5 minutes of active play adds Sun to your wallet automatically. Top up to earn +15 Sun per 5-minute streak." },
   ];
 
   return (
@@ -59,7 +66,8 @@ export default function GameInfoBlock({ game }: { game: GameDefinition }) {
       <div className="mt-4 grid gap-5 sm:grid-cols-[220px_1fr]">
         <div className="mx-auto w-44 shrink-0 overflow-hidden rounded-2xl border-2 border-[#3b2d60] shadow-[0_20px_60px_rgba(0,0,0,.6)] transition-all hover:-translate-y-1 hover:border-[#e755a7] hover:shadow-[0_0_50px_rgba(231,85,167,.35)] sm:mx-0 sm:w-full">
           <div className="aspect-[9/16] w-full">
-            {game.poster || game.thumb ? <img src={game.poster || game.thumb} alt={title} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-7xl" style={{ background: `${game.accent}22` }}>{game.emoji}</div>}
+            {/* 自研游戏：竖版海报按 slug 放在 public/posters，没有就退回封面 */}
+            <PosterImage srcs={[game.exclusive ? `/posters/${game.slug}.webp` : undefined, game.poster, game.exclusive ? `/covers/${game.slug}.webp` : undefined, game.thumb]} alt={title} className="h-full w-full object-cover" fallback={<div className="grid h-full place-items-center text-7xl" style={{ background: `${game.accent}22` }}>{game.emoji}</div>} />
           </div>
         </div>
         <div className="min-w-0">
@@ -68,11 +76,13 @@ export default function GameInfoBlock({ game }: { game: GameDefinition }) {
             {game.compliance && <span className="rounded-full border border-[#3b2d60] px-3 py-1 text-[10px] font-bold text-[#8f83a8]">{game.compliance}</span>}
           </div>
           <h1 className="mt-3 text-3xl font-black leading-[1.02] tracking-[-.04em] text-white sm:text-4xl">{title}</h1>
-          <p className="mt-2 text-sm font-bold leading-6 text-[#c5bbd4]">{tagline}</p>
-          <p className="mt-2 text-xs leading-5 text-[#8f83a8]">{game.description}</p>
-          <p className="mt-3 rounded-xl border border-[#f6c453]/25 bg-[#f6c453]/5 px-4 py-2.5 text-xs font-bold text-[#f6c453]">⚡ 浏览器里直接玩，免下载 · 充值后每玩 5 分钟 +15 阳光</p>
+          {tagline && <p className="mt-2 text-sm font-bold leading-6 text-[#c5bbd4]">{tagline}</p>}
+          <p className="mt-2 text-xs leading-5 text-[#8f83a8]">{description}</p>
+          {!game.sdkGameId && <p className="mt-3 rounded-xl border border-[#f6c453]/25 bg-[#f6c453]/5 px-4 py-2.5 text-xs font-bold text-[#f6c453]">⚡ Play right in your browser, no download · After a top-up, earn +15 Sun for every 5 minutes of play</p>}
         </div>
       </div>
+
+      {game.sdkGameId && <SunItemsStrip gameId={game.sdkGameId} items={game.sunItems} />}
 
       {/* FAQ */}
       <div className="mt-5 rounded-2xl border border-[#29233a] bg-[#17131f] p-5">
