@@ -3,6 +3,7 @@
 // 封禁的效果（见 app.ts 的 auth 中间件）：账号变成"只读"——还能登录、看余额和流水、看自己的封禁原因，
 // 但兑换 Key、游戏消耗、竞猜、对局、改资料、好友互转等所有写操作都返回 403 ACCOUNT_BANNED。
 // 钱包里的 SQL 也各自检查 status = 'active'，作为第二道保险。
+import { isPlayerId, normalizePlayerId } from './player-id';
 import { ApiError, bad } from './errors';
 
 export type BanKind = 'suspended' | 'blacklisted';
@@ -184,6 +185,7 @@ interface ListRow extends BanRow {
   registered_at: number | null;
   deleted_at: number | null;
   ids: string | null;
+  pid: string | null;
 }
 
 const shortId = (id: string) =>
@@ -197,7 +199,9 @@ function toUser(r: ListRow, now: number) {
   const pick = (k: string) => ids.find((x) => x.startsWith(`${k}:`))?.slice(k.length + 1) ?? null;
   return {
     userId: r.id,
-    shortId: shortId(r.id),
+    // 玩家 ID（8 位数字）；还没分配的老账号显示旧短号
+    shortId: r.pid && isPlayerId(r.pid) ? r.pid : shortId(r.id),
+    playerId: r.pid && isPlayerId(r.pid) ? r.pid : null,
     nickname: r.nickname,
     bio: r.bio,
     registered: !!r.registered_at,
@@ -216,11 +220,12 @@ function toUser(r: ListRow, now: number) {
 const SELECT_USER = `
   SELECT u.rowid AS rid, u.id, u.balance, u.stars, u.status, u.ban_until, u.ban_reason, u.banned_at,
          u.created_at, u.last_seen_at, p.nickname, p.bio, p.registered_at, p.deleted_at,
-         (SELECT group_concat(kind || ':' || value, char(10)) FROM identities i WHERE i.user_id = u.id) AS ids
+         (SELECT group_concat(kind || ':' || value, char(10)) FROM identities i WHERE i.user_id = u.id) AS ids,
+         (SELECT code FROM friend_codes f WHERE f.user_id = u.id) AS pid
   FROM users u LEFT JOIN profiles p ON p.user_id = u.id`;
 
 /**
- * 搜索：用户 ID（u_…）、8 位短号、手机号（10 位或 +91…）、邮箱、昵称/签名里的文字。
+ * 搜索：用户 ID（u_…）、8 位玩家 ID、旧 8 位短号、用户名、手机号（10 位或 +91…）、邮箱、昵称/签名里的文字。
  * 按注册时间倒序分页，cursor 是上一页最后一行的 rowid。
  */
 export async function listUsers(
@@ -256,6 +261,15 @@ export async function listUsers(
     const or: string[] = [`u.id = ${arg(q)}`];
     if (/^[0-9a-f]{8}$/i.test(q))
       or.push(`u.id LIKE ${arg(`u\\_${q.toLowerCase()}%`)} ESCAPE '\\'`);
+    const pid = normalizePlayerId(q);
+    if (pid)
+      or.push(
+        `EXISTS (SELECT 1 FROM friend_codes f WHERE f.user_id = u.id AND f.code = ${arg(pid)})`,
+      );
+    if (/^[a-zA-Z][a-zA-Z0-9_]{3,15}$/.test(q))
+      or.push(
+        `EXISTS (SELECT 1 FROM password_logins pl WHERE pl.user_id = u.id AND lower(pl.username) = ${arg(q.toLowerCase())})`,
+      );
     const digits = q.replace(/[\s-]/g, '');
     if (/^\+?\d{8,15}$/.test(digits)) {
       const e164 = digits.startsWith('+')

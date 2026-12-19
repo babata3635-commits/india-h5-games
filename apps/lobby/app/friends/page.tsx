@@ -106,7 +106,7 @@ export default function FriendsPage() {
       <section className="relative mt-5 overflow-hidden rounded-3xl border border-[#4a3770] bg-gradient-to-br from-[#2a1840] via-[#1a1226] to-[#120d19] p-5">
         <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#f6c453]/15 blur-3xl" />
         <div className="text-xs font-bold uppercase tracking-wider text-[#aaa0bf]">{tx.myCode}</div>
-        <div data-testid="my-friend-code" className="mt-1 font-mono text-3xl font-black tracking-[0.2em] text-[#f6c453]">{data ? formatCode(data.code) : "····-····"}</div>
+        <div data-testid="my-friend-code" className="mt-1 font-mono text-3xl font-black tracking-[0.2em] text-[#f6c453]">{data ? formatCode(data.code) : "···· ····"}</div>
         <div className="mt-4 flex flex-wrap gap-2">
           <button className={btnGhost} disabled={!data} onClick={async () => {
             try { await navigator.clipboard.writeText(formatCode(data!.code)); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* 不支持剪贴板 */ }
@@ -120,8 +120,8 @@ export default function FriendsPage() {
       <section className={`${card} mt-4`}>
         <h2 className="text-sm font-black text-white">{tx.addTitle}</h2>
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-          <input data-testid="friend-add-input" value={addInput} maxLength={12} autoCapitalize="characters" autoComplete="off" spellCheck={false}
-            onChange={(e) => { setAddInput(e.target.value.toUpperCase()); setAddMsg(null); }} placeholder={tx.addPh}
+          <input data-testid="friend-add-input" value={addInput} maxLength={10} inputMode="numeric" autoComplete="off" spellCheck={false}
+            onChange={(e) => { setAddInput(e.target.value.replace(/[^\d\s-]/g, "")); setAddMsg(null); }} placeholder={tx.addPh}
             className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-2.5 font-mono text-sm tracking-widest text-white outline-none placeholder:font-sans placeholder:tracking-normal placeholder:text-[#756b88] focus:border-[#e755a7]" />
           <button data-testid="friend-add-submit" disabled={busy} className={`${btnMain} shrink-0`}>{tx.add}</button>
         </form>

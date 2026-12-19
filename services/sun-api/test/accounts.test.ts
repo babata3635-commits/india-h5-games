@@ -421,6 +421,72 @@ describe('WhatsApp 验证码', () => {
 });
 
 describe('随机 ID + 密码', () => {
+  it('自定义用户名：注册时设，用户名或玩家 ID 都能登录；唯一、不分大小写；昵称默认用户名', async () => {
+    const g = await t.guest();
+    const pid = (await t.call('GET', '/me', { token: g.token })).json.playerId;
+    const name = `Raju_${Math.floor(Math.random() * 1e6)}`;
+    const r = await t.call('POST', '/auth/password/register', {
+      token: g.token,
+      body: { password: 'lassi-2026', username: name },
+      ip: freshIp(),
+    });
+    expect(r.status).toBe(200);
+    // 游客升级：玩家 ID 不变，登录 ID 就是玩家 ID
+    expect(r.json.loginId).toBe(pid);
+    const me = (await t.call('GET', '/me', { token: r.json.token })).json;
+    expect(me).toMatchObject({ playerId: pid, loginId: pid, username: name, nickname: name });
+
+    for (const login of [name.toUpperCase(), pid])
+      expect(
+        (
+          await t.call('POST', '/auth/password/login', {
+            body: { login, password: 'lassi-2026' },
+            ip: freshIp(),
+          })
+        ).json.userId,
+      ).toBe(g.userId);
+
+    const dup = await t.call('POST', '/auth/password/register', {
+      body: { password: 'lassi-2026', username: name.toLowerCase() },
+      ip: freshIp(),
+    });
+    expect(dup.status).toBe(409);
+    expect(dup.json.error).toBe('USERNAME_TAKEN');
+    for (const username of ['ab', '1abc', 'has space', 'admin', 'x'.repeat(17)])
+      expect(
+        (
+          await t.call('POST', '/auth/password/register', {
+            body: { password: 'lassi-2026', username },
+            ip: freshIp(),
+          })
+        ).status,
+      ).not.toBe(200);
+  });
+
+  it('没用户名的账号可以补设一次，之后不能改', async () => {
+    const r = await t.call('POST', '/auth/password/register', {
+      body: { password: 'paneer-77' },
+      ip: freshIp(),
+    });
+    expect((await t.call('GET', '/me', { token: r.json.token })).json.username).toBeNull();
+    const name = `Pooja${Math.floor(Math.random() * 1e6)}`;
+    const set = await t.call('PUT', '/me/username', {
+      token: r.json.token,
+      body: { username: name },
+    });
+    expect(set.json).toEqual({ username: name });
+    const again = await t.call('PUT', '/me/username', {
+      token: r.json.token,
+      body: { username: `${name}x` },
+    });
+    expect(again.json.error).toBe('IDENTITY_TAKEN');
+    const g = await t.guest();
+    expect(
+      (await t.call('PUT', '/me/username', { token: g.token, body: { username: 'Guesty1' } })).json
+        .error,
+    ).toBe('NOT_FOUND');
+  });
+
   it('游客设密码 → 升级，分配 8 位 ID，余额不变；登出后用 ID + 密码登回', async () => {
     const g = await t.fundedGuest(40_000);
     const r = await t.call('POST', '/auth/password/register', {

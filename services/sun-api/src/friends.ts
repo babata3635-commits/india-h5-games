@@ -4,6 +4,7 @@ import { ApiError, bad } from './errors';
 import { paidLeftSql } from './rounds';
 import { vipLevels } from './vip';
 import { getUser } from './wallet';
+import { ensurePlayerId, fixPlayerIds, normalizePlayerId } from './player-id';
 
 /**
  * 好友与好友互转 Sun。
@@ -107,53 +108,22 @@ export async function putTransferSettings(
   return cur;
 }
 
-// ---------- 好友码 ----------
+// ---------- 玩家 ID（原好友码，见 player-id.ts） ----------
 
-const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-
-function randomCode(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
-  let s = '';
-  for (const b of bytes) s += ALPHABET[b % ALPHABET.length];
-  return s;
-}
-
-/** 用户输入的好友码 → 规范形式（大写、去掉空格和横线）。不合法返回 null。 */
-export function normalizeFriendCode(input: unknown): string | null {
-  if (typeof input !== 'string') return null;
-  const s = input.toUpperCase().replace(/[\s-]/g, '');
-  return /^[2-9A-HJKMNP-Z]{8}$/.test(s) ? s : null;
-}
-
-export async function myFriendCode(db: D1Database, userId: string, now: number): Promise<string> {
-  for (let i = 0; i < 5; i++) {
-    const row = await db
-      .prepare(
-        `INSERT INTO friend_codes (user_id, code, created_at) VALUES (?1, ?2, ?3)
-         ON CONFLICT (user_id) DO UPDATE SET user_id = user_id
-         RETURNING code`,
-      )
-      .bind(userId, randomCode(), now)
-      .first<{ code: string }>()
-      .catch((e: Error) => {
-        if (/UNIQUE/i.test(e.message)) return null; // 码撞了，换一个
-        throw e;
-      });
-    if (row) return row.code;
-  }
-  throw new ApiError('INTERNAL', 'could not allocate a friend code');
-}
+/** 兼容旧名字：好友码就是玩家 ID。 */
+export const normalizeFriendCode = normalizePlayerId;
+export const myFriendCode = ensurePlayerId;
 
 async function userByCode(db: D1Database, code: unknown) {
-  const c = normalizeFriendCode(code);
-  if (!c) throw bad('friend code must be 8 letters/digits');
+  const c = normalizePlayerId(code);
+  if (!c) throw bad('player id must be 8 digits');
   const row = await db
     .prepare(
       `SELECT u.id, u.status FROM friend_codes f JOIN users u ON u.id = f.user_id WHERE f.code = ?`,
     )
     .bind(c)
     .first<{ id: string; status: string }>();
-  if (!row || row.status !== 'active') throw new ApiError('NOT_FOUND', 'no player with this code');
+  if (!row || row.status !== 'active') throw new ApiError('NOT_FOUND', 'no player with this id');
   return { userId: row.id, code: c };
 }
 
@@ -223,26 +193,27 @@ export async function friendsOverview(env: Env, userId: string, now: number) {
     db
       .prepare(
         `SELECT f.friend_id AS id, c.code, f.since AS at FROM friends f
-         JOIN friend_codes c ON c.user_id = f.friend_id JOIN users u ON u.id = f.friend_id
+         LEFT JOIN friend_codes c ON c.user_id = f.friend_id JOIN users u ON u.id = f.friend_id
          WHERE f.user_id = ? AND u.status = 'active' ORDER BY f.since DESC`,
       )
       .bind(userId),
     db
       .prepare(
         `SELECT r.from_user AS id, c.code, r.created_at AS at FROM friend_requests r
-         JOIN friend_codes c ON c.user_id = r.from_user JOIN users u ON u.id = r.from_user
+         LEFT JOIN friend_codes c ON c.user_id = r.from_user JOIN users u ON u.id = r.from_user
          WHERE r.to_user = ? AND u.status = 'active' ORDER BY r.created_at DESC LIMIT 100`,
       )
       .bind(userId),
     db
       .prepare(
         `SELECT r.to_user AS id, c.code, r.created_at AS at FROM friend_requests r
-         JOIN friend_codes c ON c.user_id = r.to_user
+         LEFT JOIN friend_codes c ON c.user_id = r.to_user
          WHERE r.from_user = ? ORDER BY r.created_at DESC LIMIT 100`,
       )
       .bind(userId),
   ]);
   const all = [...friends!.results, ...incoming!.results, ...outgoing!.results];
+  await fixPlayerIds(db, all, (r) => r.id, now);
   const ids = [...new Set(all.map((r) => r.id))];
   const names = await nicknames(db, ids);
   // VIP 等级（只有注册账号有，游客是 null），头像上显示
@@ -534,7 +505,7 @@ async function whyRejected(
   const other = await getUser(db, toUser);
   const accountMs = s.accountMinHours * 3_600_000;
   const accountReady = Math.max(me.created_at, other.created_at) + accountMs;
-  if (other.status !== 'active') throw new ApiError('NOT_FOUND', 'no player with this code');
+  if (other.status !== 'active') throw new ApiError('NOT_FOUND', 'no player with this id');
   if (accountReady > now)
     throw new ApiError('TRANSFER_TOO_SOON', 'new accounts must wait before sending Sun', {
       availableAt: accountReady,
@@ -591,7 +562,7 @@ export async function myTransfers(db: D1Database, userId: string, limit: number,
       other: string;
       code: string | null;
     }>();
-  const page = results.slice(0, limit);
+  const page = await fixPlayerIds(db, results.slice(0, limit), (r) => r.other, Date.now());
   const names = await nicknames(db, [...new Set(page.map((r) => r.other))]);
   return {
     items: page.map((r) => ({
