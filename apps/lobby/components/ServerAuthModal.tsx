@@ -225,7 +225,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
         <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 z-10 text-2xl text-[#756b88] hover:text-white">×</button>
         <div className="relative">
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#3b2d60] sm:hidden" />
-          <div className="k24-logo text-2xl font-black tracking-[-.04em]">KHELO24</div>
+          <div className="k24-logo text-2xl font-black tracking-[-.04em]">SunQQ</div>
           <h2 className="mt-3 text-xl font-black text-white">{bind ? t("bindTitle") : t("authTitle")}</h2>
           {!bind && <p className="mt-1 text-sm font-bold text-[#f6c453]"><SunMark /> {t("authSubServer")}</p>}
 

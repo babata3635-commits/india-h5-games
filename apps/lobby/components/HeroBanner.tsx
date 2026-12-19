@@ -101,7 +101,7 @@ export default function HeroBanner() {
 
   const gameSlide = (g: GameDefinition): Slide => ({
     key: g.slug,
-    badge: `KHELO24 ${t("originalBadge")} · ${cat(g.category)}`,
+    badge: `SunQQ ${t("originalBadge")} · ${cat(g.category)}`,
     title: lang === "hi" ? g.hindiTitle : g.title,
     sub: lang === "en" ? g.tagline || g.description : lang === "hi" ? g.hindiDescription : g.tagline || g.description,
     cta: t("heroCupCta"),

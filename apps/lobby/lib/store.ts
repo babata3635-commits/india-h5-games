@@ -1,5 +1,5 @@
 "use client";
-// KHELO24 local account store. All data persists in localStorage, scoped per user ID.
+// SunQQ local account store. All data persists in localStorage, scoped per user ID.
 // Swap the AuthBackend implementation (lib/backend.ts) for Supabase/Firebase later.
 import { useEffect, useState } from "react";
 import { vipRedeemBonus, vipStatus, vipTier, spentFromTotals, type VipStatus } from "@khelo/sun-vip";

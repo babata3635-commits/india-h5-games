@@ -9,13 +9,13 @@ const CAT_HI: Record<string, string> = { Cricket: "क्रिकेट", "Ludo
 const COPY = {
   en: {
     h1: "Free online games for India — play instantly, no download",
-    p: "KHELO24 brings original games made for India: gully cricket, ludo, rangoli puzzles, tower defence and festival shooters. Every game runs in your phone browser on Android or iPhone, loads fast on 4G and needs no app or sign-up. Earn Sun from short dramas and use it for revives and power-ups inside our originals.",
-    originals: "KHELO24 original games",
+    p: "SunQQ brings original games made for India: gully cricket, ludo, rangoli puzzles, tower defence and festival shooters. Every game runs in your phone browser on Android or iPhone, loads fast on 4G and needs no app or sign-up. Earn Sun from short dramas and use it for revives and power-ups inside our originals.",
+    originals: "SunQQ original games",
   },
   hi: {
     h1: "भारत के लिए फ्री ऑनलाइन गेम — बिना डाउनलोड तुरंत खेलें",
-    p: "KHELO24 पर भारत के लिए बने ओरिजिनल गेम खेलें: गली क्रिकेट, लूडो, रंगोली पज़ल, टावर डिफ़ेंस और त्योहार वाले शूटिंग गेम। हर गेम Android या iPhone के ब्राउज़र में चलता है, 4G पर जल्दी खुलता है और ऐप या साइन-अप की ज़रूरत नहीं। शॉर्ट ड्रामा से Sun कमाएँ और हमारे गेम में रिवाइव और पावर-अप के लिए इस्तेमाल करें।",
-    originals: "KHELO24 ओरिजिनल गेम",
+    p: "SunQQ पर भारत के लिए बने ओरिजिनल गेम खेलें: गली क्रिकेट, लूडो, रंगोली पज़ल, टावर डिफ़ेंस और त्योहार वाले शूटिंग गेम। हर गेम Android या iPhone के ब्राउज़र में चलता है, 4G पर जल्दी खुलता है और ऐप या साइन-अप की ज़रूरत नहीं। शॉर्ट ड्रामा से Sun कमाएँ और हमारे गेम में रिवाइव और पावर-अप के लिए इस्तेमाल करें।",
+    originals: "SunQQ ओरिजिनल गेम",
   },
 } as const;
 

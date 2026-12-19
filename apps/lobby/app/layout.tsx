@@ -7,7 +7,7 @@ import { DEFAULT_OG_IMAGE, HOME_META, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: HOME_META.en.title, template: "%s | KHELO24" },
+  title: { default: HOME_META.en.title, template: "%s | SunQQ" },
   description: HOME_META.en.description,
   manifest: "/manifest.json",
   applicationName: SITE_NAME,

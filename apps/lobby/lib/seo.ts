@@ -5,7 +5,7 @@ import { allGames, getGame, type GameDefinition } from "@/data/games";
 
 /** 正式站点地址（不带结尾斜杠）。www 和 *.pages.dev 都用 canonical 指回这里。 */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://sunqq.app").replace(/\/+$/, "");
-export const SITE_NAME = "KHELO24";
+export const SITE_NAME = "SunQQ";
 export const DEFAULT_OG_IMAGE = "/banners/cricket.webp";
 
 export type SeoLang = "en" | "hi";
@@ -144,11 +144,11 @@ export function siteJsonLd(lang: SeoLang) {
 
 export const HOME_META: Record<SeoLang, { title: string; description: string }> = {
   en: {
-    title: "KHELO24 — Free Online Games in India | Cricket, Ludo, Puzzle",
+    title: "SunQQ — Free Online Games in India | Cricket, Ludo, Puzzle",
     description: "Play free online games on your phone — no download. Original Indian cricket, ludo, puzzle, tower-defence and shooting games, made for Android and low-data 4G.",
   },
   hi: {
-    title: "KHELO24 — ऑनलाइन फ्री गेम खेलें | क्रिकेट, लूडो, पज़ल",
+    title: "SunQQ — ऑनलाइन फ्री गेम खेलें | क्रिकेट, लूडो, पज़ल",
     description: "मोबाइल पर बिना डाउनलोड फ्री ऑनलाइन गेम खेलें। भारतीय क्रिकेट, लूडो, पज़ल, टावर डिफ़ेंस और शूटिंग गेम — Android और कम डेटा पर भी तेज़।",
   },
 };

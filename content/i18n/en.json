@@ -29,7 +29,7 @@
     "comingSoon": "Coming soon"
   },
   "lobby": {
-    "title": "khelo24 Games",
+    "title": "SunQQ Games",
     "tagline": "Play free. Earn Sun from dramas. Spend it in games.",
     "balance": "Your Sun",
     "stars": "Stars",
@@ -45,7 +45,7 @@
       },
       "s2": {
         "title": "One more try? Use Sun!",
-        "body": "Revive, skip a tough level or get extra moves — your Sun works in every khelo24 game.",
+        "body": "Revive, skip a tough level or get extra moves — your Sun works in every SunQQ game.",
         "cta": "Play now"
       },
       "s3": {
@@ -118,7 +118,7 @@
     "starsEarned": "You earned {count} stars"
   },
   "onboarding": {
-    "welcomeTitle": "Welcome to khelo24!",
+    "welcomeTitle": "Welcome to SunQQ!",
     "welcomeBody": "Free games made for you. Play any game without paying.",
     "sunTitle": "Meet Sun ☀",
     "sunBody": "Sun is your game power. Use it to revive, skip levels or get extra moves.",
@@ -377,7 +377,7 @@
     "getSun": "Get Sun",
     "limit": "You've reached today's limit. Come back tomorrow!",
     "closed": "This game is closed right now.",
-    "offline": "Open this game from khelo24 to play with Sun.",
+    "offline": "Open this game from SunQQ to play with Sun.",
     "error": "Something went wrong. Please try again.",
     "conflict": "Game updated. Loading your round…",
     "limitLine": "Today: {used} / {cap} Sun",

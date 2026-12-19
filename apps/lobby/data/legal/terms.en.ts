@@ -3,22 +3,22 @@ import type { LegalDoc } from "./types";
 const terms: LegalDoc = {
   title: "Terms of Service",
   intro:
-    "These Terms explain the rules for using KHELO24, including how Sun works, what you can and cannot do with it, and how payments and refunds are handled. Please read them carefully.",
+    "These Terms explain the rules for using SunQQ, including how Sun works, what you can and cannot do with it, and how payments and refunds are handled. Please read them carefully.",
   sections: [
     {
       id: "about",
       title: "1. About these Terms",
       body: [
-        "KHELO24 (the \"Platform\") is operated by **{{COMPANY}}**, a company registered in India with its registered office at {{ADDRESS}} (\"we\", \"us\", \"our\").",
+        "SunQQ (the \"Platform\") is operated by **{{COMPANY}}**, a company registered in India with its registered office at {{ADDRESS}} (\"we\", \"us\", \"our\").",
         "By creating an account, logging in as a guest, redeeming a Game Key, making a purchase or playing any game on the Platform, you agree to these Terms of Service and to our Privacy Policy. If you do not agree, please do not use the Platform.",
         "These Terms are an electronic record under the Information Technology Act, 2000 and the rules made under it, and do not need a physical or digital signature.",
       ],
     },
     {
       id: "eligibility",
-      title: "2. Who can use KHELO24",
+      title: "2. Who can use SunQQ",
       body: [
-        "You must be **at least 18 years old** to use the Platform. KHELO24 is not intended for children, and we do not knowingly allow anyone under 18 to create an account, buy Sun or take part in prediction games.",
+        "You must be **at least 18 years old** to use the Platform. SunQQ is not intended for children, and we do not knowingly allow anyone under 18 to create an account, buy Sun or take part in prediction games.",
         "The Platform is intended for users in India. You are responsible for making sure that your use of the Platform is lawful where you live.",
         "By using the Platform you confirm that you are 18 or older and legally able to enter into these Terms.",
       ],
@@ -43,7 +43,7 @@ const terms: LegalDoc = {
       id: "sun",
       title: "4. Sun (virtual currency)",
       body: [
-        "**Sun** is a virtual in-game currency that can only be used on KHELO24, for example to revive, skip a level, get extra moves or other items in KHELO24 Original games, and to take part in Sun-only prediction games.",
+        "**Sun** is a virtual in-game currency that can only be used on SunQQ, for example to revive, skip a level, get extra moves or other items in SunQQ Original games, and to take part in Sun-only prediction games.",
         "You can get Sun only by: (a) redeeming a Game Key issued through our short-drama partner {{PARTNER}} or through our own promotions; (b) buying Sun on the Platform; or (c) as rewards, bonuses or prediction game results credited by the Platform.",
         "**Sun has no monetary value.** In particular:",
         {
@@ -69,7 +69,7 @@ const terms: LegalDoc = {
             "Each Game Key can be redeemed only once, on one account. Once redeemed it cannot be reversed or moved to another account.",
             "Game Keys have no cash value and may not be sold, resold or traded. Keys obtained by buying, selling, guessing, automated tools or fraud may be cancelled, together with any Sun credited from them.",
             "Keep your Game Keys private. We are not responsible for a Key that is lost, shared or used by someone else before you redeem it.",
-            "{{PARTNER}} is a separate service with its own terms. KHELO24 and {{PARTNER}} accounts are not linked, and we are not responsible for that service.",
+            "{{PARTNER}} is a separate service with its own terms. SunQQ and {{PARTNER}} accounts are not linked, and we are not responsible for that service.",
           ],
         },
       ],
@@ -114,7 +114,7 @@ const terms: LegalDoc = {
       id: "prediction",
       title: "8. Prediction games",
       body: [
-        "Some KHELO24 games let you predict an outcome using Sun. These games are for entertainment only.",
+        "Some SunQQ games let you predict an outcome using Sun. These games are for entertainment only.",
         {
           ul: [
             "Prediction games can be played **only with Sun**. You cannot pay money, cryptocurrency or anything else to enter.",
@@ -135,7 +135,7 @@ const terms: LegalDoc = {
           ul: [
             "Take regular breaks and set yourself a time limit.",
             "Only spend what you can comfortably afford on Sun. Sun cannot be turned back into money.",
-            "Never play to try to make money. KHELO24 does not pay out cash.",
+            "Never play to try to make money. SunQQ does not pay out cash.",
             "If you feel that gaming is affecting your sleep, studies, work, money or relationships, stop and talk to someone you trust or a qualified professional.",
             "You can ask us at {{SUPPORT_EMAIL}} to limit purchases on your account or to close it for a period of your choice. We will apply it as soon as reasonably possible.",
           ],
@@ -172,7 +172,7 @@ const terms: LegalDoc = {
       id: "ip",
       title: "12. Intellectual property",
       body: [
-        "The Platform, KHELO24 Original games, artwork, music, text, logos and software are owned by us or our licensors and are protected by law. We give you a limited, personal, non-exclusive, non-transferable, revocable licence to use them for personal, non-commercial play under these Terms.",
+        "The Platform, SunQQ Original games, artwork, music, text, logos and software are owned by us or our licensors and are protected by law. We give you a limited, personal, non-exclusive, non-transferable, revocable licence to use them for personal, non-commercial play under these Terms.",
         "Some parts of the Platform use open-source software and assets under their own licences. Third-party game names and trademarks belong to their owners.",
       ],
     },
