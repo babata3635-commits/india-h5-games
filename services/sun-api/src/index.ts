@@ -1,5 +1,6 @@
 import { createApp } from './app';
 import type { Env } from './env';
+import { settleDue } from './leaderboard';
 import { expireBans } from './moderation';
 import { cleanupOtp } from './otp';
 import { cleanup } from './ratelimit';
@@ -14,6 +15,8 @@ export default {
         cleanup(env.DB, Date.now()),
         cleanupOtp(env.DB, Date.now()),
         expireBans(env.DB, Date.now()),
+        // 排行榜结算：印度时间 00:05 那次是正点结算，其他时间跑也安全（已结算的不会重复发）
+        settleDue(env, Date.now()),
       ]),
     );
   },
