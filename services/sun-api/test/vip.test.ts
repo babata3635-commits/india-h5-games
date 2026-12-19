@@ -48,7 +48,7 @@ describe('VIP 等级', () => {
     expect(r.json).toEqual({ credited: 50_000, vipBonus: 0, vipLevel: null, balance: 50_000 });
   });
 
-  it('注册账号按道具消耗 + 竞猜净输定级；兑换 Key 按等级加赠并单独记流水', async () => {
+  it('注册账号按道具消耗 + 竞猜下注定级（赢回的不抵扣）；兑换 Key 按等级加赠并单独记流水', async () => {
     const u = await registered();
     expect((await t.call('GET', '/wallet', { token: u.token })).json.vip).toMatchObject({
       level: 1,
@@ -60,7 +60,7 @@ describe('VIP 等级', () => {
     const w = await t.call('GET', '/wallet', { token: u.token });
     expect(w.json.vip).toMatchObject({
       level: 3,
-      spent: 105_000,
+      spent: 120_000, // 90k 道具 + 30k 下注，赢回的 15k 不抵扣
       redeemBonusPct: 4,
       nextAt: 500_000,
     });
@@ -77,14 +77,14 @@ describe('VIP 等级', () => {
     });
   });
 
-  it('竞猜赢多输少不算消耗；1 亿封顶 VIP10；批量查等级时游客为 null', async () => {
+  it('竞猜赢了也照样按下注额算消耗；1 亿封顶 VIP10；批量查等级时游客为 null', async () => {
     const u = await registered();
     const guest = await t.guest();
     await addLedger(u.userId, 'bet', -10_000);
     await addLedger(u.userId, 'win', 20_000);
     expect((await t.call('GET', '/wallet', { token: u.token })).json.vip).toMatchObject({
       level: 1,
-      spent: 0,
+      spent: 10_000,
     });
     await addLedger(u.userId, 'spend', -100_000_000);
     expect((await t.call('GET', '/wallet', { token: u.token })).json.vip).toMatchObject({

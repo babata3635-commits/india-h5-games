@@ -7,7 +7,7 @@ import { redeemKey } from './wallet';
 
 /**
  * 阳光消耗排行榜（大厅首页「Top 8」）和名次奖励。
- * - 消耗口径和 VIP 一样：道具扣费（spend）+ 竞猜净输（bet + win 为负的部分，赢了不算负消耗）。
+ * - 消耗口径和 VIP 一样：道具扣费（spend）+ 竞猜下注（bet），竞猜赢回的 Sun 不抵扣（用户定）。
  * - 只排注册账号（游客没有昵称，也没有 VIP 等级）；已注销、被禁用/拉黑（未到期）的账号不上榜。
  * - 两个周期：day = 今天（印度时间 00:00 起），week = 本周（印度时间周一 00:00 起）。
  * - 不返回 userId，只给昵称、头像、VIP 等级、消耗数；isMe 标出自己。
@@ -49,13 +49,12 @@ export function periodLength(period: Period): number {
 /** 每个可上榜用户在周期内的消耗。?1 = 起点，?2 = 终点（不含），?3 = 现在（判断封禁是否到期） */
 const SPENT_CTE = `WITH spent AS (
   SELECT l.user_id AS user_id,
-         -SUM(CASE WHEN l.type = 'spend' THEN l.amount ELSE 0 END)
-           + MAX(0, -SUM(CASE WHEN l.type IN ('bet', 'win') THEN l.amount ELSE 0 END)) AS spent,
-         MAX(CASE WHEN l.type IN ('spend', 'bet') THEN l.created_at END) AS at
+         -SUM(l.amount) AS spent,
+         MAX(l.created_at) AS at
     FROM ledger l
     JOIN profiles p ON p.user_id = l.user_id AND p.registered_at IS NOT NULL AND p.deleted_at IS NULL
     JOIN users u ON u.id = l.user_id
-   WHERE l.type IN ('spend', 'bet', 'win') AND l.created_at >= ?1 AND l.created_at < ?2
+   WHERE l.type IN ('spend', 'bet') AND l.created_at >= ?1 AND l.created_at < ?2
      AND (u.status = 'active' OR (u.ban_until IS NOT NULL AND u.ban_until <= ?3))
    GROUP BY l.user_id
 )`;

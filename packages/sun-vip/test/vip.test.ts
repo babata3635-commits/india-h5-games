@@ -50,7 +50,8 @@ describe('vip', () => {
     expect(vipPlayAmount(10, 200)).toBe(1200);
   });
   it('counts only net wager loss', () => {
-    expect(spentFromTotals({ spend: -5000, bet: -1000, win: 1500 })).toBe(5000);
-    expect(spentFromTotals({ spend: -5000, bet: -1000, win: 400 })).toBe(5600);
+    // 竞猜赢回的 Sun 不抵扣消耗：下注多少就算多少
+    expect(spentFromTotals({ spend: -5000, bet: -1000, win: 1500 })).toBe(6000);
+    expect(spentFromTotals({ spend: -5000, bet: -1000, win: 400 })).toBe(6000);
   });
 });
