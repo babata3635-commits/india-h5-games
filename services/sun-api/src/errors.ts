@@ -16,6 +16,7 @@ export type ErrorCode =
   | 'PAY_UNAVAILABLE'
   | 'PAY_PROVIDER'
   | 'OTP_UNAVAILABLE'
+  | 'PASSWORD_WRONG'
   | 'OTP_INVALID'
   | 'OTP_EXPIRED'
   | 'IDENTITY_TAKEN'
@@ -51,6 +52,8 @@ const STATUS: Record<ErrorCode, ContentfulStatusCode> = {
   PAY_UNAVAILABLE: 409,
   PAY_PROVIDER: 502,
   OTP_UNAVAILABLE: 503,
+  // 不用 401：前端把 401 当成登录失效
+  PASSWORD_WRONG: 400,
   OTP_INVALID: 400,
   OTP_EXPIRED: 410,
   IDENTITY_TAKEN: 409,

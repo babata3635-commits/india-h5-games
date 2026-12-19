@@ -3,7 +3,7 @@ import { createContext, useContext } from "react";
 import type { SpendPrompt } from "@khelo/sun-sdk";
 
 /** 登录窗口：login = 登录/注册（游客会被升级）；bind = 已登录账号绑定手机号/邮箱/Google。 */
-export type AuthOpen = { mode: "login" | "bind"; channel?: "phone" | "email" | "google" };
+export type AuthOpen = { mode: "login" | "bind"; channel?: "password" | "phone" | "email" | "google" };
 export type UIContext = {
   openAuth: (opts?: AuthOpen) => void;
   openRedeem: () => void;

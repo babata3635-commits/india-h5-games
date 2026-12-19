@@ -32,7 +32,7 @@ async function loginWith(page: Page, kind: 'phone' | 'email', value: string, sho
       .catch(() => {});
   await dialog.getByPlaceholder(kind === 'phone' ? /mobile/i : /@/).fill(value);
   if (shots) await shot(page, '2-login');
-  await page.getByRole('button', { name: 'Send code' }).click();
+  await page.getByRole('button', { name: /^Send code( by SMS)?$/ }).click();
   await expect(page.getByText(/Test mode/)).toBeVisible();
   if (shots) await shot(page, '3-code');
   await page.getByText(/Test mode/).click(); // 填入测试验证码，6 位填满自动提交
@@ -103,4 +103,72 @@ test('guest signs up with phone OTP, keeps Sun, logs out, logs back in, deletes 
   await page.getByRole('dialog').getByRole('button', { name: 'Delete account' }).click();
   await expect(page.getByTestId('guest-banner')).toBeVisible();
   await expect(balance(page)).toContainText('0');
+});
+
+test('guest creates an 8-digit ID with a password, changes it, logs back in with the ID', async ({
+  page,
+}) => {
+  await page.goto('/profile');
+  await expect(page.getByTestId('guest-banner')).toBeVisible();
+  await page.getByRole('button', { name: /Redeem a Key/ }).click();
+  await page.getByTestId('redeem-input').fill(await newKey(50_000));
+  await page.getByTestId('redeem-submit').click();
+  await expect(page.getByTestId('redeem-ok')).toBeVisible();
+  await page.getByTestId('redeem-close').click();
+  await expect(balance(page)).toContainText('50,000');
+
+  // 建 ID：只设密码，服务端分配 8 位 ID
+  await page.getByTestId('guest-banner').getByRole('button').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('tab', { name: /ID/ }).click();
+  await dialog.getByRole('button', { name: /No ID yet/ }).click();
+  await dialog.getByPlaceholder('At least 8 characters').fill('12345678');
+  await dialog.getByPlaceholder('Enter the password again').fill('12345678');
+  await dialog.getByRole('button', { name: 'Create my ID' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('too simple');
+  await dialog.getByPlaceholder('At least 8 characters').fill('mango-lassi-7');
+  await dialog.getByPlaceholder('Enter the password again').fill('mango-lassi-7');
+  await shot(page, '7-create-id');
+  await dialog.getByRole('button', { name: 'Create my ID' }).click();
+  await expect(page.getByTestId('id-created')).toBeVisible();
+  const loginId = (await page.getByTestId('created-id').innerText()).replace(/\D/g, '');
+  expect(loginId).toMatch(/^[1-9]\d{7}$/);
+  await shot(page, '8-id-created');
+  await dialog.getByRole('button', { name: "I've saved it" }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByTestId('account-badge')).toContainText('ID & password');
+  await expect(balance(page)).toContainText('50,000');
+  await expect(page.getByTestId('login-id-row')).toContainText(loginId.slice(4));
+
+  // 改密码
+  await page.getByTestId('login-id-row').getByRole('button', { name: 'Change password' }).click();
+  await page.getByRole('dialog').getByLabel('Current password').fill('wrong-pass-1');
+  await page.getByRole('dialog').getByLabel('New password').fill('chai-time-42');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
+    'Current password is wrong',
+  );
+  await page.getByRole('dialog').getByLabel('Current password').fill('mango-lassi-7');
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  // 改密码会吊销其他会话，本机仍登录
+  await page.reload();
+  await expect(page.getByTestId('account-badge')).toContainText('ID & password');
+
+  // 登出，再用 ID + 新密码登录
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: /Log out/ }).click();
+  await expect(page.getByTestId('guest-banner')).toBeVisible();
+  await page.getByTestId('guest-banner').getByRole('button').click();
+  await dialog.getByRole('tab', { name: /ID/ }).click();
+  await dialog.getByPlaceholder('8-digit ID').fill(`${loginId.slice(0, 4)} ${loginId.slice(4)}`);
+  await dialog.getByPlaceholder('Password').fill('mango-lassi-7');
+  await dialog.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('ID or password is wrong');
+  await dialog.getByPlaceholder('Password').fill('chai-time-42');
+  await shot(page, '9-id-login');
+  await dialog.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(balance(page)).toContainText('50,000');
+  await expect(page.getByTestId('account-badge')).toContainText('ID & password');
 });
