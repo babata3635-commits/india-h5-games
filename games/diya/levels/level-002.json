@@ -1,0 +1,30 @@
+{
+  "id": 2,
+  "rows": 4,
+  "cols": 3,
+  "start": [
+    "859",
+    "8e6",
+    "691",
+    "6a9"
+  ],
+  "solution": [
+    "2ac",
+    "2e9",
+    "694",
+    "3a9"
+  ],
+  "source": [
+    1,
+    1
+  ],
+  "locked": [],
+  "links": [],
+  "taps": 34,
+  "par": 15,
+  "stars": [
+    19,
+    26
+  ],
+  "tutorial": "diya.tut.all"
+}
