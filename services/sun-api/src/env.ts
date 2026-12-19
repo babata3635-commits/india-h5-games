@@ -177,7 +177,7 @@ export const DEFAULT_LIMITS: Limits = {
   otpPerIp: 30,
   otpMaxAttempts: 5,
   wagerEnabled: 1,
-  wagerDailyLossCap: 200_000,
+  wagerDailyLossCap: 0,
   wagerDailyStakeCap: 0,
   wagerMinAge: 18,
   roundPerUser: 120,
