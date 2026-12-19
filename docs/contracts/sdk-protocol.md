@@ -79,7 +79,7 @@ SDK 把 `spend` 的结果转换成 `{ ok:true, ticket, balance }` / `{ ok:false,
 
 ### 竞猜对局（`round`、`reveal`、`openRedeem`）
 
-- 游戏 → 大厅 `round`（带 `id`，有响应）：payload 是钱包的 `RoundRequest` 去掉 `gameId`（大厅按注册表填，游戏不能冒充别的游戏）：`{op:"config"}`、`{op:"current"}`、`{op:"start", clientRoundId, params, defer?}`、`{op:"act", roundId, actionId, seq, action, defer?}`。响应 `result` 是 `RoundResponse`。失败时 `error.code` 为 `insufficient` 或 `error`，`error.message` 是服务端错误码（`DAILY_LIMIT`、`ROUND_CONFLICT`、`WAGER_DISABLED`、`WAGER_FUNDS`、`WAGER_REGION`、`unsupported`…）。
+- 游戏 → 大厅 `round`（带 `id`，有响应）：payload 是钱包的 `RoundRequest` 去掉 `gameId`（大厅按注册表填，游戏不能冒充别的游戏）：`{op:"config"}`、`{op:"current"}`、`{op:"start", clientRoundId, params, defer?}`、`{op:"act", roundId, actionId, seq, action, defer?}`。每条都可以带 `variant: "max"`，表示 Max 版：大厅把 gameId 换成 `<gameId>-max`（押注翻倍）；其他 variant 值被拒绝。响应 `result` 是 `RoundResponse`。失败时 `error.code` 为 `insufficient` 或 `error`，`error.message` 是服务端错误码（`DAILY_LIMIT`、`ROUND_CONFLICT`、`WAGER_DISABLED`、`WAGER_FUNDS`、`WAGER_REGION`、`unsupported`…）。
 - `defer: true`：结算后大厅先不更新页头余额（防止开奖动画还没播完就剧透），游戏播完后发 `reveal`（无 payload），大厅再刷新余额。
 - `openRedeem`（无 payload）：请大厅打开 Key 兑换窗口。
 - 游戏端用 `SunSDK.requestRound(...)`、`SunSDK.reveal()`、`SunSDK.openRedeem()`；`games/_kit/src/wager.ts` 有更方便的封装。

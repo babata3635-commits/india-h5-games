@@ -1,7 +1,10 @@
 import { mergeConfig } from './config';
 import { hiloRules } from './hilo';
 import { rallyRules } from './rally';
+import { minesRules } from './mines';
+import { dropRules } from './drop';
 import { cryptoRng } from './rng';
+import { maxVariant } from './max';
 import {
   RoundError,
   type RoundRequest,
@@ -33,10 +36,11 @@ export interface LocalRoundsOptions {
   overrides?: Record<string, Partial<WagerConfig>>;
 }
 
-const LOCAL_RULES: Record<string, Rules> = {
-  hilo: hiloRules as Rules,
-  rally: rallyRules as Rules,
-};
+const LOCAL_RULES: Record<string, Rules> = Object.fromEntries(
+  ([hiloRules, rallyRules, minesRules, dropRules] as Rules[])
+    .flatMap((r) => [r, maxVariant(r)])
+    .map((r) => [r.gameId, r]),
+);
 
 /**
  * 本地对局引擎：没有 sun-api 时（本地开发、mock 钱包）用，规则和服务端是同一份。

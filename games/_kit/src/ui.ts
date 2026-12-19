@@ -3,6 +3,7 @@ import { Sfx } from './audio';
 import { FONT, INK } from './fx';
 import { num, t } from './i18n';
 import { SunSDK, priceOf, sdkReady, type SunItem } from './sdk';
+import { isMax, setMax } from './max';
 
 export const UI = 'ui';
 
@@ -170,10 +171,13 @@ export function iconButton(
   const img = scene.add.image(x, y, UI, frame);
   const base = size / img.height;
   img.setScale(base);
-  img.setInteractive({ useHandCursor: true });
-  // 触控区域比图标大一圈
-  if (img.input)
-    img.input.hitArea = new Phaser.Geom.Circle(img.width / 2, img.height / 2, img.width * 0.7);
+  // 触控区域比图标大一圈。圆形热区必须同时给 Circle.Contains：
+  // 只换 hitArea 会沿用默认的 Rectangle.Contains，圆没有 width/height，永远判定不中。
+  img.setInteractive({
+    hitArea: new Phaser.Geom.Circle(img.width / 2, img.height / 2, img.width * 0.7),
+    hitAreaCallback: Phaser.Geom.Circle.Contains,
+    useHandCursor: true,
+  });
   img.on('pointerdown', () =>
     scene.tweens.add({ targets: img, scale: base * 0.88, duration: 60, ease: 'Quad.Out' }),
   );
@@ -385,5 +389,125 @@ export function starRow(
       }
     }
   }
+  return c;
+}
+
+/**
+ * 竞猜游戏的 MAX 开关：放在 Sun 余额右边的红色按钮，点一下切到 Max 版（押注翻倍）、再点切回。
+ * 打开时按钮是亮红色 + 金边并呼吸发光，整个画面四周加一圈红色光框。
+ * canToggle 返回 false（对局进行中）时不切换，只提示。切换后重启场景，重新读配置。
+ */
+export function maxToggle(
+  scene: Phaser.Scene,
+  gameId: string,
+  o: { x?: number; y?: number; canToggle?: () => boolean } = {},
+) {
+  const { width: W, height: H } = scene.scale;
+  const on = isMax(gameId);
+  const w = 150;
+  const h = 64;
+  const c = scene.add.container(o.x ?? 270 + w / 2, o.y ?? 56).setDepth(500);
+  const g = scene.add.graphics();
+  if (on) {
+    g.fillStyle(0xff2d2d, 0.45).fillRoundedRect(-w / 2 - 9, -h / 2 - 9, w + 18, h + 18, 26);
+    g.fillStyle(0x1d2b53, 1).fillRoundedRect(-w / 2 - 4, -h / 2, w + 8, h + 8, 20);
+    g.fillStyle(0xffc93c, 1).fillRoundedRect(-w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 20);
+    g.fillGradientStyle(0xff5a4a, 0xff5a4a, 0xc8102e, 0xc8102e, 1).fillRoundedRect(
+      -w / 2,
+      -h / 2,
+      w,
+      h,
+      17,
+    );
+  } else {
+    g.fillStyle(0x1d2b53, 1).fillRoundedRect(-w / 2 - 3, -h / 2 + 1, w + 6, h + 6, 19);
+    g.fillGradientStyle(0xd62839, 0xd62839, 0x8e0f1f, 0x8e0f1f, 1).fillRoundedRect(
+      -w / 2,
+      -h / 2,
+      w,
+      h,
+      17,
+    );
+  }
+  g.fillStyle(0xffffff, on ? 0.28 : 0.14).fillRoundedRect(
+    -w / 2 + 8,
+    -h / 2 + 5,
+    w - 16,
+    h / 2 - 8,
+    10,
+  );
+  c.add(g);
+  c.add(
+    label(scene, -14, -2, 'MAX', {
+      size: 36,
+      color: on ? '#FFFFFF' : '#FFD9D4',
+      strokeThickness: 6,
+    }),
+  );
+  c.add(
+    label(scene, 46, -2, '×2', {
+      size: 28,
+      color: on ? '#FFE27A' : '#FFB3AB',
+      strokeThickness: 5,
+    }),
+  );
+
+  if (on) {
+    scene.tweens.add({
+      targets: c,
+      scale: 1.06,
+      duration: 700,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+    // Max 版的红色氛围：顶部红色渐变 + 画面四周红色光框
+    const top = scene.add.graphics().setDepth(1);
+    top.fillGradientStyle(0xff1f3d, 0xff1f3d, 0xff1f3d, 0xff1f3d, 0.42, 0.42, 0, 0);
+    top.fillRect(0, 0, W, 220);
+    const frame = scene.add.graphics().setDepth(480);
+    for (let k = 0; k < 6; k++) {
+      frame.lineStyle(6, 0xff1f3d, 0.85 - k * 0.14);
+      frame.strokeRect(k * 6 + 3, k * 6 + 3, W - k * 12 - 6, H - k * 12 - 6);
+    }
+    scene.tweens.add({
+      targets: frame,
+      alpha: 0.55,
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+  }
+
+  c.setSize(w + 16, h + 16);
+  c.setInteractive({ useHandCursor: true });
+  c.on('pointerup', () => {
+    if (o.canToggle && !o.canToggle()) {
+      toast(scene, t('wager.maxBusy'));
+      return;
+    }
+    Sfx.play('ui_click');
+    setMax(gameId, !on);
+    const flash = scene.add
+      .rectangle(0, 0, W, H, on ? 0x1d2b53 : 0xff2d2d, 0)
+      .setOrigin(0)
+      .setDepth(995);
+    const big = label(scene, W / 2, H / 2, on ? t('wager.maxOff') : t('wager.maxOn'), {
+      size: 72,
+      color: on ? '#FFFFFF' : '#FFE27A',
+      strokeThickness: 12,
+    })
+      .setDepth(996)
+      .setScale(0.4);
+    scene.tweens.add({ targets: flash, fillAlpha: 0.45, duration: 160 });
+    scene.tweens.add({
+      targets: big,
+      scale: 1,
+      duration: 220,
+      ease: 'Back.Out',
+      onComplete: () => scene.time.delayedCall(260, () => scene.scene.restart()),
+    });
+  });
   return c;
 }

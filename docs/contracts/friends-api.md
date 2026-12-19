@@ -14,8 +14,10 @@ Sun 不能提现、不能换钱。互转只是好友之间免费赠送，只能�
 | `POST /v1/friends/remove {code}`                        | 删好友，或撤回我发出的申请                                                                           |
 | `POST /v1/transfers {toCode, amount, clientTransferId}` | 转 Sun。按 `(转出方, clientTransferId)` 幂等，返回 `{transferId, amount, toCode, balance}`           |
 | `GET /v1/transfers?limit&cursor`                        | 我的转账记录（`direction: in/out`）                                                                  |
+| `GET /v1/players/:playerId`                             | 玩家资料卡：`{playerId, name, avatar, bio, level, registered, balance, relation, canSendAt}`         |
 
-好友码 8 位（不含 0/1/I/L/O），输入时大小写、空格、横线都能识别。对外只露好友码，不露 userId。
+好友码就是**玩家 ID**：每人一个 8 位数字（首位非 0），和 `/v1/me` 的 `playerId`、ID + 密码登录用的 ID 是同一个（迁移 0011，见 account-api.md）。输入时空格、横线都能识别。对外只露玩家 ID，不露 userId。0011 之前发的 8 位字母好友码会在该用户下次打开大厅时换成数字 ID，旧码之后不能再用来加好友。
+资料卡的 `relation` 为 `self` / `friend` / `requested`（我已申请）/ `incoming`（对方申请了我）/ `none`；`canSendAt` 只在好友时有值。余额公开展示（用户 12-19 定）。被封号或已注销的玩家返回 404。排行榜 `GET /v1/leaderboard` 每项带 `playerId`，大厅点头像打开资料卡。好友列表和转账记录每项带 `avatar`。
 昵称取自账号模块的 `profiles` 表（PR #11）；表还不存在时 `name` 为 null，前端显示 `Player ABCD-2345`。
 
 错误码：`NOT_FRIENDS` 403、`TRANSFER_TOO_SOON` 403（带 `availableAt`）、`TRANSFER_DISABLED` 403、

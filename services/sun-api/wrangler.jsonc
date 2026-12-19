@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
   // 每天清理过期的限频计数
-  "triggers": { "crons": ["17 3 * * *"] },
+  "triggers": { "crons": ["17 3 * * *", "35 18 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",

@@ -62,7 +62,7 @@ function meToUser(m: Me): User {
     nickname: m.nickname || `${m.registered ? "Player" : "Guest"}${m.shortId.slice(-4)}`,
     avatar: m.avatar || "🏏",
     method,
-    contact: m.phone || m.email || (m.google ? "Google" : m.loginId ? `ID ${m.loginId}` : ""),
+    contact: m.phone || m.email || (m.google ? "Google" : m.username ? `@${m.username}` : ""),
     createdAt: m.createdAt,
     reviveCards: 0,
     vip: false,

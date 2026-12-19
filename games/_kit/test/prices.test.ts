@@ -18,6 +18,28 @@ const USED: Record<string, Array<{ item: PriceItem['item']; levels?: [number, nu
     { item: 'revive', levels: [1, 20] },
     { item: 'skip_level', levels: [1, 20] },
   ],
+  blocks: [{ item: 'reroll' }, { item: 'revive', levels: [1, 2] }],
+  rang: [
+    { item: 'hint', levels: [1, 30] },
+    { item: 'extra_moves', levels: [1, 30] },
+    { item: 'skip_level', levels: [1, 30] },
+  ],
+  chakka: [
+    { item: 'hint' },
+    { item: 'reroll' },
+    { item: 'revive', levels: [1, 2] },
+    { item: 'skip_level', levels: [1, 60] },
+  ],
+  qila: [
+    { item: 'revive', levels: [1, 2] },
+    { item: 'extra_moves' },
+    { item: 'skip_level', levels: [1, 999] },
+  ],
+  bagh: [
+    { item: 'revive', levels: [1, 2] },
+    { item: 'extra_moves' },
+    { item: 'skip_level', levels: [1, 999] },
+  ],
   diya: [
     { item: 'hint', levels: [1, 30] },
     { item: 'extra_moves', levels: [1, 30] },

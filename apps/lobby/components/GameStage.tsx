@@ -10,6 +10,7 @@ import { POSTERS } from "@/lib/posters";
 import { getBalance, useStore } from "@/lib/store";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import { SunMark } from "@/components/SunMark";
+import HowToPlay, { HowToButton, hasHowTo, hasSeenHowTo, markHowToSeen } from "@/components/HowToPlay";
 
 function useTheater() {
   const [theater, setTheater] = useState(false);
@@ -55,6 +56,11 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const [loaded, setLoaded] = useState(game.component !== undefined); // internal games need no iframe load gate
   const poster = game.thumb || POSTERS[game.slug];
   const portrait = game.orientation !== "landscape";
+  // 首次游戏指引：这台设备第一次打开这款游戏时自动弹出
+  const guided = hasHowTo(game.slug);
+  const [howto, setHowto] = useState(false);
+  useEffect(() => { if (guided && !hasSeenHowTo(game.slug)) setHowto(true); }, [guided, game.slug]);
+  const closeHowto = useCallback(() => { markHowToSeen(game.slug); setHowto(false); }, [game.slug]);
 
   useEffect(() => {
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -82,6 +88,7 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
           <div className={`mb-3 flex items-center justify-between gap-2 ${fullscreen ? "px-1" : ""}`}>
             <span className="text-xs font-black uppercase tracking-widest text-[#8f83a8]">Live stage</span>
             <div className="flex items-center gap-2">
+              {guided && <HowToButton onClick={() => setHowto(true)} />}
               <button onClick={toggleTheater} className={`rounded-full px-4 py-2 text-xs font-black transition-colors ${theater ? "bg-[#f6c453] text-[#1a1024]" : "bg-[#241d31] text-[#f6c453] hover:bg-[#2a2037]"}`}> Reeves Theater {theater ? "✕" : "▭"}</button>
               <FullscreenButton />
             </div>
@@ -97,6 +104,7 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
                 </div>
               </div>
             )}
+            {howto && <HowToPlay game={game} onClose={closeHowto} />}
             <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} />
           </div>
         </div>

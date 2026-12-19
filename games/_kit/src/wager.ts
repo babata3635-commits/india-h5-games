@@ -4,6 +4,7 @@ import { FONT, INK } from './fx';
 import { num, t } from './i18n';
 import { SunSDK, sdkReady } from './sdk';
 import { loadJSON, saveJSON } from './storage';
+import { isMax } from './max';
 import { dim, label, makeButton, makePanel, popIn } from './ui';
 
 /**
@@ -33,25 +34,41 @@ function failOf(reason: string, message?: string): WagerFail {
 export class Wager<S> {
   constructor(readonly gameId: string) {}
 
+  /** 当前是不是 Max 版（押注翻倍）。 */
+  get max() {
+    return isMax(this.gameId);
+  }
+
+  private get variant(): { variant?: 'max' } {
+    return this.max ? { variant: 'max' } : {};
+  }
+
   get available() {
     return sdkReady();
   }
 
   async info(): Promise<WagerInfo | null> {
     if (!sdkReady()) return null;
-    const r = await SunSDK.requestRound({ op: 'config' });
+    const r = await SunSDK.requestRound({ op: 'config', ...this.variant });
     return r.ok && r.result.op === 'config' ? r.result.info : null;
   }
 
   async current(): Promise<RoundView<S> | null> {
     if (!sdkReady()) return null;
-    const r = await SunSDK.requestRound({ op: 'current' });
+    const r = await SunSDK.requestRound({ op: 'current', ...this.variant });
     return r.ok && r.result.op === 'current' ? (r.result.round as RoundView<S> | null) : null;
   }
 
-  async start(params: unknown): Promise<RoundResult<S>> {
+  /** 开局。defer = true：一步就结算的玩法先不在大厅更新余额，动画播完调 reveal()。 */
+  async start(params: unknown, defer = false): Promise<RoundResult<S>> {
     if (!sdkReady()) return { ok: false, fail: 'offline' };
-    const r = await SunSDK.requestRound({ op: 'start', clientRoundId: uid(this.gameId), params });
+    const r = await SunSDK.requestRound({
+      op: 'start',
+      ...this.variant,
+      clientRoundId: uid(this.gameId),
+      params,
+      ...(defer ? { defer } : {}),
+    });
     if (!r.ok) return { ok: false, fail: failOf(r.reason, r.message) };
     if (r.result.op !== 'start') return { ok: false, fail: 'error' };
     return { ok: true, round: r.result.round as RoundView<S> };
@@ -63,6 +80,7 @@ export class Wager<S> {
     const actionId = uid('a');
     const req = {
       op: 'act' as const,
+      ...this.variant,
       roundId: round.roundId,
       actionId,
       seq: round.seq,

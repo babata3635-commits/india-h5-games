@@ -26,10 +26,12 @@ import {
 } from './otp';
 import {
   changePassword,
-  checkLoginId,
+  checkLogin,
   checkPassword,
   loginWithPassword,
   registerWithPassword,
+  setUsername,
+  checkUsername,
 } from './password';
 import { blockedCountries, configProblem, getLimits, type Env } from './env';
 import { ApiError, bad } from './errors';
@@ -62,6 +64,7 @@ import {
 import {
   adminTransfers,
   friendsOverview,
+  playerCard,
   myTransfers,
   putTransferSettings,
   removeFriend,
@@ -96,6 +99,16 @@ import {
 import { endSession, startSession } from './sessions';
 import { getStats } from './stats';
 import { getVip, vipLevels } from './vip';
+import {
+  adminRewards,
+  claimReward,
+  getLeaderboard,
+  myRewards,
+  putRewardTable,
+  rewardTable,
+  settleDue,
+  settleIfDue,
+} from './leaderboard';
 import { adjust, getUser, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
 
 type Ctx = {
@@ -256,6 +269,7 @@ export function createApp() {
     '/v1/friends',
     '/v1/friends/*',
     '/v1/transfers',
+    '/v1/players/*',
   ])
     app.use(p, auth);
 
@@ -284,13 +298,18 @@ export function createApp() {
     return c.json(await sendOtp(c.env, channel, target, ip(c), Date.now(), via));
   });
 
-  /** 随机 ID + 密码注册：系统分配 8 位数字 ID（返回 loginId，玩家要记下来）。带游客 token 时游客升级。 */
+  /**
+   * 密码注册（可带自定义用户名）：登录名是玩家的 8 位数字 ID（返回 loginId）或用户名。带游客 token 时游客升级。
+   */
   app.post('/v1/auth/password/register', async (c) => {
     const b = await body(c);
     return c.json(
       await registerWithPassword(
         c.env,
         checkPassword(b.password),
+        b.username === undefined || b.username === null || b.username === ''
+          ? null
+          : checkUsername(b.username),
         await readAuth(c),
         ip(c),
         Date.now(),
@@ -305,7 +324,7 @@ export function createApp() {
     return c.json(
       await loginWithPassword(
         c.env,
-        checkLoginId(b.loginId),
+        checkLogin(b.login ?? b.loginId),
         pw,
         await readAuth(c),
         ip(c),
@@ -366,6 +385,17 @@ export function createApp() {
   });
 
   /** 改密码（需要旧密码）。 */
+  app.put('/v1/me/username', async (c) =>
+    c.json(
+      await setUsername(
+        c.env.DB,
+        c.get('userId'),
+        checkUsername((await body(c)).username),
+        Date.now(),
+      ),
+    ),
+  );
+
   app.put('/v1/me/password', async (c) => {
     const b = await body(c);
     const old =
@@ -422,6 +452,49 @@ export function createApp() {
       .map((s) => s.trim())
       .filter((s) => /^u_[\w-]{1,64}$/.test(s));
     return c.json({ levels: await vipLevels(c.env.DB, ids) });
+  });
+
+  /**
+   * 阳光消耗排行榜前八（公开，不用登录）：?period=day|week（默认 day）。
+   * 带了有效 token 时多返回自己的名次 me。规则见 src/leaderboard.ts。
+   */
+  app.get('/v1/leaderboard/spend', async (c) => {
+    const period = c.req.query('period') === 'week' ? 'week' : 'day';
+    const now = Date.now();
+    // 上一期还没结算（cron 没跑到）就顺手结算，不拖慢这次请求
+    const settle = settleIfDue(c.env, now).catch((e) => console.error('leaderboard settle', e));
+    try {
+      c.executionCtx.waitUntil(settle);
+    } catch {
+      await settle; // 测试环境没有 executionCtx
+    }
+    const t = await readAuth(c).catch(() => null);
+    const ttl = Number(c.env.LEADERBOARD_CACHE_SEC ?? 60);
+    const board = await getLeaderboard(c.env.DB, {
+      period,
+      now,
+      ttlSec: Number.isFinite(ttl) && ttl >= 0 ? ttl : 60,
+      userId: t?.userId ?? null,
+    });
+    // 同一个地址带不带 token 结果不同：不让浏览器缓存（前八名服务端已经缓存）
+    c.header('cache-control', 'no-store');
+    return c.json(board);
+  });
+
+  /** 我的排行榜奖励（专属兑换 Key，带明文，只给本人）。 */
+  app.get('/v1/me/rewards', async (c) =>
+    c.json({ rewards: await myRewards(c.env.DB, c.get('userId'), Date.now()) }),
+  );
+
+  /** 一键领取：用这条奖励的 Key 兑换。 */
+  app.post('/v1/me/rewards/:id/claim', async (c) => {
+    const r = await claimReward(c.env, c.get('userId'), c.req.param('id'), Date.now());
+    if (!r.ok)
+      throw new ApiError(
+        r.reason,
+        r.reason === 'KEY_USED' ? 'reward already claimed' : 'reward key is expired or invalid',
+      );
+    return c.json({ credited: r.credited, balance: r.balance });
   });
 
   /** 玩家自己的流水（大厅「我的记录」用），按时间倒序。 */
@@ -722,6 +795,12 @@ export function createApp() {
   app.post('/v1/friends/remove', async (c) => {
     await friendLimit(c);
     return c.json(await removeFriend(c.env.DB, c.get('userId'), (await body(c)).code));
+  });
+
+  /** 玩家资料卡（排行榜、好友列表、按 ID 搜索点开时用） */
+  app.get('/v1/players/:playerId', async (c) => {
+    await enforce(c.env.DB, `player-card:user:${c.get('userId')}`, 120, 60, Date.now());
+    return c.json(await playerCard(c.env, c.get('userId'), c.req.param('playerId'), Date.now()));
   });
 
   app.get('/v1/transfers', async (c) => {
@@ -1032,6 +1111,27 @@ export function createApp() {
     const config = await putWagerConfig(c.env.DB, gid, b, Date.now());
     await audit(c, 'wager-games.put', { gameId: gid, override: b });
     return c.json({ gameId: gid, config, limits: wagerLimits(c.env) });
+  });
+
+  /** 排行榜发奖记录 + 每期结算记录。 */
+  app.get('/v1/admin/leaderboard/rewards', async (c) => {
+    const limit = Math.min(500, Math.max(1, Number(c.req.query('limit')) || 200));
+    return c.json({ ...(await adminRewards(c.env.DB, limit)), table: await rewardTable(c.env.DB) });
+  });
+
+  /** 改奖励额度：{"day":[...最多 8 个],"week":[...]}，传哪个改哪个，下一次结算生效。 */
+  app.put('/v1/admin/leaderboard/rewards', async (c) => {
+    const b = await body(c);
+    const table = await putRewardTable(c.env.DB, b, Date.now());
+    await audit(c, 'leaderboard-rewards.put', b);
+    return c.json({ table });
+  });
+
+  /** 手动补结算上一期（平时 cron 自动跑；已经结算过的不会重复发）。 */
+  app.post('/v1/admin/leaderboard/settle', async (c) => {
+    const results = await settleDue(c.env, Date.now());
+    await audit(c, 'leaderboard.settle', results);
+    return c.json({ results });
   });
 
   app.get('/v1/admin/transfer-settings', async (c) => {

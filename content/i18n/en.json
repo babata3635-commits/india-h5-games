@@ -155,6 +155,39 @@
       "name": "Diya Glow",
       "short": "Turn the tiles, light every diya!",
       "store": "It is Diwali night and the courtyard is dark. Turn the tiles to join the strings of lights from the big brass lamp to every little diya. Fixed tiles, linked tiles and tricky shapes keep each of the 30 levels fresh. Plan your turns: fewer taps earn more stars. Stuck? Use Sun for a hint, +5 taps or to skip the level."
+    },
+    "mines": {
+      "name": "Mithai Box",
+      "tagline": "Find the sweets, dodge the chillies!"
+    },
+    "drop": {
+      "name": "Gulal Drop",
+      "tagline": "Drop the colour ball, hit the big pot!"
+    },
+    "blocks": {
+      "name": "Rangoli Blocks",
+      "short": "Drop the blocks, fill the lines, make it bloom!",
+      "store": "Drag colourful rangoli blocks onto the board. Fill a whole row or column to clear it, clear several at once for big points and keep clearing to build a combo. How long can you keep the board open? Use Sun to swap your blocks or revive when you run out of space."
+    },
+    "rang": {
+      "name": "Rang Sort",
+      "short": "Pour the colours until every bottle is one shade!",
+      "store": "Holi is here and the colours got mixed up! Tap a bottle, then tap another to pour the top colour across. Sort every bottle into one colour to finish the level. 30 levels, from easy warm-ups to mystery bottles that only show their top layer. Undo is always free. Stuck? Use Sun for a hint, an extra bottle or to skip."
+    },
+    "qila": {
+      "name": "Qila Guard",
+      "short": "Summon, merge and defend the fort gate!",
+      "store": "Monsters march down the road to your fort. Summon weapons onto the wall and drag two of the same kind together to merge them: each merge changes the weapon's look and attack and more than doubles its damage. Six weapons, seven forms each, 999 stages that keep getting tougher, a boss every 10 stages and an Endless mode for high scores. Spend the gold you win in the Workshop for permanent upgrades. Use Sun for a supply crate, a revive or to skip a stage."
+    },
+    "bagh": {
+      "name": "Bagh Bachao",
+      "short": "Grow, merge and save the garden from pests!",
+      "store": "Beetles, locusts and snails crawl across your garden row by row. Plant chillies, mint, pumpkins and more, then merge two of the same plant to grow a stronger one with a new attack: fire chillies, whole-lane mint wind, exploding pumpkins. 999 stages, a boss beetle every 10 stages and an Endless mode for high scores. Upgrade your plants for good in the Workshop. Use Sun for a water bucket, a revive or to skip a stage."
+    },
+    "chakka": {
+      "name": "Chakka Champs",
+      "short": "Read the ball, find the gap, hit it out of the park!",
+      "store": "Bat like a champ from behind the stumps. Swipe the way you want to hit and time it as the ring closes. Bowlers swing, spin and bounce it, and they change the field when you keep hitting one way. Chase targets across 60 levels from the gully to the night stadium, or survive the endless Super Over. Use Sun to read the ball, rebowl or revive."
     }
   },
   "runner": {
@@ -335,7 +368,10 @@
     "footer": "18+ · Sun has no cash value · Can't be withdrawn",
     "paidOnly": "Purchased Sun can only be used for items. Use Sun from Game Keys to play here.",
     "gatePaid": "Purchased Sun can't be used in prediction games.",
-    "region": "Prediction games aren't available in your region."
+    "region": "Prediction games aren't available in your region.",
+    "maxBusy": "Finish this round first",
+    "maxOn": "MAX ×2 bets!",
+    "maxOff": "Normal bets"
   },
   "hilo": {
     "title1": "Patang",
@@ -407,5 +443,316 @@
     "photo": "PHOTO FINISH!",
     "rules5": "Some races turn into Festival Races after the bets close: every winning bet is multiplied ×2 to ×{max}.",
     "unavailable": "—"
+  },
+  "mines": {
+    "title": "Mithai Box",
+    "pot": "Prize",
+    "next": "Next sweet {x} → {pot}",
+    "left": "{chili} chillies · {safe} sweets left",
+    "chilies": "How many chillies are hiding?",
+    "start": "Open the box!",
+    "luckyHint": "✨ Golden laddoos pay up to ×{max}",
+    "collect": "Collect",
+    "boom": "Too spicy!",
+    "golden": "GOLDEN LADDOO ×{x}!",
+    "lost": "A chilli! The prize is gone.",
+    "opened": "You opened {n} sweets",
+    "rules1": "25 boxes hide sweets and chillies. Pick how many chillies (3, 5, 8 or 12) before you start.",
+    "rules2": "Tap a box. A sweet grows your prize; a chilli ends the round and the prize is lost.",
+    "rules3": "More chillies = bigger jumps. Collect any time after your first sweet.",
+    "rules4": "Chilli positions are set by the server when the round starts and shown when it ends.",
+    "rules5": "Some sweets are Golden Laddoos: your whole prize is multiplied ×2 to ×{max}."
+  },
+  "drop": {
+    "title": "Gulal Drop",
+    "luckyHint": "✨ Golden balls pay up to ×{max}",
+    "risk": "Risk",
+    "low": "Low",
+    "mid": "Medium",
+    "high": "High",
+    "balls": "Balls",
+    "drop": "Drop!",
+    "golden": "GOLDEN BALL ×{x}!",
+    "last": "Bet {stake} · Won {won}",
+    "rules1": "Each colour ball bounces through 10 rows of pegs and lands in a pot. The number on the pot is your multiplier.",
+    "rules2": "Higher risk = tiny middle pots but huge edge pots.",
+    "rules3": "Drop 1, 3 or 5 balls at once; each ball costs your bet. Paths are decided by the server.",
+    "rules4": "Some balls are golden: that ball's win is multiplied ×2 to ×{max}."
+  },
+  "blocks": {
+    "perfect": "Board clear!",
+    "combo": "Combo ×{n}",
+    "noSpace": "No space left!",
+    "reviveBody": "Clear the middle of the board and get new blocks.",
+    "lines": "{n} lines cleared",
+    "praise": {
+      "b": "Double!",
+      "c": "Triple!",
+      "d": "Rangoli Magic!"
+    }
+  },
+  "rang": {
+    "moves": "Moves",
+    "undo": "Undo",
+    "extraTube": "+1 bottle",
+    "noMoves": "No moves left — undo or use a hint",
+    "sorted": "Sorted!",
+    "noHint": "Undo a few moves first — this mix has no way out",
+    "tut": {
+      "pour": "Tap a bottle, then tap another to pour the top colour.",
+      "same": "You can only pour onto the same colour or into an empty bottle.",
+      "undo": "Made a mistake? Undo is free!",
+      "hidden": "Mystery bottles! Lower colours show up when you uncover them."
+    },
+    "praise": {
+      "a": "Rang Barse!",
+      "b": "Colourful!",
+      "c": "Holi Hai!",
+      "d": "Super Sort!"
+    }
+  },
+  "td": {
+    "stage": "Stage {n}",
+    "cleared": "Cleared",
+    "workshop": "Workshop",
+    "endless": "Endless",
+    "endlessLocked": "Clear stage {n} to unlock Endless",
+    "bestWave": "Best wave",
+    "mergeHint": "Drag two of the same to merge: new look, new attack, more damage!",
+    "workshopHint": "Upgrades are permanent. Spend the gold you win in battles.",
+    "lv": "Lv {n}",
+    "power": "Power",
+    "unlockAt": "Unlocks at stage {n}",
+    "needGold": "Not enough gold. Win stages to earn more.",
+    "waveOf": "Wave {n}/{m}",
+    "waveN": "Wave {n}",
+    "bossComing": "Boss incoming!",
+    "breached": "Defences broken!",
+    "reviveBody": "Revive with full hearts and clear the small enemies off the field.",
+    "stageClear": "Stage clear!",
+    "failed": "Stage failed",
+    "endlessOver": "Endless over",
+    "wavesSurvived": "You held {n} waves",
+    "goldHint": "Spend gold in the Workshop to power up for good.",
+    "trait": {
+      "shots": "{n} shots!",
+      "storm": "Blizzard!",
+      "pierce": "Piercing!",
+      "burn": "Fire!",
+      "freeze": "Freeze!",
+      "nofalloff": "Full power chain!",
+      "chain": "Chains {n}!",
+      "spread": "Spreads!",
+      "vuln": "Weakens foes!",
+      "aura": "Wider beat!",
+      "lane": "Whole lane!",
+      "side": "Splash rows!",
+      "stun": "Stun!",
+      "regen": "Self-heal!",
+      "boom": "Explodes!",
+      "heal": "Waters friends!",
+      "rows": "3 rows!",
+      "thorns": "Thorns!"
+    }
+  },
+  "qila": {
+    "summon": "Summon",
+    "full": "No free slot. Merge or drag to make room.",
+    "needCoins": "Not enough coins yet.",
+    "tutorial": "Tap Summon to get a weapon. Drag two of the same kind and level together to merge!",
+    "unit": {
+      "archer": "Archer",
+      "cannon": "Cannon",
+      "frost": "Frost",
+      "bolt": "Tesla",
+      "venom": "Venom",
+      "drum": "Dhol"
+    },
+    "how": {
+      "archer": "{dmg} per arrow",
+      "cannon": "{dmg} splash",
+      "frost": "{dmg} + slow",
+      "bolt": "{dmg} chain",
+      "venom": "{dmg}/s poison",
+      "drum": "{dmg} to all + speeds up neighbours"
+    }
+  },
+  "bagh": {
+    "water": "Water",
+    "reroll": "New seeds",
+    "shovel": "Dig",
+    "needWater": "Not enough water yet.",
+    "tutorial": "Drag a seed onto the soil. Drop a seed on the same level 1 plant, or drag two same plants together, to merge!",
+    "cantPlant": "Plant on empty soil or on a level 1 of the same kind.",
+    "digHint": "Tap a plant to dig it up.",
+    "unit": {
+      "mirchi": "Chilli",
+      "matka": "Water pot",
+      "kaddu": "Pumpkin",
+      "pudina": "Mint",
+      "nariyal": "Coconut",
+      "haldi": "Turmeric"
+    },
+    "how": {
+      "mirchi": "{dmg} per seed",
+      "matka": "makes water",
+      "kaddu": "blocks pests, thorns",
+      "pudina": "{dmg} + slow",
+      "nariyal": "{dmg} smash",
+      "haldi": "{dmg} burst around it"
+    }
+  },
+  "chakka": {
+    "title": "Chakka Champs",
+    "hud": {
+      "need": "Need {runs} off {balls} balls",
+      "superOver": "Super Over · Over {n}",
+      "wickets": "Wickets left: {n}",
+      "momentum": "Momentum",
+      "hotBalls": "ON FIRE · {n} balls"
+    },
+    "shot": {
+      "perfect": "Perfect!",
+      "good": "Good shot",
+      "early": "Too early",
+      "late": "Too late",
+      "miss": "Missed!",
+      "leave": "Left alone",
+      "edge": "Edged!"
+    },
+    "out": {
+      "bowled": "BOWLED!",
+      "lbw": "LBW!",
+      "caught": "CAUGHT!",
+      "run_out": "RUN OUT!"
+    },
+    "four": "FOUR!",
+    "six": "CHAKKA!",
+    "dot": "Dot ball",
+    "dropped": "Dropped!",
+    "hot": "ON FIRE!",
+    "fieldChange": "Field change!",
+    "kmh": "{speed} km/h",
+    "run": {
+      "stay": "Stay",
+      "take": "Take {n}",
+      "push": "Push for {n} · {risk}% risk"
+    },
+    "kind": {
+      "good_length": "Good length",
+      "full": "Full ball",
+      "yorker": "Yorker",
+      "bouncer": "Bouncer",
+      "slower": "Slower ball",
+      "outswing": "Outswinger",
+      "inswing": "Inswinger",
+      "offbreak": "Off break",
+      "legbreak": "Leg break",
+      "googly": "Googly"
+    },
+    "bowlerType": {
+      "pace": "Fast",
+      "swing": "Swing",
+      "seam": "Seam",
+      "offspin": "Off spin",
+      "legspin": "Leg spin",
+      "mystery": "Mystery spin"
+    },
+    "tut": {
+      "swipe": "Swipe when the ring closes on the ball. Swipe the way you want to hit!",
+      "loft": "Short swipe keeps it on the ground. Long swipe lofts it for a Chakka!",
+      "match": "Short ball? Swipe sideways to pull or cut. Full ball? Swipe up to drive.",
+      "run": "Push for an extra run if you dare. Check the risk first!",
+      "hot": "Good shots fill the Momentum bar. Fill it to go ON FIRE!",
+      "swing": "Swing bowlers curve the ball in the air. Watch where it lands.",
+      "spin": "Spin turns after it lands. Wait for it, then hit."
+    },
+    "item": {
+      "hintOn": "Reading the next {n} balls",
+      "rebowled": "Ball replayed!",
+      "reviveBody": "Get one more wicket and keep batting.",
+      "rebowlBody": "Replay the last ball and try again."
+    },
+    "result": {
+      "won": "Target chased!",
+      "wonBy": "{balls} balls to spare",
+      "lost": "Fell short by {runs} runs",
+      "allOut": "All out!",
+      "score": "Scored {runs} · Target {target}",
+      "superOver": "Super Over: {runs} runs",
+      "coins": "+{n} coins"
+    },
+    "menu": {
+      "superOver": "Super Over",
+      "superDesc": "Endless batting. 3 wickets. Bowlers get tougher every over.",
+      "best": "Best {n}",
+      "lv": "Lv {n}/{max}",
+      "locked": "Locked",
+      "unlock": "Unlock",
+      "upgrade": "Upgrade",
+      "select": "Select",
+      "selected": "Selected",
+      "maxed": "Max level",
+      "needCoins": "You need {n} more coins"
+    },
+    "stat": {
+      "power": "Power",
+      "timing": "Timing",
+      "running": "Running"
+    },
+    "venue": {
+      "gully": "Gully Lane",
+      "maidan": "Town Maidan",
+      "rooftop": "Sunset Terrace",
+      "coastal": "Coastal Ground",
+      "hill": "Hill Station",
+      "stadium": "Night Stadium"
+    },
+    "batter": {
+      "veer": {
+        "name": "Veer Solanki",
+        "tag": "All-rounder from the gully"
+      },
+      "chhotu": {
+        "name": "Chhotu Pathak",
+        "tag": "Fastest legs in the lane"
+      },
+      "tara": {
+        "name": "Tara Deshmukh",
+        "tag": "Silky timing, every time"
+      },
+      "bheem": {
+        "name": "Bheem Rathore",
+        "tag": "One swing, out of the park"
+      },
+      "kabir": {
+        "name": "Kabir Fernandes",
+        "tag": "Beach boy with big hits"
+      },
+      "zoya": {
+        "name": "Zoya Qureshi",
+        "tag": "The complete champion"
+      }
+    },
+    "bowler": {
+      "toofan": "Toofan Tiwari",
+      "bijli": "Bijli Bose",
+      "lehar": "Lehar Lobo",
+      "hawa": "Hawa Hussain",
+      "seedha": "Seedha Singh",
+      "patthar": "Patthar Pillai",
+      "chakri": "Chakri Chacha",
+      "lattoo": "Lattoo Lal",
+      "firki": "Firki Fatima",
+      "jalebi": "Jalebi Joshi",
+      "jadoo": "Jadoo Jamal",
+      "paheli": "Paheli Paul",
+      "boss_gully": "Gully Don",
+      "boss_maidan": "Maidan Master",
+      "boss_rooftop": "Terrace Tiger",
+      "boss_coastal": "Sea Storm",
+      "boss_hill": "Mountain Express",
+      "boss_stadium": "King of the Night"
+    }
   }
 }

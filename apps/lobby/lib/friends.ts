@@ -6,7 +6,7 @@ import { getHttpWallet, setServerBalance, SUN_API } from "./server-wallet";
 const TOKEN = "k24_sun_token"; // 和 server-wallet.ts 用同一个 token
 
 /** level：对方的 VIP 等级，游客（没注册）是 null */
-export type FriendPeer = { code: string; name: string | null; level: number | null; at: number };
+export type FriendPeer = { code: string; name: string | null; avatar: string | null; level: number | null; at: number };
 export type Friend = FriendPeer & { canSendAt: number };
 export type TransferRules = {
   enabled: boolean;
@@ -30,7 +30,7 @@ export type FriendsOverview = {
   outgoing: FriendPeer[];
   transfer: TransferRules;
 };
-export type TransferItem = { id: string; direction: "in" | "out"; amount: number; code: string | null; name: string | null; createdAt: number };
+export type TransferItem = { id: string; direction: "in" | "out"; amount: number; code: string | null; name: string | null; avatar: string | null; createdAt: number };
 
 export class FriendsError extends Error {
   constructor(public code: string, message: string, public data: Record<string, unknown> = {}) {
@@ -79,13 +79,33 @@ export async function sendSun(toCode: string, amount: number, clientTransferId: 
   return r;
 }
 
-/** 好友码显示成 ABCD-2345 */
+/** 玩家 ID（8 位数字，好友码就是它）显示成 1234 5678 */
 export function formatCode(code: string): string {
-  return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
+  return code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code;
 }
 
-/** 用户输入 → 规范好友码；不合法返回 null */
+/** 用户输入 → 规范玩家 ID；不合法返回 null */
 export function parseCode(input: string): string | null {
-  const s = input.toUpperCase().replace(/[\s-]/g, "");
-  return /^[2-9A-HJKMNP-Z]{8}$/.test(s) ? s : null;
+  const s = input.replace(/[\s-]/g, "");
+  return /^[1-9]\d{7}$/.test(s) ? s : null;
+}
+
+/** 玩家资料卡（GET /v1/players/:id）。relation：我和他的关系。 */
+export type PlayerCard = {
+  playerId: string;
+  name: string | null;
+  avatar: string | null;
+  bio: string | null;
+  level: number | null;
+  registered: boolean;
+  balance: number;
+  relation: "self" | "friend" | "requested" | "incoming" | "none";
+  canSendAt: number | null;
+};
+export const getPlayer = (playerId: string) => call<PlayerCard>("GET", `/players/${encodeURIComponent(playerId)}`);
+
+/** 任何地方点头像/名字都调这个：弹出玩家资料卡（components/PlayerCardHost.tsx 监听）。 */
+export function openPlayer(playerId: string | null | undefined) {
+  if (!playerId || typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("k24:player", { detail: playerId }));
 }

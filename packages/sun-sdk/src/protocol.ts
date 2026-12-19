@@ -56,7 +56,25 @@ export type ResponsePayload =
   { ok: true; result: unknown } | { ok: false; error: { code: ErrorCode; message?: string } };
 
 /** 竞猜对局请求：和钱包的 RoundRequest 一样，只是不带 gameId（大厅填） */
-export type RoundPayload = DistributiveOmit<RoundRequest, 'gameId'>;
+/**
+ * 游戏发来的对局请求：不带 gameId（由大厅填）。variant: 'max' 表示 Max 版（押注翻倍），
+ * 大厅把 gameId 换成 `<gameId>-max`，服务端那边是独立的竞猜配置和对局。
+ */
+export type RoundPayload = DistributiveOmit<RoundRequest, 'gameId'> & { variant?: RoundVariant };
+export type RoundVariant = 'max';
+
+/** 按 variant 算出真正的 gameId；variant 不认识就返回 null。 */
+export function roundGameId(gameId: string, variant: unknown): string | null {
+  if (variant === undefined || variant === null) return gameId;
+  if (variant === 'max') return `${gameId}-max`;
+  return null;
+}
+
+/** 去掉 variant、填上 gameId，得到发给钱包的请求。 */
+export function toRoundRequest(p: RoundPayload, gameId: string): RoundRequest {
+  const { variant: _v, ...rest } = p as RoundPayload & Record<string, unknown>;
+  return { ...rest, gameId } as RoundRequest;
+}
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 export type GameToHostType =

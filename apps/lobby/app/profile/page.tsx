@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { SERVER_WALLET, refreshLedger, refreshWallet, serverStars, type ServerTx, type ServerTxType } from "@/lib/server-wallet";
-import { changePassword, deleteServerAccount, ledgerPage, refreshFavorites, refreshHistory, refreshMe, saveProfile, serverMe } from "@/lib/account";
+import { changePassword, deleteServerAccount, setUsername, ledgerPage, refreshFavorites, refreshHistory, refreshMe, saveProfile, serverMe } from "@/lib/account";
 import { friendsText } from "@/lib/friends-text";
 import { allGames as games } from "@/data/games";
 import GameCard from "@/components/GameCard";
@@ -11,6 +11,7 @@ import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
 import { VipAvatar, VipTag } from "@/components/VipBadge";
 import { VipCard } from "@/components/VipCard";
+import { LeaderRewards } from "@/components/LeaderRewards";
 import { getAccountUser, getBalance, getVip, getFavorites, getHistory, getTransactions, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
 import { SunMark, SunText } from "@/components/SunMark";
 import { PAY_ENABLED } from "@/lib/pay-flag";
@@ -97,6 +98,39 @@ function DeleteDialog({ balance, onClose }: { balance: number; onClose: () => vo
   );
 }
 
+function UsernameDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
+  const { toast } = useUI();
+  const [name, setName] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const v = name.trim();
+    if (!/^[a-zA-Z][a-zA-Z0-9_]{3,15}$/.test(v)) { setErr(t("usernameRule")); return; }
+    setBusy(true);
+    const r = await setUsername(v);
+    setBusy(false);
+    if (!r.ok) { setErr(r.code === "USERNAME_TAKEN" ? t("usernameTaken") : r.code === "BAD_REQUEST" ? t("usernameRule") : t("netError")); return; }
+    toast(t("usernameSaved"));
+    onClose();
+  }
+  return (
+    <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={t("setUsername")}>
+      <form onSubmit={submit} className="w-full max-w-md rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#1f1730] to-[#120d19] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <h2 className="text-lg font-black text-white">👤 {t("setUsername")}</h2>
+        <p className="mt-1 text-xs leading-5 text-[#aaa0bf]">{t("usernameHint")}</p>
+        <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus maxLength={16} value={name} onChange={(e) => { setName(e.target.value.replace(/\s/g, "")); setErr(""); }} placeholder={t("usernamePh")} className="mt-4 w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+        {err && <p role="alert" className="mt-2 text-xs font-bold text-[#ff7a9a]">{err}</p>}
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button type="button" onClick={onClose} className="rounded-xl border border-[#3b2d60] py-3 text-sm font-black text-white">{t("cancel")}</button>
+          <button disabled={busy || !name} className="rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white disabled:opacity-50">{busy ? "…" : t("save")}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function PasswordDialog({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const { toast } = useUI();
@@ -166,6 +200,7 @@ export default function ProfilePage() {
   const [picker, setPicker] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [changingPw, setChangingPw] = useState(false);
+  const [settingName, setSettingName] = useState(false);
   const dateFmt = useDateFmt();
 
   if (!mounted || (SERVER_WALLET && !user)) return <main className="mx-auto max-w-5xl px-4 py-16"><div className="h-40 animate-pulse rounded-3xl bg-[#17131f]" /></main>;
@@ -258,7 +293,9 @@ export default function ProfilePage() {
               </div>
             )}
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#8f83a8]">
-              <span className="font-mono">{t("uid")}: {user.uid}</span>
+              {SERVER_WALLET && me?.playerId ? (
+                <button type="button" data-testid="player-id" title={t("copy")} onClick={() => { void navigator.clipboard?.writeText(me.playerId!).then(() => toast(t("copied")), () => {}); }} className="rounded-md bg-[#241d31] px-2 py-0.5 font-mono font-black text-[#f6c453] hover:bg-[#2f2640]">ID {me.playerId.slice(0, 4)} {me.playerId.slice(4)} ⧉</button>
+              ) : <span className="font-mono">{t("uid")}: {user.uid}</span>}
               <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${guest ? "bg-[#3b2d60] text-[#ddd5eb]" : "bg-[#173a2a] text-[#7ee2a8]"}`} data-testid="account-badge">{guest ? `👤 ${methodLabel}` : `✓ ${methodLabel}`}</span>
               {!guest && user.contact && <span className="truncate">{user.contact}</span>}
             </div>
@@ -310,6 +347,8 @@ export default function ProfilePage() {
       )}
 
       <VipCard vip={vip} onLogin={guest ? () => openAuth({ mode: "login" }) : undefined} />
+
+      {SERVER_WALLET && registered && <LeaderRewards />}
 
       {SERVER_WALLET && guest && (
         <section className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-[#f6c453]/50 bg-gradient-to-r from-[#3a2408] to-[#241d31] p-4 sm:p-5" data-testid="guest-banner">
@@ -381,9 +420,12 @@ export default function ProfilePage() {
           <ul className={`divide-y divide-[#29233a] ${card}`} data-testid="login-methods">
             <li className="flex items-center gap-3 px-4 py-3" data-testid="login-id-row">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#241d31] text-lg">🔑</span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{t("viaId")}</span><span className={`block truncate font-mono text-xs ${me.loginId ? "text-[#7ee2a8]" : "text-[#756b88]"}`}>{me.loginId ? `✓ ${me.loginId.slice(0, 4)} ${me.loginId.slice(4)}` : t("notLinked")}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{t("viaId")}</span><span className={`block truncate font-mono text-xs ${me.loginId ? "text-[#7ee2a8]" : "text-[#756b88]"}`}>{me.loginId ? `✓ ${me.username ? `@${me.username} · ` : ""}${me.loginId.slice(0, 4)} ${me.loginId.slice(4)}` : t("notLinked")}</span></span>
               {me.loginId
-                ? <button onClick={() => setChangingPw(true)} className="rounded-lg border border-[#3b2d60] px-3 py-1.5 text-xs font-black text-[#ddd5eb] hover:border-[#f6c453]">{t("changePassword")}</button>
+                ? <span className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row">
+                    {!me.username && <button onClick={() => setSettingName(true)} className="rounded-lg border border-[#3b2d60] px-3 py-1.5 text-xs font-black text-[#ddd5eb] hover:border-[#f6c453]">{t("setUsername")}</button>}
+                    <button onClick={() => setChangingPw(true)} className="rounded-lg border border-[#3b2d60] px-3 py-1.5 text-xs font-black text-[#ddd5eb] hover:border-[#f6c453]">{t("changePassword")}</button>
+                  </span>
                 : <button onClick={() => openAuth({ mode: "bind", channel: "password" })} className="rounded-lg border border-[#3b2d60] px-3 py-1.5 text-xs font-black text-[#ddd5eb] hover:border-[#f6c453]">{t("setUp")}</button>}
             </li>
             {([["phone", "📱", t("viaPhone"), me.phone], ["email", "✉️", t("viaEmail"), me.email], ["google", "🟢", t("viaGoogle"), me.google ? "Google" : null]] as const).map(([ch, icon, label, value]) => (
@@ -414,6 +456,7 @@ export default function ProfilePage() {
           {SERVER_WALLET && registered && <button onClick={() => setDeleting(true)} className="block w-full px-4 py-3 text-left text-xs font-bold text-[#8f83a8] hover:bg-[#241d31] hover:text-[#ff7a9a]">🗑 {t("deleteAccount")}</button>}
         </div>
       </section>
+      {settingName && <UsernameDialog onClose={() => setSettingName(false)} />}
       {changingPw && <PasswordDialog onClose={() => setChangingPw(false)} />}
       {deleting && <DeleteDialog balance={balance} onClose={() => setDeleting(false)} />}
     </main>

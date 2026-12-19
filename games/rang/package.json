@@ -1,0 +1,25 @@
+{
+  "name": "@khelo/game-rang",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Rang Sort",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5190 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5190 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "gen-levels": "vite-node tools/gen-levels.ts"
+  },
+  "dependencies": {
+    "@khelo/sun-sdk": "workspace:*",
+    "phaser": "~3.90.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vite": "^7.1.0",
+    "vite-node": "^3.2.0",
+    "vitest": "^3.2.0"
+  }
+}

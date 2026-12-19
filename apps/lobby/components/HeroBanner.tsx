@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { recordPlay } from "@/lib/store";
 import { SunIcon } from "@/components/GameCard";
 import { PAY_ENABLED } from "@/lib/pay-flag";
+import SpendLeaderboard from "@/components/SpendLeaderboard";
 
 type Slide = {
   key: string;
@@ -120,9 +121,9 @@ export default function HeroBanner() {
   const go = (d: number) => setIndex((i) => (i + d + n) % n);
 
   return (
-    <section className="k24-hero grid gap-3 lg:grid-cols-[minmax(0,1fr)_300px]" aria-roledescription="carousel">
+    <section className="k24-hero grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]" aria-roledescription="carousel">
       <div
-        className="relative overflow-hidden rounded-3xl ring-1 ring-white/10 shadow-[0_18px_50px_rgba(0,0,0,.5)]"
+        className="k24-hero-stage relative overflow-hidden rounded-3xl ring-1 ring-white/10 shadow-[0_18px_50px_rgba(0,0,0,.5)]"
         onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
         onTouchEnd={(e) => { if (touchX.current === null) return; const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touchX.current = null; }}
       >
@@ -136,7 +137,7 @@ export default function HeroBanner() {
               )}
               <div className="absolute inset-0 bg-gradient-to-r from-[#0f0b15] via-[#0f0b15]/55 to-transparent" style={{ width: "72%" }} />
               <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0f0b15]/80 to-transparent" />
-              <div className="absolute inset-0 flex max-w-[64%] flex-col justify-end p-4 pb-9 sm:max-w-[54%] sm:p-9 sm:pb-12">
+              <div className="absolute inset-0 flex max-w-[66%] flex-col justify-end p-4 pb-9 pl-11 sm:max-w-[56%] sm:p-9 sm:pb-12 sm:pl-[4.5rem]">
                 <span className="mb-2 w-fit max-w-full truncate rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#1a1024] sm:text-[11px]" style={{ background: s.image ? "linear-gradient(90deg,#ffd76a,#ff9a3d)" : s.glow }}>{s.badge}</span>
                 <h2 className="text-[26px] font-black leading-[1.05] tracking-[-.03em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,.6)] sm:text-5xl">{s.title}</h2>
                 <p className="mt-1.5 line-clamp-2 text-xs leading-[1.45] text-[#e6dff2] sm:mt-3 sm:text-base">{s.sub}</p>
@@ -147,8 +148,21 @@ export default function HeroBanner() {
             </div>
           ))}
         </div>
+        {/* 左右箭头：手机和电脑都显示，点一下翻一张（循环） */}
+        {n > 1 && ([-1, 1] as const).map((d) => (
+          <button
+            key={d}
+            onClick={() => go(d)}
+            aria-label={d < 0 ? "Previous slide" : "Next slide"}
+            className={`absolute top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/25 backdrop-blur transition hover:scale-110 hover:bg-black/65 active:scale-95 sm:h-11 sm:w-11 ${d < 0 ? "left-1.5 sm:left-3" : "right-1.5 sm:right-3"}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+            </svg>
+          </button>
+        ))}
         {/* 进度条式指示器：当前这一格走满就翻到下一张 */}
-        <div className="absolute inset-x-4 bottom-3.5 z-20 flex gap-1.5 sm:inset-x-9 sm:bottom-5 lg:hidden">
+        <div className="absolute inset-x-4 bottom-3.5 z-20 flex gap-1.5 sm:inset-x-9 sm:bottom-5">
           {slides.map((s, i) => (
             <button key={s.key} onClick={() => setIndex(i)} aria-label={`Slide ${i + 1}`} className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
               {i === index && <span key={index} className="k24-hero-bar block h-full rounded-full bg-[#ffd76a]" style={{ animationDuration: `${DURATION}ms` }} onAnimationEnd={() => go(1)} />}
@@ -158,21 +172,8 @@ export default function HeroBanner() {
         </div>
       </div>
 
-      {/* 电脑端：右侧目录 */}
-      <div className="hidden flex-col gap-2 lg:flex">
-        {slides.map((s, i) => (
-          <button key={s.key} onClick={() => setIndex(i)} className={`relative flex min-h-0 flex-1 items-center gap-3 overflow-hidden rounded-2xl px-2.5 text-left ring-1 transition-colors ${i === index ? "bg-[#241a36] ring-[#f6c453]/60" : "bg-[#17131f] ring-[#29233a] hover:bg-[#1f1830]"}`}>
-            <span className="relative h-11 w-[58px] shrink-0 overflow-hidden rounded-lg" style={{ background: s.bg || "#150f20" }}>
-              {s.thumb ? <img src={s.thumb} alt="" className="h-full w-full object-cover" /> : s.art}
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[13px] font-extrabold text-white">{s.title}</span>
-              <span className="block truncate text-[10px] font-bold uppercase tracking-wide text-[#9b8fb5]">{s.badge}</span>
-            </span>
-            {i === index && <span key={index} className="k24-hero-bar absolute inset-x-0 bottom-0 h-[3px] bg-[#ffd76a]" style={{ animationDuration: `${DURATION}ms` }} onAnimationEnd={() => go(1)} />}
-          </button>
-        ))}
-      </div>
+      {/* 右侧（手机在横幅下面）：阳光消耗排行榜前八 */}
+      <SpendLeaderboard className="lg:h-[396px]" />
     </section>
   );
 }

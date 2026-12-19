@@ -1,0 +1,215 @@
+{
+ "frames": {
+  "cell": {
+   "frame": {
+    "x": 362,
+    "y": 2,
+    "w": 132,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 132
+   }
+  },
+  "chili": {
+   "frame": {
+    "x": 274,
+    "y": 246,
+    "w": 132,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 132
+   }
+  },
+  "chili_icon": {
+   "frame": {
+    "x": 410,
+    "y": 246,
+    "w": 64,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 72
+   }
+  },
+  "halwai": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 220,
+    "h": 240
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 220,
+    "h": 240
+   },
+   "sourceSize": {
+    "w": 220,
+    "h": 240
+   }
+  },
+  "lid": {
+   "frame": {
+    "x": 226,
+    "y": 2,
+    "w": 132,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 132
+   }
+  },
+  "sweet_0": {
+   "frame": {
+    "x": 498,
+    "y": 2,
+    "w": 132,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 132
+   }
+  },
+  "sweet_1": {
+   "frame": {
+    "x": 634,
+    "y": 2,
+    "w": 132,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 132
+   }
+  },
+  "sweet_2": {
+   "frame": {
+    "x": 770,
+    "y": 2,
+    "w": 132,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 132
+   }
+  },
+  "sweet_3": {
+   "frame": {
+    "x": 2,
+    "y": 246,
+    "w": 132,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 132
+   }
+  },
+  "sweet_gold": {
+   "frame": {
+    "x": 138,
+    "y": 246,
+    "w": 132,
+    "h": 132
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 132,
+    "h": 132
+   },
+   "sourceSize": {
+    "w": 132,
+    "h": 132
+   }
+  }
+ },
+ "meta": {
+  "app": "khelo24 content pipeline",
+  "version": "1",
+  "image": "mines.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 512
+  },
+  "scale": "1"
+ }
+}

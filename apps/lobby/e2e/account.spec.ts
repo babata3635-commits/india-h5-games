@@ -105,7 +105,7 @@ test('guest signs up with phone OTP, keeps Sun, logs out, logs back in, deletes 
   await expect(balance(page)).toContainText('0');
 });
 
-test('guest creates an 8-digit ID with a password, changes it, logs back in with the ID', async ({
+test('guest creates an account with a username, changes the password, logs back in with username and ID', async ({
   page,
 }) => {
   await page.goto('/profile');
@@ -120,25 +120,38 @@ test('guest creates an 8-digit ID with a password, changes it, logs back in with
   // 建 ID：只设密码，服务端分配 8 位 ID
   await page.getByTestId('guest-banner').getByRole('button').click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('tab', { name: /ID/ }).click();
-  await dialog.getByRole('button', { name: /No ID yet/ }).click();
+  await dialog.getByRole('tab', { name: /Username/ }).click();
+  await dialog.getByRole('button', { name: /New here/ }).click();
+  const username = `Raju_${String(Date.now()).slice(-6)}`;
+  await dialog.getByPlaceholder(/^Username \(/).fill(username);
   await dialog.getByPlaceholder('At least 8 characters').fill('12345678');
   await dialog.getByPlaceholder('Enter the password again').fill('12345678');
-  await dialog.getByRole('button', { name: 'Create my ID' }).click();
+  await dialog.getByRole('button', { name: 'Create account' }).click();
   await expect(dialog.getByRole('alert')).toContainText('too simple');
   await dialog.getByPlaceholder('At least 8 characters').fill('mango-lassi-7');
   await dialog.getByPlaceholder('Enter the password again').fill('mango-lassi-7');
   await shot(page, '7-create-id');
-  await dialog.getByRole('button', { name: 'Create my ID' }).click();
+  await dialog.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByTestId('id-created')).toBeVisible();
+  await expect(page.getByTestId('created-username')).toHaveText(`@${username}`);
   const loginId = (await page.getByTestId('created-id').innerText()).replace(/\D/g, '');
   expect(loginId).toMatch(/^[1-9]\d{7}$/);
   await shot(page, '8-id-created');
   await dialog.getByRole('button', { name: "I've saved it" }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page.getByTestId('account-badge')).toContainText('ID & password');
+  await expect(page.getByTestId('account-badge')).toContainText('Username & password');
   await expect(balance(page)).toContainText('50,000');
   await expect(page.getByTestId('login-id-row')).toContainText(loginId.slice(4));
+  await expect(page.getByTestId('login-id-row')).toContainText(`@${username}`);
+  // 个人中心显示的玩家 ID 就是登录 ID，好友页也是同一个
+  await expect(page.getByTestId('player-id')).toContainText(
+    `${loginId.slice(0, 4)} ${loginId.slice(4)}`,
+  );
+  await page.goto('/friends');
+  await expect(page.getByTestId('my-friend-code')).toHaveText(
+    `${loginId.slice(0, 4)} ${loginId.slice(4)}`,
+  );
+  await page.goto('/profile');
 
   // 改密码
   await page.getByTestId('login-id-row').getByRole('button', { name: 'Change password' }).click();
@@ -153,15 +166,15 @@ test('guest creates an 8-digit ID with a password, changes it, logs back in with
   await expect(page.getByRole('dialog')).toBeHidden();
   // 改密码会吊销其他会话，本机仍登录
   await page.reload();
-  await expect(page.getByTestId('account-badge')).toContainText('ID & password');
+  await expect(page.getByTestId('account-badge')).toContainText('Username & password');
 
   // 登出，再用 ID + 新密码登录
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: /Log out/ }).click();
   await expect(page.getByTestId('guest-banner')).toBeVisible();
   await page.getByTestId('guest-banner').getByRole('button').click();
-  await dialog.getByRole('tab', { name: /ID/ }).click();
-  await dialog.getByPlaceholder('8-digit ID').fill(`${loginId.slice(0, 4)} ${loginId.slice(4)}`);
+  await dialog.getByRole('tab', { name: /Username/ }).click();
+  await dialog.getByPlaceholder('Username or 8-digit ID').fill(username.toLowerCase());
   await dialog.getByPlaceholder('Password').fill('mango-lassi-7');
   await dialog.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('ID or password is wrong');
@@ -170,5 +183,18 @@ test('guest creates an 8-digit ID with a password, changes it, logs back in with
   await dialog.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(balance(page)).toContainText('50,000');
-  await expect(page.getByTestId('account-badge')).toContainText('ID & password');
+  await expect(page.getByTestId('account-badge')).toContainText('Username & password');
+
+  // 也能用玩家 ID 登录
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: /Log out/ }).click();
+  await page.getByTestId('guest-banner').getByRole('button').click();
+  await dialog.getByRole('tab', { name: /Username/ }).click();
+  await dialog
+    .getByPlaceholder('Username or 8-digit ID')
+    .fill(`${loginId.slice(0, 4)} ${loginId.slice(4)}`);
+  await dialog.getByPlaceholder('Password').fill('chai-time-42');
+  await dialog.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(balance(page)).toContainText('50,000');
 });
