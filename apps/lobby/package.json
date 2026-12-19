@@ -16,6 +16,7 @@
   "dependencies": {
     "@khelo/sun-rounds": "workspace:*",
     "@khelo/sun-sdk": "workspace:*",
+    "@khelo/sun-vip": "workspace:*",
     "next": "~15.5.31",
     "phaser": "~3.90.0",
     "react": "^19.2.0",

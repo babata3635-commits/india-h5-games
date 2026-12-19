@@ -8,7 +8,9 @@ import GameCard from "@/components/GameCard";
 import { LANGS, useI18n, type Lang } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
-import { getAccountUser, getBalance, getFavorites, getHistory, getTransactions, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
+import { VipAvatar, VipTag } from "@/components/VipBadge";
+import { VipCard } from "@/components/VipCard";
+import { getAccountUser, getBalance, getVip, getFavorites, getHistory, getTransactions, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
 import { SunMark, SunText } from "@/components/SunMark";
 
 const AVATARS = ["🏏", "🎮", "🦁", "🐯", "🚀", "👑", "⚡", "🎯", "🏎️", "🥷", "🦚", "🐘"];
@@ -100,6 +102,7 @@ export default function ProfilePage() {
   const user = useStore<User | null>(getAccountUser, null);
   const me = useStore(serverMe, null);
   const balance = useStore(getBalance, 0);
+  const vip = useStore(getVip, null);
   const stars = useStore(() => (SERVER_WALLET ? serverMe()?.stars ?? serverStars() : 0), 0);
   const favs = useStore(getFavorites, [] as string[]);
   const history = useStore(getHistory, [] as HistoryItem[]);
@@ -168,8 +171,12 @@ export default function ProfilePage() {
         <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-[#7c5cff]/20 blur-3xl" />
         <div className="relative flex flex-wrap items-center gap-5">
           <div className="relative">
-            <button onClick={() => setPicker((p) => !p)} title={t("changeAvatar")} aria-label={t("changeAvatar")} className="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7] text-4xl ring-4 ring-[#f6c453]/40 transition hover:scale-105">{user.avatar}</button>
-            <span className="pointer-events-none absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full bg-[#17131f] text-xs">✎</span>
+            {vip ? (
+              <VipAvatar level={vip.level} size={84} onClick={() => setPicker((p) => !p)} title={t("changeAvatar")} className="transition hover:scale-105">{user.avatar}</VipAvatar>
+            ) : (
+              <button onClick={() => setPicker((p) => !p)} title={t("changeAvatar")} aria-label={t("changeAvatar")} className="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7] text-4xl ring-4 ring-[#f6c453]/40 transition hover:scale-105">{user.avatar}</button>
+            )}
+            <span className="pointer-events-none absolute -right-1 -top-1 grid h-7 w-7 place-items-center rounded-full bg-[#17131f] text-xs">✎</span>
             {picker && (
               <div className="absolute left-0 top-24 z-10 grid w-60 grid-cols-6 gap-1 rounded-xl border border-[#3b2d60] bg-[#17131f] p-2 shadow-2xl">
                 {AVATARS.map((a) => <button key={a} onClick={() => void pickAvatar(a)} className={`grid h-9 w-9 place-items-center rounded-lg text-xl hover:bg-[#241d31] ${user.avatar === a ? "bg-[#241d31] ring-1 ring-[#f6c453]" : ""}`}>{a}</button>)}
@@ -189,7 +196,7 @@ export default function ProfilePage() {
             ) : (
               <div className="flex items-center gap-2">
                 <h1 className="truncate text-2xl font-black text-white" data-testid="profile-name">{user.nickname}</h1>
-                {user.vip && <span className="rounded bg-gradient-to-r from-[#f6c453] to-[#ffdf8a] px-2 py-0.5 text-[10px] font-black text-[#3a2400]">👑 VIP</span>}
+                {vip && <VipTag level={vip.level} height={18} className="shrink-0" />}
                 <button onClick={() => { setName(user.nickname); setEditing(true); }} className="shrink-0 text-xs font-bold text-[#aaa0bf] hover:text-white">✎ {t("edit")}</button>
               </div>
             )}
@@ -216,6 +223,8 @@ export default function ProfilePage() {
         </div>
       </section>
 
+      <VipCard vip={vip} onLogin={guest ? () => openAuth({ mode: "login" }) : undefined} />
+
       {SERVER_WALLET && guest && (
         <section className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-[#f6c453]/50 bg-gradient-to-r from-[#3a2408] to-[#241d31] p-4 sm:p-5" data-testid="guest-banner">
           <div className="text-3xl">🛡️</div>
@@ -235,11 +244,6 @@ export default function ProfilePage() {
               <div className="text-2xl">❤️‍🔥</div>
               <div className="mt-2 text-xs font-bold text-[#aaa0bf]">{t("reviveCards")}</div>
               <div className="text-2xl font-black text-white">× {user.reviveCards}</div>
-            </div>
-            <div className={`rounded-2xl border p-4 ${user.vip ? "border-[#f6c453]/60 bg-gradient-to-br from-[#3a2a0c] to-[#17131f]" : "border-[#29233a] bg-[#17131f]"}`}>
-              <div className={`text-2xl ${user.vip ? "" : "grayscale"}`}>👑</div>
-              <div className="mt-2 text-xs font-bold text-[#aaa0bf]">{t("vipStatus")}</div>
-              <div className={`text-sm font-black ${user.vip ? "text-[#f6c453]" : "text-[#756b88]"}`}>{user.vip ? t("vipActive") : t("vipLocked")}</div>
             </div>
           </div>
         </section>

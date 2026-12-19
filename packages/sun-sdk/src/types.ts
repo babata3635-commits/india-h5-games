@@ -49,6 +49,22 @@ export interface SpendResult {
 export interface WalletInfo {
   balance: number;
   stars: number;
+  /** sun-api 返回的 VIP 状态（规则见 @khelo/sun-vip）；本地假钱包没有 */
+  vip?: {
+    level: number;
+    spent: number;
+    redeemBonusPct: number;
+    nextAt: number | null;
+    progress: number;
+  };
+}
+
+export interface RedeemInfo {
+  credited: number;
+  /** VIP 加赠（已算进 balance）；旧服务端没有这个字段 */
+  vipBonus?: number;
+  vipLevel?: number;
+  balance: number;
 }
 
 export type WalletErrorCode =
@@ -82,7 +98,7 @@ export class WalletError extends Error {
 export interface WalletBackend {
   login(): Promise<{ userId: string }>;
   getWallet(): Promise<WalletInfo>;
-  redeem(code: string): Promise<{ credited: number; balance: number }>;
+  redeem(code: string): Promise<RedeemInfo>;
   getPrices(gameId: string): Promise<PriceItem[]>;
   spend(req: SpendRequest): Promise<SpendResult>;
   startSession(gameId: string): Promise<{ sessionId: string }>;

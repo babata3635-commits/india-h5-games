@@ -39,6 +39,7 @@ import {
 } from './rounds';
 import { endSession, startSession } from './sessions';
 import { getStats } from './stats';
+import { getVip, vipLevels } from './vip';
 import { adjust, getUser, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
 
 type Ctx = {
@@ -179,6 +180,7 @@ export function createApp() {
   for (const p of [
     '/v1/wallet',
     '/v1/wallet/*',
+    '/v1/vip/*',
     '/v1/keys/*',
     '/v1/prices',
     '/v1/spend',
@@ -289,7 +291,17 @@ export function createApp() {
 
   app.get('/v1/wallet', async (c) => {
     const u = await getUser(c.env.DB, c.get('userId'));
-    return c.json({ balance: u.balance, stars: u.stars });
+    const vip = await getVip(c.env.DB, u.id);
+    return c.json({ balance: u.balance, stars: u.stars, vip });
+  });
+
+  /** 别人的 VIP 等级（好友列表等显示头像角标用）：?ids=a,b,c，最多 100 个。 */
+  app.get('/v1/vip/levels', async (c) => {
+    const ids = (c.req.query('ids') ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^u_[\w-]{1,64}$/.test(s));
+    return c.json({ levels: await vipLevels(c.env.DB, ids) });
   });
 
   /** 玩家自己的流水（大厅「我的记录」用），按时间倒序。 */
@@ -327,7 +339,12 @@ export function createApp() {
         r.reason === 'KEY_USED' ? 'key already redeemed' : 'key is not valid',
       );
     }
-    return c.json({ credited: r.credited, balance: r.balance });
+    return c.json({
+      credited: r.credited,
+      vipBonus: r.vipBonus,
+      vipLevel: r.vipLevel,
+      balance: r.balance,
+    });
   });
 
   app.get('/v1/prices', async (c) => {
@@ -588,6 +605,7 @@ export function createApp() {
       status: u.status,
       createdAt: u.created_at,
       lastSeenAt: u.last_seen_at,
+      vip: await getVip(c.env.DB, u.id),
     });
   });
 

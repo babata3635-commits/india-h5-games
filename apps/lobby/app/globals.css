@@ -21,3 +21,17 @@ button,input { font:inherit; }
 /* Top 5 的大号描边名次 */
 .k24-rank { font-style:italic; font-weight:900; line-height:.8; color:transparent; -webkit-text-stroke:2px #f6c453; text-shadow:0 0 22px rgba(246,196,83,.35); }
 .k24-rank-1 { color:#f6c453; -webkit-text-stroke:0; }
+/* VIP 徽章动效（VIP3 起）。系统开了"减少动态"时静止。 */
+@keyframes vip-sheen { 0%,55% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(110px) skewX(-20deg); } }
+.vip-sheen { animation: vip-sheen 2.8s ease-in-out infinite; }
+@keyframes vip-glow { 0%,100% { filter: drop-shadow(0 0 1px var(--vip-glow)); } 50% { filter: drop-shadow(0 0 5px var(--vip-glow)); } }
+.vip-glow { animation: vip-glow 2.2s ease-in-out infinite; }
+@keyframes vip-spin { to { transform: rotate(360deg); } }
+.vip-spin { animation: vip-spin 14s linear infinite; }
+.vip-ring-spin { animation: vip-spin 4s linear infinite; }
+@keyframes vip-twinkle { 0%,100% { opacity: 0; transform: scale(.3); } 50% { opacity: 1; transform: scale(1); } }
+.vip-twinkle { animation: vip-twinkle 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .vip-sheen,.vip-glow,.vip-spin,.vip-ring-spin,.vip-twinkle { animation: none !important; } .vip-twinkle { opacity: .8; } }
+@keyframes vip-tag-sheen { 0%,60% { left: -40%; } 100% { left: 120%; } }
+.vip-tag-sheen { left: -40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.75), transparent); animation: vip-tag-sheen 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .vip-tag-sheen { animation: none !important; display: none; } }

@@ -4,7 +4,7 @@
 // 前端不再自己加减余额。接口见 docs/contracts/wallet-api.md。
 //
 // 这个文件不能 import lib/store.ts（store 要 import 它）。
-import { HttpWallet, WalletError, type WalletErrorCode } from "@khelo/sun-sdk";
+import { HttpWallet, WalletError, type WalletErrorCode, type WalletInfo } from "@khelo/sun-sdk";
 
 export const SUN_API = (process.env.NEXT_PUBLIC_SUN_API ?? "").replace(/\/$/, "");
 /** true：钱包走服务端；false：沿用浏览器本地钱包（仅供本地开发，没有后端时用） */
@@ -69,6 +69,8 @@ export function setSessionToken(token: string | null) {
 let balance: number | null = null;
 let stars = 0;
 let ledger: ServerTx[] = [];
+let vip: NonNullable<WalletInfo["vip"]> | null = null;
+const VIP_CACHE = "k24_sun_vip_cache";
 
 function emit() {
   if (typeof window === "undefined") return;
@@ -82,6 +84,19 @@ export function serverBalance(): number {
   return balance ?? 0;
 }
 export function serverStars(): number { return stars; }
+/** 服务端算的 VIP 状态（按累计消耗）；还没拉到时用上次缓存。 */
+export function serverVip(): NonNullable<WalletInfo["vip"]> | null {
+  if (vip === null && typeof window !== "undefined") {
+    try { vip = JSON.parse(ls.get(VIP_CACHE) || "null"); } catch { vip = null; }
+  }
+  return vip;
+}
+function setServerVip(next: WalletInfo["vip"]) {
+  if (!next) return;
+  const changed = JSON.stringify(next) !== JSON.stringify(vip);
+  vip = next;
+  if (changed) { ls.set(VIP_CACHE, JSON.stringify(next)); emit(); }
+}
 export function serverLedger(): ServerTx[] { return ledger; }
 
 /** 服务端返回了新余额（兑换、扣费之后）时调用。 */
@@ -98,7 +113,7 @@ export function refreshWallet(): Promise<void> {
   if (!SERVER_WALLET) return Promise.resolve();
   inflight ??= getHttpWallet()
     .getWallet()
-    .then((w) => { stars = w.stars; setServerBalance(w.balance); })
+    .then((w) => { stars = w.stars; setServerVip(w.vip); setServerBalance(w.balance); })
     .catch((e) => console.warn("[khelo24] wallet refresh failed", e))
     .finally(() => { inflight = null; });
   return inflight;
@@ -131,12 +146,13 @@ export async function refreshLedger(): Promise<void> {
   }
 }
 
-export type ServerRedeem = { ok: true; amount: number } | { ok: false; code: WalletErrorCode };
+export type ServerRedeem = { ok: true; amount: number; vipBonus: number } | { ok: false; code: WalletErrorCode };
 export async function serverRedeem(code: string): Promise<ServerRedeem> {
   try {
     const r = await getHttpWallet().redeem(code.trim());
     setServerBalance(r.balance);
-    return { ok: true, amount: r.credited };
+    void refreshWallet();
+    return { ok: true, amount: r.credited, vipBonus: r.vipBonus ?? 0 };
   } catch (e) {
     return { ok: false, code: e instanceof WalletError ? e.code : "UNKNOWN" };
   }

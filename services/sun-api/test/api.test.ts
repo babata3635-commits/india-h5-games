@@ -18,7 +18,7 @@ describe('登录', () => {
     expect(a.status).toBe(200);
     expect(b.json.userId).toBe(a.json.userId);
     const w = await t.call('GET', '/wallet', { token: a.json.token });
-    expect(w.json).toEqual({ balance: 0, stars: 0 });
+    expect(w.json).toEqual({ balance: 0, stars: 0, vip: null });
   });
 
   it('没有 token、乱写的 token、被篡改的 token 都是 401', async () => {
@@ -65,7 +65,7 @@ describe('Key 兑换', () => {
     const { keys } = await t.mintKeys(1, 100_000);
     const r = await t.call('POST', '/keys/redeem', { token: g.token, body: { code: keys[0] } });
     expect(r.status).toBe(200);
-    expect(r.json).toEqual({ credited: 100_000, balance: 100_000 });
+    expect(r.json).toEqual({ credited: 100_000, vipBonus: 0, vipLevel: null, balance: 100_000 });
 
     for (const who of [g, other]) {
       const again = await t.call('POST', '/keys/redeem', {
@@ -167,7 +167,7 @@ describe('Key 兑换', () => {
       body: { code: 'kh100-qw3r' },
       ...on,
     });
-    expect(ok.json).toEqual({ credited: 100_000, balance: 100_000 });
+    expect(ok.json).toMatchObject({ credited: 100_000, balance: 100_000 });
     const again = await t.call('POST', '/keys/redeem', {
       token: g.token,
       body: { code: 'KH100-QW3R' },
@@ -714,7 +714,7 @@ describe('合作方发 Key（短剧站）', () => {
 
     const g = await t.guest();
     const r = await t.call('POST', '/keys/redeem', { token: g.token, body: { code: a.json.code } });
-    expect(r.json).toEqual({ credited: 100_000, balance: 100_000 });
+    expect(r.json).toMatchObject({ credited: 100_000, balance: 100_000 });
     const st = await t.call('GET', `/partner/keys/status?requestId=${requestId}`, {
       token: P,
       ...cfg(),

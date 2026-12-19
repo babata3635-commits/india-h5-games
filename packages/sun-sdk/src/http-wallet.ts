@@ -6,6 +6,7 @@ import {
   type SpendResult,
   type WalletBackend,
   type WalletErrorCode,
+  type RedeemInfo,
   type WalletInfo,
 } from './types';
 
@@ -139,7 +140,7 @@ export class HttpWallet implements WalletBackend {
   }
 
   redeem(code: string) {
-    return this.call<{ credited: number; balance: number }>('POST', '/keys/redeem', { code });
+    return this.call<RedeemInfo>('POST', '/keys/redeem', { code });
   }
 
   async getPrices(gameId: string) {
