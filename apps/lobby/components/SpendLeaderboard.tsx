@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { useStore } from "@/lib/store";
 import { serverMe } from "@/lib/account";
+import { openPlayer } from "@/lib/friends";
 import { claimReward, compactSun, fetchLeaderboard, fetchMyRewards, LEADER_SIZE, timeLeft, type LeaderBoard, type LeaderEntry, type LeaderPeriod, type LeaderReward } from "@/lib/leaderboard";
 import { SunMark } from "@/components/SunMark";
 import { VipAvatar, VipTag } from "@/components/VipBadge";
@@ -82,12 +83,15 @@ function Row({ entry, max, you, player }: { entry: LeaderEntry; max: number; you
       <span className="grid w-[27px] shrink-0 place-items-center">
         {m ? <Medal rank={entry.rank} /> : <span className="text-[15px] font-black italic text-[#7d7196]">{entry.rank}</span>}
       </span>
-      <Face entry={entry} size={entry.rank === 1 ? 30 : 26} />
-      <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span className={`truncate text-[13px] font-extrabold ${entry.isMe ? "text-[#ff8fd3]" : entry.rank === 1 ? "text-white" : "text-[#e6dff2]"}`} title={entry.isMe ? you : undefined}>{entry.name || player}</span>
-        {entry.level != null && <VipTag level={entry.level} height={14} />}
-        {entry.isMe && <span className="shrink-0 rounded-full bg-[#ff7eb6] px-1.5 py-px text-[9px] font-black uppercase text-[#2a0f24] lg:hidden">{you}</span>}
-      </span>
+      {/* 点头像或名字：打开玩家资料卡 */}
+      <button type="button" data-testid="lb-open" onClick={() => openPlayer(entry.playerId)} disabled={!entry.playerId} className="relative flex min-w-0 flex-1 items-center gap-2 text-left">
+        <Face entry={entry} size={entry.rank === 1 ? 30 : 26} />
+        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+          <span className={`truncate text-[13px] font-extrabold ${entry.isMe ? "text-[#ff8fd3]" : entry.rank === 1 ? "text-white" : "text-[#e6dff2]"}`} title={entry.isMe ? you : undefined}>{entry.name || player}</span>
+          {entry.level != null && <VipTag level={entry.level} height={14} />}
+          {entry.isMe && <span className="shrink-0 rounded-full bg-[#ff7eb6] px-1.5 py-px text-[9px] font-black uppercase text-[#2a0f24] lg:hidden">{you}</span>}
+        </span>
+      </button>
       {entry.reward > 0 && <Prize amount={entry.reward} />}
       <span className="flex w-[58px] shrink-0 items-center justify-end gap-1 text-[12.5px] font-black tabular-nums" style={{ color: m?.text ?? "#cdbfe6" }}>
         <SunMark className={m ? "text-[#ffc93c]" : "text-[#a98be0]"} />{compactSun(entry.spent)}
