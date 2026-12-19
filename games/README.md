@@ -23,6 +23,7 @@
 | `games/jod`     | Laddu Jod（滑动合成）      | 5194     | `revive`（递增价）、`extra_moves`（+5 步）、`skip_level`         |
 | `games/kancha`  | Kancha Blast（弹珠打砖）   | 5195     | `revive`（递增价）、`extra_moves`（+5 弹珠）、`skip_level`       |
 | `games/jet`     | Jugaad Jet（竖版飞机射击） | 5197     | `revive`（递增价）、`extra_moves`（+2 烟花筒炸弹）、`skip_level` |
+| `games/goti`    | Goti Raja（Ludo 棋盘）     | 5196     | `reroll`、`shield`、`revive`（递增价）                           |
 | `games/_kit`    | 三款游戏共用的代码         | —        | —                                                                |
 
 - 独立开发：`pnpm --filter @khelo/game-runner dev`（开发模式自动用假钱包；`?lang=hi` 切印地语，`?balance=0` 测余额不足）。

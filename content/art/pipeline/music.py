@@ -589,6 +589,12 @@ TRACKS = {
                  bass_kind="pluck", pad="strings", drone=False, echo="kalimba", swing=.1,
                  perc={"kick": "x...x...x...x...", "dhol": "x..x..x.x..x..x.", "tilli": ("..x.x.....x.x...", "..x.x.....x.xxxx"),
                        "clap": "....x.......x...", "ghungroo": "o...o...o...o...", "shaker": "oooooooooooooooo"}),
+    "goti": dict(out="games/goti/assets/audio/music", bpm=108, root=64, mode="bhupali", mel=PENTA_MAJ, seed=139,
+                 progA=[0, 5, 3, 4], progB=[3, 4, 5, 0], lead="santoor", leadB="flute", feel="mid", arp="marimba",
+                 arp_pat=[0, 2, 1, 3, 0, 2, 1, 2], arp_gain=.1, arp_from_start=True, bass="walk", bass_kind="pluck",
+                 pad="pad", echo="bell", swing=.14,
+                 perc={"kick": "x.....x...x.....", "dhol": "...x.......x....", "clap": "....x.......x...",
+                       "na": "..o...o...o...o.", "shaker": "o.o.o.o.o.o.o.o.", "tilli": ("................", "..........x.x.xx")}),
 }
 
 

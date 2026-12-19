@@ -8,6 +8,7 @@ import PlayProgress from "@/components/PlayProgress";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { getHistory, recordPlay, useStore, type HistoryItem } from "@/lib/store";
+import { featuredFirst } from "@/lib/game-art";
 
 const categories = ["All", "Prediction", "Cricket", "Ludo & Board", "Action", "Racing", "Puzzle", "Shooting"] as const;
 const ROW_LIMIT = 12;
@@ -90,7 +91,7 @@ export default function Home() {
     return games.filter((g) => (category === "All" || g.category === category) && `${g.title} ${g.category} ${g.hindiTitle} ${(g.tags || []).join(" ")}`.toLowerCase().includes(q));
   }, [category, query]);
 
-  const originals = useMemo(() => games.filter((g) => g.exclusive), []);
+  const originals = useMemo(() => featuredFirst(games.filter((g) => g.exclusive)), []);
   // Top 5：自研和第三方交替，榜单不至于全是同一类
   const top = useMemo(() => {
     const rest = games.filter((g) => !g.exclusive);
