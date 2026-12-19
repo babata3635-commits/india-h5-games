@@ -94,7 +94,8 @@ export const parPower = (n: number) => UP_MULT ** ((n - 1) / UNITS);
 export function stageTension(n: number) {
   const inCycle = ((n - 1) % 10) / 9; // 0..1
   const long = 1 + 0.4 * Math.min(1, (n - 1) / (MAX_STAGE - 1));
-  const intro = n <= 5 ? 0.6 + 0.08 * (n - 1) : 1;
+  // 前 30 关是新手期：从 0.42 慢慢涨到 1，不去工坊升级、还在熟悉合成的玩家也能过
+  const intro = n < 30 ? 0.42 + 0.58 * ((n - 1) / 29) ** 1.4 : 1;
   return (0.86 + 0.2 * inCycle) * long * intro;
 }
 

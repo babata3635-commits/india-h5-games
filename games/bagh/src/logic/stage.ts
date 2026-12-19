@@ -98,16 +98,18 @@ export function makeStage(n: number): StageDef {
   const boss = isBossStage(n);
   const count = waveCount(n);
   // 前几关只开中间三行，让新手不用一下子守五行
-  const open = n <= 2 ? 3 : n <= 5 ? 4 : ROWS;
+  const open = n <= 4 ? 3 : n <= 10 ? 4 : ROWS;
   const first = Math.floor((ROWS - open) / 2);
   const rowBias: number[] = [];
   for (let r = 0; r < ROWS; r++)
     rowBias.push(r >= first && r < first + open ? rng.range(0.5, 1.5) : 0);
   const waves: Wave[] = [];
+  // 新手期（前 40 关）每波的害虫少一些
+  const intro = n < 40 ? 0.6 + 0.4 * ((n - 1) / 39) : 1;
   for (let w = 0; w < count; w++) {
     waves.push(
       buildWave(
-        BUDGET0 * (1 + WAVE_STEP * w),
+        BUDGET0 * intro * (1 + WAVE_STEP * w),
         chosen,
         weights,
         rowBias,
