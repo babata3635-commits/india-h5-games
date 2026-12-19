@@ -1,6 +1,7 @@
 import { signAccountToken, uuid, type TokenInfo } from './crypto';
 import { getLimits, type Env } from './env';
 import { ApiError, bad } from './errors';
+import { banState, cleanBio } from './moderation';
 
 export type IdentityKind = 'phone' | 'email' | 'google';
 
@@ -12,6 +13,7 @@ const MAX_FAVORITES = 200;
 
 interface ProfileRow {
   nickname: string | null;
+  bio: string | null;
   avatar: string | null;
   lang: string | null;
   registered_at: number | null;
@@ -26,7 +28,7 @@ export function slug(v: unknown): string {
 async function profile(db: D1Database, userId: string) {
   return db
     .prepare(
-      'SELECT nickname, avatar, lang, registered_at, deleted_at FROM profiles WHERE user_id = ?',
+      'SELECT nickname, bio, avatar, lang, registered_at, deleted_at FROM profiles WHERE user_id = ?',
     )
     .bind(userId)
     .first<ProfileRow>();
@@ -264,7 +266,7 @@ const mask = (kind: string, v: string) => {
 };
 
 export async function getMe(db: D1Database, userId: string) {
-  const [u, p, ids] = await Promise.all([
+  const [u, p, ids, ban] = await Promise.all([
     db
       .prepare('SELECT id, balance, stars, status, created_at FROM users WHERE id = ?')
       .bind(userId)
@@ -280,6 +282,7 @@ export async function getMe(db: D1Database, userId: string) {
       .prepare('SELECT kind, value FROM identities WHERE user_id = ?')
       .bind(userId)
       .all<{ kind: IdentityKind; value: string }>(),
+    banState(db, userId, Date.now()),
   ]);
   if (!u) throw new ApiError('UNAUTHORIZED', 'unknown user');
   if (p?.deleted_at) throw new ApiError('ACCOUNT_DELETED', 'account was deleted');
@@ -296,6 +299,7 @@ export async function getMe(db: D1Database, userId: string) {
     registeredAt: p?.registered_at ?? null,
     createdAt: u.created_at,
     nickname: p?.nickname ?? null,
+    bio: p?.bio ?? null,
     avatar: p?.avatar ?? null,
     lang: p?.lang ?? null,
     phone: phone ? mask('phone', phone.value) : null,
@@ -303,7 +307,9 @@ export async function getMe(db: D1Database, userId: string) {
     google: !!idOf('google'),
     balance: u.balance,
     stars: u.stars,
-    status: u.status,
+    status: ban ? 'banned' : 'active',
+    /** 被禁用/拉黑时：类型、到期时间（拉黑为 null）、原因；正常为 null */
+    ban,
   };
 }
 
@@ -313,7 +319,8 @@ export async function updateProfile(
   b: Record<string, unknown>,
   now: number,
 ) {
-  const set: { nickname?: string; avatar?: string; lang?: string } = {};
+  const set: { nickname?: string; avatar?: string; lang?: string; bio?: string } = {};
+  if (b.bio !== undefined) set.bio = cleanBio(b.bio);
   if (b.nickname !== undefined) {
     if (typeof b.nickname !== 'string') throw bad('nickname is invalid');
     const n = b.nickname
@@ -335,11 +342,12 @@ export async function updateProfile(
   if (!Object.keys(set).length) throw bad('nothing to update');
   await db
     .prepare(
-      `INSERT INTO profiles (user_id, nickname, avatar, lang, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+      `INSERT INTO profiles (user_id, nickname, avatar, lang, bio, updated_at) VALUES (?1, ?2, ?3, ?4, NULLIF(?6, ''), ?5)
        ON CONFLICT (user_id) DO UPDATE SET nickname = COALESCE(?2, nickname), avatar = COALESCE(?3, avatar),
-         lang = COALESCE(?4, lang), updated_at = ?5`,
+         lang = COALESCE(?4, lang), bio = CASE WHEN ?6 IS NULL THEN bio ELSE NULLIF(?6, '') END,
+         updated_at = ?5`,
     )
-    .bind(userId, set.nickname ?? null, set.avatar ?? null, set.lang ?? null, now)
+    .bind(userId, set.nickname ?? null, set.avatar ?? null, set.lang ?? null, now, set.bio ?? null)
     .run();
 }
 
@@ -367,7 +375,7 @@ export async function deleteAccount(db: D1Database, userId: string, now: number)
     db
       .prepare(
         `INSERT INTO profiles (user_id, deleted_at, updated_at) VALUES (?1, ?2, ?2)
-         ON CONFLICT (user_id) DO UPDATE SET deleted_at = ?2, nickname = NULL, avatar = NULL, updated_at = ?2`,
+         ON CONFLICT (user_id) DO UPDATE SET deleted_at = ?2, nickname = NULL, avatar = NULL, bio = NULL, updated_at = ?2`,
       )
       .bind(userId, now),
   ]);

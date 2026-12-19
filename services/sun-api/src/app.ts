@@ -44,6 +44,16 @@ import {
   mockCheckoutSig,
   mockWebhook,
 } from './pay-providers';
+import {
+  banState,
+  banUser,
+  bannedError,
+  clearProfileField,
+  listUsers,
+  unbanUser,
+  userDetail,
+  type UserFilter,
+} from './moderation';
 import { authPartner, issueKey, issueStatus, type PartnerConfig } from './partner';
 import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
 import { enforce, hit, peek } from './ratelimit';
@@ -193,6 +203,11 @@ export function createApp() {
     if (!t) throw new ApiError('UNAUTHORIZED', 'missing or invalid token');
     c.set('userId', t.userId);
     c.set('auth', t);
+    // 被禁用/拉黑的账号只读：能看余额、流水和封禁原因，所有写操作（兑换、消耗、竞猜、对局、改资料、互转…）都拒绝
+    if (c.req.method !== 'GET' && c.req.path !== '/v1/auth/logout') {
+      const ban = await banState(c.env.DB, t.userId, Date.now());
+      if (ban) throw bannedError(ban);
+    }
     await next();
   };
   for (const p of [
@@ -735,26 +750,78 @@ export function createApp() {
 
   app.get('/v1/admin/users/:id', async (c) => {
     const u = await getUserOr404(c.env.DB, c.req.param('id'));
+    const ban = await banState(c.env.DB, u.id, Date.now());
     return c.json({
       userId: u.id,
       balance: u.balance,
       stars: u.stars,
-      status: u.status,
+      status: ban ? 'banned' : 'active',
+      ban,
       createdAt: u.created_at,
       lastSeenAt: u.last_seen_at,
       vip: await getVip(c.env.DB, u.id),
     });
   });
 
+  /** 旧接口（保留兼容）：banned = 拉黑，active = 解除。新后台用下面的 ban / unban。 */
   app.post('/v1/admin/users/:id/status', async (c) => {
     const status = (await body(c)).status;
     if (status !== 'active' && status !== 'banned') throw bad('status must be active or banned');
-    await getUserOr404(c.env.DB, c.req.param('id'));
-    await c.env.DB.prepare('UPDATE users SET status = ? WHERE id = ?')
-      .bind(status, c.req.param('id'))
-      .run();
-    await audit(c, 'user.status', { userId: c.req.param('id'), status });
+    const id = c.req.param('id');
+    if (status === 'banned') await banUser(c.env.DB, id, { days: null, reason: '' }, Date.now());
+    else await unbanUser(c.env.DB, id, null, Date.now());
+    await audit(c, 'user.status', { userId: id, status });
     return c.json({ ok: true });
+  });
+
+  // ---------- 用户管理 ----------
+
+  app.get('/v1/admin/users', async (c) => {
+    const filter = (c.req.query('filter') ?? 'all') as UserFilter;
+    if (!['all', 'active', 'suspended', 'blacklisted', 'bio'].includes(filter))
+      throw bad('filter is invalid');
+    const q = c.req.query('q');
+    if (q && q.length > 100) throw bad('q is too long');
+    const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
+    return c.json(
+      await listUsers(c.env.DB, { q, filter, limit, cursor: c.req.query('cursor') }, Date.now()),
+    );
+  });
+
+  app.get('/v1/admin/users/:id/detail', async (c) =>
+    c.json(await userDetail(c.env.DB, c.req.param('id'), Date.now())),
+  );
+
+  /** 封禁：带 days = 禁用 N 天（到期自动解除）；不带 days = 拉黑（永久，要手动解除）。 */
+  app.post('/v1/admin/users/:id/ban', async (c) => {
+    const b = await body(c);
+    const days = b.days === undefined || b.days === null ? null : int(b.days, 'days', 1, 3650);
+    const reason = str(b.reason, 'reason', 200).trim();
+    if (!reason) throw bad('reason is required');
+    const id = c.req.param('id');
+    const ban = await banUser(c.env.DB, id, { days, reason }, Date.now());
+    await audit(c, days === null ? 'user.blacklist' : 'user.suspend', { userId: id, days, reason });
+    return c.json({ ban });
+  });
+
+  app.post('/v1/admin/users/:id/unban', async (c) => {
+    const b = await body(c);
+    const reason = b.reason === undefined || b.reason === '' ? null : str(b.reason, 'reason', 200);
+    const id = c.req.param('id');
+    await unbanUser(c.env.DB, id, reason, Date.now());
+    await audit(c, 'user.unban', { userId: id, reason });
+    return c.json({ ok: true });
+  });
+
+  /** 清除违规签名或昵称。field: bio | nickname */
+  app.post('/v1/admin/users/:id/clear', async (c) => {
+    const b = await body(c);
+    if (b.field !== 'bio' && b.field !== 'nickname') throw bad('field must be bio or nickname');
+    const reason = str(b.reason ?? '违规内容', 'reason', 200);
+    const id = c.req.param('id');
+    const r = await clearProfileField(c.env.DB, id, b.field, reason, Date.now());
+    await audit(c, `user.clear_${b.field}`, { userId: id, reason });
+    return c.json(r);
   });
 
   app.post('/v1/admin/users/:id/adjust', async (c) => {

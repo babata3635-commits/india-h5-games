@@ -304,3 +304,36 @@ code {
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
+h3 {
+  font-size: 13px;
+  margin: 16px 0 8px;
+  color: var(--muted);
+}
+.pill {
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #e7f6ec;
+  color: var(--ok);
+  white-space: nowrap;
+}
+.pill.bad {
+  background: #fdecea;
+  color: var(--danger);
+}
+td.clip {
+  max-width: 280px;
+  overflow-wrap: anywhere;
+}
+tr.sel td {
+  background: var(--hover);
+}
+header nav {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+button.tab {
+  white-space: nowrap;
+}
