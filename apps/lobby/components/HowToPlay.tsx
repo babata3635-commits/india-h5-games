@@ -85,7 +85,7 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
 
         <p className="mt-3 text-center text-[11px] font-bold leading-snug text-[#c5bbd4]">{howto.wager ? tx.wagerNote : tx.sunNote}</p>
 
-        <button onClick={onClose} className="k24-ht-cta mt-4 w-full rounded-full bg-gradient-to-r from-[#f6c453] to-[#ff9f43] py-3.5 text-base font-black text-[#1a1024] active:scale-[.98]">{tx.play}</button>
+        <button data-testid="howto-play" onClick={onClose} className="k24-ht-cta mt-4 w-full rounded-full bg-gradient-to-r from-[#f6c453] to-[#ff9f43] py-3.5 text-base font-black text-[#1a1024] active:scale-[.98]">{tx.play}</button>
       </div>
     </div>
   );

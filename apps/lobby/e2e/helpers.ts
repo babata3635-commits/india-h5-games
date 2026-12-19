@@ -19,7 +19,13 @@ export interface GameWindow {
   };
 }
 
+/** 首次打开游戏会弹出 "How to play" 指引，盖住游戏；点 "Let's play!" 关掉。 */
+export async function dismissHowTo(page: Page) {
+  await page.getByTestId('howto-play').click({ timeout: 15_000 }).catch(() => {});
+}
+
 export async function gameFrame(page: Page): Promise<Frame> {
+  await dismissHowTo(page);
   const el = await page.getByTestId('game-frame').elementHandle();
   await expect.poll(async () => (await el!.contentFrame())?.url() ?? '').toContain('/games/');
   const frame = (await el!.contentFrame())!;
