@@ -5,6 +5,7 @@ import { SERVER_WALLET } from "@/lib/server-wallet";
 import { KEY_PLACEHOLDER, redeemErrorText } from "@/lib/redeem-text";
 import { celebrate } from "@/components/CoinBurst";
 import { useI18n } from "@/lib/i18n";
+import { SunMark, SunText } from "@/components/SunMark";
 
 const TIERS = [
   { inr: 50, sun: 150000, tag: "300% Bonus · 1x only", first: true },
@@ -79,7 +80,7 @@ export default function RechargePage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-      {toast && <div className="fixed inset-x-0 top-20 z-[70] mx-auto w-fit rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-xl">{toast}</div>}
+      {toast && <div className="fixed inset-x-0 top-20 z-[70] mx-auto w-fit rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-xl"><SunText text={toast} /></div>}
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -88,7 +89,7 @@ export default function RechargePage() {
         </div>
         <div className="rounded-2xl border border-[#3b2d60] bg-[#17131f] px-5 py-3">
           <div className="text-[10px] font-bold uppercase tracking-widest text-[#756b88]">Wallet</div>
-          <div className="text-2xl font-black text-[#f6c453]">☀ {balance.toLocaleString("en-IN")}</div>
+          <div className="text-2xl font-black text-[#f6c453]"><SunMark /> {balance.toLocaleString("en-IN")}</div>
         </div>
       </div>
 
@@ -102,7 +103,7 @@ export default function RechargePage() {
               {"tag" in tier && tier.tag && !claimed && <span className="absolute left-3 top-3 rounded-full bg-[#f6c453] px-2 py-1 text-[10px] font-black text-[#241426]">{tier.tag}</span>}
               {claimed && <span className="absolute left-3 top-3 rounded-full bg-[#29233a] px-2 py-1 text-[10px] font-black text-[#aaa0bf]">Claimed</span>}
               <div className="mt-8 text-2xl font-black text-white">₹{tier.inr.toLocaleString("en-IN")}</div>
-              <div className="mt-1 text-sm font-bold text-[#f6c453]">☀ {tier.sun.toLocaleString("en-IN")} Sun</div>
+              <div className="mt-1 text-sm font-bold text-[#f6c453]"><SunMark /> {tier.sun.toLocaleString("en-IN")} Sun</div>
               <div className="mt-4 text-xs font-bold text-[#aaa0bf]">{claimed ? "First top-up already used" : isFirst ? "First top-up only" : "Tap to recharge"}</div>
             </button>
           );
@@ -115,7 +116,7 @@ export default function RechargePage() {
           <input value={keyInput} onChange={(e) => setKeyInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") void redeem(); }} maxLength={24} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder={SERVER_WALLET ? KEY_PLACEHOLDER.server : KEY_PLACEHOLDER.local} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
           <button onClick={redeem} className="rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white">{t("redeemBtn")}</button>
         </div>
-        {keyMsg && <p className={`mt-3 text-xs font-bold ${keyMsg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{keyMsg.text}</p>}
+        {keyMsg && <p className={`mt-3 text-xs font-bold ${keyMsg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}><SunText text={keyMsg.text} /></p>}
         {redeemed.length > 0 && <p className="mt-2 text-[10px] text-[#756b88]">Redeemed on this device: {redeemed.join(", ")}</p>}
       </section>
 
@@ -125,7 +126,7 @@ export default function RechargePage() {
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-lg font-black text-white">{t("pay")} ₹{selected.inr.toLocaleString("en-IN")} INR</h3>
-                <p className="mt-1 text-xs text-[#aaa0bf]">{t("receive")} ☀ {selected.sun.toLocaleString("en-IN")} {t("sunUnit")}</p>
+                <p className="mt-1 text-xs text-[#aaa0bf]">{t("receive")} <SunMark /> {selected.sun.toLocaleString("en-IN")} {t("sunUnit")}</p>
               </div>
               <button onClick={() => setSelected(null)} className="text-xl text-[#756b88]" aria-label="Close">×</button>
             </div>

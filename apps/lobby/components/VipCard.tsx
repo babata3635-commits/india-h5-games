@@ -5,6 +5,7 @@ import { useState } from "react";
 import { VIP_TIERS, type VipStatus } from "@khelo/sun-vip";
 import { useI18n } from "@/lib/i18n";
 import { VIP_LOOKS, VipBadge } from "./VipBadge";
+import { SunMark, SunText } from "./SunMark";
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
 const short = (n: number) => (n >= 10_000_000 ? `${n / 10_000_000} Cr` : n >= 100_000 ? `${n / 100_000} L` : fmt(n));
@@ -39,7 +40,7 @@ export function VipCard({ vip, onLogin }: { vip: VipStatus | null; onLogin?: () 
         <div className="min-w-0 flex-1">
           <div className="text-xs font-bold text-[#aaa0bf]">{t("vipStatus")}</div>
           <div className="text-2xl font-black" style={{ color: look.fill[0] }} data-testid="vip-level">VIP {vip.level}</div>
-          <div className="text-xs text-[#aaa0bf]">{t("vipSpent")}: <b className="text-white">☀ {fmt(vip.spent)}</b></div>
+          <div className="text-xs text-[#aaa0bf]">{t("vipSpent")}: <b className="text-white"><SunMark /> {fmt(vip.spent)}</b></div>
         </div>
       </div>
 
@@ -48,7 +49,7 @@ export function VipCard({ vip, onLogin }: { vip: VipStatus | null; onLogin?: () 
           <div className="h-full rounded-full" style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${look.fill[1]}, ${look.fill[0]})` }} />
         </div>
         <div className="mt-1.5 text-xs font-bold text-[#ddd5eb]">
-          {vip.nextAt === null ? t("vipMaxed") : t("vipToNext").replace("{n}", fmt(vip.nextAt - vip.spent)).replace("{l}", String(vip.level + 1))}
+          {vip.nextAt === null ? t("vipMaxed") : <SunText text={t("vipToNext").replace("{n}", fmt(vip.nextAt - vip.spent)).replace("{l}", String(vip.level + 1))} />}
         </div>
       </div>
 
@@ -69,7 +70,7 @@ export function VipCard({ vip, onLogin }: { vip: VipStatus | null; onLogin?: () 
                 <li key={tier.level} className={`flex flex-col items-center rounded-xl border p-2 text-center ${me ? "border-[#f6c453] bg-[#2a2010]" : "border-[#29233a] bg-[#0f0b15]/60"}`}>
                   <VipBadge level={tier.level} size={52} />
                   <div className="mt-1 text-xs font-black text-white">VIP{tier.level}{me && <span className="ml-1 text-[10px] text-[#f6c453]">· {t("vipYou")}</span>}</div>
-                  <div className="text-[10px] text-[#aaa0bf]">{t("vipNeed")} ☀ {short(tier.minSpent)}</div>
+                  <div className="text-[10px] text-[#aaa0bf]">{t("vipNeed")} <SunMark /> {short(tier.minSpent)}</div>
                   <div className="text-[10px] font-bold text-[#7ee2a8]">{t("vipKeyBonus")} +{tier.redeemBonusPct}%</div>
                 </li>
               );

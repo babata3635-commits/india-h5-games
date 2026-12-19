@@ -9,6 +9,7 @@ import { SERVER_WALLET } from "@/lib/server-wallet";
 import { celebrate } from "@/components/CoinBurst";
 import ServerAuthModal from "@/components/ServerAuthModal";
 import type { AuthOpen } from "@/lib/ui";
+import { SunText } from "@/components/SunMark";
 
 /** 有 sun-api 时用真实的验证码 / Google 登录；没有时（仅本地开发）沿用浏览器本地账号。 */
 export default function AuthModal({ open, onClose }: { open: AuthOpen; onClose: () => void }) {
@@ -53,7 +54,7 @@ function LocalAuthModal({ onClose }: { onClose: () => void }) {
           <div className="k24-logo text-2xl font-black tracking-[-.04em]">KHELO24</div>
           <h2 className="mt-3 text-xl font-black text-white">{t("authTitle")}</h2>
           {/* 服务端钱包默认不发注册奖励（游客号可以无限刷），所以不显示"注册送 Sun" */}
-          {!SERVER_WALLET && <p className="mt-1 text-sm font-bold text-[#f6c453]">{t("authSub")}</p>}
+          {!SERVER_WALLET && <p className="mt-1 text-sm font-bold text-[#f6c453]"><SunText text={t("authSub")} /></p>}
 
           <div className="mt-5 grid grid-cols-2 rounded-xl bg-[#0f0b15] p-1">
             {(["phone", "email"] as const).map((m) => (

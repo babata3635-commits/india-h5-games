@@ -5,6 +5,7 @@ import { useI18n, type Lang } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { getWalletBackend } from "@/lib/sun-wallet";
 import { ITEM_ICON, ITEM_LABEL } from "@/components/SpendConfirmModal";
+import { SunMark } from "@/components/SunMark";
 
 const TEXT: Partial<Record<Lang, { title: string; sub: string; from: string; redeem: string }>> = {
   en: { title: "Use Sun in this game", sub: "Tap the item inside the game. You always confirm the price before any Sun is spent.", from: "from", redeem: "Redeem a Key" },
@@ -32,7 +33,7 @@ export default function SunItemsStrip({ gameId, items }: { gameId: string; items
   return (
     <div data-testid="sun-items" className="mt-4 rounded-2xl border border-[#f6c453]/30 bg-gradient-to-r from-[#2a1d12] via-[#201528] to-[#17131f] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-black text-[#f6c453]">☀️ {tx.title}</h2>
+        <h2 className="text-sm font-black text-[#f6c453]"><SunMark /> {tx.title}</h2>
         <button onClick={openRedeem} className="rounded-full border border-[#f6c453]/60 px-3 py-1.5 text-[11px] font-black text-[#f6c453] hover:bg-[#f6c453]/10">🎁 {tx.redeem}</button>
       </div>
       <p className="mt-1 text-xs leading-5 text-[#aaa0bf]">{tx.sub}</p>
@@ -42,7 +43,7 @@ export default function SunItemsStrip({ gameId, items }: { gameId: string; items
             <span className="text-xl" aria-hidden>{ITEM_ICON[r.item]}</span>
             <span className="min-w-0">
               <span className="block truncate text-xs font-black text-white">{label[r.item]}</span>
-              <span className="block text-[11px] font-bold text-[#f6c453]">☀️ {r.min.toLocaleString("en-IN")}{r.tiered ? ` ${tx.from}` : ""}</span>
+              <span className="block text-[11px] font-bold text-[#f6c453]"><SunMark /> {r.min.toLocaleString("en-IN")}{r.tiered ? ` ${tx.from}` : ""}</span>
             </span>
           </div>
         ))}

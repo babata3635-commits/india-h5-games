@@ -8,6 +8,7 @@ import { backend } from "@/lib/backend";
 import { getBalance, getUser, getVip, useStore, type User } from "@/lib/store";
 import { VipAvatar } from "@/components/VipBadge";
 import { setMuted, useMuted } from "@/lib/music";
+import { SunMark } from "@/components/SunMark";
 
 const STYLES = `
 .k24-logo{background:linear-gradient(90deg,#f6c453,#ff6ec7,#7c5cff,#38e1ff,#f6c453);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(255,110,199,.45))}
@@ -80,7 +81,7 @@ export default function PortalHeader() {
         <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
         <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
           <div className="flex min-w-0 items-center rounded-full border border-[#3b2d60] bg-[#17131f] p-1">
-            <span className="min-w-0 truncate px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}>☀️ <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
+            <span className="min-w-0 truncate px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}><SunMark /> <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
             <Link href="/recharge" className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[11px] font-black text-white sm:px-3" aria-label={t("recharge")}><span className="sm:hidden">+</span><span className="hidden sm:inline">{t("recharge")}</span></Link>
           </div>
           <button onClick={openRedeem} className="k24-shimmer flex shrink-0 items-center rounded-full border-2 border-[#f6c453] bg-gradient-to-r from-[#3a2408] to-[#241d31] px-2.5 py-1.5 text-xs font-black text-[#f6c453] shadow-[0_0_22px_rgba(246,196,83,.55)]" aria-label={t("redeemKey")}>
@@ -111,7 +112,7 @@ export default function PortalHeader() {
                     <div className="text-[10px] text-[#756b88]">{t("uid")} {user.uid}</div>
                   </div>
                   <Link href="/profile" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">👤 {t("profile")}</Link>
-                  <Link href="/recharge" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">☀️ {t("rechargeCenter")}</Link>
+                  <Link href="/recharge" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]"><SunMark /> {t("rechargeCenter")}</Link>
                   <button onClick={() => { setMenu(false); openRedeem(); }} className="block w-full px-4 py-2.5 text-left text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">🎁 {t("redeemKey")}</button>
                   <button onClick={() => { setMenu(false); backend.signOut(); }} className="block w-full border-t border-[#29233a] px-4 py-2.5 text-left text-sm font-bold text-[#ff7a9a] hover:bg-[#241d31]">{t("logout")}</button>
                 </div>
