@@ -29,6 +29,13 @@ export const HOWTO: Record<string, HowTo> = {
       sunTip("Chase the target before you are out. Use Sun to replay a ball or revive.", "आउट होने से पहले लक्ष्य पूरा करें। Sun से गेंद दोबारा डलवाएँ या रिवाइव करें।"),
     ],
   },
+  goti: {
+    steps: [
+      { gesture: "tap", icon: "🎲", en: "Tap the dice on your card. Roll a 6 to bring a goti out of your yard.", hi: "अपने कार्ड पर पासे को टैप करें। गोटी बाहर निकालने के लिए 6 लाना होगा।" },
+      { gesture: "tap", icon: "👑", en: "Tap a goti to move it. Race all of them round the board to the crown. Land on a rival to send it home!", hi: "चलाने के लिए गोटी पर टैप करें। सबको बोर्ड घुमाकर मुकुट तक पहुँचाओ। विरोधी पर पहुँचकर उसे वापस भेजो!" },
+      sunTip("Flowers are safe squares. Use Sun to re-roll, shield a goti or bring back a knocked-out one.", "फूल वाले खाने सुरक्षित हैं। Sun से दोबारा पासा फेंको, गोटी को शील्ड दो या कटी गोटी वापस लाओ।"),
+    ],
+  },
   chakka: {
     steps: [
       { gesture: "watch", icon: "🎯", en: "Watch the ring close in on the ball as it comes to you.", hi: "गेंद आते समय रिंग को सिकुड़ते हुए देखें।" },
