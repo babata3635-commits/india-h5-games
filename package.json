@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @khelo/lobby --filter @khelo/game-template dev",
+    "dev": "pnpm --parallel --filter @khelo/lobby --filter @khelo/game-template --filter \"./games/*\" dev",
     "build": "pnpm -r --filter !@khelo/lobby build && pnpm --filter @khelo/lobby build",
     "lint": "eslint .",
     "format": "prettier --write .",

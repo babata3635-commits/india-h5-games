@@ -15,6 +15,7 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
+    "@khelo/sun-rounds": "workspace:*",
     "hono": "^4"
   },
   "devDependencies": {

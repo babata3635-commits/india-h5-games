@@ -1,7 +1,7 @@
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import { safeEqual, signToken, verifyToken } from './crypto';
-import { configProblem, getLimits, type Env } from './env';
+import { blockedCountries, configProblem, getLimits, type Env } from './env';
 import { ApiError, bad } from './errors';
 import {
   createBatch,
@@ -31,6 +31,14 @@ import {
 import { authPartner, issueKey, issueStatus, type PartnerConfig } from './partner';
 import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
 import { enforce, hit, peek } from './ratelimit';
+import {
+  actRound,
+  currentRound,
+  putWagerConfig,
+  startRound,
+  wagerConfig,
+  wagerInfo,
+} from './rounds';
 import { endSession, startSession } from './sessions';
 import { getStats } from './stats';
 import { adjust, getUser, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
@@ -67,6 +75,11 @@ function gameId(v: unknown): string {
 }
 
 const ip = (c: C) => c.req.header('cf-connecting-ip') ?? 'unknown';
+/** 请求来自哪个国家（Cloudflare 按 IP 判断）。本地开发没有这个值。 */
+const country = (c: C) =>
+  ((c.req.raw as unknown as { cf?: { country?: string } }).cf?.country ??
+    c.req.header('cf-ipcountry')) ||
+  undefined;
 
 /**
  * ALLOWED_ORIGINS 是逗号分隔的列表。每一项可以是：
@@ -168,6 +181,7 @@ export function createApp() {
     '/v1/pay/packages',
     '/v1/pay/orders',
     '/v1/pay/orders/*',
+    '/v1/rounds/*',
   ])
     app.use(p, auth);
 
@@ -375,6 +389,67 @@ export function createApp() {
       if (evt) await handlePayEvent(c.env, PROVIDERS.mock, evt, Date.now());
     }
     return c.redirect(`${o.return_url}?order=${o.id}&pay=${paid ? 'return' : 'cancel'}`, 303);
+  });
+
+  // ---------- 竞猜对局（结果由服务端产生，见 src/rounds.ts） ----------
+
+  const roundLimit = (c: C) =>
+    enforce(
+      c.env.DB,
+      `round:user:${c.get('userId')}`,
+      getLimits(c.env).roundPerUser,
+      60,
+      Date.now(),
+    );
+
+  app.get('/v1/rounds/config', async (c) => {
+    const gid = gameId(c.req.query('gameId'));
+    return c.json({ info: await wagerInfo(c.env, c.get('userId'), gid, Date.now(), country(c)) });
+  });
+
+  app.get('/v1/rounds/current', async (c) => {
+    const gid = gameId(c.req.query('gameId'));
+    return c.json({ round: await currentRound(c.env.DB, c.get('userId'), gid) });
+  });
+
+  app.post('/v1/rounds/start', async (c) => {
+    await roundLimit(c);
+    const b = await body(c);
+    const clientRoundId = b.clientRoundId;
+    if (typeof clientRoundId !== 'string' || !SAFE_ID.test(clientRoundId))
+      throw bad('clientRoundId must be 8-100 chars of [A-Za-z0-9_.:-]');
+    if (JSON.stringify(b.params ?? null).length > 2000) throw bad('params too large');
+    const round = await startRound(
+      c.env,
+      c.get('userId'),
+      { gameId: gameId(b.gameId), clientRoundId, params: b.params ?? {} },
+      Date.now(),
+      country(c),
+    );
+    return c.json({ round });
+  });
+
+  app.post('/v1/rounds/act', async (c) => {
+    await roundLimit(c);
+    const b = await body(c);
+    for (const k of ['roundId', 'actionId'] as const)
+      if (typeof b[k] !== 'string' || !SAFE_ID.test(b[k] as string))
+        throw bad(`${k} must be 8-100 chars of [A-Za-z0-9_.:-]`);
+    if (JSON.stringify(b.action ?? null).length > 2000) throw bad('action too large');
+    const round = await actRound(
+      c.env,
+      c.get('userId'),
+      {
+        gameId: gameId(b.gameId),
+        roundId: b.roundId as string,
+        actionId: b.actionId as string,
+        seq: int(b.seq, 'seq', 0, 10_000),
+        action: b.action,
+      },
+      Date.now(),
+      country(c),
+    );
+    return c.json({ round });
   });
 
   // ---------- 合作方接口（短剧站的服务器调用，不能从浏览器调用） ----------
@@ -593,6 +668,24 @@ export function createApp() {
     return c.json(row);
   });
 
+  app.get('/v1/admin/wager-games/:gameId', async (c) => {
+    const gid = gameId(c.req.param('gameId'));
+    return c.json({
+      gameId: gid,
+      config: await wagerConfig(c.env.DB, gid),
+      limits: wagerLimits(c.env),
+    });
+  });
+
+  /** 改竞猜游戏参数（押注范围、返奖率、开关）。请求体是要覆盖的字段，整体替换之前的覆盖项。 */
+  app.put('/v1/admin/wager-games/:gameId', async (c) => {
+    const gid = gameId(c.req.param('gameId'));
+    const b = await body(c);
+    const config = await putWagerConfig(c.env.DB, gid, b, Date.now());
+    await audit(c, 'wager-games.put', { gameId: gid, override: b });
+    return c.json({ gameId: gid, config, limits: wagerLimits(c.env) });
+  });
+
   app.get('/v1/admin/sessions/flagged', async (c) => {
     const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
     const { results } = await c.env.DB.prepare(
@@ -612,6 +705,18 @@ export function createApp() {
 
   return app;
 }
+
+const wagerLimits = (env: Env) => {
+  const l = getLimits(env);
+  return {
+    wagerEnabled: l.wagerEnabled,
+    wagerDailyLossCap: l.wagerDailyLossCap,
+    wagerDailyStakeCap: l.wagerDailyStakeCap,
+    wagerMinAge: l.wagerMinAge,
+    wagerFreeSunOnly: l.wagerFreeSunOnly,
+    blockedCountries: blockedCountries(env),
+  };
+};
 
 async function ledgerPage(
   db: D1Database,

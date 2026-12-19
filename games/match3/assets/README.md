@@ -13,4 +13,4 @@
 | stone | 预留：不可破坏障碍（当前关卡未使用） |
 | sel_ring / hint_glow / fx_spark | 选中框、提示高亮、消除火花 |
 
-背景：`assets/bg/bg_board.webp`（720×1280）。音效：swap、match、combo、crate_break、special、invalid。
+背景：`assets/bg/bg_board.webp`（720×1280）。音效：swap、match、combo、crate_break、special、invalid。背景音乐 `audio/music`（36 秒循环，木琴风旋律 + 轻快手鼓）。

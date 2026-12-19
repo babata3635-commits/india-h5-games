@@ -9,6 +9,7 @@ import {
   type InitResult,
   type ProgressPayload,
   type ResponsePayload,
+  type RoundPayload,
   type SpendOkResult,
   type SpendPayload,
 } from './protocol';
@@ -17,6 +18,7 @@ import {
   WalletError,
   findPrice,
   type PriceItem,
+  type RoundRequest,
   type SunItem,
   type WalletBackend,
 } from './types';
@@ -35,6 +37,8 @@ export interface HostUI {
   confirmSpend(prompt: SpendPrompt): Promise<boolean>;
   /** 余额不足：打开 Key 兑换窗口。返回 true 表示玩家兑换成功（余额已增加）。 */
   promptRedeem(prompt: SpendPrompt): Promise<boolean>;
+  /** 游戏要求打开兑换窗口（竞猜游戏余额不足时）。可选。 */
+  openRedeem?(): void;
 }
 
 export interface SunHostOptions {
@@ -117,6 +121,18 @@ export class SunHost {
           break;
         case 'gameOver':
           await this.onGameOver(msg.payload as ProgressPayload);
+          break;
+        case 'round':
+          if (msg.id) await this.onRound(msg.id, msg.payload as RoundPayload);
+          break;
+        case 'reveal': {
+          // 游戏播完开奖动画，现在可以在大厅显示新余额了
+          const w = await this.opts.wallet.getWallet();
+          this.opts.onBalance?.(w.balance);
+          break;
+        }
+        case 'openRedeem':
+          this.opts.ui.openRedeem?.();
           break;
         default:
         // 忽略不认识的消息
@@ -216,6 +232,26 @@ export class SunHost {
     } finally {
       this.spending = false;
       this.resume();
+    }
+  }
+
+  private async onRound(id: string, p: RoundPayload) {
+    const wallet = this.opts.wallet;
+    const op = (p as { op?: unknown } | null)?.op;
+    if (!wallet.round) return this.fail(id, 'error', 'unsupported');
+    if (op !== 'config' && op !== 'current' && op !== 'start' && op !== 'act')
+      return this.fail(id, 'error', 'bad_request');
+    const req = { ...p, gameId: this.opts.gameId } as RoundRequest;
+    try {
+      const res = await wallet.round(req);
+      const defer = (p as { defer?: boolean }).defer === true;
+      if ((res.op === 'start' || res.op === 'act') && !defer)
+        this.opts.onBalance?.(res.round.balance);
+      this.respond(id, { ok: true, result: res });
+    } catch (e) {
+      if (e instanceof WalletError)
+        return this.fail(id, e.code === 'INSUFFICIENT' ? 'insufficient' : 'error', e.code);
+      throw e;
     }
   }
 

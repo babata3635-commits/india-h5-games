@@ -2,10 +2,10 @@
 // 阳光 SDK 用的钱包后端（SunHost 通过它查余额、查价格、扣费）。
 //
 // - 设置了 NEXT_PUBLIC_SUN_API：ServerWallet，全部走 sun-api（HttpWallet）。
-// - 没设置（本地开发）：StoreWallet，接浏览器本地账户（lib/store.ts），价格用大厅的默认价格表。
+// - 没设置（本地开发）：StoreWallet，接浏览器本地账户（lib/store.ts），价格读 content/economy/prices.json（含分档价）。
 // 两种情况下游戏都只报道具名，不能自己报价。
+import { LocalRounds, RoundError, type RoundRequest } from "@khelo/sun-rounds";
 import {
-  DEFAULT_PRICES,
   WalletError,
   findPrice,
   type PriceItem,
@@ -13,6 +13,7 @@ import {
   type SpendResult,
   type WalletBackend,
 } from "@khelo/sun-sdk";
+import { localPrices } from "@/lib/local-prices";
 import { SERVER_WALLET, getHttpWallet, setServerBalance } from "@/lib/server-wallet";
 import { addSun, getBalance, getUser, redeemKey, signIn } from "@/lib/store";
 
@@ -39,7 +40,12 @@ function loadOrders(): Record<string, SpendResult> {
 }
 
 export class StoreWallet implements WalletBackend {
-  constructor(private prices: PriceItem[] = DEFAULT_PRICES) {}
+  /** 不传价格表时按游戏读 content/economy/prices.json（见 lib/local-prices.ts）。 */
+  constructor(private prices?: PriceItem[]) {}
+
+  private pricesFor(gameId: string) {
+    return this.prices ?? localPrices(gameId);
+  }
 
   /** 没登录就自动用游客账号登录，这样进游戏就有钱包。 */
   async login() {
@@ -57,8 +63,8 @@ export class StoreWallet implements WalletBackend {
     return { credited: res.amount, balance: getBalance() };
   }
 
-  async getPrices(_gameId: string) {
-    return this.prices.map((p) => ({ ...p }));
+  async getPrices(gameId: string) {
+    return this.pricesFor(gameId).map((p) => ({ ...p }));
   }
 
   async spend(req: SpendRequest): Promise<SpendResult> {
@@ -66,7 +72,7 @@ export class StoreWallet implements WalletBackend {
     const done = orders[req.clientOrderId];
     if (done) return { ...done, balance: getBalance() };
 
-    const price = findPrice(this.prices, req.item, req.level);
+    const price = findPrice(this.pricesFor(req.gameId), req.item, req.level);
     if (price === undefined) throw new WalletError("UNKNOWN", `no price for ${req.item}`);
     if (getBalance() < price) throw new WalletError("INSUFFICIENT");
 
@@ -90,6 +96,23 @@ export class StoreWallet implements WalletBackend {
 
   async endSession(_req: { sessionId: string; score: number; level: number; tickets: string[] }) {
     return { ok: true };
+  }
+
+  private rounds?: LocalRounds;
+  /** 本地钱包的竞猜对局：规则同服务端（@khelo/sun-rounds），只用于没有 sun-api 的本地开发。 */
+  async round(req: RoundRequest) {
+    this.rounds ??= new LocalRounds({
+      storage: sessionStorage,
+      storageKey: "k24_local_rounds",
+      getBalance,
+      addBalance: (d, note) => addSun(d, { type: d < 0 ? "bet" : "win", note }),
+    });
+    try {
+      return await this.rounds.handle(req);
+    } catch (e) {
+      if (e instanceof RoundError) throw new WalletError(e.message === "INSUFFICIENT" ? "INSUFFICIENT" : e.code === "ROUND_CONFLICT" ? "ROUND_CONFLICT" : "UNKNOWN", e.message);
+      throw e;
+    }
   }
 }
 
@@ -125,6 +148,13 @@ class ServerWallet implements WalletBackend {
   }
   endSession(req: { sessionId: string; score: number; level: number; tickets: string[] }) {
     return this.api.endSession(req);
+  }
+  /** 竞猜对局：结果由 sun-api 产生。defer 时先不更新页头余额，等游戏播完开奖动画发 reveal。 */
+  async round(req: RoundRequest) {
+    const r = await this.api.round(req);
+    const defer = "defer" in req && req.defer === true;
+    if ((r.op === "start" || r.op === "act") && !defer) setServerBalance(r.round.balance);
+    return r;
   }
 }
 

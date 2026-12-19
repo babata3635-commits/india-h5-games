@@ -36,6 +36,8 @@ export interface Env {
   NOWPAYMENTS_IPN_SECRET?: string;
   /** 模拟支付渠道（不连任何支付平台，用来联调和自动化测试）。只在测试模式下生效 */
   PAY_MOCK_SECRET?: string;
+  /** 可选：这些国家的 IP 不能玩竞猜，例如 "IN"。见 blockedCountries */
+  WAGER_BLOCKED_COUNTRIES?: string;
 }
 
 export interface Limits {
@@ -75,6 +77,33 @@ export interface Limits {
   keyMaxAmount: number;
   /** 统计按天分组用的时区偏移（分钟），默认印度时间 +5:30 */
   statsTzOffsetMin: number;
+  /** 竞猜类游戏总开关：1 开，0 关（关掉后不能开新局，已开的局可以收尾） */
+  wagerEnabled: number;
+  /** 竞猜：每个用户每天净亏损上限（Sun，按统计时区分天）。0 = 不限 */
+  wagerDailyLossCap: number;
+  /** 竞猜：每个用户每天押注总额上限。0 = 不限 */
+  wagerDailyStakeCap: number;
+  /** 竞猜：进入前让玩家确认的最低年龄。0 = 不显示 */
+  wagerMinAge: number;
+  /** 竞猜：每用户每分钟请求次数 */
+  roundPerUser: number;
+  /**
+   * 默认 0（关）。1 = 竞猜只能用「非充值来源」的 Sun（Key 兑换、赠送、竞猜赢的）。充值买来的 Sun 只能买道具。
+   * 充值的 Sun 按「先花充值的」算：可押注余额 = 余额 − max(0, 累计充值 − 累计道具消费)。
+   * 法律风险见 docs/contracts/wallet-api.md「竞猜对局」，上线前请律师确认。
+   */
+  wagerFreeSunOnly: number;
+}
+
+/**
+ * 竞猜按地区屏蔽：ISO 国家代码，逗号分隔，例如 "IN" 或 "IN,PK"。空 = 不屏蔽。
+ * 国家取 Cloudflare 的 request.cf.country / cf-ipcountry（按 IP 判断，VPN 可以绕过，只是合规上的一道门）。
+ */
+export function blockedCountries(env: Env): string[] {
+  return (env.WAGER_BLOCKED_COUNTRIES ?? '')
+    .split(',')
+    .map((s) => s.trim().toUpperCase())
+    .filter((s) => /^[A-Z]{2}$/.test(s));
 }
 
 export const DEFAULT_LIMITS: Limits = {
@@ -100,6 +129,12 @@ export const DEFAULT_LIMITS: Limits = {
   batchMaxCount: 2000,
   keyMaxAmount: 10_000_000,
   statsTzOffsetMin: 330,
+  wagerEnabled: 1,
+  wagerDailyLossCap: 200_000,
+  wagerDailyStakeCap: 0,
+  wagerMinAge: 18,
+  roundPerUser: 120,
+  wagerFreeSunOnly: 0,
 };
 
 export function getLimits(env: Env): Limits {

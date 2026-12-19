@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 
-/** 四个场地共用一张街景，用色调和地面颜色区分（内容组以后可以换成独立背景）。 */
-const VENUES: Record<string, { tint: number; sky: number; ground: number }> = {
-  'cricket.venue.gully': { tint: 0xffffff, sky: 0x8fd8f3, ground: 0xc9b59b },
-  'cricket.venue.rooftop': { tint: 0xffd2a6, sky: 0xf7b27a, ground: 0xb99a84 },
-  'cricket.venue.beach': { tint: 0xfff3c9, sky: 0x8fe0ea, ground: 0xe6d09a },
-  'cricket.venue.maidan': { tint: 0xd8f5c4, sky: 0x86d6c0, ground: 0x93bf73 },
+/** 每个场地一张独立背景（1024×768，球道中线都在图上 y=662），sky/ground 用来填满背景图以外的区域。 */
+const VENUES: Record<string, { bg: string; sky: number; ground: number }> = {
+  'cricket.venue.gully': { bg: 'bg_gully', sky: 0x8fd8f3, ground: 0xc9b59b },
+  'cricket.venue.rooftop': { bg: 'bg_rooftop', sky: 0xf7a072, ground: 0xb99a84 },
+  'cricket.venue.beach': { bg: 'bg_beach', sky: 0x7fd8ee, ground: 0xe6d09a },
+  'cricket.venue.maidan': { bg: 'bg_maidan', sky: 0x86d6e8, ground: 0x93bf73 },
 };
 
 export function pitchLine(scene: Phaser.Scene) {
@@ -25,10 +25,9 @@ export function drawVenue(scene: Phaser.Scene, venue?: string) {
     .setOrigin(0)
     .setDepth(-99);
   scene.add
-    .image(W / 2, top, 'bg_gully')
+    .image(W / 2, top, v.bg)
     .setOrigin(0.5, 0)
     .setScale(s)
-    .setTint(v.tint)
     .setDepth(-98);
   // 太阳光晕
   scene.add

@@ -2,7 +2,7 @@
 
 - 主写：支付线程　状态：代码已完成，**测试/沙箱模式**；还没有任何真实商户账号
 - 代码：`services/sun-api/src/pay.ts`（下单、入账）、`src/pay-providers.ts`（各渠道适配）、迁移 `0005_payments.sql`、大厅 `apps/lobby/app/recharge` + `lib/pay.ts`
-- 接口：`docs/contracts/wallet-api.md` 2.5 节
+- 接口：`docs/contracts/wallet-api.md` 2.6 节
 
 ## 1. 渠道组合（推荐）
 

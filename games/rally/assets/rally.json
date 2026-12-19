@@ -1,0 +1,295 @@
+{
+ "frames": {
+  "auto_0": {
+   "frame": {
+    "x": 54,
+    "y": 2,
+    "w": 300,
+    "h": 200
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 200
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 200
+   }
+  },
+  "auto_1": {
+   "frame": {
+    "x": 358,
+    "y": 2,
+    "w": 300,
+    "h": 200
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 200
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 200
+   }
+  },
+  "auto_2": {
+   "frame": {
+    "x": 662,
+    "y": 2,
+    "w": 300,
+    "h": 200
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 200
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 200
+   }
+  },
+  "auto_3": {
+   "frame": {
+    "x": 2,
+    "y": 426,
+    "w": 300,
+    "h": 200
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 300,
+    "h": 200
+   },
+   "sourceSize": {
+    "w": 300,
+    "h": 200
+   }
+  },
+  "badge_0": {
+   "frame": {
+    "x": 570,
+    "y": 426,
+    "w": 112,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 112
+   }
+  },
+  "badge_1": {
+   "frame": {
+    "x": 686,
+    "y": 426,
+    "w": 112,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 112
+   }
+  },
+  "badge_2": {
+   "frame": {
+    "x": 802,
+    "y": 426,
+    "w": 112,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 112
+   }
+  },
+  "badge_3": {
+   "frame": {
+    "x": 2,
+    "y": 630,
+    "w": 112,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 112,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 112,
+    "h": 112
+   }
+  },
+  "dust": {
+   "frame": {
+    "x": 286,
+    "y": 630,
+    "w": 64,
+    "h": 48
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 48
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 48
+   }
+  },
+  "finish": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 48,
+    "h": 420
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 420
+   },
+   "sourceSize": {
+    "w": 48,
+    "h": 420
+   }
+  },
+  "flag": {
+   "frame": {
+    "x": 118,
+    "y": 630,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "ticket": {
+   "frame": {
+    "x": 438,
+    "y": 426,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "trophy": {
+   "frame": {
+    "x": 306,
+    "y": 426,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
+  "wheel": {
+   "frame": {
+    "x": 218,
+    "y": 630,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  }
+ },
+ "meta": {
+  "app": "khelo24 content pipeline",
+  "version": "1",
+  "image": "rally.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 1024
+  },
+  "scale": "1"
+ }
+}

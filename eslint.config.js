@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/out/**',
       '**/.next/**',
       '**/coverage/**',
+      '**/.wrangler/**',
       '**/next-env.d.ts',
       'apps/lobby/public/**',
       // 内容组的美术生成脚本（Python + 一个 CommonJS 小脚本），不进产物

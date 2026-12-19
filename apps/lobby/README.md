@@ -3,7 +3,7 @@
 Next.js 15（App Router）+ Tailwind 4。由原来的 khelo24 单仓库整体迁入，提交历史保留。
 
 ```bash
-pnpm dev                                   # 在仓库根目录：大厅 :3000 + 模板游戏 :5174
+pnpm dev                                   # 在仓库根目录：大厅 :3000 + 模板游戏 :5174 + games/ 下所有游戏
 pnpm build && pnpm --filter @khelo/lobby e2e   # 冒烟测试（Playwright）
 ```
 

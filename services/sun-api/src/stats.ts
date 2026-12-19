@@ -45,6 +45,8 @@ export async function getStats(env: Env, days: number, now: number) {
     const of = (type: string) => daily!.results.find((r) => r.day === d && r.type === type);
     const redeem = of('redeem');
     const spend = of('spend');
+    const bet = of('bet');
+    const win = of('win');
     rows.push({
       date: new Date(d * 86_400_000).toISOString().slice(0, 10),
       redeemCount: redeem?.n ?? 0,
@@ -53,6 +55,10 @@ export async function getStats(env: Env, days: number, now: number) {
       spendCount: spend?.n ?? 0,
       spendAmount: spend ? -spend.total : 0,
       spendUsers: spend?.users ?? 0,
+      // 竞猜：押注总额、派奖总额（押注 − 派奖 = 回收的 Sun）
+      betAmount: bet ? -bet.total : 0,
+      betUsers: bet?.users ?? 0,
+      winAmount: win?.total ?? 0,
     });
   }
   return {
