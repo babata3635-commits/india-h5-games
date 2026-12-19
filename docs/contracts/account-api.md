@@ -49,16 +49,16 @@
 
 ## 个人中心
 
-| 接口                                    | 说明                                                                                                                                                  |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/me`                            | `{ userId, shortId, registered, registeredAt, createdAt, nickname, avatar, lang, phone, email, google, balance, stars, status }`。手机号/邮箱已打码。 |
-| `PUT /v1/me`                            | `{ nickname?, avatar?, lang? }`。昵称 2–20 字符（去掉控制字符和 `<>`）；头像只能是 accounts.ts 里 `AVATARS` 之一；语言 `en` / `hi`。返回新的 `/me`。  |
-| `POST /v1/me/delete`                    | `{ confirm: "DELETE" }`。解绑所有身份（号码可重新注册）、清资料/收藏/最近玩过、吊销所有登录。剩余 Sun 作废；账本作为财务记录保留。                    |
-| `GET /v1/me/favorites`                  | `{ items: [{ slug, at }] }`，最多 200 个                                                                                                              |
-| `PUT` / `DELETE /v1/me/favorites/:slug` | 收藏 / 取消                                                                                                                                           |
-| `GET /v1/me/history?limit=`             | 最近玩过 `{ items: [{ slug, plays, at }] }`                                                                                                           |
-| `POST /v1/me/history`                   | `{ slug }`，大厅点开游戏时记一次（每用户每分钟 60 次）                                                                                                |
-| `GET /v1/wallet/ledger?type=`           | 流水，可按类型筛选：`redeem`（Key 兑换记录）、`purchase`（充值记录）、`spend`、`bet`、`win`、`adjust`、`bonus`                                        |
+| 接口                                    | 说明                                                                                                                                                                                          |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/me`                            | `{ userId, shortId, registered, registeredAt, createdAt, nickname, bio, avatar, lang, phone, email, google, balance, stars, status, ban }`。手机号/邮箱已打码。`ban` 见 moderation.md。       |
+| `PUT /v1/me`                            | `{ nickname?, avatar?, lang?, bio? }`。签名最多 50 字符，空字符串 = 删除。昵称 2–20 字符（去掉控制字符和 `<>`）；头像只能是 accounts.ts 里 `AVATARS` 之一；语言 `en` / `hi`。返回新的 `/me`。 |
+| `POST /v1/me/delete`                    | `{ confirm: "DELETE" }`。解绑所有身份（号码可重新注册）、清资料/收藏/最近玩过、吊销所有登录。剩余 Sun 作废；账本作为财务记录保留。                                                            |
+| `GET /v1/me/favorites`                  | `{ items: [{ slug, at }] }`，最多 200 个                                                                                                                                                      |
+| `PUT` / `DELETE /v1/me/favorites/:slug` | 收藏 / 取消                                                                                                                                                                                   |
+| `GET /v1/me/history?limit=`             | 最近玩过 `{ items: [{ slug, plays, at }] }`                                                                                                                                                   |
+| `POST /v1/me/history`                   | `{ slug }`，大厅点开游戏时记一次（每用户每分钟 60 次）                                                                                                                                        |
+| `GET /v1/wallet/ledger?type=`           | 流水，可按类型筛选：`redeem`（Key 兑换记录）、`purchase`（充值记录）、`spend`、`bet`、`win`、`adjust`、`bonus`                                                                                |
 
 ## 错误码
 

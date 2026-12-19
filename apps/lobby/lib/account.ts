@@ -28,6 +28,8 @@ export type Me = {
   registeredAt: number | null;
   createdAt: number;
   nickname: string | null;
+  /** 个人签名，最多 50 个字符 */
+  bio?: string | null;
   avatar: string | null;
   lang: "en" | "hi" | null;
   phone: string | null;
@@ -35,6 +37,8 @@ export type Me = {
   google: boolean;
   balance: number;
   stars: number;
+  /** 被禁用/拉黑时有值：账号只读 */
+  ban?: { kind: "suspended" | "blacklisted"; until: number | null; reason: string | null; since: number | null } | null;
 };
 export type AuthMethods = { phone: boolean; email: boolean; googleClientId: string | null; testMode: boolean };
 export type ApiFail = { ok: false; code: string; message?: string; retryAfter?: number; attemptsLeft?: number };
@@ -175,7 +179,7 @@ export async function deleteServerAccount(): Promise<boolean> {
   return true;
 }
 
-export async function saveProfile(patch: { nickname?: string; avatar?: string; lang?: "en" | "hi" }) {
+export async function saveProfile(patch: { nickname?: string; avatar?: string; lang?: "en" | "hi"; bio?: string }) {
   const r = await api<Me>("PUT", "/me", patch);
   if (r.ok) setMe(r.data);
   return r;
