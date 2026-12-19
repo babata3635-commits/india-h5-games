@@ -1,16 +1,30 @@
 "use client";
-// 阳光消耗排行榜前八：电脑端在首页横幅右侧，手机端在横幅下面。
+// 阳光消耗排行榜前八（日榜 / 周榜）：电脑端在首页横幅右侧，手机端在横幅下面。
 // 前三名是金/银/铜奖牌 + 对应底色，每行底下有一条按第一名比例走的光带；自己那一行粉色描边。
+// 每个名次右边写着奖励；上一期得了奖还没领的，底部变成领奖条，一键兑换。
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { useStore } from "@/lib/store";
 import { serverMe } from "@/lib/account";
-import { compactSun, fetchLeaderboard, LEADER_SIZE, type LeaderBoard, type LeaderEntry, type LeaderPeriod } from "@/lib/leaderboard";
+import { claimReward, compactSun, fetchLeaderboard, fetchMyRewards, LEADER_SIZE, timeLeft, type LeaderBoard, type LeaderEntry, type LeaderPeriod, type LeaderReward } from "@/lib/leaderboard";
 import { SunMark } from "@/components/SunMark";
 import { VipAvatar, VipTag } from "@/components/VipBadge";
 
 const REFRESH_MS = 60_000;
+const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
+
+/** 礼盒小图标（奖励） */
+export function GiftIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className={`inline-block h-[1em] w-[1em] shrink-0 ${className}`} aria-hidden>
+      <rect x="1.5" y="6" width="13" height="3" rx="1" fill="#ffd76a" />
+      <rect x="2.5" y="9" width="11" height="5.5" rx="1" fill="#f6a23a" />
+      <rect x="7" y="6" width="2" height="8.5" fill="#e8455f" />
+      <path d="M8 6C6.5 3 3.5 3 4 5s4 1 4 1zm0 0c1.5-3 4.5-3 4-1s-4 1-4 1z" fill="none" stroke="#e8455f" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 /** 金、银、铜：奖牌金属渐变（亮 → 暗）、描边、行底色 */
 const MEDALS = [
@@ -70,14 +84,24 @@ function Row({ entry, max, you, player }: { entry: LeaderEntry; max: number; you
       </span>
       <Face entry={entry} size={entry.rank === 1 ? 30 : 26} />
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span className={`truncate text-[13px] font-extrabold ${entry.rank === 1 ? "text-white" : "text-[#e6dff2]"}`}>{entry.name || player}</span>
+        <span className={`truncate text-[13px] font-extrabold ${entry.isMe ? "text-[#ff8fd3]" : entry.rank === 1 ? "text-white" : "text-[#e6dff2]"}`} title={entry.isMe ? you : undefined}>{entry.name || player}</span>
         {entry.level != null && <VipTag level={entry.level} height={14} />}
-        {entry.isMe && <span className="shrink-0 rounded-full bg-[#ff7eb6] px-1.5 py-px text-[9px] font-black uppercase text-[#2a0f24]">{you}</span>}
+        {entry.isMe && <span className="shrink-0 rounded-full bg-[#ff7eb6] px-1.5 py-px text-[9px] font-black uppercase text-[#2a0f24] lg:hidden">{you}</span>}
       </span>
-      <span className="flex shrink-0 items-center gap-1 text-[13px] font-black tabular-nums" style={{ color: m?.text ?? "#cdbfe6" }}>
+      {entry.reward > 0 && <Prize amount={entry.reward} />}
+      <span className="flex w-[58px] shrink-0 items-center justify-end gap-1 text-[12.5px] font-black tabular-nums" style={{ color: m?.text ?? "#cdbfe6" }}>
         <SunMark className={m ? "text-[#ffc93c]" : "text-[#a98be0]"} />{compactSun(entry.spent)}
       </span>
     </li>
+  );
+}
+
+/** 名次奖励：礼盒 + 金额 */
+function Prize({ amount, dim = false }: { amount: number; dim?: boolean }) {
+  return (
+    <span title="Prize" className={`flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-[2px] text-[10px] font-extrabold tabular-nums ${dim ? "bg-white/[.03] text-[#6f6488]" : "bg-[#7ee2a8]/10 text-[#7ee2a8] ring-1 ring-[#7ee2a8]/25"}`}>
+      <GiftIcon className={dim ? "opacity-50 grayscale" : ""} />{amount < 1e5 && amount % 1000 === 0 ? `${amount / 1000}K` : compactSun(amount)}
+    </span>
   );
 }
 
@@ -101,21 +125,44 @@ function Trophy() {
 
 export default function SpendLeaderboard({ className = "" }: { className?: string }) {
   const { t } = useI18n();
-  const { openAuth } = useUI();
-  const [period, setPeriod] = useState<LeaderPeriod>("week");
+  const { openAuth, toast } = useUI();
+  const [period, setPeriod] = useState<LeaderPeriod>("day");
   const [board, setBoard] = useState<LeaderBoard | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const [reward, setReward] = useState<LeaderReward | null>(null);
+  const [claiming, setClaiming] = useState(false);
   const registered = useStore(() => !!serverMe()?.registered, false);
 
   useEffect(() => {
     let alive = true;
-    const load = () => fetchLeaderboard(period).then((b) => { if (alive) { setBoard(b); setLoaded(true); } });
+    const load = () => fetchLeaderboard(period).then((b) => { if (alive) { setBoard(b); setLoaded(true); setNow(Date.now()); } });
     load();
-    const id = window.setInterval(() => { if (document.visibilityState === "visible") load(); }, REFRESH_MS);
+    const id = window.setInterval(() => { if (document.visibilityState === "visible") load(); else setNow(Date.now()); }, REFRESH_MS);
     return () => { alive = false; window.clearInterval(id); };
   }, [period, registered]);
 
+  // 上一期得奖、还没领的奖励（最新一条）
+  useEffect(() => {
+    if (!registered) { setReward(null); return; }
+    let alive = true;
+    fetchMyRewards().then((list) => { if (alive) setReward(list.find((r) => r.status === "ready") ?? null); });
+    return () => { alive = false; };
+  }, [registered, board?.since]);
+
+  async function claim() {
+    if (!reward || claiming) return;
+    setClaiming(true);
+    const credited = await claimReward(reward.id);
+    setClaiming(false);
+    if (credited == null) { toast(t("lbClaimFail")); return; }
+    toast(fill(t("lbClaimed"), { n: credited.toLocaleString("en-IN") }));
+    const list = await fetchMyRewards();
+    setReward(list.find((r) => r.status === "ready") ?? null);
+  }
+
   const top = board?.period === period ? board.top : [];
+  const prizes = board?.period === period ? board.rewards : [];
   const max = top[0]?.spent ?? 0;
   const empty = Math.max(0, LEADER_SIZE - top.length);
   const me = board?.me;
@@ -136,12 +183,19 @@ export default function SpendLeaderboard({ className = "" }: { className?: strin
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#3a2408] to-[#24122f] p-1 ring-1 ring-[#f6c453]/50 shadow-[0_0_18px_rgba(255,201,60,.35)]"><Trophy /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate bg-gradient-to-r from-[#fff1b8] via-[#ffd76a] to-[#ff9a3d] bg-clip-text text-[15px] font-black tracking-[-.01em] text-transparent">{t("lbTitle")}</span>
-          <span className="block truncate text-[10px] font-bold uppercase tracking-wider text-[#9b8fb5]">{period === "week" ? t("lbResets") : t("lbSub")}</span>
+          <span className="flex items-center gap-1 truncate text-[10px] font-bold text-[#9b8fb5]">
+            {board?.period === period ? (
+              <>
+                <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#7ee2a8]" />
+                <span className="truncate">{fill(t("lbEnds"), { t: timeLeft(board.endsAt - now) })}</span>
+              </>
+            ) : t("lbSub")}
+          </span>
         </span>
         <span role="tablist" className="flex shrink-0 rounded-full bg-black/35 p-0.5 ring-1 ring-white/10">
-          {(["week", "all"] as const).map((p) => (
+          {(["day", "week"] as const).map((p) => (
             <button key={p} role="tab" aria-selected={period === p} onClick={() => setPeriod(p)} className={`whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-black transition-colors ${period === p ? "bg-gradient-to-r from-[#ffd76a] to-[#ff9a3d] text-[#3a1d00] shadow-[0_2px_10px_rgba(255,170,60,.4)]" : "text-[#b9aed0] hover:text-white"}`}>
-              {p === "week" ? t("lbWeek") : t("lbAll")}
+              {p === "day" ? t("lbDay") : t("lbWeek")}
             </button>
           ))}
         </span>
@@ -151,18 +205,31 @@ export default function SpendLeaderboard({ className = "" }: { className?: strin
         {top.map((e) => <Row key={`${period}-${e.rank}`} entry={e} max={max} you={t("lbYou")} player={t("lbPlayer")} />)}
         {Array.from({ length: empty }, (_, i) => {
           const rank = top.length + i + 1;
+          const prize = prizes[rank - 1] ?? 0;
           return (
             <li key={`e${rank}`} className={`flex min-h-[40px] flex-1 items-center gap-2 rounded-xl border border-dashed border-white/[.07] px-2 lg:min-h-[32px] ${loaded ? "" : "animate-pulse"}`}>
               <span className="grid w-[27px] shrink-0 place-items-center">{rank <= 3 ? <span className="opacity-30 grayscale"><Medal rank={rank} /></span> : <span className="text-[15px] font-black italic text-[#4b4260]">{rank}</span>}</span>
               <span className="h-[26px] w-[26px] shrink-0 rounded-full bg-white/[.05]" />
-              <span className="text-[11px] font-bold text-[#5f5578]">{loaded ? t("lbEmpty") : ""}</span>
+              <span className="flex-1 text-[11px] font-bold text-[#5f5578]">{loaded ? t("lbEmpty") : ""}</span>
+              {prize > 0 && <Prize amount={prize} dim />}
+              <span className="w-[58px] shrink-0" />
             </li>
           );
         })}
       </ol>
 
-      <footer className="relative mx-2.5 mb-2.5 mt-2 flex items-center gap-2 rounded-xl bg-black/30 px-3 py-2 ring-1 ring-white/[.06]">
-        {registered ? (
+      <footer className={`relative mx-2.5 mb-2.5 mt-2 flex items-center gap-2 rounded-xl px-3 py-2 ring-1 ${reward ? "k24-shimmer bg-gradient-to-r from-[#3a2408] via-[#2a1030] to-[#1b1527] ring-[#f6c453]/60" : "bg-black/30 ring-white/[.06]"}`}>
+        {reward ? (
+          <>
+            <GiftIcon className="text-lg" />
+            <span data-testid="lb-reward" className="min-w-0 flex-1 truncate text-[11px] font-black text-[#ffd76a]">
+              {fill(t("lbWon"), { r: reward.rank, p: reward.period === "day" ? t("lbDay") : t("lbWeek") })}
+            </span>
+            <button onClick={claim} disabled={claiming} className="flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#ffd76a] to-[#ff9a3d] px-3 py-1 text-[11px] font-black text-[#3a1d00] shadow-[0_2px_12px_rgba(255,170,60,.45)] disabled:opacity-60">
+              {t("lbClaim")} <SunMark />{compactSun(reward.amount)}
+            </button>
+          </>
+        ) : registered ? (
           <>
             <span className="text-[11px] font-bold text-[#9b8fb5]">{t("lbYourRank")}</span>
             <span data-testid="lb-my-rank" className="text-sm font-black text-[#ff8fd3]">{me?.rank ? `#${me.rank}` : "—"}</span>

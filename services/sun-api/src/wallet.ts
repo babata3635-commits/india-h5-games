@@ -76,6 +76,7 @@ export async function redeemKey(
 > {
   const normalized = normalizeKeyCode(code);
   if (!normalized) return { ok: false, reason: 'KEY_INVALID' };
+  // 专属 Key（排行榜奖励，keys.owner_user_id）只有本人能兑换，也不享受 VIP 加赠。
   // VIP 加赠：按兑换前的等级。比例放进同一个事务里按 Key 面额算，Key 没兑换成功就不会生效。
   const vip = await getVip(env.DB, userId); // 游客为 null：没有加赠
   const bonusPct = vip?.redeemBonusPct ?? 0;
@@ -90,6 +91,7 @@ export async function redeemKey(
         `UPDATE keys SET redeemed_by = ?1, redeemed_at = ?2, redemption_id = ?3
          WHERE code_hash = ?4 AND redeemed_by IS NULL
            AND (kind = 'generated' OR ?5 = 1)
+           AND (owner_user_id IS NULL OR owner_user_id = ?1)
            AND EXISTS (SELECT 1 FROM users WHERE id = ?1 AND status = 'active')
            AND EXISTS (SELECT 1 FROM key_batches b WHERE b.id = keys.batch_id
                        AND b.revoked_at IS NULL AND (b.expires_at IS NULL OR b.expires_at > ?2))
@@ -115,7 +117,7 @@ export async function redeemKey(
     db
       .prepare(
         `UPDATE users SET balance = balance + (SELECT amount * ?3 / 100 FROM keys WHERE redemption_id = ?2)
-         WHERE id = ?1 AND ?3 > 0 AND EXISTS (SELECT 1 FROM keys WHERE redemption_id = ?2 AND amount * ?3 / 100 > 0)
+         WHERE id = ?1 AND ?3 > 0 AND EXISTS (SELECT 1 FROM keys WHERE redemption_id = ?2 AND owner_user_id IS NULL AND amount * ?3 / 100 > 0)
          RETURNING balance`,
       )
       .bind(userId, redemptionId, bonusPct),
@@ -124,7 +126,7 @@ export async function redeemKey(
         `INSERT INTO ledger (user_id, type, amount, balance_after, ref, item, note, created_at)
          SELECT u.id, 'bonus', k.amount * ?3 / 100, u.balance, 'vip:' || ?2, 'vip', ?4, ?5
          FROM keys k JOIN users u ON u.id = ?1
-         WHERE k.redemption_id = ?2 AND ?3 > 0 AND k.amount * ?3 / 100 > 0`,
+         WHERE k.redemption_id = ?2 AND k.owner_user_id IS NULL AND ?3 > 0 AND k.amount * ?3 / 100 > 0`,
       )
       .bind(userId, redemptionId, bonusPct, `VIP${vip?.level ?? 0} +${bonusPct}%`, now),
   ]);

@@ -96,7 +96,16 @@ import {
 import { endSession, startSession } from './sessions';
 import { getStats } from './stats';
 import { getVip, vipLevels } from './vip';
-import { getLeaderboard } from './leaderboard';
+import {
+  adminRewards,
+  claimReward,
+  getLeaderboard,
+  myRewards,
+  putRewardTable,
+  rewardTable,
+  settleDue,
+  settleIfDue,
+} from './leaderboard';
 import { adjust, getUser, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
 
 type Ctx = {
@@ -426,22 +435,46 @@ export function createApp() {
   });
 
   /**
-   * 阳光消耗排行榜前八（公开，不用登录）：?period=week|all（默认 week）。
+   * 阳光消耗排行榜前八（公开，不用登录）：?period=day|week（默认 day）。
    * 带了有效 token 时多返回自己的名次 me。规则见 src/leaderboard.ts。
    */
   app.get('/v1/leaderboard/spend', async (c) => {
-    const period = c.req.query('period') === 'all' ? 'all' : 'week';
+    const period = c.req.query('period') === 'week' ? 'week' : 'day';
+    const now = Date.now();
+    // 上一期还没结算（cron 没跑到）就顺手结算，不拖慢这次请求
+    const settle = settleIfDue(c.env, now).catch((e) => console.error('leaderboard settle', e));
+    try {
+      c.executionCtx.waitUntil(settle);
+    } catch {
+      await settle; // 测试环境没有 executionCtx
+    }
     const t = await readAuth(c).catch(() => null);
     const ttl = Number(c.env.LEADERBOARD_CACHE_SEC ?? 60);
     const board = await getLeaderboard(c.env.DB, {
       period,
-      now: Date.now(),
+      now,
       ttlSec: Number.isFinite(ttl) && ttl >= 0 ? ttl : 60,
       userId: t?.userId ?? null,
     });
     // 同一个地址带不带 token 结果不同：不让浏览器缓存（前八名服务端已经缓存）
     c.header('cache-control', 'no-store');
     return c.json(board);
+  });
+
+  /** 我的排行榜奖励（专属兑换 Key，带明文，只给本人）。 */
+  app.get('/v1/me/rewards', async (c) =>
+    c.json({ rewards: await myRewards(c.env.DB, c.get('userId'), Date.now()) }),
+  );
+
+  /** 一键领取：用这条奖励的 Key 兑换。 */
+  app.post('/v1/me/rewards/:id/claim', async (c) => {
+    const r = await claimReward(c.env, c.get('userId'), c.req.param('id'), Date.now());
+    if (!r.ok)
+      throw new ApiError(
+        r.reason,
+        r.reason === 'KEY_USED' ? 'reward already claimed' : 'reward key is expired or invalid',
+      );
+    return c.json({ credited: r.credited, balance: r.balance });
   });
 
   /** 玩家自己的流水（大厅「我的记录」用），按时间倒序。 */
@@ -1052,6 +1085,27 @@ export function createApp() {
     const config = await putWagerConfig(c.env.DB, gid, b, Date.now());
     await audit(c, 'wager-games.put', { gameId: gid, override: b });
     return c.json({ gameId: gid, config, limits: wagerLimits(c.env) });
+  });
+
+  /** 排行榜发奖记录 + 每期结算记录。 */
+  app.get('/v1/admin/leaderboard/rewards', async (c) => {
+    const limit = Math.min(500, Math.max(1, Number(c.req.query('limit')) || 200));
+    return c.json({ ...(await adminRewards(c.env.DB, limit)), table: await rewardTable(c.env.DB) });
+  });
+
+  /** 改奖励额度：{"day":[...最多 8 个],"week":[...]}，传哪个改哪个，下一次结算生效。 */
+  app.put('/v1/admin/leaderboard/rewards', async (c) => {
+    const b = await body(c);
+    const table = await putRewardTable(c.env.DB, b, Date.now());
+    await audit(c, 'leaderboard-rewards.put', b);
+    return c.json({ table });
+  });
+
+  /** 手动补结算上一期（平时 cron 自动跑；已经结算过的不会重复发）。 */
+  app.post('/v1/admin/leaderboard/settle', async (c) => {
+    const results = await settleDue(c.env, Date.now());
+    await audit(c, 'leaderboard.settle', results);
+    return c.json({ results });
   });
 
   app.get('/v1/admin/transfer-settings', async (c) => {

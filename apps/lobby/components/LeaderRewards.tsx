@@ -1,0 +1,66 @@
+"use client";
+// 个人中心「排行榜奖励」：日榜 / 周榜前八名拿到的专属兑换 Key，可一键领取或复制 Key。
+import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import { useUI } from "@/lib/ui";
+import { claimReward, fetchMyRewards, type LeaderReward } from "@/lib/leaderboard";
+import { SunMark } from "@/components/SunMark";
+import { GiftIcon } from "@/components/SpendLeaderboard";
+
+const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
+const MEDAL = ["#FFD54A", "#C9D3E3", "#E99A62"];
+
+export function LeaderRewards() {
+  const { t, lang } = useI18n();
+  const { toast } = useUI();
+  const [list, setList] = useState<LeaderReward[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const date = (ms: number) => new Date(ms).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+
+  useEffect(() => { void fetchMyRewards().then(setList); }, []);
+
+  async function claim(r: LeaderReward) {
+    setBusy(r.id);
+    const credited = await claimReward(r.id);
+    setBusy(null);
+    toast(credited == null ? t("lbClaimFail") : fill(t("lbClaimed"), { n: credited.toLocaleString("en-IN") }));
+    setList(await fetchMyRewards());
+  }
+  async function copy(code: string) {
+    try { await navigator.clipboard.writeText(code); toast(t("lbCopied")); } catch { /* 不支持剪贴板：Key 本来就显示着 */ }
+  }
+
+  if (list === null) return null;
+  return (
+    <section className="mt-4 rounded-3xl border border-[#3b2d60] bg-[#17131f] p-4 sm:p-5" data-testid="leader-rewards">
+      <h2 className="flex items-center gap-2 text-sm font-black text-white"><GiftIcon className="text-lg" />{t("lbRewardsTitle")}</h2>
+      <p className="mt-1 text-xs leading-5 text-[#9b8fb5]">{t("lbRewardsNote")}</p>
+      {list.length === 0 ? (
+        <p className="mt-3 rounded-xl border border-dashed border-white/10 p-3 text-center text-xs text-[#8f83a8]">{t("lbRewardsEmpty")}</p>
+      ) : (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {list.map((r) => (
+            <li key={r.id} className={`flex items-center gap-3 rounded-2xl p-3 ring-1 ${r.status === "ready" ? "bg-gradient-to-r from-[#3a2408] to-[#241d31] ring-[#f6c453]/50" : "bg-white/[.03] ring-white/[.06]"}`}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-black text-[#2a1600]" style={{ background: MEDAL[r.rank - 1] ?? "#8f6fd8", color: r.rank <= 3 ? "#2a1600" : "#fff" }}>#{r.rank}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1 text-sm font-black text-white"><SunMark className="text-[#ffc93c]" />{r.amount.toLocaleString("en-IN")}</span>
+                <span className="block truncate text-[11px] text-[#9b8fb5]">
+                  {r.period === "day" ? t("lbBoardDay") : t("lbBoardWeek")} · {date(r.periodStart)}
+                  {r.status === "ready" && ` · ${fill(t("lbExpires"), { d: date(r.expiresAt) })}`}
+                </span>
+                {r.status === "ready" && (
+                  <button onClick={() => copy(r.code)} title={t("lbCopy")} className="mt-1 font-mono text-[11px] font-bold tracking-wider text-[#d9cfee] hover:text-white">{r.code} ⧉</button>
+                )}
+              </span>
+              {r.status === "ready" ? (
+                <button onClick={() => claim(r)} disabled={busy === r.id} className="shrink-0 rounded-full bg-gradient-to-r from-[#ffd76a] to-[#ff9a3d] px-4 py-2 text-xs font-black text-[#3a1d00] disabled:opacity-60">{t("lbClaim")}</button>
+              ) : (
+                <span className="shrink-0 text-[11px] font-bold text-[#8f83a8]">{r.status === "redeemed" ? `✓ ${t("lbStatusRedeemed")}` : t("lbStatusExpired")}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

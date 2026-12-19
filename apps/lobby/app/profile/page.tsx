@@ -11,6 +11,7 @@ import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
 import { VipAvatar, VipTag } from "@/components/VipBadge";
 import { VipCard } from "@/components/VipCard";
+import { LeaderRewards } from "@/components/LeaderRewards";
 import { getAccountUser, getBalance, getVip, getFavorites, getHistory, getTransactions, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
 import { SunMark, SunText } from "@/components/SunMark";
 import { PAY_ENABLED } from "@/lib/pay-flag";
@@ -310,6 +311,8 @@ export default function ProfilePage() {
       )}
 
       <VipCard vip={vip} onLogin={guest ? () => openAuth({ mode: "login" }) : undefined} />
+
+      {SERVER_WALLET && registered && <LeaderRewards />}
 
       {SERVER_WALLET && guest && (
         <section className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-[#f6c453]/50 bg-gradient-to-r from-[#3a2408] to-[#241d31] p-4 sm:p-5" data-testid="guest-banner">
