@@ -312,7 +312,7 @@ export function VipTag({ level, height = 16, className = "", icon = true }: { le
  * VIP7 起头顶小皇冠，VIP10 暗金双环 + 火焰日冕；右下角挂等级徽标（badge=false 可关）。名字旁另放 VipTag。
  * 只给登录用户用：游客没有等级，直接显示普通头像。
  */
-export function VipAvatar({ level, size = 40, children, className = "", onClick, title, badge = true }: { level: number | null | undefined; size?: number; children: ReactNode; className?: string; onClick?: () => void; title?: string; /** 右下角 VIP 徽标（用户要求头像上显示 VIP 标），默认开 */ badge?: boolean }) {
+export function VipAvatar({ level, size = 40, children, className = "", onClick, title, badge = false }: { level: number | null | undefined; size?: number; children: ReactNode; className?: string; onClick?: () => void; title?: string; /** 右下角 VIP 徽标。用户 2026-12-19 要求头像下不再显示，默认关；等级看名字旁的 VipTag 和头像金属环 */ badge?: boolean }) {
   const lv = clampLevel(level ?? 1);
   const L = VIP_LOOKS[lv]!;
   const [hi, li, mid, dk, deep] = L.metal;
