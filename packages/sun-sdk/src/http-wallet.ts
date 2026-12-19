@@ -35,6 +35,7 @@ const KNOWN_CODES: WalletErrorCode[] = [
   'WAGER_DISABLED',
   'WAGER_FUNDS',
   'WAGER_REGION',
+  'ACCOUNT_BANNED',
 ];
 
 /** 钱包 API v1 客户端（见 docs/contracts/wallet-api.md）。 */

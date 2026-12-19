@@ -197,7 +197,7 @@ export function keyChecksum(key: string) {
   const sum = [...key.slice(0, 3)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   return KEY_ALPHABET[sum % 36];
 }
-export type RedeemResult = { ok: boolean; amount?: number; /** VIP 加赠 */ vipBonus?: number; reason?: string; code?: "KEY_INVALID" | "KEY_USED" | "RATE_LIMITED" | "NETWORK" | "UNKNOWN" };
+export type RedeemResult = { ok: boolean; amount?: number; /** VIP 加赠 */ vipBonus?: number; reason?: string; code?: "KEY_INVALID" | "KEY_USED" | "RATE_LIMITED" | "ACCOUNT_BANNED" | "NETWORK" | "UNKNOWN" };
 export function validateRedeemKey(raw: string): RedeemResult {
   const key = raw.trim().toUpperCase();
   const m = /^KH(100|200)-([0-9A-Z]{4})$/.exec(key);
@@ -231,7 +231,7 @@ export async function redeemKeyAsync(raw: string): Promise<RedeemResult> {
   }
   const r = await serverRedeem(raw);
   if (r.ok) return { ok: true, amount: r.amount, vipBonus: r.vipBonus };
-  const code = r.code === "KEY_USED" || r.code === "RATE_LIMITED" || r.code === "NETWORK" || r.code === "KEY_INVALID" ? r.code : "UNKNOWN";
+  const code = r.code === "KEY_USED" || r.code === "RATE_LIMITED" || r.code === "ACCOUNT_BANNED" || r.code === "NETWORK" || r.code === "KEY_INVALID" ? r.code : "UNKNOWN";
   return { ok: false, code, reason: code };
 }
 

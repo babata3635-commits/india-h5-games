@@ -79,6 +79,8 @@ export type WalletErrorCode =
   | 'WAGER_DISABLED'
   | 'WAGER_FUNDS'
   | 'WAGER_REGION'
+  /** 账号被禁用或拉黑（只读） */
+  | 'ACCOUNT_BANNED'
   | 'UNAUTHORIZED'
   | 'NETWORK'
   | 'UNKNOWN';

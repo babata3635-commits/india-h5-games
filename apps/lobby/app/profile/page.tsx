@@ -116,6 +116,9 @@ export default function ProfilePage() {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
   const [nameErr, setNameErr] = useState("");
+  const [editingBio, setEditingBio] = useState(false);
+  const [bio, setBio] = useState("");
+  const [bioErr, setBioErr] = useState("");
   const [picker, setPicker] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const dateFmt = useDateFmt();
@@ -140,14 +143,22 @@ export default function ProfilePage() {
     if ([...n].length < 2 || [...n].length > 20) { setNameErr(t("nicknameInvalid")); return; }
     if (SERVER_WALLET) {
       const r = await saveProfile({ nickname: n });
-      if (!r.ok) { setNameErr(r.code === "BAD_REQUEST" ? t("nicknameInvalid") : t("saveFailed")); return; }
+      if (!r.ok) { setNameErr(r.code === "BAD_REQUEST" ? t("nicknameInvalid") : r.code === "ACCOUNT_BANNED" ? t("accountBanned") : t("saveFailed")); return; }
     } else updateUser({ nickname: n });
     setNameErr("");
     setEditing(false);
   }
+  async function saveBio() {
+    const b = bio.trim().replace(/\s+/g, " ");
+    if ([...b].length > 50) { setBioErr(t("bioInvalid")); return; }
+    const r = await saveProfile({ bio: b });
+    if (!r.ok) { setBioErr(r.code === "BAD_REQUEST" ? t("bioInvalid") : r.code === "ACCOUNT_BANNED" ? t("accountBanned") : t("saveFailed")); return; }
+    setBioErr("");
+    setEditingBio(false);
+  }
   async function pickAvatar(a: string) {
     setPicker(false);
-    if (SERVER_WALLET) { const r = await saveProfile({ avatar: a }); if (!r.ok) toast(t("saveFailed")); }
+    if (SERVER_WALLET) { const r = await saveProfile({ avatar: a }); if (!r.ok) toast(r.code === "ACCOUNT_BANNED" ? t("accountBanned") : t("saveFailed")); }
     else updateUser({ avatar: a });
   }
   function chooseLang(l: Lang) {
@@ -206,6 +217,23 @@ export default function ProfilePage() {
               <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${guest ? "bg-[#3b2d60] text-[#ddd5eb]" : "bg-[#173a2a] text-[#7ee2a8]"}`} data-testid="account-badge">{guest ? `👤 ${methodLabel}` : `✓ ${methodLabel}`}</span>
               {!guest && user.contact && <span className="truncate">{user.contact}</span>}
             </div>
+            {SERVER_WALLET && me && (editingBio ? (
+              <form className="mt-2" onSubmit={(e) => { e.preventDefault(); void saveBio(); }}>
+                <div className="flex flex-wrap gap-2">
+                  <input autoFocus value={bio} maxLength={60} onChange={(e) => { setBio(e.target.value); setBioErr(""); }} placeholder={t("bioPlaceholder")} aria-label={t("bio")} data-testid="bio-input" className="w-full min-w-0 basis-full rounded-lg border border-[#3b2d60] bg-[#0f0b15] px-3 py-2 text-sm text-white sm:max-w-sm sm:basis-auto sm:flex-1 outline-none focus:border-[#e755a7]" />
+                  <button className="rounded-lg bg-[#e755a7] px-4 py-2 text-xs font-black text-white">{t("save")}</button>
+                  <button type="button" onClick={() => { setEditingBio(false); setBioErr(""); }} className="px-1 text-xs font-bold text-[#aaa0bf]">{t("cancel")}</button>
+                </div>
+                <div className={`mt-1 text-[10px] ${[...bio.trim()].length > 50 ? "font-bold text-[#ff7a9a]" : "text-[#756b88]"}`}>{[...bio.trim()].length}/50</div>
+                {bioErr && <p className="mt-1 text-xs font-bold text-[#ff7a9a]">{bioErr}</p>}
+              </form>
+            ) : me.ban ? (
+              me.bio ? <p className="mt-2 max-w-md break-words text-sm text-[#ddd5eb]" data-testid="profile-bio">“{me.bio}”</p> : null
+            ) : (
+              <button onClick={() => { setBio(me.bio ?? ""); setEditingBio(true); }} className="mt-2 block max-w-md text-left text-sm text-[#ddd5eb] hover:text-white" data-testid="profile-bio">
+                {me.bio ? <span className="break-words">“{me.bio}” <span className="text-xs text-[#8f83a8]">✎</span></span> : <span className="text-xs font-bold text-[#8f83a8]">✎ {t("bioEmpty")}</span>}
+              </button>
+            ))}
             {SERVER_WALLET && me?.registeredAt && <div className="mt-1 text-[10px] text-[#756b88]">{t("memberSince")} {dateFmt(me.registeredAt, false)}</div>}
           </div>
           <div className="flex w-full gap-3 sm:w-auto">
@@ -224,6 +252,17 @@ export default function ProfilePage() {
           </div>
         </div>
       </section>
+
+      {SERVER_WALLET && me?.ban && (
+        <section className="mt-4 flex gap-4 rounded-2xl border border-[#ff7a9a]/60 bg-gradient-to-r from-[#3a0f1c] to-[#241d31] p-4 sm:p-5" data-testid="ban-banner" role="alert">
+          <div className="text-3xl">⛔</div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-black text-white">{me.ban.kind === "blacklisted" ? t("blacklistedTitle") : t("bannedTitle")}</div>
+            <p className="mt-0.5 text-xs leading-5 text-[#ddd5eb]">{me.ban.kind === "blacklisted" || !me.ban.until ? t("blacklistedBody") : fmt(t("bannedUntil"), { t: dateFmt(me.ban.until) })}</p>
+            {me.ban.reason && <p className="mt-1 text-xs text-[#ffb3c2]">{t("bannedReason")}: {me.ban.reason}</p>}
+          </div>
+        </section>
+      )}
 
       <VipCard vip={vip} onLogin={guest ? () => openAuth({ mode: "login" }) : undefined} />
 
