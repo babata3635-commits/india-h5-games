@@ -1,0 +1,20 @@
+{
+  "name": "@khelo/sun-rounds",
+  "version": "1.0.0",
+  "private": true,
+  "description": "竞猜类游戏的对局规则（纯函数）：sun-api 用它在服务端开奖，本地假钱包用同一份规则",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

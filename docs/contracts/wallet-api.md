@@ -39,6 +39,10 @@
 | `ORDER_MISMATCH`    | 409  | 同一个 `clientOrderId` 被用来买了不一样的东西                                            |
 | `SESSION_NOT_FOUND` | 404  | 对局不存在或不是这个玩家的                                                               |
 | `SESSION_EXPIRED`   | 410  | 对局开始超过 6 小时，不能再结算                                                          |
+| `ROUND_CONFLICT`    | 409  | 竞猜：对局已经往前走了（`seq` 过期）或已结束。重新 `GET /v1/rounds/current`              |
+| `WAGER_DISABLED`    | 403  | 竞猜：总开关或该游戏被关闭                                                               |
+| `WAGER_FUNDS`       | 402  | 竞猜：开了「只用非充值 Sun」，可押注余额不够。附带 `balance`、`wagerable`、`price`       |
+| `WAGER_REGION`      | 451  | 竞猜：当前 IP 所在国家被屏蔽                                                             |
 | `CONFIG`            | 500  | 服务端密钥没配好（部署问题）                                                             |
 | `INTERNAL`          | 500  | 服务端错误                                                                               |
 
@@ -176,6 +180,39 @@
 - 同一局重复结算只有第一次生效，之后返回同样的结果。
 - 前端不需要因为 `ok: false` 做任何提示。
 
+## 2.5 竞猜对局（Patang Hi-Lo `hilo`、Rickshaw Rally `rally`）
+
+**结果只在服务端产生。** 规则是 `packages/sun-rounds` 里的纯函数（服务端和本地假钱包共用同一份），随机数用 Workers 的 `crypto.getRandomValues`。客户端只能说「押多少、猜什么」，拿到的是规则给出的公开视图。
+
+| 接口                                    | 说明                                                                                                                                                                                                                                                                                   |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/rounds/config?gameId=`         | `{info}`：押注范围、快捷押注额、返奖率、每日上限和今日用量、`wagerable`（可押注余额）、`regionBlocked`、`minAge`、`cashOut:false`、`transferable:false`                                                                                                                                |
+| `GET /v1/rounds/current?gameId=`        | `{round}`：这个游戏没结束的那一局，没有为 `null`                                                                                                                                                                                                                                       |
+| `POST /v1/rounds/start`                 | `{gameId, clientRoundId, params}` → `{round}`。按 `clientRoundId` 幂等；已有没结束的局时返回那一局（`resumed: true`，不扣钱）                                                                                                                                                          |
+| `POST /v1/rounds/act`                   | `{gameId, roundId, actionId, seq, action}` → `{round}`。按 `actionId` 幂等；`seq` 必须等于当前步数，否则 `ROUND_CONFLICT`                                                                                                                                                              |
+| `GET/PUT /v1/admin/wager-games/:gameId` | 读/改单个游戏的覆盖项 `{enabled?, minStake?, maxStake?, stakes?, rtpBps?, maxPayout?, lucky?}`。`rtpBps` 只能在 5000–9900（返奖率不能 ≥ 100%）。`lucky` 是幸运加倍表 `[[倍数, 万分比概率], …]`（倍数 2–100，概率合计 ≤ 5000），基础赔率按加倍期望自动调低，总返奖率不变；`[]` 关掉加倍 |
+
+`round`：`{roundId, gameId, seq, status: "open"|"settled", stake, payout, state, balance, resumed?}`。`state` 的格式见 `packages/sun-rounds/src/hilo.ts`、`rally.ts`。
+
+- **Hi-Lo**：`params {stake}`（开局扣）。`action` 是 `{type:"guess", guess:"hi"|"lo"}`、`{type:"skip"}`（每局一次）、`{type:"cashout"}`（至少猜对一次后）。倍数 = 返奖率 ÷ 猜中概率，向下取整，任何策略的期望回报都低于押注。
+- **Rally**：`params {}`（开局不扣钱，返回 4 辆车的权重和全部赔率）。`action` 是 `{type:"bet", bets:[{kind:"win"|"place"|"exacta", a, b?, stake}]}`，最多 4 注、合计不超过 `maxStake`；名次在这一步按权重抽出并立即结算。
+- 押注、派奖、写账本、推进对局在同一个 D1 事务里；流水类型 `bet`（负数）和 `win`（正数），`ref` 为 `<roundId>:<seq>`。
+- **Sun 只进不出**：没有任何提现、兑换现金、转给别人的接口，赢得的 Sun 也一样。
+
+服务端配置（`LIMITS_JSON` 里的字段，和环境变量）：
+
+| 配置                               | 默认      | 说明                                                                                                                 |
+| ---------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------- |
+| `wagerEnabled`                     | `1`       | 竞猜总开关。关掉后不能开新局、不能新押注；已经押下的局可以收尾                                                       |
+| `wagerDailyLossCap`                | `200000`  | 每人每天净亏损上限（把这次押注当作全输来算）。0 = 不限                                                               |
+| `wagerDailyStakeCap`               | `0`       | 每人每天押注总额上限。0 = 不限                                                                                       |
+| `wagerMinAge`                      | `18`      | 游戏里年龄确认的门槛。0 = 不显示                                                                                     |
+| `wagerFreeSunOnly`                 | `0`（关） | 1 = 竞猜只能用非充值来源的 Sun。可押注余额 = 余额 − max(0, 累计充值 − 累计道具消费)（道具先花充值的）                |
+| 环境变量 `WAGER_BLOCKED_COUNTRIES` | 空        | 逗号分隔的国家代码（如 `IN`），这些国家的 IP 不能开局/新押注。按 Cloudflare 的 `request.cf.country` 判断，VPN 可绕过 |
+| `roundPerUser`                     | `120`     | 每用户每分钟竞猜请求数                                                                                               |
+
+> **法律风险（需要律师确认）**：印度对真钱博彩限制很严，2025 年的在线游戏法把「用钱买的虚拟币」押注也视为 money game。只要 Sun 可以充值购买，竞猜就可能被认定为被禁止的形式。上线前请律师确认，再决定打开 `wagerFreeSunOnly`、`WAGER_BLOCKED_COUNTRIES`，或者关掉 `wagerEnabled`。
+
 ## 3. 管理接口（运营后台 `apps/admin` 用）
 
 全部需要管理员 token；所有写操作都记审计日志（`admin_audit` 表）。
@@ -231,7 +268,7 @@
 | `ItemBar` 里的复活卡                                                               | `item: "revive"`                                                                                                                   |
 | `ItemBar` 里的双倍阳光卡、24 小时黄金 VIP（限时生效，状态存 localStorage）         | v1 的道具表里没有。限时道具需要服务端记「生效到什么时候」，等玩法组在 economy.md 里定下来再加接口                                  |
 | `app/api/payment/*` 模拟充值（网关失败也加余额）                                   | **sun-api 没有任何充值接口**。接真实支付前，大厅的充值页只能做展示，不能加余额                                                     |
-| 流水类型 `bet` / `win`（用 Sun 下注、赢 Sun）                                      | **不支持，也不建议做**。服务端没有「游戏给玩家加 Sun」的接口：前端报的输赢不可信，而且押注玩法有合规风险                           |
+| 流水类型 `bet` / `win`（用 Sun 下注、赢 Sun）                                      | 只用于竞猜对局（2.5 节）：输赢由服务端规则和服务端随机数决定，前端不能报输赢。合规风险见 2.5 节                                    |
 | `play_seconds` / `play_stars` 存 localStorage                                      | 服务端按对局时长发 Stars，从 `GET /v1/wallet` 读                                                                                   |
 
 ## 6. 版本

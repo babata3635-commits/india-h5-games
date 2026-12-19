@@ -14,6 +14,7 @@
     "games:fetch": "node scripts/fetch-gamemonetize.mjs"
   },
   "dependencies": {
+    "@khelo/sun-rounds": "workspace:*",
     "@khelo/sun-sdk": "workspace:*",
     "next": "~15.5.31",
     "phaser": "~3.90.0",

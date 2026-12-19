@@ -1,3 +1,4 @@
+import type { RoundRequest } from '@khelo/sun-rounds';
 import type { PriceItem, SunItem } from './types';
 
 /** 协议主版本号，见 docs/contracts/sdk-protocol.md */
@@ -12,6 +13,7 @@ export const SDK_VERSION = '1.0.0';
 export const TIMEOUTS = {
   init: 5_000,
   spend: 120_000,
+  round: 20_000,
 } as const;
 
 export interface Envelope<P = unknown> {
@@ -53,7 +55,12 @@ export type ErrorCode = 'cancelled' | 'insufficient' | 'error';
 export type ResponsePayload =
   { ok: true; result: unknown } | { ok: false; error: { code: ErrorCode; message?: string } };
 
-export type GameToHostType = 'init' | 'spend' | 'progress' | 'gameOver';
+/** 竞猜对局请求：和钱包的 RoundRequest 一样，只是不带 gameId（大厅填） */
+export type RoundPayload = DistributiveOmit<RoundRequest, 'gameId'>;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+export type GameToHostType =
+  'init' | 'spend' | 'progress' | 'gameOver' | 'round' | 'reveal' | 'openRedeem';
 export type HostToGameType = 'response' | 'pause' | 'resume' | 'balance' | 'lang';
 
 /** 生成一条消息；name 是不带前缀的短名（例如 'spend'）。 */

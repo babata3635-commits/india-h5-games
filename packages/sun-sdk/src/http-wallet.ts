@@ -1,3 +1,4 @@
+import type { RoundRequest, RoundResponse, RoundView, WagerInfo } from '@khelo/sun-rounds';
 import {
   WalletError,
   type PriceItem,
@@ -23,7 +24,17 @@ export interface HttpWalletOptions {
   onUnauthorized?: (token: string | null) => void;
 }
 
-const KNOWN_CODES: WalletErrorCode[] = ['KEY_INVALID', 'KEY_USED', 'RATE_LIMITED', 'INSUFFICIENT'];
+const KNOWN_CODES: WalletErrorCode[] = [
+  'KEY_INVALID',
+  'KEY_USED',
+  'RATE_LIMITED',
+  'INSUFFICIENT',
+  'DAILY_LIMIT',
+  'ROUND_CONFLICT',
+  'WAGER_DISABLED',
+  'WAGER_FUNDS',
+  'WAGER_REGION',
+];
 
 /** 钱包 API v1 客户端（见 docs/contracts/wallet-api.md）。 */
 export class HttpWallet implements WalletBackend {
@@ -149,5 +160,41 @@ export class HttpWallet implements WalletBackend {
 
   endSession(req: { sessionId: string; score: number; level: number; tickets: string[] }) {
     return this.call<{ ok: boolean }>('POST', '/sessions/end', req);
+  }
+
+  async round(req: RoundRequest): Promise<RoundResponse> {
+    const q = `gameId=${encodeURIComponent(req.gameId)}`;
+    switch (req.op) {
+      case 'config':
+        return {
+          op: 'config',
+          ...(await this.call<{ info: WagerInfo }>('GET', `/rounds/config?${q}`)),
+        };
+      case 'current':
+        return {
+          op: 'current',
+          ...(await this.call<{ round: RoundView | null }>('GET', `/rounds/current?${q}`)),
+        };
+      case 'start': {
+        const { gameId, clientRoundId, params } = req;
+        const r = await this.call<{ round: RoundView }>('POST', '/rounds/start', {
+          gameId,
+          clientRoundId,
+          params,
+        });
+        return { op: 'start', round: r.round };
+      }
+      case 'act': {
+        const { gameId, roundId, actionId, seq, action } = req;
+        const r = await this.call<{ round: RoundView }>('POST', '/rounds/act', {
+          gameId,
+          roundId,
+          actionId,
+          seq,
+          action,
+        });
+        return { op: 'act', round: r.round };
+      }
+    }
   }
 }

@@ -1,0 +1,30 @@
+{
+  "id": 3,
+  "rows": 4,
+  "cols": 4,
+  "start": [
+    "9a72",
+    "1932",
+    "67e9",
+    "4874"
+  ],
+  "solution": [
+    "6ae8",
+    "1694",
+    "6be9",
+    "12b8"
+  ],
+  "source": [
+    2,
+    2
+  ],
+  "locked": [],
+  "links": [],
+  "taps": 48,
+  "par": 22,
+  "stars": [
+    28,
+    37
+  ],
+  "tutorial": "diya.tut.taps"
+}

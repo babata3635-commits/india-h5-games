@@ -104,12 +104,13 @@ export function refreshWallet(): Promise<void> {
   return inflight;
 }
 
-export const LEDGER_NOTE: Record<ServerTxType, string> = { redeem: "Game Key", spend: "Game item", adjust: "Adjustment", bonus: "Bonus", purchase: "Recharge", bet: "Prediction stake", win: "Prediction win" };
+export const LEDGER_NOTE: Record<ServerTxType, string> = { redeem: "Game Key", spend: "Game item", adjust: "Adjustment", bonus: "Bonus", purchase: "Recharge", bet: "Game play", win: "Game reward" };
 
 export type LedgerRow = { id: number; type: ServerTxType; amount: number; balanceAfter: number; ref: string; gameId: string | null; item: string | null; note: string | null; createdAt: number };
 export function toServerTx(it: LedgerRow): ServerTx {
   let note = it.note || LEDGER_NOTE[it.type] || it.type;
   if (it.type === "spend" && it.gameId) note = `${it.gameId}: ${it.item ?? "item"}`;
+  else if ((it.type === "bet" || it.type === "win") && it.gameId) note = `${it.gameId}: ${LEDGER_NOTE[it.type]}`;
   if (it.type === "adjust" && it.ref.startsWith("merge-in:")) note = "Guest Sun moved to account";
   return { id: `L${it.id}`, type: it.type, sun: it.amount, note, at: it.createdAt, ref: it.ref };
 }
