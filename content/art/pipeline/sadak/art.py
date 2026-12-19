@@ -48,7 +48,7 @@ def wheel(x, y, w, h):
     return rr(x, y, w, h, w * .35, '#20232e', 4) + f'<rect x="{x + w * .3:.0f}" y="{y + 4}" width="{w * .15:.0f}" height="{h - 8}" fill="#3a3f52"/>'
 
 
-def plate(cx, y, w=54, h=18, txt='KH 24'):
+def plate(cx, y, w=54, h=18, txt='SQ 24'):
     return (rr(cx - w / 2, y, w, h, 3, '#FFE14D', 2.5)
             + f'<text x="{cx}" y="{y + h - 4}" font-family="Baloo 2" font-weight="800" font-size="{h - 4}" text-anchor="middle" fill="{INK}">{txt}</text>')
 
@@ -71,7 +71,7 @@ def biker(jacket, bike, helmet, lean=0):
     body = (wheel(63, 118, 24, 72)
             + f'<path d="M52 122 Q75 104 98 122 L94 140 Q75 130 56 140Z" fill="{bike}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'  # 后挡泥板
             + rr(66, 126, 18, 10, 3, '#ff3b3b', 3)  # 尾灯
-            + plate(75, 142, 40, 14, 'KH')
+            + plate(75, 142, 40, 14, 'SQ')
             + f'<path d="M34 96 L22 88 M116 96 L128 88" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>'  # 车把
             + f'<circle cx="20" cy="84" r="7" fill="#c9cde0" stroke="{INK}" stroke-width="3"/><circle cx="130" cy="84" r="7" fill="#c9cde0" stroke="{INK}" stroke-width="3"/>'  # 后视镜
             # 腿
@@ -253,7 +253,7 @@ def chevron():
 
 
 def billboard(i):
-    ads = [('#E84A7F', 'CHAI', 'GARAM!', '#FFE14D'), ('#4f7fff', 'KHELO', '24', '#FFC93C'), ('#FF9F1C', 'MASALA', 'DOSA', '#fff')][i]
+    ads = [('#E84A7F', 'CHAI', 'GARAM!', '#FFE14D'), ('#4f7fff', 'SunQQ', 'PLAY!', '#FFC93C'), ('#FF9F1C', 'MASALA', 'DOSA', '#fff')][i]
     return shadow(180, 396, 70, 7) + (rr(168, 200, 24, 196, 3, '#5a6080', 4) + rr(8, 8, 344, 200, 12, '#f2f4f8', 6) + rr(20, 20, 320, 176, 8, ads[0], 3)
                                       + f'<text x="180" y="100" font-family="Baloo 2" font-weight="800" font-size="72" text-anchor="middle" fill="#fff" stroke="{INK}" stroke-width="8" paint-order="stroke">{ads[1]}</text>'
                                       + f'<text x="180" y="174" font-family="Baloo 2" font-weight="800" font-size="64" text-anchor="middle" fill="{ads[3]}" stroke="{INK}" stroke-width="8" paint-order="stroke">{ads[2]}</text>')
