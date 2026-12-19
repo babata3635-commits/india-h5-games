@@ -18,6 +18,11 @@ export interface HttpWalletOptions {
   /** 保存/读取 token；不传则只存在内存里 */
   tokenStore?: { get(): string | null; set(token: string): void };
   fetchImpl?: typeof fetch;
+  /**
+   * token 被服务端拒绝（401）时先调用它，再游客登录重试。
+   * 大厅用它处理"注册账号被登出/注销"：清掉账号状态，回到游客。
+   */
+  onUnauthorized?: (token: string | null) => void;
 }
 
 const KNOWN_CODES: WalletErrorCode[] = [
@@ -52,7 +57,7 @@ export class HttpWallet implements WalletBackend {
   ): Promise<T> {
     const headers: Record<string, string> = { 'content-type': 'application/json' };
     if (auth) {
-      if (!this.token) await this.login();
+      if (!this.token) await this.guestLogin();
       headers.authorization = `Bearer ${this.token}`;
     }
     let res: Response;
@@ -68,7 +73,10 @@ export class HttpWallet implements WalletBackend {
     const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok) {
       if (res.status === 401) {
+        const rejected = this.token;
         this.token = null;
+        this.userId = null;
+        if (auth) this.opts.onUnauthorized?.(rejected);
         // token 过期：重新游客登录后自动重试一次
         if (auth && !retried) return this.call<T>(method, path, body, auth, true);
         throw new WalletError('UNAUTHORIZED');
@@ -82,7 +90,35 @@ export class HttpWallet implements WalletBackend {
     return data as T;
   }
 
+  /**
+   * 登录。已经有 token（游客 v1 或注册账号 v2）时直接用，不再发请求，
+   * 否则进游戏时会把注册账号顶成游客。没有 token 时游客登录。
+   */
   async login() {
+    const known = this.token ?? this.opts.tokenStore?.get() ?? null;
+    const uid = known ? HttpWallet.userIdOf(known) : null;
+    if (known && uid) {
+      this.token = known;
+      this.userId = uid;
+      return { userId: uid };
+    }
+    return this.guestLogin();
+  }
+
+  /** 从 token 里读出 userId（v1.<userId>.… / v2.<userId>.…）；不校验签名，只用于显示。 */
+  static userIdOf(token: string): string | null {
+    const p = token.split('.');
+    return (p[0] === 'v1' && p.length === 4) || (p[0] === 'v2' && p.length === 5) ? p[1]! : null;
+  }
+
+  /** 换一个 token（大厅登录/登出注册账号后调用）。传 null 表示下次请求时重新游客登录。 */
+  setToken(token: string | null) {
+    this.token = token;
+    this.userId = token ? HttpWallet.userIdOf(token) : null;
+    if (token) this.opts.tokenStore?.set(token);
+  }
+
+  private async guestLogin() {
     const r = await this.call<{ token: string; userId: string }>(
       'POST',
       '/auth/guest',

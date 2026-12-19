@@ -117,7 +117,7 @@ export default function PortalHeader() {
               )}
             </div>
           ) : (
-            <button onClick={openAuth} aria-label={t("login")} className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0f0b15] hover:bg-[#f6c453]">
+            <button onClick={() => openAuth()} aria-label={t("login")} className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0f0b15] hover:bg-[#f6c453]">
               <span className="hidden sm:inline">{t("login")}</span>
               <svg viewBox="0 0 24 24" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
             </button>

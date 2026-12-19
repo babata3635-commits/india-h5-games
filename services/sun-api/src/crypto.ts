@@ -131,3 +131,47 @@ export function hashKeyCode(pepper: string, normalized: string): Promise<string>
 export function hashDevice(pepper: string, deviceId: string): Promise<string> {
   return hmacHex(pepper, `device|${deviceId}`);
 }
+
+// ---------- 注册账号的登录 token：v2.<userId>.<过期秒>.<sid>.<签名> ----------
+// 和 v1 不同，v2 带登录会话 id，服务端可以吊销（登出、注销）。
+
+export async function signAccountToken(
+  secret: string,
+  userId: string,
+  expSec: number,
+  sid: string,
+): Promise<string> {
+  const body = `v2.${userId}.${expSec}.${sid}`;
+  return `${body}.${toB64Url(await hmac(secret, `auth2|${body}`))}`;
+}
+
+export type TokenInfo = { userId: string; sid: string | null };
+
+/** 同时认 v1（游客）和 v2（注册账号）。只核对签名和过期，v2 是否被吊销由调用方查库。 */
+export async function readToken(
+  secret: string,
+  token: string,
+  nowSec: number,
+): Promise<TokenInfo | null> {
+  if (token.startsWith('v1.')) {
+    const userId = await verifyToken(secret, token, nowSec);
+    return userId ? { userId, sid: null } : null;
+  }
+  const parts = token.split('.');
+  if (parts.length !== 5 || parts[0] !== 'v2') return null;
+  const [, userId, exp, sid, sig] = parts as [string, string, string, string, string];
+  const body = `v2.${userId}.${exp}.${sid}`;
+  if (!(await safeEqual(sig, toB64Url(await hmac(secret, `auth2|${body}`))))) return null;
+  const expSec = Number(exp);
+  if (!Number.isInteger(expSec) || expSec < nowSec) return null;
+  return { userId, sid };
+}
+
+/** 6 位数字验证码，无取模偏差。 */
+export function generateOtp(): string {
+  const buf = new Uint32Array(1);
+  for (;;) {
+    crypto.getRandomValues(buf);
+    if (buf[0]! < 4_294_000_000) return String(buf[0]! % 1_000_000).padStart(6, '0');
+  }
+}

@@ -7,8 +7,15 @@ import { backend } from "@/lib/backend";
 import { WELCOME_BONUS, type AuthMethod } from "@/lib/store";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import { celebrate } from "@/components/CoinBurst";
+import ServerAuthModal from "@/components/ServerAuthModal";
+import type { AuthOpen } from "@/lib/ui";
 
-export default function AuthModal({ onClose }: { onClose: () => void }) {
+/** 有 sun-api 时用真实的验证码 / Google 登录；没有时（仅本地开发）沿用浏览器本地账号。 */
+export default function AuthModal({ open, onClose }: { open: AuthOpen; onClose: () => void }) {
+  return SERVER_WALLET ? <ServerAuthModal open={open} onClose={onClose} /> : <LocalAuthModal onClose={onClose} />;
+}
+
+function LocalAuthModal({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const { toast } = useUI();
   const [tab, setTab] = useState<"phone" | "email">("phone");

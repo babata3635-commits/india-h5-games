@@ -12,6 +12,19 @@ export interface Env {
   LEGACY_KEYS_ENABLED?: string;
   /** 可选：合作方（短剧站）发 Key 接口的配置，见 src/partner.ts。含密钥，用 wrangler secret 设置 */
   PARTNERS_JSON?: string;
+  /**
+   * 验证码测试模式："true" 时不真的发短信/邮件，验证码直接放在接口返回的 devCode 里。
+   * 只用于本地和预览环境，生产环境不要设。
+   */
+  OTP_TEST_MODE?: string;
+  /** 短信验证码（MSG91，印度）：auth key 和已在 DLT 备案的 OTP 模板 id。都设了才启用手机号登录 */
+  MSG91_AUTH_KEY?: string;
+  MSG91_TEMPLATE_ID?: string;
+  /** 邮件验证码（Resend）：API key 和发件人，例如 "KHELO24 <login@mail.khelo24.com>"。都设了才启用邮箱登录 */
+  RESEND_API_KEY?: string;
+  EMAIL_FROM?: string;
+  /** Google 登录：Google Cloud 里建的 Web OAuth 客户端 id。设了才启用 */
+  GOOGLE_CLIENT_ID?: string;
   /** 可选：用 JSON 覆盖 DEFAULT_LIMITS 里的任意字段 */
   LIMITS_JSON?: string;
   /** 可选：这些国家的 IP 不能玩竞猜，例如 "IN"。见 blockedCountries */
@@ -49,6 +62,12 @@ export interface Limits {
   /** 管理接口：单批 Key 数量和面额上限 */
   batchMaxCount: number;
   keyMaxAmount: number;
+  /** 验证码：有效期（秒）、同一号码两次发送的最短间隔（秒）、每号码每小时最多发几次、每 IP 每 10 分钟最多发几次、每个验证码最多试几次 */
+  otpTtlSec: number;
+  otpResendSec: number;
+  otpPerTargetHour: number;
+  otpPerIp: number;
+  otpMaxAttempts: number;
   /** 统计按天分组用的时区偏移（分钟），默认印度时间 +5:30 */
   statsTzOffsetMin: number;
   /** 竞猜类游戏总开关：1 开，0 关（关掉后不能开新局，已开的局可以收尾） */
@@ -101,6 +120,11 @@ export const DEFAULT_LIMITS: Limits = {
   batchMaxCount: 2000,
   keyMaxAmount: 10_000_000,
   statsTzOffsetMin: 330,
+  otpTtlSec: 600,
+  otpResendSec: 60,
+  otpPerTargetHour: 5,
+  otpPerIp: 30,
+  otpMaxAttempts: 5,
   wagerEnabled: 1,
   wagerDailyLossCap: 200_000,
   wagerDailyStakeCap: 0,

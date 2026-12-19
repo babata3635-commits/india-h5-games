@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { getHistory, recordPlay, useStore, type HistoryItem } from "@/lib/store";
 
-const categories = ["All", "Cricket", "Ludo & Board", "Action", "Racing", "Puzzle", "Shooting"] as const;
+const categories = ["All", "Prediction", "Cricket", "Ludo & Board", "Action", "Racing", "Puzzle", "Shooting"] as const;
 const ROW_LIMIT = 12;
 
 const ICONS: Record<string, ReactNode> = {
@@ -19,6 +19,7 @@ const ICONS: Record<string, ReactNode> = {
   Action: <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />,
   Racing: <><path d="M5 21V4" /><path d="M5 5c5-3 8 3 13 0v8c-5 3-8-3-13 0" /></>,
   Puzzle: <path d="M9 4h6v3a2 2 0 1 0 4 0h1v6h-3a2 2 0 1 0 0 4h3v3H4v-6h3a2 2 0 1 0 0-4H4V7h5z" transform="translate(1.5 1.5) scale(.86)" />,
+  Prediction: <><path d="M12 3 4 12l8 9 8-9z" /><path d="M12 3v18M4 12h16" /></>,
   Shooting: <><circle cx="12" cy="12" r="7.5" /><circle cx="12" cy="12" r="2.5" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></>,
 };
 function CatIcon({ name }: { name: string }) {

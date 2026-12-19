@@ -5,6 +5,8 @@
 // or Firebase (signInWithPhoneNumber / signInAnonymously) and swap the export.
 // The matching HTTP contract is documented in app/api/auth/route.ts.
 import { logout as localLogout, signIn as localSignIn, type AuthMethod, type User } from "./store";
+import { signOutServer } from "./account";
+import { SERVER_WALLET } from "./server-wallet";
 
 export type SignInResult = { user: User; isNew: boolean; token: string };
 export interface AuthBackend {
@@ -20,4 +22,10 @@ export const localBackend: AuthBackend = {
   async signOut() { localLogout(); },
 };
 
-export const backend: AuthBackend = localBackend;
+// 服务端钱包模式：登录走 lib/account.ts（验证码 / Google，见 components/AuthModal.tsx），这里只负责登出。
+export const serverBackend: AuthBackend = {
+  async signIn() { throw new Error("use lib/account.ts (sendOtp / verifyOtp / googleSignIn)"); },
+  async signOut() { await signOutServer(); },
+};
+
+export const backend: AuthBackend = SERVER_WALLET ? serverBackend : localBackend;

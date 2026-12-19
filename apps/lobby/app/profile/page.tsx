@@ -1,103 +1,252 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { refreshLedger, refreshWallet } from "@/lib/server-wallet";
+import { SERVER_WALLET, refreshLedger, refreshWallet, serverStars, type ServerTx, type ServerTxType } from "@/lib/server-wallet";
+import { deleteServerAccount, ledgerPage, refreshFavorites, refreshHistory, refreshMe, saveProfile, serverMe } from "@/lib/account";
 import { allGames as games } from "@/data/games";
 import GameCard from "@/components/GameCard";
-import { useI18n } from "@/lib/i18n";
+import { LANGS, useI18n, type Lang } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
-import { getBalance, getFavorites, getHistory, getTransactions, getUser, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
+import { backend } from "@/lib/backend";
+import { getAccountUser, getBalance, getFavorites, getHistory, getTransactions, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
 
 const AVATARS = ["🏏", "🎮", "🦁", "🐯", "🚀", "👑", "⚡", "🎯", "🏎️", "🥷", "🦚", "🐘"];
 const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎲", win: "🏆", play: "🎮" };
+const SERVER_ICON: Record<ServerTxType, string> = { redeem: "🎁", spend: "🛒", adjust: "🧾", bonus: "🎉", purchase: "💳", bet: "🎲", win: "🏆" };
+const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
+const card = "rounded-2xl border border-[#29233a] bg-[#17131f]";
+
+type Tab = "favs" | "history" | "tx" | "keys" | "recharges";
+
+function useDateFmt() {
+  const { lang } = useI18n();
+  return (ms: number, withTime = true) => new Date(ms).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", withTime ? { dateStyle: "medium", timeStyle: "short" } : { dateStyle: "medium" });
+}
+
+function TxRow({ icon, title, at, id, sun, inr }: { icon: string; title: string; at: number; id: string; sun: number; inr?: number }) {
+  const dateFmt = useDateFmt();
+  return (
+    <li className="flex items-center gap-3 px-4 py-3">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#241d31] text-xl">{icon}</span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-white">{title}</span><span className="block truncate text-[10px] text-[#756b88]">{dateFmt(at)} · {id}</span></span>
+      <span className="text-right"><span className={`block text-sm font-black ${sun < 0 ? "text-[#ff9aa8]" : "text-[#7ee2a8]"}`}>{sun < 0 ? "−" : "+"}☀ {Math.abs(sun).toLocaleString("en-IN")}</span>{inr ? <span className="text-[10px] text-[#aaa0bf]">₹{inr.toLocaleString("en-IN")}</span> : null}</span>
+    </li>
+  );
+}
+
+/** 服务端流水（可按类型筛选），带"加载更多"。 */
+function ServerLedger({ type, empty }: { type: ServerTxType | null; empty: string }) {
+  const { t } = useI18n();
+  const [items, setItems] = useState<ServerTx[] | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  async function load(more: boolean) {
+    setLoading(true);
+    const r = await ledgerPage(type, more ? cursor : null);
+    setLoading(false);
+    if (!r) { if (!more) setItems([]); return; }
+    setItems((prev) => (more && prev ? [...prev, ...r.items] : r.items));
+    setCursor(r.nextCursor);
+  }
+  useEffect(() => { setItems(null); void load(false); }, [type]);
+  if (items === null) return <div className={`${card} h-40 animate-pulse`} />;
+  if (!items.length) return <p className="py-12 text-center text-sm text-[#8f83a8]">{empty}</p>;
+  return (
+    <>
+      <ul className={`divide-y divide-[#29233a] ${card}`} data-testid={`ledger-${type ?? "all"}`}>
+        {items.map((tx) => <TxRow key={tx.id} icon={SERVER_ICON[tx.type] ?? "☀"} title={tx.note} at={tx.at} id={tx.ref && tx.type === "purchase" ? tx.ref : tx.id} sun={tx.sun} />)}
+      </ul>
+      {cursor && <button disabled={loading} onClick={() => void load(true)} className="mt-3 w-full rounded-xl border border-[#3b2d60] py-2.5 text-xs font-black text-[#ddd5eb] disabled:opacity-60">{loading ? "…" : t("loadMore")}</button>}
+    </>
+  );
+}
+
+function DeleteDialog({ balance, onClose }: { balance: number; onClose: () => void }) {
+  const { t } = useI18n();
+  const { toast } = useUI();
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function confirm() {
+    setBusy(true);
+    const ok = await deleteServerAccount();
+    setBusy(false);
+    if (!ok) { toast(t("netError")); return; }
+    toast(t("deleteDone"));
+    onClose();
+  }
+  return (
+    <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={t("deleteTitle")}>
+      <div className="w-full max-w-md rounded-t-3xl border border-[#6b2a3f] bg-gradient-to-b from-[#2a1320] to-[#120d19] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="text-4xl">⚠️</div>
+        <h2 className="mt-2 text-lg font-black text-white">{t("deleteTitle")}</h2>
+        <p className="mt-2 text-sm leading-6 text-[#ddd5eb]">{fmt(t("deleteWarn"), { n: balance.toLocaleString("en-IN") })}</p>
+        <label className="mt-4 block text-xs font-bold text-[#aaa0bf]">{t("deleteType")}
+          <input value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="characters" autoComplete="off" className="mt-1 w-full rounded-xl border border-[#6b2a3f] bg-[#0f0b15] px-4 py-3 font-mono text-base text-white outline-none focus:border-[#ff7a9a]" />
+        </label>
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button onClick={onClose} className="rounded-xl border border-[#3b2d60] py-3 text-sm font-black text-white">{t("cancel")}</button>
+          <button disabled={text.trim().toUpperCase() !== "DELETE" || busy} onClick={() => void confirm()} className="rounded-xl bg-[#e0445f] py-3 text-sm font-black text-white disabled:opacity-40">{busy ? "…" : t("deleteAccount")}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function ProfilePage() {
-  const { t, lang } = useI18n();
-  const { openAuth } = useUI();
+  const { t, lang, setLang } = useI18n();
+  const { openAuth, openRedeem, toast } = useUI();
   const mounted = useStore(() => true, false);
-  const user = useStore<User | null>(getUser, null);
+  const user = useStore<User | null>(getAccountUser, null);
+  const me = useStore(serverMe, null);
   const balance = useStore(getBalance, 0);
+  const stars = useStore(() => (SERVER_WALLET ? serverMe()?.stars ?? serverStars() : 0), 0);
   const favs = useStore(getFavorites, [] as string[]);
   const history = useStore(getHistory, [] as HistoryItem[]);
   const txs = useStore(getTransactions, [] as Transaction[]);
-  // 服务端钱包：进个人中心时拉最新余额和流水（本地钱包时这两个调用什么都不做）
-  useEffect(() => { void refreshWallet(); void refreshLedger(); }, []);
-  const [tab, setTab] = useState<"favs" | "history" | "tx">("favs");
+  useEffect(() => {
+    void refreshWallet();
+    if (SERVER_WALLET) { void refreshMe(); void refreshFavorites(); void refreshHistory(); } else void refreshLedger();
+  }, []);
+  const [tab, setTab] = useState<Tab>("favs");
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState("");
+  const [nameErr, setNameErr] = useState("");
   const [picker, setPicker] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const dateFmt = useDateFmt();
 
-  if (!mounted) return <main className="mx-auto max-w-5xl px-4 py-16"><div className="h-40 animate-pulse rounded-3xl bg-[#17131f]" /></main>;
+  if (!mounted || (SERVER_WALLET && !user)) return <main className="mx-auto max-w-5xl px-4 py-16"><div className="h-40 animate-pulse rounded-3xl bg-[#17131f]" /></main>;
   if (!user) {
     return (
       <main className="mx-auto grid max-w-md place-items-center px-4 py-20 text-center">
         <div className="text-5xl">👤</div>
         <p className="mt-4 text-sm text-[#aaa0bf]">{t("loginRequired")}</p>
-        <button onClick={openAuth} className="mt-6 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white">{t("login")}</button>
+        <button onClick={() => openAuth()} className="mt-6 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white">{t("login")}</button>
       </main>
     );
   }
 
+  const guest = user.method === "guest";
+  const registered = SERVER_WALLET ? !!me?.registered : !guest;
   const favGames = favs.map((s) => games.find((g) => g.slug === s)).filter(Boolean) as typeof games;
-  const dateFmt = (ms: number) => new Date(ms).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short" });
-  const saveName = () => { const n = name.trim().slice(0, 20); if (n) updateUser({ nickname: n }); setEditing(false); };
+
+  async function saveName() {
+    const n = name.trim().replace(/\s+/g, " ");
+    if ([...n].length < 2 || [...n].length > 20) { setNameErr(t("nicknameInvalid")); return; }
+    if (SERVER_WALLET) {
+      const r = await saveProfile({ nickname: n });
+      if (!r.ok) { setNameErr(r.code === "BAD_REQUEST" ? t("nicknameInvalid") : t("saveFailed")); return; }
+    } else updateUser({ nickname: n });
+    setNameErr("");
+    setEditing(false);
+  }
+  async function pickAvatar(a: string) {
+    setPicker(false);
+    if (SERVER_WALLET) { const r = await saveProfile({ avatar: a }); if (!r.ok) toast(t("saveFailed")); }
+    else updateUser({ avatar: a });
+  }
+  function chooseLang(l: Lang) {
+    setLang(l);
+    if (SERVER_WALLET) void saveProfile({ lang: l });
+  }
+  async function signOut() {
+    if (!window.confirm(t("logoutConfirm"))) return;
+    await backend.signOut();
+    toast(t("loggedOut"));
+  }
+
+  const tabs: [Tab, string, number | null][] = SERVER_WALLET
+    ? [["favs", t("tabFavs"), favs.length], ["history", t("tabHistory"), history.length], ["tx", t("tabAllTx"), null], ["keys", t("tabKeys"), null], ["recharges", t("tabRecharges"), null]]
+    : [["favs", t("tabFavs"), favs.length], ["history", t("tabHistory"), history.length], ["tx", t("tabTx"), txs.length]];
+  const methodLabel = user.method === "phone" ? t("viaPhone") : user.method === "email" ? t("viaEmail") : user.method === "google" ? t("viaGoogle") : t("guestBadge");
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6">
       <section className="relative overflow-hidden rounded-3xl border border-[#3b2d60] bg-gradient-to-br from-[#2a1840] via-[#1a1226] to-[#120d19] p-5 sm:p-8">
         <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#e755a7]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-[#7c5cff]/20 blur-3xl" />
         <div className="relative flex flex-wrap items-center gap-5">
           <div className="relative">
-            <button onClick={() => setPicker((p) => !p)} title={t("changeAvatar")} className="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7] text-4xl ring-4 ring-[#f6c453]/40">{user.avatar}</button>
-            <span className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full bg-[#17131f] text-xs">✎</span>
+            <button onClick={() => setPicker((p) => !p)} title={t("changeAvatar")} aria-label={t("changeAvatar")} className="grid h-20 w-20 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7] text-4xl ring-4 ring-[#f6c453]/40 transition hover:scale-105">{user.avatar}</button>
+            <span className="pointer-events-none absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full bg-[#17131f] text-xs">✎</span>
             {picker && (
-              <div className="absolute left-0 top-24 z-10 grid w-56 grid-cols-6 gap-1 rounded-xl border border-[#3b2d60] bg-[#17131f] p-2 shadow-2xl">
-                {AVATARS.map((a) => <button key={a} onClick={() => { updateUser({ avatar: a }); setPicker(false); }} className={`grid h-8 w-8 place-items-center rounded-lg text-lg hover:bg-[#241d31] ${user.avatar === a ? "bg-[#241d31]" : ""}`}>{a}</button>)}
+              <div className="absolute left-0 top-24 z-10 grid w-60 grid-cols-6 gap-1 rounded-xl border border-[#3b2d60] bg-[#17131f] p-2 shadow-2xl">
+                {AVATARS.map((a) => <button key={a} onClick={() => void pickAvatar(a)} className={`grid h-9 w-9 place-items-center rounded-lg text-xl hover:bg-[#241d31] ${user.avatar === a ? "bg-[#241d31] ring-1 ring-[#f6c453]" : ""}`}>{a}</button>)}
               </div>
             )}
           </div>
           <div className="min-w-0 flex-1">
             {editing ? (
-              <form onSubmit={(e) => { e.preventDefault(); saveName(); }} className="flex gap-2">
-                <input autoFocus value={name} maxLength={20} onChange={(e) => setName(e.target.value)} className="w-full max-w-xs rounded-lg border border-[#3b2d60] bg-[#0f0b15] px-3 py-2 text-sm text-white outline-none focus:border-[#e755a7]" />
-                <button className="rounded-lg bg-[#e755a7] px-4 text-xs font-black text-white">{t("save")}</button>
+              <form onSubmit={(e) => { e.preventDefault(); void saveName(); }}>
+                <div className="flex gap-2">
+                  <input autoFocus value={name} maxLength={20} onChange={(e) => { setName(e.target.value); setNameErr(""); }} aria-label={t("nickname")} className="w-full max-w-xs rounded-lg border border-[#3b2d60] bg-[#0f0b15] px-3 py-2 text-base text-white outline-none focus:border-[#e755a7]" />
+                  <button className="rounded-lg bg-[#e755a7] px-4 text-xs font-black text-white">{t("save")}</button>
+                  <button type="button" onClick={() => { setEditing(false); setNameErr(""); }} className="px-1 text-xs font-bold text-[#aaa0bf]">{t("cancel")}</button>
+                </div>
+                {nameErr && <p className="mt-1 text-xs font-bold text-[#ff7a9a]">{nameErr}</p>}
               </form>
             ) : (
               <div className="flex items-center gap-2">
-                <h1 className="truncate text-2xl font-black text-white">{user.nickname}</h1>
+                <h1 className="truncate text-2xl font-black text-white" data-testid="profile-name">{user.nickname}</h1>
                 {user.vip && <span className="rounded bg-gradient-to-r from-[#f6c453] to-[#ffdf8a] px-2 py-0.5 text-[10px] font-black text-[#3a2400]">👑 VIP</span>}
-                <button onClick={() => { setName(user.nickname); setEditing(true); }} className="text-xs font-bold text-[#aaa0bf] hover:text-white">✎ {t("edit")}</button>
+                <button onClick={() => { setName(user.nickname); setEditing(true); }} className="shrink-0 text-xs font-bold text-[#aaa0bf] hover:text-white">✎ {t("edit")}</button>
               </div>
             )}
-            <div className="mt-1 font-mono text-xs text-[#8f83a8]">{t("uid")}: {user.uid} · {user.method === "guest" ? "Guest" : user.contact}</div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#8f83a8]">
+              <span className="font-mono">{t("uid")}: {user.uid}</span>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${guest ? "bg-[#3b2d60] text-[#ddd5eb]" : "bg-[#173a2a] text-[#7ee2a8]"}`} data-testid="account-badge">{guest ? `👤 ${methodLabel}` : `✓ ${methodLabel}`}</span>
+              {!guest && user.contact && <span className="truncate">{user.contact}</span>}
+            </div>
+            {SERVER_WALLET && me?.registeredAt && <div className="mt-1 text-[10px] text-[#756b88]">{t("memberSince")} {dateFmt(me.registeredAt, false)}</div>}
           </div>
-          <div className="rounded-2xl border border-[#f6c453]/40 bg-[#0f0b15]/60 px-5 py-3">
-            <div className="text-[10px] font-bold uppercase tracking-widest text-[#8f83a8]">{t("balance")}</div>
-            <div className="text-2xl font-black text-[#f6c453]">☀️ {balance.toLocaleString("en-IN")}</div>
-            <Link href="/recharge" className="mt-1 block text-xs font-black text-[#ff6ec7]">{t("recharge")}</Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="mt-5">
-        <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[#8f83a8]">🎒 {t("backpack")}</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-[#29233a] bg-[#17131f] p-4">
-            <div className="text-2xl">❤️‍🔥</div>
-            <div className="mt-2 text-xs font-bold text-[#aaa0bf]">{t("reviveCards")}</div>
-            <div className="text-2xl font-black text-white">× {user.reviveCards}</div>
-          </div>
-          <div className={`rounded-2xl border p-4 ${user.vip ? "border-[#f6c453]/60 bg-gradient-to-br from-[#3a2a0c] to-[#17131f]" : "border-[#29233a] bg-[#17131f]"}`}>
-            <div className={`text-2xl ${user.vip ? "" : "grayscale"}`}>👑</div>
-            <div className="mt-2 text-xs font-bold text-[#aaa0bf]">{t("vipStatus")}</div>
-            <div className={`text-sm font-black ${user.vip ? "text-[#f6c453]" : "text-[#756b88]"}`}>{user.vip ? t("vipActive") : t("vipLocked")}</div>
+          <div className="flex w-full gap-3 sm:w-auto">
+            <div className="flex-1 rounded-2xl border border-[#f6c453]/40 bg-[#0f0b15]/60 px-5 py-3 sm:flex-none">
+              <div className="text-[10px] font-bold uppercase tracking-widest text-[#8f83a8]">{t("balance")}</div>
+              <div className="text-2xl font-black text-[#f6c453]" data-testid="profile-balance">☀️ {balance.toLocaleString("en-IN")}</div>
+              <div className="mt-1 flex gap-3 text-xs font-black"><Link href="/recharge" className="text-[#ff6ec7]">{t("recharge")}</Link><button onClick={openRedeem} className="text-[#f6c453]">🎁 {t("redeemNow")}</button></div>
+            </div>
+            {SERVER_WALLET && (
+              <div className="rounded-2xl border border-[#3b2d60] bg-[#0f0b15]/60 px-4 py-3">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-[#8f83a8]">{t("stars")}</div>
+                <div className="text-2xl font-black text-white">⭐ {stars.toLocaleString("en-IN")}</div>
+              </div>
+            )}
           </div>
         </div>
       </section>
 
-      <div className="mt-7 flex gap-1 rounded-xl border border-[#29233a] bg-[#17131f] p-1">
-        {([["favs", t("tabFavs"), favs.length], ["history", t("tabHistory"), history.length], ["tx", t("tabTx"), txs.length]] as const).map(([id, label, n]) => (
-          <button key={id} onClick={() => setTab(id)} className={`flex-1 rounded-lg py-2.5 text-xs font-black sm:text-sm ${tab === id ? "bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white" : "text-[#aaa0bf]"}`}>{label} <span className="opacity-70">({n})</span></button>
+      {SERVER_WALLET && guest && (
+        <section className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-[#f6c453]/50 bg-gradient-to-r from-[#3a2408] to-[#241d31] p-4 sm:p-5" data-testid="guest-banner">
+          <div className="text-3xl">🛡️</div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-black text-white">{t("guestBannerTitle")}</div>
+            <p className="mt-0.5 text-xs leading-5 text-[#ddd5eb]">{t("guestBannerSub")}</p>
+          </div>
+          <button onClick={() => openAuth({ mode: "login" })} className="w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-2.5 text-sm font-black text-white shadow-[0_6px_24px_rgba(231,85,167,.35)] sm:w-auto">{t("signUpNow")}</button>
+        </section>
+      )}
+
+      {!SERVER_WALLET && (
+        <section className="mt-5">
+          <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[#8f83a8]">🎒 {t("backpack")}</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <div className={`${card} p-4`}>
+              <div className="text-2xl">❤️‍🔥</div>
+              <div className="mt-2 text-xs font-bold text-[#aaa0bf]">{t("reviveCards")}</div>
+              <div className="text-2xl font-black text-white">× {user.reviveCards}</div>
+            </div>
+            <div className={`rounded-2xl border p-4 ${user.vip ? "border-[#f6c453]/60 bg-gradient-to-br from-[#3a2a0c] to-[#17131f]" : "border-[#29233a] bg-[#17131f]"}`}>
+              <div className={`text-2xl ${user.vip ? "" : "grayscale"}`}>👑</div>
+              <div className="mt-2 text-xs font-bold text-[#aaa0bf]">{t("vipStatus")}</div>
+              <div className={`text-sm font-black ${user.vip ? "text-[#f6c453]" : "text-[#756b88]"}`}>{user.vip ? t("vipActive") : t("vipLocked")}</div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <div className="mt-7 flex gap-1 overflow-x-auto rounded-xl border border-[#29233a] bg-[#17131f] p-1 [scrollbar-width:none]" role="tablist">
+        {tabs.map(([id, label, n]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2.5 text-xs font-black sm:text-sm ${tab === id ? "bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white" : "text-[#aaa0bf]"}`}>{label}{n !== null && <span className="opacity-70"> ({n})</span>}</button>
         ))}
       </div>
 
@@ -107,14 +256,16 @@ export default function ProfilePage() {
         ) : <p className="py-12 text-center text-sm text-[#8f83a8]">{t("emptyFavs")}</p>)}
 
         {tab === "history" && (history.length ? (
-          <ul className="divide-y divide-[#29233a] rounded-2xl border border-[#29233a] bg-[#17131f]">
+          <ul className={`divide-y divide-[#29233a] ${card}`}>
             {history.map((h) => {
               const g = games.find((x) => x.slug === h.slug);
+              if (!g && SERVER_WALLET) return null; // 已下架的游戏
+              const plays = h.plays ?? 0;
               return (
                 <li key={h.slug}>
                   <Link href={`/game/${h.slug}`} className="flex items-center gap-3 px-4 py-3 hover:bg-[#241d31]">
-                    <span className="grid h-10 w-10 place-items-center rounded-lg text-2xl" style={{ background: g?.accent || "#241d31" }}>{g?.emoji || "🎮"}</span>
-                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-black text-white">{lang === "hi" && g ? g.hindiTitle : h.title}</span><span className="text-[10px] text-[#756b88]">{dateFmt(h.at)}</span></span>
+                    {g?.thumb ? <img src={g.thumb} alt="" className="h-11 w-11 rounded-xl object-cover" loading="lazy" /> : <span className="grid h-11 w-11 place-items-center rounded-xl text-2xl" style={{ background: g?.accent || "#241d31" }}>{g?.emoji || "🎮"}</span>}
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-black text-white">{lang === "hi" && g ? g.hindiTitle : g?.title ?? h.title}</span><span className="text-[10px] text-[#756b88]">{dateFmt(h.at)}{plays > 1 ? ` · ${plays} ${t("plays")}` : ""}</span></span>
                     <span className="text-xs font-black text-[#e755a7]">{t("play")} →</span>
                   </Link>
                 </li>
@@ -123,18 +274,49 @@ export default function ProfilePage() {
           </ul>
         ) : <p className="py-12 text-center text-sm text-[#8f83a8]">{t("emptyHistory")}</p>)}
 
-        {tab === "tx" && (txs.length ? (
-          <ul className="divide-y divide-[#29233a] rounded-2xl border border-[#29233a] bg-[#17131f]">
-            {txs.map((tx) => (
-              <li key={tx.id} className="flex items-center gap-3 px-4 py-3">
-                <span className="text-xl">{TX_ICON[tx.type]}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-white">{tx.note}</span><span className="text-[10px] text-[#756b88]">{dateFmt(tx.at)} · {tx.id}</span></span>
-                <span className="text-right"><span className={`block text-sm font-black ${tx.sun < 0 ? "text-[#ff9aa8]" : "text-[#7ee2a8]"}`}>{tx.sun < 0 ? "−" : "+"}☀ {Math.abs(tx.sun).toLocaleString("en-IN")}</span>{tx.inr ? <span className="text-[10px] text-[#aaa0bf]">₹{tx.inr.toLocaleString("en-IN")}</span> : null}</span>
-              </li>
-            ))}
+        {tab === "tx" && SERVER_WALLET && <ServerLedger type={null} empty={t("emptyTx")} />}
+        {tab === "keys" && <ServerLedger type="redeem" empty={t("emptyKeys")} />}
+        {tab === "recharges" && <ServerLedger type="purchase" empty={t("emptyRecharges")} />}
+        {tab === "tx" && !SERVER_WALLET && (txs.length ? (
+          <ul className={`divide-y divide-[#29233a] ${card}`}>
+            {txs.map((tx) => <TxRow key={tx.id} icon={TX_ICON[tx.type]} title={tx.note} at={tx.at} id={tx.id} sun={tx.sun} inr={tx.inr} />)}
           </ul>
         ) : <p className="py-12 text-center text-sm text-[#8f83a8]">{t("emptyTx")}</p>)}
       </section>
+
+      {SERVER_WALLET && registered && me && (
+        <section className="mt-8">
+          <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[#8f83a8]">🔐 {t("loginMethods")}</h2>
+          <ul className={`divide-y divide-[#29233a] ${card}`} data-testid="login-methods">
+            {([["phone", "📱", t("viaPhone"), me.phone], ["email", "✉️", t("viaEmail"), me.email], ["google", "🟢", t("viaGoogle"), me.google ? "Google" : null]] as const).map(([ch, icon, label, value]) => (
+              <li key={ch} className="flex items-center gap-3 px-4 py-3">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#241d31] text-lg">{icon}</span>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{label}</span><span className={`block truncate text-xs ${value ? "text-[#7ee2a8]" : "text-[#756b88]"}`}>{value ? `✓ ${value}` : t("notLinked")}</span></span>
+                {!(ch === "google" && value) && <button onClick={() => openAuth({ mode: "bind", channel: ch })} className="rounded-lg border border-[#3b2d60] px-3 py-1.5 text-xs font-black text-[#ddd5eb] hover:border-[#f6c453]">{value ? t("change") : t("link")}</button>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mt-8">
+        <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[#8f83a8]">⚙️ {t("settings")}</h2>
+        <div className={`${card} divide-y divide-[#29233a]`}>
+          <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <span className="flex-1 text-sm font-bold text-white">🌐 {t("language")}</span>
+            <div className="flex rounded-lg bg-[#0f0b15] p-1" role="radiogroup" aria-label={t("language")}>
+              {LANGS.map((l) => <button key={l.id} role="radio" aria-checked={lang === l.id} onClick={() => chooseLang(l.id)} className={`rounded-md px-3 py-1.5 text-xs font-black ${lang === l.id ? "bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white" : "text-[#aaa0bf]"}`}>{l.id === "en" ? "English" : "हिन्दी"}</button>)}
+            </div>
+          </div>
+          <div className="flex gap-4 px-4 py-3 text-xs font-bold text-[#aaa0bf]">
+            <Link href="/terms" className="hover:text-white">{t("termsOfService")}</Link>
+            <Link href="/privacy" className="hover:text-white">{t("privacyPolicy")}</Link>
+          </div>
+          {registered && <button onClick={() => void signOut()} className="block w-full px-4 py-3 text-left text-sm font-black text-[#ff7a9a] hover:bg-[#241d31]">↪ {t("logout")}</button>}
+          {SERVER_WALLET && registered && <button onClick={() => setDeleting(true)} className="block w-full px-4 py-3 text-left text-xs font-bold text-[#8f83a8] hover:bg-[#241d31] hover:text-[#ff7a9a]">🗑 {t("deleteAccount")}</button>}
+        </div>
+      </section>
+      {deleting && <DeleteDialog balance={balance} onClose={() => setDeleting(false)} />}
     </main>
   );
 }
