@@ -135,7 +135,9 @@ export function Ledger({ conn }: PageProps) {
                   const next = user.data!.status === 'active' ? 'banned' : 'active';
                   if (
                     !confirm(
-                      next === 'banned' ? '封禁该用户？封禁后不能兑换和消耗。' : '解除封禁？',
+                      next === 'banned'
+                        ? '永久拉黑该用户？拉黑后不能兑换和消耗。要限期禁用或填写原因，请到「用户管理」。'
+                        : '解除封禁？',
                     )
                   )
                     return;

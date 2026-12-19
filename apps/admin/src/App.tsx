@@ -4,10 +4,12 @@ import { Dashboard } from './pages/Dashboard';
 import { Keys } from './pages/Keys';
 import { Ledger } from './pages/Ledger';
 import { Prices } from './pages/Prices';
+import { Users } from './pages/Users';
 
 const TABS = [
   { id: 'dashboard', name: '看板', el: Dashboard },
   { id: 'keys', name: 'Key 批次', el: Keys },
+  { id: 'users', name: '用户管理', el: Users },
   { id: 'ledger', name: '用户与流水', el: Ledger },
   { id: 'prices', name: '价格', el: Prices },
 ] as const;

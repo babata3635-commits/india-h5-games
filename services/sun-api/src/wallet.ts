@@ -27,7 +27,7 @@ export async function guestLogin(env: Env, deviceId: string, now: number, welcom
     .bind(`u_${uuid()}`, deviceHash, now, now)
     .first<{ id: string; status: string; created_at: number }>();
   if (!row) throw new ApiError('INTERNAL');
-  if (row.status !== 'active') throw new ApiError('FORBIDDEN', 'account disabled');
+  // 被封禁的游客照样能登录（只读，能看到封禁原因）；写操作由 app.ts 的 auth 中间件拒绝
   const isNew = row.created_at === now;
   if (isNew && welcomeBonus > 0) {
     // 每个用户最多一笔：账本里已有 bonus 记录时两条语句都不生效
