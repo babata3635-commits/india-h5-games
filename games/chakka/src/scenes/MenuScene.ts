@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { GAME_CONFIG } from '../../game.config';
 import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
@@ -8,7 +7,6 @@ import { LEVELS } from '../levels';
 import { BATTERS, MAX_UPGRADE, batterStats, upgradeCost } from '../logic/batters';
 import { VENUES, VENUE_ORDER } from '../logic/field';
 import { loadSave, selectBatter, unlockBatter, upgradeBatter } from '../store';
-import { PALETTES, drawRadar } from './render/draw';
 
 interface MenuData {
   /** 当前显示的场地页 / 击球手页 */
@@ -32,7 +30,6 @@ export class MenuScene extends Phaser.Scene {
       VENUE_ORDER.length - 1,
     );
     const venue = VENUES[VENUE_ORDER[vIdx]!];
-    const pal = PALETTES[venue.id];
     const bIdx = Phaser.Math.Clamp(
       data.batter ?? BATTERS.findIndex((b) => b.id === save.selected),
       0,
@@ -40,22 +37,29 @@ export class MenuScene extends Phaser.Scene {
     );
     const redraw = (d: MenuData) => this.scene.restart({ venue: vIdx, batter: bIdx, ...d });
 
-    // 背景（占位）：场地配色的渐变 + 一个大的俯视球场
-    const bg = this.add.graphics();
-    bg.fillGradientStyle(pal.skyTop, pal.skyTop, pal.grassA, pal.grassA, 1).fillRect(0, 0, W, H);
-    bg.fillStyle(0x0b1b33, 0.35).fillRect(0, 0, W, H);
+    // 背景：当前场地页的场地图，压暗
+    const bg = this.add.image(W / 2, 0, `venue_${venue.id}`).setOrigin(0.5, 0);
+    bg.setScale(Math.max(W / bg.width, H / bg.height));
+    const shade = this.add.graphics();
+    shade.fillGradientStyle(0x0b1b33, 0x0b1b33, 0x0b1b33, 0x0b1b33, 0.25, 0.25, 0.75, 0.75);
+    shade.fillRect(0, 0, W, H);
 
-    // 标题
-    const [w1, w2] = GAME_CONFIG.title.split(' ');
-    label(this, W / 2, 150, w1 ?? '', { size: 92, color: '#FFFFFF', strokeThickness: 14 });
-    label(this, W / 2, 232, w2 ?? '', { size: 80, color: '#FFC93C', strokeThickness: 14 });
+    // 标题 logo
+    const logo = this.add.image(W / 2, 160, 'chakka', 'logo').setScale(0.82);
+    this.tweens.add({
+      targets: logo,
+      scale: 0.87,
+      yoyo: true,
+      repeat: -1,
+      duration: 1400,
+      ease: 'Sine.InOut',
+    });
     sunPill(this, 20, 56);
     soundButton(this, W - 56, 56, 72);
-    // 金币
+    // 金币（局内货币，不是 Sun）
     const coinG = this.add.graphics();
-    coinG.fillStyle(0x0b1b33, 0.7).fillRoundedRect(W - 300, 30, 170, 52, 26);
-    coinG.fillStyle(0xffc93c, 1).fillCircle(W - 274, 56, 18);
-    coinG.fillStyle(0xb45309, 1).fillCircle(W - 274, 56, 10);
+    coinG.fillStyle(0x0b1b33, 0.75).fillRoundedRect(W - 300, 30, 170, 52, 26);
+    this.add.image(W - 274, 55, 'chakka', 'coin').setScale(0.62);
     label(this, W - 200, 56, num(save.coins), { size: 30, maxWidth: 104 });
 
     // ── 击球手卡片 ──
@@ -65,35 +69,41 @@ export class MenuScene extends Phaser.Scene {
     const stats = batterStats(def, lv);
     const card = this.add.container(W / 2, 430);
     card.add(makePanel(this, 660, 280).setAlpha(0.96));
+    const face = this.add.image(-258, -8, 'chakka', `face_${def.id}`).setScale(0.78);
+    if (!owned) face.setTint(0x8a8fa3);
+    card.add(face);
     card.add(
-      label(this, -150, -96, t(`chakka.batter.${def.id}.name`), {
-        size: 40,
+      label(this, -64, -96, t(`chakka.batter.${def.id}.name`), {
+        size: 36,
         color: '#1D2B53',
-        maxWidth: 300,
+        maxWidth: 250,
       }),
     );
     card.add(
-      label(this, -150, -52, t(`chakka.batter.${def.id}.tag`), {
-        size: 24,
+      label(this, -64, -56, t(`chakka.batter.${def.id}.tag`), {
+        size: 22,
         color: '#5B6785',
         stroke: false,
-        maxWidth: 300,
+        maxWidth: 250,
       }),
     );
     const sg = this.add.graphics();
     card.add(sg);
     (['power', 'timing', 'running'] as const).forEach((k, i) => {
-      const y = -6 + i * 38;
+      const y = -8 + i * 40;
       card.add(
-        label(this, -290, y, t(`chakka.stat.${k}`), { size: 24, color: '#1D2B53' }).setOrigin(
-          0,
-          0.5,
-        ),
+        label(this, -184, y, t(`chakka.stat.${k}`), {
+          size: 21,
+          color: '#1D2B53',
+          maxWidth: 92,
+        }).setOrigin(0, 0.5),
       );
-      sg.fillStyle(0xd9dcea, 1).fillRoundedRect(-150, y - 9, 170, 18, 9);
+      sg.fillStyle(0xd9dcea, 1).fillRoundedRect(-86, y - 9, 120, 18, 9);
       sg.fillStyle([0xff6b6b, 0x2ec4b6, 0x4d96ff][i]!, 1);
-      sg.fillRoundedRect(-150, y - 9, 17 * stats[k], 18, 9);
-      card.add(label(this, 44, y, stats[k].toFixed(1), { size: 22, color: '#1D2B53' }));
+      sg.fillRoundedRect(-86, y - 9, 12 * stats[k], 18, 9);
+      card.add(
+        label(this, 52, y, stats[k].toFixed(1), { size: 19, color: '#1D2B53', stroke: false }),
+      );
     });
     card.add(
       label(
@@ -157,10 +167,10 @@ export class MenuScene extends Phaser.Scene {
       if (cost !== null) coinBtn(62, t('chakka.menu.upgrade'), cost, () => upgradeBatter(def.id));
       else card.add(label(this, 190, 62, t('chakka.menu.maxed'), { size: 28, color: '#1D2B53' }));
     }
-    this.arrow(W / 2 - 350, 430, '◀', () =>
+    this.arrow(W / 2 - 350, 430, -1, () =>
       redraw({ batter: (bIdx + BATTERS.length - 1) % BATTERS.length }),
     );
-    this.arrow(W / 2 + 350, 430, '▶', () => redraw({ batter: (bIdx + 1) % BATTERS.length }));
+    this.arrow(W / 2 + 350, 430, 1, () => redraw({ batter: (bIdx + 1) % BATTERS.length }));
 
     // ── Super Over ──
     makeButton(
@@ -184,8 +194,6 @@ export class MenuScene extends Phaser.Scene {
         maxWidth: 420,
       }),
     );
-    const mini = this.add.graphics();
-    drawRadar(mini, W / 2 + 270, py - 140, 30, venue, []);
     const levels = LEVELS.slice(vIdx * 10, vIdx * 10 + 10);
     levels.forEach((lvCfg, i) => {
       const x = ((i % 5) - 2) * 122;
@@ -220,9 +228,9 @@ export class MenuScene extends Phaser.Scene {
       }
       panel.add(c);
     });
-    if (vIdx > 0) this.arrow(W / 2 - 350, py, '◀', () => redraw({ venue: vIdx - 1 }));
+    if (vIdx > 0) this.arrow(W / 2 - 350, py, -1, () => redraw({ venue: vIdx - 1 }));
     if (vIdx < VENUE_ORDER.length - 1)
-      this.arrow(W / 2 + 350, py, '▶', () => redraw({ venue: vIdx + 1 }));
+      this.arrow(W / 2 + 350, py, 1, () => redraw({ venue: vIdx + 1 }));
 
     const next = Math.min(save.unlocked, LEVELS.length);
     makeButton(
@@ -239,15 +247,19 @@ export class MenuScene extends Phaser.Scene {
     if (w.__game) w.__game.chakka = w.__chakka;
   }
 
-  /** 翻页箭头（占位：文字按钮） */
-  private arrow(x: number, y: number, ch: string, onClick: () => void) {
+  /** 翻页箭头 */
+  private arrow(x: number, y: number, dir: -1 | 1, onClick: () => void) {
     const { width: W } = this.scale;
-    const tx = label(this, Phaser.Math.Clamp(x, 26, W - 26), y, ch, { size: 44, color: '#FFC93C' });
+    const tx = this.add
+      .image(Phaser.Math.Clamp(x, 28, W - 28), y, 'chakka', 'arrow')
+      .setAngle(dir * 90)
+      .setScale(0.75);
     tx.setInteractive({
       useHandCursor: true,
-      hitArea: new Phaser.Geom.Rectangle(-16, -24, 76, 100),
+      hitArea: new Phaser.Geom.Rectangle(-20, -20, 104, 104),
       hitAreaCallback: Phaser.Geom.Rectangle.Contains,
     });
+    this.tweens.add({ targets: tx, x: tx.x + dir * 6, yoyo: true, repeat: -1, duration: 600 });
     tx.on('pointerup', () => {
       Sfx.play('ui_click');
       onClick();

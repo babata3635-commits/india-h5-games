@@ -24,6 +24,12 @@ const USED: Record<string, Array<{ item: PriceItem['item']; levels?: [number, nu
     { item: 'extra_moves', levels: [1, 30] },
     { item: 'skip_level', levels: [1, 30] },
   ],
+  chakka: [
+    { item: 'hint' },
+    { item: 'reroll' },
+    { item: 'revive', levels: [1, 2] },
+    { item: 'skip_level', levels: [1, 60] },
+  ],
   diya: [
     { item: 'hint', levels: [1, 30] },
     { item: 'extra_moves', levels: [1, 30] },

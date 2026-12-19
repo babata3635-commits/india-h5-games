@@ -173,6 +173,11 @@
       "name": "Rang Sort",
       "short": "Pour the colours until every bottle is one shade!",
       "store": "Holi is here and the colours got mixed up! Tap a bottle, then tap another to pour the top colour across. Sort every bottle into one colour to finish the level. 30 levels, from easy warm-ups to mystery bottles that only show their top layer. Undo is always free. Stuck? Use Sun for a hint, an extra bottle or to skip."
+    },
+    "chakka": {
+      "name": "Chakka Champs",
+      "short": "Read the ball, find the gap, hit it out of the park!",
+      "store": "Bat like a champ from behind the stumps. Swipe the way you want to hit and time it as the ring closes. Bowlers swing, spin and bounce it, and they change the field when you keep hitting one way. Chase targets across 60 levels from the gully to the night stadium, or survive the endless Super Over. Use Sun to read the ball, rebowl or revive."
     }
   },
   "runner": {

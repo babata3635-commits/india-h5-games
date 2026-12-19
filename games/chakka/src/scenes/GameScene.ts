@@ -22,21 +22,12 @@ import type { ShotInput } from '../logic/batting';
 import { recommendShot } from '../logic/bot';
 import { coinsFor } from '../logic/batters';
 import { ballAt, type Delivery } from '../logic/delivery';
-import { PITCH } from '../logic/field';
 import { Match, type BallPlay, type BallResult, type MatchMode } from '../logic/match';
 import { addCoins, currentBatter, loadSave, recordSuper, recordWin } from '../store';
-import {
-  PALETTES,
-  drawBackdrop,
-  drawBall,
-  drawBatter,
-  drawBowler,
-  drawFielders3D,
-  drawPitchMarker,
-  drawRadar,
-  drawStumps,
-} from './render/draw';
+import { venueUrl } from './BootScene';
+import { PALETTES, drawRadar } from './render/draw';
 import { makeCamera, project, type Camera } from './render/projection';
+import { KIT_COLORS, Stage, oppColor, type BatterPose } from './render/stage';
 
 type State = 'idle' | 'runup' | 'flight' | 'pass' | 'hit' | 'choice' | 'result' | 'ended';
 
@@ -66,6 +57,15 @@ export class GameScene extends Phaser.Scene {
   private cam!: Camera;
   private state: State = 'idle';
   private gfx!: Phaser.GameObjects.Graphics;
+  private stage!: Stage;
+  private ring!: Phaser.GameObjects.Image;
+  private ringCore!: Phaser.GameObjects.Image;
+  private hist!: Phaser.GameObjects.Container;
+  private hotFx?: Phaser.GameObjects.Particles.ParticleEmitter;
+  private hotEdge!: Phaser.GameObjects.Graphics;
+  private batterTint = KIT_COLORS[0]!;
+  /** 出手后过了多久（秒）：投手随球动作 */
+  private afterRelease = -1;
   private radarG!: Phaser.GameObjects.Graphics;
   private bigG!: Phaser.GameObjects.Graphics;
   private bigDim!: Phaser.GameObjects.Rectangle;
@@ -125,6 +125,14 @@ export class GameScene extends Phaser.Scene {
     this.aimPreview = null;
     this.stumpsDown = false;
     this.swingT = -1;
+    this.afterRelease = -1;
+    const b = currentBatter(save);
+    this.batterTint = KIT_COLORS[Math.max(0, BATTER_IDS.indexOf(b.def.id))] ?? KIT_COLORS[0]!;
+  }
+
+  preload() {
+    const key = `venue_${this.match.venue.id}`;
+    if (!this.textures.exists(key)) this.load.image(key, venueUrl(this.match.venue.id));
   }
 
   create() {
@@ -133,10 +141,24 @@ export class GameScene extends Phaser.Scene {
     this.cam = makeCamera(W, H);
     const m = this.match;
 
-    const bg = this.add.graphics().setDepth(0);
-    drawBackdrop(bg, this.cam, W, H, m.venue);
-    this.gfx = this.add.graphics().setDepth(10);
-    this.radarG = this.add.graphics().setDepth(20);
+    const night = PALETTES[m.venue.id].night;
+    this.stage = new Stage(this, this.cam, {
+      venueKey: `venue_${m.venue.id}`,
+      batterTint: this.batterTint,
+      oppTint: oppColor(m.venue.id + m.level.id),
+      night,
+    });
+    this.stage.setBowler(0, 0.45);
+    this.stage.syncFielders(m.fielders);
+    this.gfx = this.add.graphics().setDepth(250);
+    this.ring = this.add.image(0, 0, 'chakka', 'ring').setDepth(251).setVisible(false);
+    this.ringCore = this.add.image(0, 0, 'chakka', 'ring_core').setDepth(251).setVisible(false);
+    this.radarG = this.add.graphics().setDepth(300);
+    // 热手：画面四周一圈橙色光 + 击球手身上的火花
+    this.hotEdge = this.add.graphics().setDepth(240).setVisible(false);
+    for (let i = 0; i < 14; i++) {
+      this.hotEdge.lineStyle(60 - i * 4, 0xff7b00, 0.02 + i * 0.006).strokeRect(0, 0, W, H);
+    }
     this.bigDim = this.add
       .rectangle(0, 0, W, H, 0x0b1b33, 0.55)
       .setOrigin(0)
@@ -144,25 +166,37 @@ export class GameScene extends Phaser.Scene {
       .setVisible(false);
     this.bigG = this.add.graphics().setDepth(600);
 
-    // ── HUD ──
-    this.add.rectangle(0, 0, W, 236, 0x0b1b33, 0.55).setOrigin(0).setDepth(100);
-    this.scoreTx = label(this, W / 2, 112, '', { size: 64, color: '#FFC93C' }).setDepth(110);
-    this.subTx = label(this, W / 2, 168, '', { size: 28, maxWidth: W - 60 }).setDepth(110);
-    this.wktTx = label(this, W - 24, 208, '', { size: 26 })
+    // ── HUD：记分牌卡片 ──
+    const board = this.add.graphics().setDepth(400);
+    board.fillStyle(0x0b1b33, 0.35).fillRoundedRect(24, 108, W - 48, 136, 26);
+    board.fillStyle(0x0b1b33, 0.86).fillRoundedRect(20, 100, W - 40, 136, 26);
+    board.lineStyle(4, 0xffc93c, 0.9).strokeRoundedRect(20, 100, W - 40, 136, 26);
+    board.fillStyle(0xffffff, 0.06).fillRoundedRect(28, 106, W - 56, 52, 20);
+    this.scoreTx = label(this, 48, 148, '', { size: 62, color: '#FFC93C' })
+      .setOrigin(0, 0.5)
+      .setDepth(410);
+    this.subTx = label(this, W - 48, 136, '', { size: 28, maxWidth: 330 })
       .setOrigin(1, 0.5)
-      .setDepth(110);
-    this.histTx = label(this, 24, 208, '', { size: 26 }).setOrigin(0, 0.5).setDepth(110);
-    this.bowlerTx = label(this, W / 2, 272, '', { size: 28, maxWidth: W - 40 }).setDepth(110);
-    this.hotTx = label(this, W / 2, H - 112, '', { size: 26, color: '#FFC93C' }).setDepth(110);
+      .setDepth(410);
+    this.wktTx = label(this, W - 48, 178, '', { size: 24, color: '#FFB4A2' })
+      .setOrigin(1, 0.5)
+      .setDepth(410);
+    this.histTx = label(this, 48, 210, '', { size: 1 }).setVisible(false);
+    this.hist = this.add.container(48, 210).setDepth(410);
+    // 投手名条
+    const pill = this.add.graphics().setDepth(400);
+    pill.fillStyle(0x0b1b33, 0.7).fillRoundedRect(W / 2 - 300, 252, 600, 44, 22);
+    this.bowlerTx = label(this, W / 2, 274, '', { size: 26, maxWidth: 580 }).setDepth(410);
+    this.hotTx = label(this, W / 2, H - 104, '', { size: 26, color: '#FFC93C' }).setDepth(410);
     sunPill(this, 20, 56);
     this.openPause = bindPause(this, { home: 'Menu', restart: () => this.scene.restart() });
-    iconButton(this, W - 56, 56, 'btn_pause', () => this.openPause(), 72).setDepth(120);
+    iconButton(this, W - 56, 56, 'btn_pause', () => this.openPause(), 72).setDepth(420);
 
     if (m.level.tutorial && this.mode === 'career') {
       this.tutTx = label(this, W / 2, H - 330, t(m.level.tutorial), {
         size: 30,
         wrap: W - 80,
-      }).setDepth(110);
+      }).setDepth(410);
     }
 
     // ── Sun 道具 ──
@@ -185,13 +219,13 @@ export class GameScene extends Phaser.Scene {
         () => void this.buyRebowl(),
         88,
       );
-      this.hintChip.setDepth(120);
-      this.rebowlChip.setDepth(120).setEnabled(false);
+      this.hintChip.setDepth(420);
+      this.rebowlChip.setDepth(420).setEnabled(false);
     }
 
     // ── 输入：滑动 = 击球，轻点 = 防守 ──
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: unknown[]) => {
-      if (over.length > 0 || p.y < 236) return;
+      if (over.length > 0 || p.y < 300) return;
       this.down = { x: p.x, y: p.y };
       this.aimPreview = null;
     });
@@ -235,6 +269,11 @@ export class GameScene extends Phaser.Scene {
     this.flightClock = 0;
     this.swingT = -1;
     this.stumpsDown = false;
+    this.afterRelease = -1;
+    this.stage.fixStumps();
+    this.stage.setUmpire('stand');
+    this.stage.setBatterPose('stance');
+    this.stage.cheerFielders(false);
     this.state = 'runup';
     if (m.field !== fieldBefore && m.ballsBowled > 0) {
       toast(this, t('chakka.fieldChange'), 1200);
@@ -263,6 +302,7 @@ export class GameScene extends Phaser.Scene {
     if (input) {
       this.swingT = 0;
       this.swingAim = input.block ? 0 : input.aimDeg;
+      this.stage.setBatterPose(poseFor(input));
       Sfx.play('whoosh', { volume: 0.5 });
     }
     const jx = W / 2;
@@ -279,12 +319,16 @@ export class GameScene extends Phaser.Scene {
     floatText(this, jx, jy, text, { color: colors[c.judgement], size: 54 });
 
     if (play.flight) {
-      Sfx.play('bat_hit', { rate: c.judgement === 'perfect' ? 1.1 : 0.95 });
+      if (c.contact === 'edge') Sfx.play('bat_edge');
+      else Sfx.play(c.judgement === 'perfect' ? 'bat_perfect' : 'bat_hit');
+      const s = project(this.cam, -0.1, 0.4, 0.7);
       if (c.judgement === 'perfect') {
-        hitStop(this, 70);
+        hitStop(this, 80);
         vibrate(20);
-        const s = project(this.cam, 0, 0.3, 0.8);
-        burst(this, s.x, s.y, 'fx-spark', 14, {}, 300);
+        burst(this, s.x, s.y, 'fx-spark', 18, {}, 320);
+        this.cameras.main.flash(90, 255, 240, 200, false);
+      } else {
+        burst(this, s.x, s.y, 'fx-spark', 6, {}, 220);
       }
       this.state = 'hit';
       this.clock = 0;
@@ -295,6 +339,7 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.state = 'pass';
       this.clock = 0;
+      if (c.dismissal === 'lbw') Sfx.play('pad');
     }
   }
 
@@ -380,22 +425,31 @@ export class GameScene extends Phaser.Scene {
     const y = H * 0.4;
     if (r.out) {
       this.stumpsDown = r.out === 'bowled' || r.out === 'run_out';
-      Sfx.play('wicket');
+      if (this.stumpsDown) this.stage.breakStumps();
+      this.stage.setBatterPose('out');
+      this.stage.setUmpire('out');
+      this.stage.cheerFielders(true);
+      Sfx.play(this.stumpsDown ? 'wicket' : 'catch');
+      Sfx.play('appeal', { volume: 0.7 });
       vibrate([40, 60, 40]);
       this.cameras.main.shake(180, 0.006);
-      floatText(this, W / 2, y, t(`chakka.out.${r.out}`), {
+      this.badge('badge_out', y - 30);
+      floatText(this, W / 2, y + 110, t(`chakka.out.${r.out}`), {
         color: '#FF6B6B',
-        size: 84,
+        size: 64,
         hold: 900,
       });
     } else if (r.boundary === 6) {
       Sfx.play('six');
-      Sfx.play('crowd_cheer', { volume: 0.6 });
-      confetti(this, 60);
-      floatText(this, W / 2, y, t('chakka.six'), { color: '#FFC93C', size: 110, hold: 800 });
+      this.stage.setUmpire('six');
+      confetti(this, 70);
+      this.badge('badge_six', y - 30);
+      floatText(this, W / 2, y + 110, t('chakka.six'), { color: '#FFC93C', size: 72, hold: 800 });
     } else if (r.boundary === 4) {
       Sfx.play('four');
-      floatText(this, W / 2, y, t('chakka.four'), { color: '#7CFC8A', size: 96, hold: 700 });
+      this.stage.setUmpire('four');
+      this.badge('badge_four', y - 30);
+      floatText(this, W / 2, y + 110, t('chakka.four'), { color: '#7CFC8A', size: 64, hold: 700 });
     } else if (r.runs > 0) {
       floatText(this, W / 2, y, `+${r.runs}`, { color: '#FFFFFF', size: 80 });
     } else if (play.flight?.kind === 'dropped') {
@@ -404,7 +458,7 @@ export class GameScene extends Phaser.Scene {
       floatText(this, W / 2, y, t('chakka.dot'), { color: '#D0D6E8', size: 48 });
     }
     if (r.ignitedHot) {
-      Sfx.play('crowd_cheer');
+      Sfx.play('hot');
       floatText(this, W / 2, y + 120, t('chakka.hot'), { color: '#FF7B00', size: 72, hold: 900 });
     }
   }
@@ -415,6 +469,7 @@ export class GameScene extends Phaser.Scene {
     const dt = (Math.min(deltaMs, 50) / 1000) * this.speed;
     const d = this.delivery;
     this.clock += dt;
+    if (this.afterRelease >= 0) this.afterRelease += dt;
 
     if (this.state === 'runup' && this.clock >= RUNUP_S) {
       this.state = 'flight';
@@ -456,61 +511,116 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cam;
     const m = this.match;
     const d = this.delivery;
-    const night = PALETTES[m.venue.id].night;
+    const st = this.stage;
     g.clear();
-    drawStumps(g, cam, PITCH.bowlStumpsY);
-    drawFielders3D(g, cam, m.fielders);
-    if (this.state === 'runup') drawBowler(g, cam, this.clock / RUNUP_S, d?.release.x ?? 0.45);
-    else drawBowler(g, cam, 1, d?.release.x ?? 0.45);
+    this.ring.setVisible(false);
+    this.ringCore.setVisible(false);
+
+    // 投手
+    const relX = d?.release.x ?? 0.45;
+    if (this.state === 'runup') st.setBowler(this.clock / RUNUP_S, relX);
+    else if (this.state === 'idle') st.setBowler(0, relX);
+    else {
+      if (this.afterRelease < 0) this.afterRelease = 0;
+      st.setBowler(1, relX, this.afterRelease);
+    }
+
+    // 守场员：回放时追球的那个跑过去
+    const f = this.play?.flight;
+    if (this.state === 'hit' && f && f.fielderId !== undefined) {
+      const k = Phaser.Math.Clamp(this.clock / this.hitDuration, 0, 1);
+      st.syncFielders(m.fielders, {
+        id: f.fielderId,
+        to: f.at,
+        k: Phaser.Math.Easing.Sine.Out(k),
+        catching: f.kind === 'caught',
+      });
+    } else if (this.state !== 'result') {
+      st.syncFielders(m.fielders);
+    }
+
+    // 击球手：球出手后引拍
+    if (d && this.state === 'flight' && this.swingT < 0) {
+      st.setBatterPose(this.flightClock > d.tHit - 0.42 ? 'backlift' : 'stance');
+    }
+    st.batter.setGlow(m.hot);
 
     const flying = this.state === 'flight' || this.state === 'pass';
+    // 落点标记：读球时助跑就显示；否则出手后过一会儿才出现
     if (d && (this.state === 'runup' || flying)) {
-      // 落点标记：hint 读出时从助跑就显示；否则出手后过一会儿才出现
       const shown = m.revealed || (flying && this.flightClock > d.tBounce * 0.3);
-      if (shown && this.flightClock < d.tBounce + 0.1)
-        drawPitchMarker(g, cam, d.pitch, 0.9, m.revealed);
-    }
+      if (shown && this.flightClock < d.tBounce + 0.15) {
+        const a =
+          flying && this.flightClock > d.tBounce ? 1 - (this.flightClock - d.tBounce) / 0.15 : 0.95;
+        st.setMarker(d.pitch, a, m.revealed);
+      } else st.setMarker(null, 0, false);
+    } else st.setMarker(null, 0, false);
+
     if (d && this.state === 'flight') {
       // 时机圈：收缩到击球点时就是最佳时机
       const left = Math.max(0, d.tHit - this.flightClock);
       const c = project(cam, d.atBatter.x, 0, Math.max(0.3, d.atBatter.z));
-      const r = c.scale * (0.16 + left * 0.9);
-      g.lineStyle(4, 0xffffff, Phaser.Math.Clamp(1.1 - left, 0.2, 0.9)).strokeCircle(c.x, c.y, r);
-      g.lineStyle(3, 0xffc93c, 0.9).strokeCircle(c.x, c.y, c.scale * 0.16);
-      // 推荐击球方向（教程前几关 / hint 生效时）
+      const core = c.scale * 0.34;
+      const r = core + c.scale * left * 1.8;
+      this.ring
+        .setVisible(true)
+        .setPosition(c.x, c.y)
+        .setScale((r * 2) / 184)
+        .setAlpha(Phaser.Math.Clamp(1.2 - left, 0.25, 1))
+        .setTint(left < 0.08 ? 0xffc93c : 0xffffff);
+      this.ringCore
+        .setVisible(true)
+        .setPosition(c.x, c.y)
+        .setScale((core * 2) / 64);
+      // 推荐击球方向（教程前几关 / 读球生效时）
       if (m.revealed || (this.mode === 'career' && m.level.id <= 3)) {
-        // 屏幕上的滑动方向：上 = 直线，右 = off 侧
         const a = ((recommendShot(d, m.fielders).aimDeg - 90) * Math.PI) / 180;
         const bx = this.scale.width / 2;
-        const by = this.scale.height - 450;
-        const ex = bx + Math.cos(a) * 96;
-        const ey = by + Math.sin(a) * 96;
-        g.lineStyle(10, 0xffc93c, 0.9).lineBetween(bx, by, ex, ey);
-        g.fillStyle(0xffc93c, 1).fillCircle(ex, ey, 16);
+        const by = this.scale.height - 430;
+        const ex = bx + Math.cos(a) * 110;
+        const ey = by + Math.sin(a) * 110;
+        g.lineStyle(14, 0x1d2b53, 0.6).lineBetween(bx, by, ex, ey);
+        g.lineStyle(9, 0xffc93c, 0.95).lineBetween(bx, by, ex, ey);
+        g.fillStyle(0xffc93c, 1).fillCircle(ex, ey, 17);
         g.fillStyle(0xffffff, 0.9).fillCircle(bx, by, 9);
       }
     }
-    drawStumps(g, cam, PITCH.batStumpsY, this.stumpsDown);
-    drawBatter(g, cam, Math.max(0, this.swingT), this.swingAim, m.hot);
+
     if (d && flying) {
-      drawBall(g, cam, ballAt(d, this.flightClock), night ? 0xffffff : 0xd62828);
-    } else if (this.state === 'hit' && this.play?.flight) {
+      const pos = ballAt(d, this.flightClock);
+      st.setBall(pos, m.hot);
+      if (
+        this.stumpsDown ||
+        (this.play?.contact.dismissal === 'bowled' && this.flightClock >= d.tHit + 0.05)
+      ) {
+        st.breakStumps();
+      }
+    } else if (this.state === 'hit' && f) {
       // 击出的球先在 3D 视角里飞出去
-      const f = this.play.flight;
       const tt = Math.min(f.t, (this.clock / this.hitDuration) * f.t);
-      const s = sampleAt(f.path, tt);
-      drawBall(g, cam, s, night ? 0xffffff : 0xd62828);
+      st.setBall(sampleAt(f.path, tt), m.hot);
+    } else {
+      st.setBall(null);
     }
+
     // 滑动中的瞄准线
     if (this.down && this.aimPreview !== null) {
       const p = this.input.activePointer;
-      g.lineStyle(10, 0xffffff, 0.5).lineBetween(this.down.x, this.down.y, p.x, p.y);
       const len = Math.hypot(p.x - this.down.x, p.y - this.down.y);
-      g.fillStyle(len >= LOFT_PX ? 0xffc93c : 0xffffff, 0.9).fillCircle(
+      const loft = len >= LOFT_PX;
+      g.lineStyle(22, loft ? 0xffc93c : 0xffffff, 0.18).lineBetween(
+        this.down.x,
+        this.down.y,
         p.x,
         p.y,
-        len >= LOFT_PX ? 22 : 14,
       );
+      g.lineStyle(8, loft ? 0xffc93c : 0xffffff, 0.75).lineBetween(
+        this.down.x,
+        this.down.y,
+        p.x,
+        p.y,
+      );
+      g.fillStyle(loft ? 0xffc93c : 0xffffff, 0.95).fillCircle(p.x, p.y, loft ? 22 : 14);
     }
   }
 
@@ -520,10 +630,12 @@ export class GameScene extends Phaser.Scene {
     const night = PALETTES[m.venue.id].night;
     const g = this.radarG;
     g.clear();
-    drawRadar(g, 118, H - 140, 96, m.venue, m.fielders, {
+    drawRadar(g, 118, H - 140, 92, m.venue, m.fielders, {
       movedId: m.field.movedId,
       aimDeg: this.aimPreview,
       night,
+      palette: PALETTES[m.venue.id],
+      team: this.stage.oppTint,
     });
     // 气势条
     const bw = 250;
@@ -547,6 +659,8 @@ export class GameScene extends Phaser.Scene {
         t: k * f.t,
         chaser,
         night,
+        palette: PALETTES[m.venue.id],
+        team: this.stage.oppTint,
       });
     }
   }
@@ -566,6 +680,28 @@ export class GameScene extends Phaser.Scene {
     }
     this.wktTx.setText(t('chakka.hud.wickets', { n: Math.max(0, m.wicketsLeft) }));
     this.histTx.setText(m.history.slice(-6).join('  '));
+    this.hotEdge.setVisible(m.hot);
+    if (m.hot && !this.hotFx) {
+      const p = project(this.cam, -0.52, -0.22, 1.0);
+      this.hotFx = this.add
+        .particles(p.x, p.y, 'chakka', {
+          frame: 'spark',
+          speedY: { min: -160, max: -60 },
+          speedX: { min: -40, max: 40 },
+          x: { min: -60, max: 60 },
+          y: { min: -80, max: 60 },
+          scale: { start: 0.45, end: 0 },
+          tint: [0xffc93c, 0xff7b00, 0xff4d00],
+          lifespan: 600,
+          frequency: 45,
+          blendMode: 'ADD',
+        })
+        .setDepth(260);
+    } else if (!m.hot && this.hotFx) {
+      this.hotFx.destroy();
+      this.hotFx = undefined;
+    }
+    this.drawHistory(m.history.slice(-6));
     this.hotTx.setText(
       m.hot ? t('chakka.hud.hotBalls', { n: m.momentum.hotBalls }) : t('chakka.hud.momentum'),
     );
@@ -583,6 +719,52 @@ export class GameScene extends Phaser.Scene {
       this.bowlerTx.setColor('#FFFFFF');
     }
     this.hintChip?.setEnabled(m.hintBalls === 0);
+  }
+
+  /** 4 / 6 / 出局的大徽章：弹出、停一下、飞走 */
+  private badge(frame: string, y: number) {
+    const { width: W } = this.scale;
+    const b = this.add
+      .image(W / 2, y, 'chakka', frame)
+      .setDepth(880)
+      .setScale(0.2)
+      .setAngle(-20);
+    this.tweens.add({ targets: b, scale: 1.05, angle: 0, duration: 320, ease: 'Back.Out' });
+    this.tweens.add({
+      targets: b,
+      alpha: 0,
+      scale: 0.6,
+      y: y - 80,
+      delay: 950,
+      duration: 260,
+      onComplete: () => b.destroy(),
+    });
+  }
+
+  /** 记分牌里最近 6 球：彩色小圆片 */
+  private drawHistory(balls: ReadonlyArray<number | 'W'>) {
+    this.hist.removeAll(true);
+    balls.forEach((v, i) => {
+      const col =
+        v === 'W'
+          ? 0xe23b3b
+          : v === 6
+            ? 0xff9f1c
+            : v === 4
+              ? 0x1fa398
+              : v === 0
+                ? 0x4a5578
+                : 0xf4f1e8;
+      const g = this.add.graphics();
+      g.fillStyle(0x0b1b33, 1).fillCircle(i * 48 + 18, 2, 20);
+      g.fillStyle(col, 1).fillCircle(i * 48 + 18, 0, 18);
+      const tx = label(this, i * 48 + 18, 0, v === 0 ? '•' : String(v), {
+        size: 22,
+        color: v === 'W' || v === 6 || v === 4 || v === 0 ? '#FFFFFF' : '#1D2B53',
+        stroke: false,
+      });
+      this.hist.add([g, tx]);
+    });
   }
 
   // ───────────────────────── Sun 道具 ─────────────────────────
@@ -915,6 +1097,17 @@ export class GameScene extends Phaser.Scene {
     w.__chakka = api;
     if (w.__game) w.__game.chakka = api;
   }
+}
+
+const BATTER_IDS = ['veer', 'chhotu', 'tara', 'bheem', 'kabir', 'zoya'];
+
+/** 滑动输入 → 击球手动作帧 */
+function poseFor(input: ShotInput): BatterPose {
+  if (input.block) return 'block';
+  if (input.loft >= 0.35 && input.aimDeg <= 30) return 'loft';
+  if (input.aimDeg > 28) return 'drive_off';
+  if (input.aimDeg < -28) return 'pull_leg';
+  return 'drive_straight';
 }
 
 /** 在轨迹采样里按时间线性插值 */

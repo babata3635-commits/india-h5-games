@@ -9,15 +9,16 @@
 
 ## 首批游戏（玩法组）
 
-| 目录            | 游戏                       | dev 端口 | Sun 道具                                       |
-| --------------- | -------------------------- | -------- | ---------------------------------------------- |
-| `games/runner`  | Tiffin Dash（跑酷）        | 5181     | `revive`（递增价）、`shield`                   |
-| `games/match3`  | Masala Match（三消）       | 5182     | `extra_moves`、`hint`、`skip_level`            |
-| `games/cricket` | Gully Sixes（板球）        | 5183     | `reroll`、`revive`、`skip_level`               |
-| `games/diya`    | Diya Glow（益智）          | 5184     | `hint`、`extra_moves`、`skip_level`            |
-| `games/blocks`  | Rangoli Blocks（方块拼放） | 5189     | `reroll`、`revive`（递增价）                   |
-| `games/rang`    | Rang Sort（颜色排序）      | 5190     | `hint`、`extra_moves`（+1 空瓶）、`skip_level` |
-| `games/_kit`    | 三款游戏共用的代码         | —        | —                                              |
+| 目录            | 游戏                       | dev 端口 | Sun 道具                                           |
+| --------------- | -------------------------- | -------- | -------------------------------------------------- |
+| `games/runner`  | Tiffin Dash（跑酷）        | 5181     | `revive`（递增价）、`shield`                       |
+| `games/match3`  | Masala Match（三消）       | 5182     | `extra_moves`、`hint`、`skip_level`                |
+| `games/cricket` | Gully Sixes（板球）        | 5183     | `reroll`、`revive`、`skip_level`                   |
+| `games/diya`    | Diya Glow（益智）          | 5184     | `hint`、`extra_moves`、`skip_level`                |
+| `games/blocks`  | Rangoli Blocks（方块拼放） | 5189     | `reroll`、`revive`（递增价）                       |
+| `games/rang`    | Rang Sort（颜色排序）      | 5190     | `hint`、`extra_moves`（+1 空瓶）、`skip_level`     |
+| `games/chakka`  | Chakka Champs（精品板球）  | 5193     | `hint`、`reroll`、`revive`（递增价）、`skip_level` |
+| `games/_kit`    | 三款游戏共用的代码         | —        | —                                                  |
 
 - 独立开发：`pnpm --filter @khelo/game-runner dev`（开发模式自动用假钱包；`?lang=hi` 切印地语，`?balance=0` 测余额不足）。
 - 玩法规则都在各游戏的 `src/logic/`，是不依赖 Phaser 的纯逻辑，单测在 `test/`。
