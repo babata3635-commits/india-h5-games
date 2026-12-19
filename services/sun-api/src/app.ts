@@ -240,15 +240,22 @@ export function createApp() {
     return t && (await checkAuth(c.env.DB, t, now)) ? t : null;
   };
   const auth = async (c: C, next: () => Promise<void>) => {
-    const t = await readAuth(c);
+    const m = /^Bearer (.+)$/.exec(c.req.header('authorization') ?? '');
+    const now = Date.now();
+    // 先验签名（不查库），拿到 userId 后“会话是否有效”和“是否被禁用”两条查询同时发，
+    // 写操作少等一次数据库往返。
+    const t = m ? await readToken(c.env.TOKEN_SECRET, m[1]!, Math.floor(now / 1000)) : null;
     if (!t) throw new ApiError('UNAUTHORIZED', 'missing or invalid token');
+    // 被禁用/拉黑的账号只读：能看余额、流水和封禁原因，所有写操作（兑换、消耗、竞猜、对局、改资料、互转…）都拒绝
+    const write = c.req.method !== 'GET' && c.req.path !== '/v1/auth/logout';
+    const [valid, ban] = await Promise.all([
+      checkAuth(c.env.DB, t, now),
+      write ? banState(c.env.DB, t.userId, now) : null,
+    ]);
+    if (!valid) throw new ApiError('UNAUTHORIZED', 'missing or invalid token');
     c.set('userId', t.userId);
     c.set('auth', t);
-    // 被禁用/拉黑的账号只读：能看余额、流水和封禁原因，所有写操作（兑换、消耗、竞猜、对局、改资料、互转…）都拒绝
-    if (c.req.method !== 'GET' && c.req.path !== '/v1/auth/logout') {
-      const ban = await banState(c.env.DB, t.userId, Date.now());
-      if (ban) throw bannedError(ban);
-    }
+    if (ban) throw bannedError(ban);
     await next();
   };
   for (const p of [

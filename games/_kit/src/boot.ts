@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { Sfx } from './audio';
+import { getLang } from './i18n';
+import { SunSDK, initSdk } from './sdk';
 
 export interface GameDef {
   gameId: string;
@@ -20,22 +22,43 @@ const fontUrls = import.meta.glob<string>('../../../content/art/fonts/*.woff2', 
   import: 'default',
 });
 
-/** 加载内容组的字体（OFL）。最多等 2.5 秒，超时就用系统字体继续。 */
-async function loadFonts() {
-  if (typeof FontFace === 'undefined') return;
-  const want: Array<[string, string, string]> = [
-    ['Sun Mark', 'SunMark', '100 900'], // ☀ → 阳光货币符号
-    ['Baloo 2', 'Baloo2-Variable', '400 800'],
-    ['Noto Sans', 'NotoSans-Variable.latin', '400 700'],
-    ['Noto Sans Devanagari', 'NotoSansDevanagari-Variable', '400 700'],
-  ];
-  const jobs = want.map(async ([family, file, weight]) => {
-    const url = Object.entries(fontUrls).find(([p]) => p.includes(file))?.[1];
-    if (!url) return;
-    const face = new FontFace(family, `url(${url}) format("woff2")`, { weight });
-    document.fonts.add(await face.load());
-  });
-  await Promise.race([Promise.allSettled(jobs), new Promise((r) => window.setTimeout(r, 2500))]);
+const FONT_FILES: Record<string, [family: string, file: string, weight: string]> = {
+  mark: ['Sun Mark', 'SunMark', '100 900'], // ☀ → 阳光货币符号
+  display: ['Baloo 2', 'Baloo2-Variable', '400 800'],
+  latin: ['Noto Sans', 'NotoSans-Variable.latin', '400 700'],
+  hi: ['Noto Sans Devanagari', 'NotoSansDevanagari-Variable', '400 700'],
+};
+const fontJobs = new Map<string, Promise<void>>();
+
+function loadFont(name: keyof typeof FONT_FILES | string): Promise<void> {
+  const known = fontJobs.get(name);
+  if (known) return known;
+  const spec = FONT_FILES[name];
+  const url = spec && Object.entries(fontUrls).find(([p]) => p.includes(spec[1]))?.[1];
+  const job =
+    !spec || !url || typeof FontFace === 'undefined'
+      ? Promise.resolve()
+      : new FontFace(spec[0], `url(${url}) format("woff2")`, { weight: spec[2] }).load().then(
+          (face) => void document.fonts.add(face),
+          () => undefined,
+        );
+  fontJobs.set(name, job);
+  return job;
+}
+
+/**
+ * 加载内容组的字体（OFL）。和引擎启动、资源下载同时进行，不再挡在前面。
+ * 印地语字体（84KB）只在界面是印地语时才下载；之后切到印地语时再补。
+ */
+export function loadFonts(lang = getLang()): Promise<unknown> {
+  const names = ['mark', 'display', 'latin', ...(lang === 'hi' ? ['hi'] : [])];
+  return Promise.allSettled(names.map(loadFont));
+}
+
+let fontsReady: Promise<unknown> = Promise.resolve();
+/** Boot 场景进菜单前等它（最多 2.5 秒，超时就用系统字体继续）。 */
+export function whenFontsReady(maxMs = 2500) {
+  return Promise.race([fontsReady, new Promise((r) => window.setTimeout(r, maxMs))]);
 }
 
 export function designSize(def: GameDef) {
@@ -57,7 +80,11 @@ export function designSize(def: GameDef) {
 }
 
 export async function startGame(def: GameDef) {
-  await loadFonts();
+  // 字体和 SDK 初始化都要走网络：一开始就发出去，和引擎启动、资源加载并行，
+  // Boot 场景结束时一起等（见 scenes.ts）。以前是 字体 → 资源 → SDK 依次等。
+  fontsReady = loadFonts();
+  void initSdk(def.gameId);
+  SunSDK.onLang((l) => void loadFonts(l));
   const size = designSize(def);
   const game = new Phaser.Game({
     type: Phaser.AUTO,

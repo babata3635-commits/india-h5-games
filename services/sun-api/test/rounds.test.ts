@@ -417,3 +417,39 @@ describe('按地区屏蔽', () => {
     expect(sk.status).toBe(200);
   });
 });
+
+/** 包一层 D1，数一共往数据库跑了几趟（一次 batch 算一趟）。 */
+function countingDb(db: D1Database) {
+  const real = new WeakMap<object, D1PreparedStatement>();
+  let trips = 0;
+  const wrap = (st: D1PreparedStatement): D1PreparedStatement => {
+    const w = {
+      bind: (...a: unknown[]) => wrap(st.bind(...a)),
+      first: (...a: unknown[]) => (trips++, (st.first as (...x: unknown[]) => unknown)(...a)),
+      run: () => (trips++, st.run()),
+      all: () => (trips++, st.all()),
+      raw: (...a: unknown[]) => (trips++, (st.raw as (...x: unknown[]) => unknown)(...a)),
+    } as unknown as D1PreparedStatement;
+    real.set(w, st);
+    return w;
+  };
+  const proxy = {
+    prepare: (sql: string) => wrap(db.prepare(sql)),
+    batch: (list: D1PreparedStatement[]) => (trips++, db.batch(list.map((s) => real.get(s) ?? s))),
+  } as unknown as D1Database;
+  return { db: proxy, trips: () => trips, reset: () => (trips = 0) };
+}
+
+describe('走一步要跑几趟数据库', () => {
+  it('Hi-Lo 猜一次：登录校验 1 趟（两条同时发）+ 限频 + 读 + 写，一共不超过 5 趟', async () => {
+    const g = await t.fundedGuest(50_000);
+    const r0 = (await start(g.token, 'hilo', { stake: 1000 })).json.round;
+    const c = countingDb(t.db);
+    const res = await act(g.token, r0, { type: 'guess', guess: 'hi' }, rid(), { DB: c.db });
+    expect(res.status).toBe(200);
+    expect(res.json.round.seq).toBe(1);
+    // 以前是 9 趟，一条接一条
+    expect(c.trips()).toBeLessThanOrEqual(5);
+    await invariant();
+  });
+});

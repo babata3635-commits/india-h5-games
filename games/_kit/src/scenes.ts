@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import uiAtlas from '../../../content/art/ui/ui.json';
 import uiImage from '../../../content/art/ui/ui.webp';
 import { Sfx, queueCommonAudio } from './audio';
+import { whenFontsReady } from './boot';
 import { FONT, makeFxTextures } from './fx';
 import { t } from './i18n';
 import { SunSDK, initSdk } from './sdk';
@@ -52,11 +53,14 @@ export function makeBootScene(hooks: BootHooks) {
 
     create() {
       makeFxTextures(this);
-      Sfx.music();
+      Sfx.music(); // 音乐文件不在这里等：后台下载，好了再响（见 audio.ts）
       hooks.create?.(this);
-      // SDK 初始化最多等 1.5 秒；失败也能玩（只是不能花 Sun）
+      // SDK 初始化和字体在页面一打开就开始了（见 boot.ts 的 startGame），这里通常已经好了。
+      // SDK 最多再等 1.5 秒；失败也能玩（只是不能花 Sun）
       const timeout = new Promise((r) => setTimeout(r, 1500));
-      void Promise.race([initSdk(hooks.gameId), timeout]).then(() => this.scene.start(hooks.next));
+      void Promise.all([Promise.race([initSdk(hooks.gameId), timeout]), whenFontsReady()]).then(
+        () => this.scene.start(hooks.next),
+      );
     }
   };
 }

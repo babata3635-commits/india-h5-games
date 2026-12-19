@@ -52,6 +52,17 @@ export interface SunHostOptions {
   onProgress?(p: ProgressPayload): void;
   onGameOver?(p: ProgressPayload): void;
   onError?(e: unknown): void;
+  /**
+   * 建好 SunHost 就马上去拿登录、余额、价格、开局（默认 true），不等游戏发 init。
+   * 游戏还在下载时这些请求就在路上了，游戏一 init 立刻有结果。
+   */
+  prewarm?: boolean;
+}
+
+interface InitData {
+  userId: string;
+  balance: number;
+  prices: PriceItem[];
 }
 
 const MAX_TOPUP_ROUNDS = 3;
@@ -67,9 +78,29 @@ export class SunHost {
   private tickets: string[] = [];
   private spending = false;
   private destroyed = false;
+  /** 提前发出的 init 数据请求；用过一次就清掉，游戏重新 init 时拿新的 */
+  private warm?: Promise<InitData>;
+  /** 最近一次确知的余额（init、扣费、对局、大厅推送时更新）；不确定时是 undefined */
+  private balance?: number;
 
   constructor(private opts: SunHostOptions) {
     this.off = opts.channel.onMessage((m) => void this.handle(m));
+    if (opts.prewarm !== false) {
+      this.warm = this.loadInitData();
+      this.warm.catch(() => undefined); // 失败留给 onInit 重试，这里不报未处理的拒绝
+    }
+  }
+
+  /** 登录后，余额、价格、开局三个请求同时发（以前是一个接一个）。 */
+  private async loadInitData(): Promise<InitData> {
+    const { wallet, gameId } = this.opts;
+    const { userId } = await wallet.login();
+    const [w, prices] = await Promise.all([
+      wallet.getWallet(),
+      wallet.getPrices(gameId),
+      this.startSession(),
+    ]);
+    return { userId, balance: w.balance, prices };
   }
 
   destroy() {
@@ -87,6 +118,7 @@ export class SunHost {
 
   /** 余额在大厅侧变化（例如兑换 Key）后调用，通知游戏更新显示。 */
   pushBalance(balance: number) {
+    this.balance = balance;
     this.opts.channel.send(makeEnvelope('balance', { balance }));
   }
 
@@ -129,6 +161,7 @@ export class SunHost {
         case 'reveal': {
           // 游戏播完开奖动画，现在可以在大厅显示新余额了
           const w = await this.opts.wallet.getWallet();
+          this.balance = w.balance;
           this.opts.onBalance?.(w.balance);
           break;
         }
@@ -149,13 +182,14 @@ export class SunHost {
       this.fail(id, 'error', 'game_id_mismatch');
       return;
     }
-    const { wallet } = this.opts;
-    const { userId } = await wallet.login();
-    const [w, prices] = await Promise.all([wallet.getWallet(), wallet.getPrices(p.gameId)]);
+    const warm = this.warm;
+    this.warm = undefined;
+    const data = await (warm ?? this.loadInitData()).catch(() => this.loadInitData());
+    const { userId, prices } = data;
     this.prices = prices;
-    await this.startSession();
-    const result: InitResult = { userId, balance: w.balance, prices, sessionId: this.sessionId };
-    this.opts.onBalance?.(w.balance);
+    this.balance = data.balance;
+    const result: InitResult = { userId, balance: data.balance, prices, sessionId: this.sessionId };
+    this.opts.onBalance?.(data.balance);
     this.respond(id, { ok: true, result });
   }
 
@@ -197,8 +231,14 @@ export class SunHost {
     try {
       const { wallet, ui, gameId } = this.opts;
       for (let round = 0; round <= MAX_TOPUP_ROUNDS; round++) {
-        const { balance } = await wallet.getWallet();
-        this.opts.onBalance?.(balance);
+        // 已知余额够付时直接弹确认，不再先问一次服务器（少一次往返，点了道具马上有反应）。
+        // 余额以服务器扣费结果为准：万一其实不够，spend 会返回 INSUFFICIENT，下一轮重新查。
+        let balance = this.balance;
+        if (balance === undefined || balance < price) {
+          balance = (await wallet.getWallet()).balance;
+          this.balance = balance;
+          this.opts.onBalance?.(balance);
+        }
         const prompt: SpendPrompt = { gameId, item: p.item, level: p.level, price, balance };
 
         if (balance < price) {
@@ -217,6 +257,7 @@ export class SunHost {
             clientOrderId: p.clientOrderId,
           });
           this.tickets.push(r.ticket);
+          this.balance = r.balance;
           this.opts.onBalance?.(r.balance);
           const result: SpendOkResult = {
             ticket: r.ticket,
@@ -225,6 +266,7 @@ export class SunHost {
           };
           return this.respond(id, { ok: true, result });
         } catch (e) {
+          this.balance = undefined;
           if (e instanceof WalletError && e.code === 'INSUFFICIENT') continue;
           throw e;
         }
@@ -248,6 +290,7 @@ export class SunHost {
     try {
       const res = await wallet.round(req);
       const defer = (p as { defer?: boolean }).defer === true;
+      if (res.op === 'start' || res.op === 'act') this.balance = res.round.balance;
       if ((res.op === 'start' || res.op === 'act') && !defer)
         this.opts.onBalance?.(res.round.balance);
       this.respond(id, { ok: true, result: res });

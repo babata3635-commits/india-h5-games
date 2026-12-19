@@ -259,6 +259,36 @@ export class PlayScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * 等服务器出结果的这一小段：风筝被线猛拽、来回抖，小孩做拉线动作。
+   * 点下去马上有反应，不再是按钮变灰、画面不动地干等（结果由服务器产生，这段等待省不掉）。
+   * 返回的函数用来收尾；之后要么换新风筝，要么恢复平时的轻轻摇摆。
+   */
+  private tug() {
+    const k = this.kite;
+    const baseY = k.y;
+    this.tweens.killTweensOf(k);
+    Sfx.play('whoosh', { volume: 0.35, rate: 1.3 });
+    vibrate(10);
+    this.flyer.setFrame('flyer_1');
+    const pull = this.tweens.add({
+      targets: k,
+      y: baseY - 26,
+      angle: { from: -7, to: 7 },
+      duration: 170,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
+    return (resumeSway: boolean) => {
+      pull.stop();
+      if (resumeSway && this.kite === k && k.active) {
+        k.y = baseY;
+        this.sway(k);
+      }
+    };
+  }
+
   /** 风筝线：从小孩的手到风筝尾巴，带一点下垂。 */
   private drawString() {
     const g = this.string;
@@ -546,7 +576,9 @@ export class PlayScene extends Phaser.Scene {
     if (this.phase !== 'idle') return;
     if (!this.wager.available) return toast(this, t('wager.offline'));
     this.phase = 'busy';
+    const settle = this.tug();
     const res = await this.wager.start({ stake: this.stake });
+    settle(!res.ok);
     if (!res.ok) {
       this.phase = 'idle';
       return this.onFail(res.fail);
@@ -571,7 +603,9 @@ export class PlayScene extends Phaser.Scene {
     const r = this.round;
     if (!r || this.phase !== 'playing') return;
     this.setBusy(true);
+    const settle = this.tug();
     const res = await this.wager.act(r, { type: 'guess', guess: g });
+    settle(!res.ok);
     if (!res.ok) return this.onActFail(res.fail);
     const next = res.round;
     const last = next.state.history[next.state.history.length - 1];
@@ -625,7 +659,9 @@ export class PlayScene extends Phaser.Scene {
     const r = this.round;
     if (!r || this.phase !== 'playing') return;
     this.setBusy(true);
+    const settle = this.tug();
     const res = await this.wager.act(r, { type: 'skip' });
+    settle(!res.ok);
     if (!res.ok) return this.onActFail(res.fail);
     this.round = res.round;
     Sfx.play('whoosh');
@@ -638,7 +674,9 @@ export class PlayScene extends Phaser.Scene {
     const r = this.round;
     if (!r || this.phase !== 'playing' || !r.state.canCashOut) return;
     this.setBusy(true);
+    const settle = this.tug();
     const res = await this.wager.act(r, { type: 'cashout' });
+    settle(true);
     if (!res.ok) return this.onActFail(res.fail);
     this.round = res.round;
     await this.winAnim(res.round.payout);

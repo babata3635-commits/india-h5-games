@@ -27,12 +27,30 @@ const commonUrls = import.meta.glob<string>('../../../content/art/audio/*.{ogg,m
   import: 'default',
 });
 
+/** 体积大又不影响开局的音频（背景音乐约 200KB）：不放进加载条，进菜单后在后台下载。 */
+const DEFERRED_KEYS = new Set(['music']);
+const deferred: Record<string, string[]> = {};
+
 export function queueAudio(scene: Phaser.Scene, urls: Record<string, string>) {
   for (const [key, list] of Object.entries(audioSources(urls))) {
-    // 背景音乐 200–300 KB，放到后台加载，不拖慢加载页
-    if (key === MUSIC) Sfx.musicSources = list;
+    if (DEFERRED_KEYS.has(key)) deferred[key] = list;
     else scene.load.audio(key, list);
   }
+}
+
+/** 用一个常驻的空场景在后台下载延后的音频（普通场景的加载器在切场景时会被清掉）。 */
+function fetchAudio(game: Phaser.Game, key: string, urls: string[], done: () => void) {
+  const KEY = 'KitBackgroundLoader';
+  const scene = game.scene.getScene(KEY) ?? game.scene.add(KEY, {}, true);
+  if (!scene) return;
+  const go = () => {
+    if (scene.cache.audio.exists(key)) return done();
+    scene.load.audio(key, urls);
+    scene.load.once(`filecomplete-audio-${key}`, done);
+    if (!scene.load.isLoading()) scene.load.start();
+  };
+  if (scene.sys.isActive()) go();
+  else scene.events.once('create', go);
 }
 
 export function queueCommonAudio(scene: Phaser.Scene) {
@@ -41,14 +59,12 @@ export function queueCommonAudio(scene: Phaser.Scene) {
 
 class SfxPlayer {
   private game: Phaser.Game | null = null;
+  private fetching = new Set<string>();
   muted = loadJSON<boolean>(MUTE_KEY, false);
   musicOff = loadJSON<boolean>(MUSIC_OFF_KEY, false);
-  /** 背景音乐文件（ogg 在前）。由 queueAudio 填入。 */
-  musicSources: string[] = [];
   private musicKey = MUSIC;
   private musicVolume = 0.35;
   private wantMusic = false;
-  private loading: Promise<boolean> | null = null;
 
   attach(game: Phaser.Game) {
     this.game = game;
@@ -87,7 +103,11 @@ class SfxPlayer {
     }
     if (cur?.isPlaying) return;
     if (!g.cache.audio.exists(key)) {
-      void this.loadMusic(g, key).then((ok) => ok && this.syncMusic());
+      // 还没下载：后台下完再回来播
+      const urls = deferred[key];
+      if (!urls || this.fetching.has(key)) return;
+      this.fetching.add(key);
+      fetchAudio(g, key, urls, () => this.syncMusic());
       return;
     }
     const start = () => {
@@ -101,28 +121,6 @@ class SfxPlayer {
     };
     if (g.sound.locked) g.sound.once('unlocked', start);
     else start();
-  }
-
-  private loadMusic(g: Phaser.Game, key: string): Promise<boolean> {
-    if (this.loading) return this.loading;
-    const ctx = (g.sound as Phaser.Sound.WebAudioSoundManager).context as AudioContext | undefined;
-    if (!ctx || !this.musicSources.length) return Promise.resolve(false);
-    const probe = new Audio();
-    const url =
-      this.musicSources.find((u) =>
-        u.includes('.ogg')
-          ? probe.canPlayType('audio/ogg; codecs="vorbis"')
-          : probe.canPlayType('audio/mpeg'),
-      ) ?? this.musicSources[this.musicSources.length - 1]!;
-    this.loading = fetch(url)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-      .then((buf) => new Promise<AudioBuffer>((ok, bad) => void ctx.decodeAudioData(buf, ok, bad)))
-      .then((audio) => {
-        if (!g.cache.audio.exists(key)) g.cache.audio.add(key, audio);
-        return true;
-      })
-      .catch(() => false); // 网络失败：没有背景音乐，游戏照常
-    return this.loading;
   }
 
   /** 全部声音开关。返回切换后是否静音。 */
