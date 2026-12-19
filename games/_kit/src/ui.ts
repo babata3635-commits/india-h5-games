@@ -102,7 +102,7 @@ export function makeButton(
   if (text) parts.push(tx);
   let priceTx: Phaser.GameObjects.Text | undefined;
   if (o.price !== undefined) {
-    const sun = scene.add.image(0, 0, UI, 'sun_plain');
+    const sun = scene.add.image(0, 0, UI, 'sun_mark');
     sun.setScale((h * 0.5) / sun.height);
     priceTx = scene.add
       .text(0, 0, num(o.price), {
@@ -222,7 +222,7 @@ export function popIn(scene: Phaser.Scene, target: Phaser.GameObjects.Container,
 /** Sun 余额胶囊：自动跟随余额变化。SDK 不可用时隐藏。 */
 export function sunPill(scene: Phaser.Scene, x: number, y: number) {
   const bg = scene.add.image(0, 0, UI, 'pill_balance').setOrigin(0, 0.5);
-  const sun = scene.add.image(34, 0, UI, 'sun').setScale(0.56);
+  const sun = scene.add.image(34, 0, UI, 'sun_mark').setScale(0.56);
   const tx = scene.add
     .text(72, -2, '', { fontFamily: FONT, fontSize: '34px', fontStyle: 'bold', color: '#FFF4DC' })
     .setOrigin(0, 0.5);
@@ -292,7 +292,7 @@ export function itemChip(
   const c = scene.add.container(x, y, [icon]);
   const price = priceOf(item, level);
   if (price !== undefined) {
-    const sun = scene.add.image(0, 0, UI, 'sun_plain').setScale(0.24);
+    const sun = scene.add.image(0, 0, UI, 'sun_mark').setScale(0.24);
     const tx = scene.add
       .text(0, 0, num(price), {
         fontFamily: FONT,

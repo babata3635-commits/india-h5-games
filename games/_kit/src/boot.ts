@@ -24,6 +24,7 @@ const fontUrls = import.meta.glob<string>('../../../content/art/fonts/*.woff2', 
 async function loadFonts() {
   if (typeof FontFace === 'undefined') return;
   const want: Array<[string, string, string]> = [
+    ['Sun Mark', 'SunMark', '100 900'], // ☀ → 阳光货币符号
     ['Baloo 2', 'Baloo2-Variable', '400 800'],
     ['Noto Sans', 'NotoSans-Variable.latin', '400 700'],
     ['Noto Sans Devanagari', 'NotoSansDevanagari-Variable', '400 700'],

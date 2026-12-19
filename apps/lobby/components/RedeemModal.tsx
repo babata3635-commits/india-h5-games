@@ -8,6 +8,7 @@ import { KEY_PLACEHOLDER, redeemErrorText } from "@/lib/redeem-text";
 import { celebrate } from "@/components/CoinBurst";
 import { ITEM_LABEL } from "@/components/SpendConfirmModal";
 import type { SpendPrompt } from "@khelo/sun-sdk";
+import { SunText } from "@/components/SunMark";
 
 const NEED: Record<string, (item: string, price: string, balance: string) => string> = {
   en: (item, price, balance) => `You need ☀ ${price} for ${item}. Your balance is ☀ ${balance}. Redeem a Game Key to continue.`,
@@ -41,12 +42,12 @@ export default function RedeemModal({ onClose, need }: { onClose: (redeemed: boo
         <button onClick={close} aria-label="Close" data-testid="redeem-close" className="absolute right-4 top-3 text-2xl text-[#756b88] hover:text-white">×</button>
         <div className="text-4xl">🎁</div>
         <h2 className="mt-2 text-xl font-black text-white">{t("redeemTitle")}</h2>
-        {need && <p data-testid="redeem-need" className="mt-3 rounded-xl border border-[#f6c453]/40 bg-[#f6c453]/10 p-3 text-xs font-bold leading-5 text-[#f6c453]">{(NEED[lang] ?? NEED.en)((ITEM_LABEL[lang] ?? ITEM_LABEL.en)[need.item], need.price.toLocaleString("en-IN"), need.balance.toLocaleString("en-IN"))}</p>}
+        {need && <p data-testid="redeem-need" className="mt-3 rounded-xl border border-[#f6c453]/40 bg-[#f6c453]/10 p-3 text-xs font-bold leading-5 text-[#f6c453]"><SunText text={(NEED[lang] ?? NEED.en)((ITEM_LABEL[lang] ?? ITEM_LABEL.en)[need.item], need.price.toLocaleString("en-IN"), need.balance.toLocaleString("en-IN"))} /></p>}
         <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
           <input autoFocus data-testid="redeem-input" value={key} maxLength={24} autoCapitalize="characters" autoComplete="off" spellCheck={false} onChange={(e) => setKey(e.target.value.toUpperCase())} placeholder={SERVER_WALLET ? KEY_PLACEHOLDER.server : KEY_PLACEHOLDER.local} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
           <button data-testid="redeem-submit" disabled={busy} className="shrink-0 disabled:opacity-60 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 text-sm font-black text-white">{t("redeemBtn")}</button>
         </form>
-        {msg && <p data-testid={msg.ok ? "redeem-ok" : "redeem-error"} className={`mt-3 text-xs font-bold ${msg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{msg.text}</p>}
+        {msg && <p data-testid={msg.ok ? "redeem-ok" : "redeem-error"} className={`mt-3 text-xs font-bold ${msg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}><SunText text={msg.text} /></p>}
         <Link href="/recharge#redeem" onClick={close} className="mt-5 block text-center text-xs font-bold text-[#aaa0bf] hover:text-white">{t("openRechargeCenter")}</Link>
       </div>
     </div>

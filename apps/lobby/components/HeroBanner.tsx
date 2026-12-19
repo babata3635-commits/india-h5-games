@@ -83,7 +83,7 @@ function CoinArt() {
         <circle cx="228" cy="92" r="52" fill="url(#ca-gold)" />
         <circle cx="228" cy="92" r="36" fill="#ffe27a" strokeWidth="3" />
       </g>
-      <g transform="translate(204 68) scale(2)" color="#c96a00"><SunIcon className="" /></g>
+      <g transform="translate(204 68) scale(2)" color="#c96a00"><SunIcon className="!h-6 !w-6 !align-top" /></g>
       <g transform="rotate(-12 110 80)">
         <path d="M110 40l12 22 25-6-14 21 18 18-25 3 1 26-17-19-17 19 1-26-25-3 18-18-14-21 25 6z" fill="#ff4f9a" stroke="#4a0a2a" strokeWidth="4" strokeLinejoin="round" />
         <text x="110" y="92" textAnchor="middle" fontSize="26" fontWeight="900" fill="#fff" fontFamily="Arial, sans-serif">×3</text>
