@@ -1,0 +1,47 @@
+# 好友房间（实时对战）协议
+
+sun-api 用 Cloudflare Durable Objects（类 `PartyRoom`，绑定 `PARTY`）实现，一个房间码一个实例。
+代码：`services/sun-api/src/party/`（规则在 `core.ts`，可单测）；游戏端 `games/_kit/src/party.ts`、`partyui.ts`。
+
+## 接入一款新游戏
+
+- 比分类：在 `services/sun-api/src/party/games.ts` 实现 `RaceRules`（给定种子完全确定的纯逻辑：create / apply / score / over），加进 `PARTY_GAMES`。
+  游戏里 `registerParty({...})`、菜单放 `openFriendsBattle(scene)` 按钮、菜单 create 开头 `autoJoin(this, roomFromUrl())`，
+  对局场景 `init({ party: true })` 时用 `getParty().follow(cb)` 收 `race:*` 消息，每步发 `{ t: 'place', n, mv }`。参考 `games/blocks`。
+- 竞猜游戏不接（不主动推广）。
+
+## 入场券
+
+大厅（登录 token）`POST /v1/party/ticket` → `{ ticket, expiresAt, playerId, name }`，15 分钟有效。
+游戏通过 SDK `SunSDK.partyTicket()`（消息 `khelo24:party`）向大厅要，不直接拿登录 token。票里只有公开玩家 ID 和昵称。
+
+## HTTP
+
+| 接口                                        | 说明                                                                    |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| `POST /v1/party/rooms` `{ ticket, gameId }` | 建房，返回房间概况 `{ code, gameId, kind, status, host, players, max }` |
+| `GET /v1/party/rooms/:code`                 | 房间概况（公开）。不存在 / 过期 404 `ROOM_NOT_FOUND`                    |
+| `GET /v1/party/rooms/:code/ws?ticket=…`     | WebSocket。Origin 必须在 ALLOWED_ORIGINS 里                             |
+
+没绑定 `PARTY` 时返回 503 `PARTY_UNAVAILABLE`。房间码 6 位（不含 0/O/1/I/L），没人在线 30 分钟或建房 6 小时后作废。
+
+## WebSocket 消息（JSON）
+
+客户端 → 服务器：`ping`、`opts {duration|tokens}`（房主）、`start`（房主，也用于再来一局）、`leave`、`emote {e: 0..7}`、
+race：`place {n, mv}`；ludo：`roll`、`move {token}`。
+
+服务器 → 客户端：`room`（成员、状态、选项、上局结果）、`pong {now}`、`emote {pid, e}`、`error {code}`，
+race：`race:start {seed, round, startIn, endIn, moves, scores}`（重连时 moves 是自己已走的步）、`race:score {pid, score, over}`、
+`race:reject {n, moves}`（步不合法：按 moves 重建棋盘）、`race:end {results}`；
+ludo：`ludo:sync {round, seq, seats, state}`（state 不含随机数）、`ludo:act {seq, a: roll|move|pass, color, die?, token?}`、
+`ludo:turn {seq, color, phase, left}`、`ludo:seat {color, bot}`、`ludo:end {results}`。
+
+规则要点：骰子由服务器掷；没子可走 / 第三个 6 服务器直接 pass；超时（掷骰 15 秒、走子 12 秒）服务器代走，连续 2 次转托管；
+掉线马上托管，回来自动接回。好友对战不用 Sun 道具、不计段位。
+
+## 分享
+
+游戏 `SunSDK.share({ kind: 'room' | 'score', room?, score?, detail? })` → 大厅分享面板（`components/ShareSheet.tsx`）。
+链接 `/r/<slug>?room=…&by=…` 或 `?score=…`，落地页（edge 路由 `app/r/[slug]/route.ts`）输出 Open Graph 预览（图在 `public/og/<slug>.jpg`）再跳到游戏页。
+Telegram：设了 `NEXT_PUBLIC_TG_APP`（如 `khelo24bot/play`）后分享 Mini App 链接 `t.me/<bot>/<app>?startapp=<slug>_<CODE>`，
+`components/TelegramBridge.tsx` 处理打开后的跳转。

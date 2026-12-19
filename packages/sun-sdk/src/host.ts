@@ -20,6 +20,7 @@ import {
   WalletError,
   findPrice,
   type PriceItem,
+  type ShareRequest,
   type SunItem,
   type WalletBackend,
 } from './types';
@@ -40,6 +41,8 @@ export interface HostUI {
   promptRedeem(prompt: SpendPrompt): Promise<boolean>;
   /** 游戏要求打开兑换窗口（竞猜游戏余额不足时）。可选。 */
   openRedeem?(): void;
+  /** 游戏要分享（邀请好友进房间 / 晒分数）：弹出分享面板。gameId 由 SunHost 填。可选。 */
+  share?(req: ShareRequest & { gameId: string }): void;
 }
 
 export interface SunHostOptions {
@@ -167,6 +170,12 @@ export class SunHost {
         }
         case 'openRedeem':
           this.opts.ui.openRedeem?.();
+          break;
+        case 'party':
+          if (msg.id) await this.onParty(msg.id);
+          break;
+        case 'share':
+          this.onShare(msg.payload);
           break;
         default:
         // 忽略不认识的消息
@@ -299,6 +308,31 @@ export class SunHost {
         return this.fail(id, e.code === 'INSUFFICIENT' ? 'insufficient' : 'error', e.code);
       throw e;
     }
+  }
+
+  private async onParty(id: string) {
+    const wallet = this.opts.wallet;
+    if (!wallet.partyTicket) return this.fail(id, 'error', 'unsupported');
+    try {
+      await wallet.login();
+      this.respond(id, { ok: true, result: await wallet.partyTicket() });
+    } catch (e) {
+      if (e instanceof WalletError) return this.fail(id, 'error', e.code);
+      throw e;
+    }
+  }
+
+  private onShare(p: unknown) {
+    const share = this.opts.ui.share;
+    if (!share || !p || typeof p !== 'object') return;
+    const r = p as Record<string, unknown>;
+    if (r.kind !== 'room' && r.kind !== 'score') return;
+    const req: ShareRequest & { gameId: string } = { kind: r.kind, gameId: this.opts.gameId };
+    if (typeof r.room === 'string' && /^[A-Z0-9]{4,8}$/.test(r.room)) req.room = r.room;
+    if (typeof r.score === 'number' && Number.isFinite(r.score)) req.score = Math.round(r.score);
+    if (typeof r.detail === 'string') req.detail = r.detail.slice(0, 80);
+    if (req.kind === 'room' && !req.room) return;
+    share(req);
   }
 
   private async onGameOver(p: ProgressPayload) {

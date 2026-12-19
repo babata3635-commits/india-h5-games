@@ -33,6 +33,9 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad 
     const url = new URL(base);
     url.searchParams.set("host", window.location.origin);
     url.searchParams.set("lang", langRef.current === "hi" ? "hi" : "en");
+    // 好友的邀请链接 /game/<slug>?room=XXXXXX：房间码交给游戏，游戏直接进房间
+    const room = new URLSearchParams(window.location.search).get("room");
+    if (room && /^[A-Za-z0-9]{6}$/.test(room)) url.searchParams.set("room", room.toUpperCase());
 
     // 先建好 SunHost 再设置 iframe 地址，保证不会漏掉游戏的 init 消息
     const host = new SunHost({
@@ -43,6 +46,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad 
         confirmSpend: (p) => uiRef.current.confirmSpend(p),
         promptRedeem: (p) => uiRef.current.promptRedeem(p),
         openRedeem: () => uiRef.current.openRedeem(),
+        share: (req) => uiRef.current.share(req),
       },
       onError: (e) => console.warn("[khelo24] SunHost error", e),
     });
@@ -83,7 +87,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad 
         onLoadRef.current?.();
       }}
       className="h-full w-full border-0"
-      allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope"
+      allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-write; web-share"
       allowFullScreen
     />
   );

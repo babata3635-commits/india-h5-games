@@ -61,6 +61,8 @@ export interface Env {
   NOWPAYMENTS_IPN_SECRET?: string;
   /** 模拟支付渠道（不连任何支付平台，用来联调和自动化测试）。只在测试模式下生效 */
   PAY_MOCK_SECRET?: string;
+  /** 好友房间（Durable Object PartyRoom，见 src/party/）。没绑定时好友对战接口返回 PARTY_UNAVAILABLE */
+  PARTY?: DurableObjectNamespace;
   /** 可选：这些国家的 IP 不能玩竞猜，例如 "IN"。见 blockedCountries */
   WAGER_BLOCKED_COUNTRIES?: string;
 }

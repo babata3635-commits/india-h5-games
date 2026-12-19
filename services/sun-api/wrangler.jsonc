@@ -15,6 +15,12 @@
       "migrations_dir": "migrations",
     },
   ],
+  // 好友房间（实时对战）：每个房间码一个 Durable Object，SQLite 存储（免费计划可用）。
+  // 部署时 wrangler 会自动执行下面的 migrations，不需要手动操作；D1 不受影响
+  "durable_objects": {
+    "bindings": [{ "name": "PARTY", "class_name": "PartyRoom" }],
+  },
+  "migrations": [{ "tag": "party-v1", "new_sqlite_classes": ["PartyRoom"] }],
   "vars": {
     // 允许调用 API 的前端地址，逗号分隔（大厅和运营后台）。https://*.xxx 匹配一级子域名（Pages 预览）。本地开发见 .dev.vars
     "ALLOWED_ORIGINS": "https://sunqq.app,https://www.sunqq.app,https://khelo24-733.pages.dev,https://khelo24.pages.dev,https://india-h5-games.pages.dev,https://*.india-h5-games.pages.dev,https://khelo24-admin.pages.dev",

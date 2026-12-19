@@ -4,10 +4,21 @@ import { PauseScene } from '../../_kit/src/scenes';
 import { BootScene } from './scenes/BootScene';
 import { GameScene } from './scenes/GameScene';
 import { MenuScene } from './scenes/MenuScene';
+import { PartyScene, registerParty } from '../../_kit/src/partyui';
+import { addBackground } from '../../_kit/src/tdui';
+
+registerParty({
+  gameId: GAME_CONFIG.gameId,
+  menu: 'Menu',
+  play: 'Game',
+  background: (scene) => {
+    addBackground(scene, 'bg_goti');
+  },
+});
 
 void startGame({
   ...GAME_CONFIG,
   backgroundColor: '#2a1d4a',
-  scenes: [BootScene, MenuScene, GameScene, PauseScene],
+  scenes: [BootScene, MenuScene, GameScene, PauseScene, PartyScene],
   resizable: ['Menu'],
 });

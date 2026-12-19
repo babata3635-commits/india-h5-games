@@ -97,6 +97,7 @@ import {
   wagerInfo,
 } from './rounds';
 import { endSession, startSession } from './sessions';
+import { partyRoutes } from './party/routes';
 import { getStats } from './stats';
 import { getVip, vipLevels } from './vip';
 import {
@@ -111,7 +112,7 @@ import {
 } from './leaderboard';
 import { adjust, getUser, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
 
-type Ctx = {
+export type Ctx = {
   Bindings: Env;
   Variables: { userId: string; auth: TokenInfo; partner: { id: string; cfg: PartnerConfig } };
 };
@@ -277,6 +278,7 @@ export function createApp() {
     '/v1/friends/*',
     '/v1/transfers',
     '/v1/players/*',
+    '/v1/party/ticket',
   ])
     app.use(p, auth);
 
@@ -832,6 +834,9 @@ export function createApp() {
     );
     return c.json(r);
   });
+
+  // ---------- 好友房间（实时对战，见 src/party/） ----------
+  partyRoutes(app, { body, ip });
 
   // ---------- 合作方接口（短剧站的服务器调用，不能从浏览器调用） ----------
 

@@ -5,6 +5,8 @@ import { num, t } from '../../../_kit/src/i18n';
 import { loadJSON } from '../../../_kit/src/storage';
 import { addBackground } from '../../../_kit/src/tdui';
 import { audioButtons, label, makeButton, makePanel, sunPill } from '../../../_kit/src/ui';
+import { roomFromUrl } from '../../../_kit/src/party';
+import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import { rankProgress, newSave, type GotiSave } from '../logic/career';
 import { ATLAS, SAVE_KEY } from '../def';
 
@@ -22,6 +24,8 @@ export class MenuScene extends Phaser.Scene {
   create() {
     const { width: W, height: H } = this.scale;
     fadeIn(this);
+    // 点好友的邀请链接进来：直接进房间
+    if (autoJoin(this, roomFromUrl())) return;
     addBackground(this, 'bg_goti');
     this.add.rectangle(0, 0, W, H, 0x120c2a, 0.35).setOrigin(0);
     Sfx.music();
@@ -172,12 +176,13 @@ export class MenuScene extends Phaser.Scene {
     const mode = (
       tokens: 2 | 4,
       text: string,
-      sub: string,
       style: 'primary' | 'secondary',
+      x: number,
       yy: number,
+      w: number,
     ) => {
-      makeButton(this, W / 2, yy, `${text}  ·  ${sub}`, () => goto(this, 'Game', { tokens }), {
-        width: 520,
+      makeButton(this, x, yy, text, () => goto(this, 'Game', { tokens }), {
+        width: w,
         height: 104,
         style,
         fontSize: 36,
@@ -185,8 +190,21 @@ export class MenuScene extends Phaser.Scene {
       });
     };
     const resumeShown = !!(save.resume && save.resume.phase !== 'over');
-    mode(4, t('goti.classic'), t('goti.classicSub'), resumeShown ? 'secondary' : 'primary', y);
-    mode(2, t('goti.quick'), t('goti.quickSub'), 'secondary', y + 122);
+    if (resumeShown) {
+      // 有未完对局：两种模式并排，给“好友对战”留位置
+      mode(4, t('goti.classic'), 'secondary', W / 2 - 135, y, 256);
+      mode(2, t('goti.quick'), 'secondary', W / 2 + 135, y, 256);
+    } else {
+      mode(4, `${t('goti.classic')}  ·  ${t('goti.classicSub')}`, 'primary', W / 2, y, 520);
+      mode(2, `${t('goti.quick')}  ·  ${t('goti.quickSub')}`, 'secondary', W / 2, y + 122, 520);
+      y += 122;
+    }
+    makeButton(this, W / 2, y + 122, `⚔ ${t('party.battle')}`, () => openFriendsBattle(this), {
+      width: 520,
+      height: 104,
+      style: 'secondary',
+      fontSize: 36,
+    });
 
     sunPill(this, 20, 62);
     audioButtons(this, W - 56, 62, 72);

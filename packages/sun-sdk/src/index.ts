@@ -7,6 +7,13 @@ export type { KVStorage, MockWalletOptions } from './mock-wallet';
 export { HttpWallet } from './http-wallet';
 export type { HttpWalletOptions } from './http-wallet';
 export { SunSDK, SunSDKClient } from './client';
-export type { InitInfo, InitOptions, SpendOutcome, RoundOutcome, ClientEnv } from './client';
+export type {
+  InitInfo,
+  InitOptions,
+  SpendOutcome,
+  RoundOutcome,
+  PartyOutcome,
+  ClientEnv,
+} from './client';
 export { SunHost } from './host';
 export type { HostUI, SpendPrompt, SunHostOptions } from './host';
