@@ -202,8 +202,8 @@ export interface PestDef {
 export const PEST: Record<PestId, PestDef> = {
   beetle: { hp: 1, speed: 0.32, bite: 12, armor: 0, drop: 6, cost: 1, from: 1, gap: 1.6 },
   locust: { hp: 0.35, speed: 0.58, bite: 6, armor: 0, drop: 3, cost: 0.6, from: 4, gap: 0.9 },
-  hopper: { hp: 0.9, speed: 0.45, bite: 10, armor: 0, drop: 6, cost: 1.3, from: 8, gap: 1.6 },
-  snail: { hp: 3.6, speed: 0.17, bite: 14, armor: 0.1, drop: 14, cost: 3, from: 12, gap: 3 },
+  hopper: { hp: 0.9, speed: 0.45, bite: 10, armor: 0, drop: 6, cost: 1.3, from: 11, gap: 1.6 },
+  snail: { hp: 3.6, speed: 0.17, bite: 14, armor: 0.1, drop: 14, cost: 3, from: 15, gap: 3 },
   cater: { hp: 1.8, speed: 0.28, bite: 12, armor: 0, drop: 8, cost: 2.4, from: 18, gap: 2.2 },
   moth: {
     hp: 0.8,
