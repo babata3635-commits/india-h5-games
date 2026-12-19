@@ -67,10 +67,36 @@
 ### `GET /v1/wallet`
 
 ```json
-{ "balance": 95000, "stars": 20 }
+{
+  "balance": 95000,
+  "stars": 20,
+  "vip": {
+    "level": 3,
+    "spent": 350000,
+    "redeemBonusPct": 4,
+    "playBonusPct": 10,
+    "nextAt": 800000,
+    "progress": 0.1
+  }
+}
 ```
 
 `stars`：服务端按对局时长发的 Stars（默认每满 5 分钟 +10，每天最多 200，被判定可疑的对局不发）。
+
+`vip`：VIP 等级，**只有注册账号有，游客为 `null`**。规则在 `packages/sun-vip`（服务端和大厅共用）：
+
+- 10 级，按累计消耗定级：道具扣费（`spend`）+ 竞猜净输（`bet`+`win` 合计为负的部分）。好友互转、管理员调整不算。
+- 门槛（Sun）：VIP1 0 / VIP2 3 万 / VIP3 10 万 / VIP4 50 万 / VIP5 200 万 / VIP6 500 万 / VIP7 1000 万 / VIP8 2000 万 / VIP9 5000 万 / VIP10 1 亿（封顶）。
+- 在线游戏产出：自研游戏每局结算（`POST /v1/sessions/end`）按服务端计时，每满 5 分钟发 2500 Sun，每天最多 25000（`LIMITS_JSON` 的 `playSunEverySec` / `playSunPerStep` / `playSunDailyCap`，`playSunPerStep=0` 关闭）。VIP 按等级加成 0/5/10/20/30/50/100/200/300/500%（每档和每日上限一起放大），游客按基础值。可疑对局不发。记一笔 `bonus` 流水（`ref = play:<sessionId>`，`item = play`），结算返回 `sunEarned`。
+- 等级越高产出越多：兑换 Game Key 时额外加赠 0/2/4/6/8/10/13/16/20/25%，单独记一笔 `bonus` 流水（`ref = vip:<兑换id>`，`item = vip`），Key 面额不变。`POST /v1/keys/redeem` 的返回多了 `vipBonus`、`vipLevel`，`balance` 已含加赠。
+
+### `GET /v1/vip/levels?ids=u_a,u_b`　别人的等级（显示头像角标用）
+
+```json
+{ "levels": { "u_a": 7, "u_b": null } }
+```
+
+最多 100 个；游客、不存在的用户为 `null`（不显示等级）。
 
 ### `GET /v1/wallet/ledger?limit=20&cursor=`　玩家自己的流水
 

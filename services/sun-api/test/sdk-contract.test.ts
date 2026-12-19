@@ -21,10 +21,14 @@ it('HttpWallet 走通：登录 → 兑换 → 查价 → 扣费 → 结算', asy
   const w = wallet('contract-device-0123456789');
   const { userId } = await w.login();
   expect(userId).toMatch(/^u_/);
-  expect(await w.getWallet()).toEqual({ balance: 0, stars: 0 });
+  expect(await w.getWallet()).toEqual({ balance: 0, stars: 0, vip: null });
 
   const { keys } = await t.mintKeys(1, 100_000);
-  expect(await w.redeem(keys[0]!)).toEqual({ credited: 100_000, balance: 100_000 });
+  expect(await w.redeem(keys[0]!)).toMatchObject({
+    credited: 100_000,
+    vipBonus: 0,
+    balance: 100_000,
+  });
 
   const prices = await w.getPrices('sun-runner');
   expect(findPrice(prices, 'revive', 3)).toBe(5000);
@@ -40,7 +44,9 @@ it('HttpWallet 走通：登录 → 兑换 → 查价 → 扣费 → 结算', asy
   const s2 = await w.spend(req);
   expect(s1.balance).toBe(95_000);
   expect(s2).toMatchObject({ orderId: s1.orderId, ticket: s1.ticket, balance: 95_000 });
-  expect(await w.endSession({ sessionId, score: 10, level: 3, tickets: [s1.ticket] })).toEqual({
+  expect(
+    await w.endSession({ sessionId, score: 10, level: 3, tickets: [s1.ticket] }),
+  ).toMatchObject({
     ok: true,
   });
 });

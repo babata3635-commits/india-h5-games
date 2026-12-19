@@ -4,6 +4,8 @@ KEY_PEPPER=dev-key-pepper-change-me-0123456789abcdef
 ADMIN_TOKEN=dev-admin-token-change-me-012345
 ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5175
 LEGACY_KEYS_ENABLED=false
+# 验证码测试模式：不发短信/邮件，验证码放在接口返回的 devCode 里（生产不要设）
+OTP_TEST_MODE=true
 PARTNERS_JSON={"dramapx":{"secret":"dev-partner-secret-change-me-0123456789","amounts":[50000,100000],"dailyCap":1000,"keyTtlDays":90}}
 # 充值支付（docs/integration/payments.md）。本地默认只开模拟渠道「Test payment」，不连任何支付平台。
 # 充值总开关，默认关闭（Sun 只在生态内流转）。本地联调充值时改成 true，大厅构建也要 NEXT_PUBLIC_PAY_ENABLED=true

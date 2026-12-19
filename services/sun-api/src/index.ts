@@ -1,5 +1,6 @@
 import { createApp } from './app';
 import type { Env } from './env';
+import { cleanupOtp } from './otp';
 import { cleanup } from './ratelimit';
 
 const app = createApp();
@@ -7,6 +8,6 @@ const app = createApp();
 export default {
   fetch: app.fetch,
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(cleanup(env.DB, Date.now()));
+    ctx.waitUntil(Promise.all([cleanup(env.DB, Date.now()), cleanupOtp(env.DB, Date.now())]));
   },
 } satisfies ExportedHandler<Env>;

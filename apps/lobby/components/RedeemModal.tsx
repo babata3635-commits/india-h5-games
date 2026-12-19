@@ -30,10 +30,10 @@ export default function RedeemModal({ onClose, need }: { onClose: (redeemed: boo
     const res = await redeemKeyAsync(key);
     setBusy(false);
     if (!res.ok || !res.amount) { setMsg({ ok: false, text: redeemErrorText(lang, res.code) }); return; }
-    celebrate(res.amount);
+    celebrate(res.amount + (res.vipBonus ?? 0));
     setRedeemed(true);
     setKey("");
-    setMsg({ ok: true, text: `+☀ ${res.amount.toLocaleString("en-IN")} — ${t("redeemOk")}` });
+    setMsg({ ok: true, text: `+☀ ${res.amount.toLocaleString("en-IN")}${res.vipBonus ? ` + ☀ ${res.vipBonus.toLocaleString("en-IN")} ${t("vipRedeemBonus")}` : ""} — ${t("redeemOk")}` });
   }
 
   return (

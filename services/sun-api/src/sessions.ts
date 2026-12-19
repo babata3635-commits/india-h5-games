@@ -1,6 +1,8 @@
 import { uuid, verifyTicket } from './crypto';
 import { getLimits, type Env } from './env';
 import { ApiError } from './errors';
+import { vipPlayAmount } from '@khelo/sun-vip';
+import { getVip } from './vip';
 
 export async function startSession(db: D1Database, userId: string, gameId: string, now: number) {
   const id = `s_${uuid()}`;
@@ -30,7 +32,8 @@ export interface EndInput {
  * 结算一局。核对：
  * - ticket 签名正确、属于该用户和该游戏、是本局期间买的、以前没被用过（用过就作废）
  * - 分数不超过「基础值 + 每秒上限 × 服务端计时的时长」，关卡不超过上限
- * 有问题的对局照样记录，但打上 flags、不发 Stars，返回 ok:false。
+ * 有问题的对局照样记录，但打上 flags、不发 Stars 和在线 Sun，返回 ok:false。
+ * 正常的对局按时长发 Stars，并发在线 Sun（按 VIP 等级加成，见 packages/sun-vip），返回 sunEarned。
  * 同一局重复结算只生效第一次。
  */
 export async function endSession(env: Env, userId: string, input: EndInput, now: number) {
@@ -43,7 +46,7 @@ export async function endSession(env: Env, userId: string, input: EndInput, now:
     .bind(input.sessionId, userId)
     .first<SessionRow>();
   if (!s) throw new ApiError('SESSION_NOT_FOUND');
-  if (s.ended_at !== null) return { ok: s.flags === '' };
+  if (s.ended_at !== null) return { ok: s.flags === '', sunEarned: 0 };
   const elapsedSec = Math.max(0, (now - s.started_at) / 1000);
   if (elapsedSec > limits.sessionMaxSec) throw new ApiError('SESSION_EXPIRED');
 
@@ -124,7 +127,60 @@ export async function endSession(env: Env, userId: string, input: EndInput, now:
       .prepare('SELECT flags FROM sessions WHERE id = ?')
       .bind(s.id)
       .first<{ flags: string }>();
-    return { ok: again?.flags === '' };
+    return { ok: again?.flags === '', sunEarned: 0 };
   }
-  return { ok: flagStr === '' };
+  if (flagStr) return { ok: false, sunEarned: 0 };
+  return { ok: true, sunEarned: await awardPlaySun(env, userId, s, elapsedSec, dayStart, now) };
+}
+
+/**
+ * 在线 Sun：每满 playSunEverySec 秒给 playSunPerStep，每天封顶 playSunDailyCap，两者都按 VIP 加成。
+ * 记一笔 bonus 流水（ref = play:<sessionId>，item = play）。封顶在 SQL 里算（同一事务），并发结算也不会超。
+ */
+async function awardPlaySun(
+  env: Env,
+  userId: string,
+  s: SessionRow,
+  elapsedSec: number,
+  dayStart: number,
+  now: number,
+): Promise<number> {
+  const limits = getLimits(env);
+  if (limits.playSunPerStep <= 0 || limits.playSunEverySec <= 0) return 0;
+  const steps = Math.floor(elapsedSec / limits.playSunEverySec);
+  if (steps <= 0) return 0;
+  const vip = await getVip(env.DB, userId);
+  const level = vip?.level ?? null;
+  const earned = vipPlayAmount(level, limits.playSunPerStep) * steps;
+  const cap = vipPlayAmount(level, limits.playSunDailyCap);
+  const db = env.DB;
+  const ref = `play:${s.id}`;
+  const award = `MIN(?2, MAX(0, ?3 - (SELECT COALESCE(SUM(amount), 0) FROM ledger
+                 WHERE user_id = ?1 AND type = 'bonus' AND item = 'play' AND created_at >= ?4)))`;
+  const [, ins] = await db.batch<{ amount: number }>([
+    db
+      .prepare(
+        `UPDATE users SET balance = balance + ${award}
+         WHERE id = ?1 AND ${award} > 0 AND NOT EXISTS (SELECT 1 FROM ledger WHERE type = 'bonus' AND ref = ?5)`,
+      )
+      .bind(userId, earned, cap, dayStart, ref),
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO ledger (user_id, type, amount, balance_after, ref, game_id, item, note, created_at)
+         SELECT id, 'bonus', ${award}, balance, ?5, ?6, 'play', ?7, ?8 FROM users
+         WHERE id = ?1 AND ${award} > 0
+         RETURNING amount`,
+      )
+      .bind(
+        userId,
+        earned,
+        cap,
+        dayStart,
+        ref,
+        s.game_id,
+        level ? `VIP${level} online` : 'online',
+        now,
+      ),
+  ]);
+  return ins?.results[0]?.amount ?? 0;
 }

@@ -2,9 +2,11 @@
 // KHELO24 local account store. All data persists in localStorage, scoped per user ID.
 // Swap the AuthBackend implementation (lib/backend.ts) for Supabase/Firebase later.
 import { useEffect, useState } from "react";
-import { SERVER_WALLET, serverBalance, serverLedger, serverRedeem } from "./server-wallet";
+import { vipRedeemBonus, vipStatus, vipTier, spentFromTotals, type VipStatus } from "@khelo/sun-vip";
+import { SERVER_WALLET, serverBalance, serverLedger, serverRedeem, serverVip } from "./server-wallet";
+import { recordServerPlay, serverFavorites, serverHistory, serverMe, signOutServer, toggleServerFavorite, type Me } from "./account";
 
-export type AuthMethod = "phone" | "email" | "guest";
+export type AuthMethod = "phone" | "email" | "google" | "guest";
 export type User = {
   uid: string;
   nickname: string;
@@ -13,19 +15,19 @@ export type User = {
   contact: string;
   createdAt: number;
   reviveCards: number;
-  vip: boolean;
+  /** 旧版"充值 ₹500 解锁"的 VIP 标记，已不用；等级见 getVip() */
+  vip?: boolean;
   totalRechargeInr: number;
 };
 export type TxType = "welcome" | "recharge" | "redeem" | "item" | "bet" | "win" | "play";
 export type Transaction = { id: string; type: TxType; sun: number; inr?: number; note: string; at: number };
-export type HistoryItem = { slug: string; title: string; thumb?: string; at: number };
+export type HistoryItem = { slug: string; title: string; thumb?: string; at: number; plays?: number };
 
 const USERS = "k24_users";
 const SESSION = "k24_session";
 const REDEEMED = "k24_redeemed_keys"; // device-wide, unscoped on purpose
 const EVT = "k24:store";
 export const WELCOME_BONUS = 5000;
-export const VIP_THRESHOLD_INR = 500;
 
 const isBrowser = () => typeof window !== "undefined";
 function read<T>(key: string, fallback: T): T {
@@ -44,7 +46,35 @@ const scope = (name: string) => `k24_${currentUid() || "anon"}_${name}`;
 // ---------- accounts ----------
 export function getUsers(): Record<string, User> { return read(USERS, {} as Record<string, User>); }
 export function currentUid(): string | null { return isBrowser() ? localStorage.getItem(SESSION) : null; }
-export function getUser(): User | null { const uid = currentUid(); return uid ? getUsers()[uid] || null : null; }
+/**
+ * 当前登录的用户。服务端钱包模式下只有注册账号才算"已登录"（游客账号是隐式的，页头显示登录按钮），
+ * 游客也要看的地方（个人中心）用 getAccountUser()。
+ */
+export function getUser(): User | null {
+  if (SERVER_WALLET) { const u = getAccountUser(); return u && u.method !== "guest" ? u : null; }
+  const uid = currentUid(); return uid ? getUsers()[uid] || null : null;
+}
+
+function meToUser(m: Me): User {
+  const method: AuthMethod = !m.registered ? "guest" : m.phone ? "phone" : m.email ? "email" : m.google ? "google" : "guest";
+  return {
+    uid: m.shortId,
+    nickname: m.nickname || `${m.registered ? "Player" : "Guest"}${m.shortId.slice(-4)}`,
+    avatar: m.avatar || "🏏",
+    method,
+    contact: m.phone || m.email || (m.google ? "Google" : ""),
+    createdAt: m.createdAt,
+    reviveCards: 0,
+    vip: false,
+    totalRechargeInr: 0,
+  };
+}
+/** 包括游客在内的当前账号（服务端模式）；本地模式等同 getUser()。 */
+export function getAccountUser(): User | null {
+  if (!SERVER_WALLET) return getUser();
+  const m = serverMe();
+  return m ? meToUser(m) : null;
+}
 
 function newUid() { return String(Math.floor(10000000 + Math.random() * 89999999)); }
 
@@ -77,13 +107,17 @@ export function signIn(method: AuthMethod, contact: string): { user: User; isNew
   addSun(WELCOME_BONUS, { type: "welcome", note: "Welcome bonus" });
   return { user, isNew: true };
 }
-export function logout() { if (!isBrowser()) return; localStorage.removeItem(SESSION); write(USERS, getUsers()); }
+export function logout() {
+  if (!isBrowser()) return;
+  if (SERVER_WALLET) { void signOutServer(); return; }
+  localStorage.removeItem(SESSION); write(USERS, getUsers());
+}
 
 // ---------- wallet ----------
 // 设置了 NEXT_PUBLIC_SUN_API（SERVER_WALLET）时，余额和流水来自服务端（lib/server-wallet.ts），
 // 这里的 getBalance 只是读显示用的缓存，addSun / spendSun / redeemKey 一律不生效：
 // 前端不能自己加减余额。没设置时沿用下面的浏览器本地钱包，只供本地开发。
-const SERVER_TX_TYPE = { purchase: "recharge", redeem: "redeem", spend: "item", adjust: "welcome", bonus: "welcome", bet: "bet", win: "win" } as const;
+const SERVER_TX_TYPE = { redeem: "redeem", spend: "item", adjust: "welcome", bonus: "welcome", purchase: "recharge", bet: "bet", win: "win" } as const;
 export function getBalance(): number { return SERVER_WALLET ? serverBalance() : Number(read(scope("balance"), 0)); }
 export function getTransactions(): Transaction[] {
   if (SERVER_WALLET) return serverLedger().map((t) => ({ id: t.id, type: SERVER_TX_TYPE[t.type] ?? "item", sun: t.sun, note: t.note, at: t.at }));
@@ -107,23 +141,48 @@ export function addSun(amount: number, tx?: Omit<Transaction, "id" | "at" | "sun
   }
   if (type === "recharge" && tx?.inr) {
     const u = getUser();
-    if (u) { const total = u.totalRechargeInr + tx.inr; updateUser({ totalRechargeInr: total, vip: u.vip || tx.inr >= VIP_THRESHOLD_INR || total >= VIP_THRESHOLD_INR }); }
+    if (u) updateUser({ totalRechargeInr: u.totalRechargeInr + tx.inr });
   }
   write(scope("balance"), next);
   return next;
 }
+// ---------- VIP 等级 ----------
+// 规则在 @khelo/sun-vip：按累计消耗定 1–10 级，等级越高兑换 Key 加赠越多。
+// 服务端钱包时等级由 sun-api 算（GET /v1/wallet 的 vip）；本地钱包按本地流水算，只供开发。
+// 只有登录（注册）账号有等级，游客返回 null（用户定）。
+export function getVip(): VipStatus | null {
+  if (SERVER_WALLET) {
+    const v = getUser() ? serverVip() : null;
+    return v ? { ...v, playBonusPct: v.playBonusPct ?? vipTier(v.level).playBonusPct } : null;
+  }
+  const u = getUser();
+  if (!u || u.method === "guest") return null;
+  const t = { spend: 0, bet: 0, win: 0 };
+  for (const x of read(scope("tx"), [] as Transaction[])) {
+    if (x.type === "item" && x.sun < 0) t.spend += x.sun;
+    else if (x.type === "bet") t.bet += x.sun;
+    else if (x.type === "win") t.win += x.sun;
+  }
+  return vipStatus(spentFromTotals(t));
+}
+
 export function isFirstRechargeUsed(): boolean { return read(scope("first_recharge"), false); }
 export function markFirstRechargeUsed() { write(scope("first_recharge"), true); }
 
 // ---------- favorites & history ----------
-export function getFavorites(): string[] { return read(scope("favs"), [] as string[]); }
+export function getFavorites(): string[] { return SERVER_WALLET ? serverFavorites() : read(scope("favs"), [] as string[]); }
 export function toggleFavorite(slug: string): boolean {
+  if (SERVER_WALLET) return toggleServerFavorite(slug);
   const list = getFavorites(); const i = list.indexOf(slug);
   if (i >= 0) list.splice(i, 1); else list.unshift(slug);
   write(scope("favs"), list); return i < 0;
 }
-export function getHistory(): HistoryItem[] { return read(scope("history"), [] as HistoryItem[]); }
+export function getHistory(): HistoryItem[] {
+  if (SERVER_WALLET) return serverHistory().map((h) => ({ slug: h.slug, title: h.slug, at: h.at, plays: h.plays }));
+  return read(scope("history"), [] as HistoryItem[]);
+}
 export function recordPlay(item: Omit<HistoryItem, "at">) {
+  if (SERVER_WALLET) { recordServerPlay(item.slug); return; }
   const list = getHistory().filter((h) => h.slug !== item.slug);
   list.unshift({ ...item, at: Date.now() }); write(scope("history"), list.slice(0, 50));
 }
@@ -138,7 +197,7 @@ export function keyChecksum(key: string) {
   const sum = [...key.slice(0, 3)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   return KEY_ALPHABET[sum % 36];
 }
-export type RedeemResult = { ok: boolean; amount?: number; reason?: string; code?: "KEY_INVALID" | "KEY_USED" | "RATE_LIMITED" | "NETWORK" | "UNKNOWN" };
+export type RedeemResult = { ok: boolean; amount?: number; /** VIP 加赠 */ vipBonus?: number; reason?: string; code?: "KEY_INVALID" | "KEY_USED" | "RATE_LIMITED" | "NETWORK" | "UNKNOWN" };
 export function validateRedeemKey(raw: string): RedeemResult {
   const key = raw.trim().toUpperCase();
   const m = /^KH(100|200)-([0-9A-Z]{4})$/.exec(key);
@@ -153,8 +212,11 @@ export function redeemKey(raw: string): RedeemResult {
   if (!res.ok || !res.amount) return res;
   const key = raw.trim().toUpperCase();
   rememberRedeemedKey(key);
+  const vip = getVip();
   addSun(res.amount, { type: "redeem", note: `Drama key ${key}` });
-  return res;
+  const vipBonus = vip ? vipRedeemBonus(vip.level, res.amount) : 0;
+  if (vip && vipBonus > 0) addSun(vipBonus, { type: "welcome", note: `VIP${vip.level} +${vip.redeemBonusPct}%` });
+  return { ...res, vipBonus };
 }
 
 /**
@@ -168,7 +230,7 @@ export async function redeemKeyAsync(raw: string): Promise<RedeemResult> {
     return res.ok ? res : { ...res, code: /already/.test(res.reason ?? "") ? "KEY_USED" : "KEY_INVALID" };
   }
   const r = await serverRedeem(raw);
-  if (r.ok) return { ok: true, amount: r.amount };
+  if (r.ok) return { ok: true, amount: r.amount, vipBonus: r.vipBonus };
   const code = r.code === "KEY_USED" || r.code === "RATE_LIMITED" || r.code === "NETWORK" || r.code === "KEY_INVALID" ? r.code : "UNKNOWN";
   return { ok: false, code, reason: code };
 }
