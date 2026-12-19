@@ -224,7 +224,7 @@ export function stakePicker(
   stakes.forEach((v, i) => {
     const cx = (i - (n - 1) / 2) * (w + gap);
     const g = scene.add.graphics();
-    const sun = scene.add.image(-w / 2 + 28, -3, 'ui', 'sun_plain').setScale(0.3);
+    const sun = scene.add.image(-w / 2 + 28, -3, 'ui', 'sun_mark').setScale(0.3);
     const tx = scene.add
       .text(12, -4, num(v), { fontFamily: FONT, fontSize: '28px', fontStyle: 'bold', color: INK })
       .setOrigin(0.5);

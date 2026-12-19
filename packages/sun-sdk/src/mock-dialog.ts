@@ -15,7 +15,7 @@ export function showMockDialog(doc: Document, opts: MockDialogOptions): Promise<
     overlay.setAttribute('data-sun-sdk-mock', 'dialog');
     overlay.style.cssText =
       'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;' +
-      'background:rgba(0,0,0,.6);font-family:system-ui,sans-serif;';
+      'background:rgba(0,0,0,.6);font-family:"Sun Mark",system-ui,sans-serif;';
     const box = doc.createElement('div');
     box.style.cssText =
       'background:#1f1b2e;color:#fff;border-radius:16px;padding:20px;width:min(86vw,320px);text-align:center;' +
