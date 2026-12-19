@@ -2,7 +2,9 @@
 :root { --ink:#f7f3ff; --muted:#aaa0bf; --cream:#0f0b15; --lime:#f6c453; --orange:#e755a7; --line:#29233a; }
 * { box-sizing:border-box; }
 html { background:#0f0b15; }
-body { margin:0; color:var(--ink); background:radial-gradient(circle at 50% -20%,#2a1835 0,#0f0b15 45%); font-family:system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif; }
+/* Sun 货币符号：任何纯文本里的 ☀ 都画成「太阳 S」标（只含 U+2600 一个字，820 字节） */
+@font-face { font-family:"Sun Mark"; src:url(/fonts/SunMark.woff2) format("woff2"); font-weight:100 900; unicode-range:U+2600; font-display:block; }
+body { margin:0; color:var(--ink); background:radial-gradient(circle at 50% -20%,#2a1835 0,#0f0b15 45%); font-family:"Sun Mark", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif; }
 button,input { font:inherit; }
 ::selection { background:#e755a7; color:white; }
 .game-card { transition:transform .2s ease, box-shadow .2s ease; }

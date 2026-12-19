@@ -12,6 +12,7 @@ import type { SpendPrompt } from "@khelo/sun-sdk";
 import { SERVER_WALLET, refreshWallet } from "@/lib/server-wallet";
 import { usePathname } from "next/navigation";
 import { musicPlaying, useLobbyMusic } from "@/lib/music";
+import { SunText } from "@/components/SunMark";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -96,7 +97,7 @@ export default function Providers({ children }: { children: ReactNode }) {
         {spend && <SpendConfirmModal prompt={spend.prompt} onClose={(ok) => { spend.resolve(ok); setSpend(null); }} />}
         {redeem && <RedeemModal need={redeem.need} onClose={(redeemed) => { redeem.resolve?.(redeemed); setRedeem(null); }} />}
         {guide && <InstallGuide onClose={() => setGuide(false)} />}
-        {toastMsg && <div className="fixed inset-x-0 bottom-6 z-[80] mx-auto w-fit max-w-[90vw] rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-2xl">{toastMsg}</div>}
+        {toastMsg && <div className="fixed inset-x-0 bottom-6 z-[80] mx-auto w-fit max-w-[90vw] rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-2xl"><SunText text={toastMsg} /></div>}
       </UICtx.Provider>
     </I18nProvider>
   );

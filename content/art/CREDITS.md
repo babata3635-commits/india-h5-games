@@ -6,6 +6,7 @@
 | 全部音效 `content/art/audio/*`、`games/*/assets/audio/*` | khelo24 内容组原创（程序合成，`content/art/pipeline/sfx.py`） | 项目自有 | 占位级音效，可后续替换 |
 | 背景音乐 `content/art/music/lobby.*`、`games/*/assets/audio/music.*` | khelo24 内容组原创（程序作曲合成，`content/art/pipeline/music.py`） | 项目自有 | 五声音阶旋律 + dhol/tabla 风打击乐，无采样 |
 | Baloo 2 字体 `fonts/Baloo2-Variable.woff2` | Ek Type，github.com/google/fonts `ofl/baloo2` | SIL OFL 1.1 | 已裁剪子集；许可证 `fonts/OFL-Baloo2.txt` |
+| Sun Mark 字体 `fonts/SunMark.woff2`（及 `apps/lobby/public/fonts/` 副本） | 自制，"S" 轮廓取自 Baloo 2 ExtraBold（`pipeline/sun_font.py` 生成） | SIL OFL 1.1 | 只含 U+2600 一个字形；许可证同 `fonts/OFL-Baloo2.txt` |
 | Noto Sans `fonts/NotoSans-Variable.latin.woff2` | Google Noto，github.com/google/fonts `ofl/notosans` | SIL OFL 1.1 | 已裁剪子集；`fonts/OFL-NotoSans.txt` |
 | Noto Sans Devanagari `fonts/NotoSansDevanagari-Variable.woff2` | Google Noto，github.com/google/fonts `ofl/notosansdevanagari` | SIL OFL 1.1 | 已裁剪子集；`fonts/OFL-NotoSansDevanagari.txt` |
 

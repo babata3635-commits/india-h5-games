@@ -668,7 +668,7 @@ export class PlayScene extends Phaser.Scene {
         wrap: 520,
       }),
     );
-    const sun = this.add.image(-60, -30, 'ui', 'sun_plain').setScale(0.5);
+    const sun = this.add.image(-60, -30, 'ui', 'sun_mark').setScale(0.5);
     const amt = label(this, 30, -30, num(r.payout), { size: 56, color: INK });
     c.add([sun, amt]);
     c.add(

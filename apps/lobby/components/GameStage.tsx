@@ -9,6 +9,7 @@ import ItemBar from "@/components/ItemBar";
 import { POSTERS } from "@/lib/posters";
 import { getBalance, useStore } from "@/lib/store";
 import { SERVER_WALLET } from "@/lib/server-wallet";
+import { SunMark } from "@/components/SunMark";
 
 function useTheater() {
   const [theater, setTheater] = useState(false);
@@ -43,7 +44,7 @@ function FloatBall() {
   if (!pos) return null;
   return (
     <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} className="fixed z-[90] flex h-11 w-11 touch-none flex-col items-center justify-center rounded-full border border-[#f6c453]/60 bg-black/60 text-[10px] font-black text-[#f6c453] backdrop-blur-md" style={{ left: pos.x, top: pos.y }} title="Drag to move · tap to exit fullscreen">
-      <span>☀️</span><span className="leading-none">{balance >= 1000 ? `${Math.round(balance / 1000)}k` : balance}</span>
+      <span className="flex"><SunMark /></span><span className="leading-none">{balance >= 1000 ? `${Math.round(balance / 1000)}k` : balance}</span>
     </div>
   );
 }

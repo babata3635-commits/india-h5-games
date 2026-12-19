@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { useUI, type AuthOpen } from "@/lib/ui";
 import { authMethods, googleSignIn, sendOtp, verifyOtp, type ApiFail, type AuthMethods, type OtpChannel, type SignIn } from "@/lib/account";
 import { celebrate } from "@/components/CoinBurst";
+import { SunMark } from "@/components/SunMark";
 
 type GoogleId = {
   accounts: { id: {
@@ -152,7 +153,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#3b2d60] sm:hidden" />
           <div className="k24-logo text-2xl font-black tracking-[-.04em]">KHELO24</div>
           <h2 className="mt-3 text-xl font-black text-white">{bind ? t("bindTitle") : t("authTitle")}</h2>
-          {!bind && <p className="mt-1 text-sm font-bold text-[#f6c453]">☀ {t("authSubServer")}</p>}
+          {!bind && <p className="mt-1 text-sm font-bold text-[#f6c453]"><SunMark /> {t("authSubServer")}</p>}
 
           {methods === undefined && <div className="mt-6 h-28 animate-pulse rounded-2xl bg-[#17131f]" />}
           {methods !== undefined && !otpReady && !methods?.googleClientId && (

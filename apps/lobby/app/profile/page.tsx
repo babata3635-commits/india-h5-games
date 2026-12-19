@@ -9,6 +9,7 @@ import { LANGS, useI18n, type Lang } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
 import { getAccountUser, getBalance, getFavorites, getHistory, getTransactions, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
+import { SunMark, SunText } from "@/components/SunMark";
 
 const AVATARS = ["🏏", "🎮", "🦁", "🐯", "🚀", "👑", "⚡", "🎯", "🏎️", "🥷", "🦚", "🐘"];
 const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎲", win: "🏆", play: "🎮" };
@@ -29,7 +30,7 @@ function TxRow({ icon, title, at, id, sun, inr }: { icon: string; title: string;
     <li className="flex items-center gap-3 px-4 py-3">
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#241d31] text-xl">{icon}</span>
       <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-white">{title}</span><span className="block truncate text-[10px] text-[#756b88]">{dateFmt(at)} · {id}</span></span>
-      <span className="text-right"><span className={`block text-sm font-black ${sun < 0 ? "text-[#ff9aa8]" : "text-[#7ee2a8]"}`}>{sun < 0 ? "−" : "+"}☀ {Math.abs(sun).toLocaleString("en-IN")}</span>{inr ? <span className="text-[10px] text-[#aaa0bf]">₹{inr.toLocaleString("en-IN")}</span> : null}</span>
+      <span className="text-right"><span className={`block text-sm font-black ${sun < 0 ? "text-[#ff9aa8]" : "text-[#7ee2a8]"}`}>{sun < 0 ? "−" : "+"}<SunMark /> {Math.abs(sun).toLocaleString("en-IN")}</span>{inr ? <span className="text-[10px] text-[#aaa0bf]">₹{inr.toLocaleString("en-IN")}</span> : null}</span>
     </li>
   );
 }
@@ -54,7 +55,7 @@ function ServerLedger({ type, empty }: { type: ServerTxType | null; empty: strin
   return (
     <>
       <ul className={`divide-y divide-[#29233a] ${card}`} data-testid={`ledger-${type ?? "all"}`}>
-        {items.map((tx) => <TxRow key={tx.id} icon={SERVER_ICON[tx.type] ?? "☀"} title={tx.note} at={tx.at} id={tx.ref && tx.type === "purchase" ? tx.ref : tx.id} sun={tx.sun} />)}
+        {items.map((tx) => <TxRow key={tx.id} icon={SERVER_ICON[tx.type] ?? "🧾"} title={tx.note} at={tx.at} id={tx.ref && tx.type === "purchase" ? tx.ref : tx.id} sun={tx.sun} />)}
       </ul>
       {cursor && <button disabled={loading} onClick={() => void load(true)} className="mt-3 w-full rounded-xl border border-[#3b2d60] py-2.5 text-xs font-black text-[#ddd5eb] disabled:opacity-60">{loading ? "…" : t("loadMore")}</button>}
     </>
@@ -79,7 +80,7 @@ function DeleteDialog({ balance, onClose }: { balance: number; onClose: () => vo
       <div className="w-full max-w-md rounded-t-3xl border border-[#6b2a3f] bg-gradient-to-b from-[#2a1320] to-[#120d19] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="text-4xl">⚠️</div>
         <h2 className="mt-2 text-lg font-black text-white">{t("deleteTitle")}</h2>
-        <p className="mt-2 text-sm leading-6 text-[#ddd5eb]">{fmt(t("deleteWarn"), { n: balance.toLocaleString("en-IN") })}</p>
+        <p className="mt-2 text-sm leading-6 text-[#ddd5eb]"><SunText text={fmt(t("deleteWarn"), { n: balance.toLocaleString("en-IN") })} /></p>
         <label className="mt-4 block text-xs font-bold text-[#aaa0bf]">{t("deleteType")}
           <input value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="characters" autoComplete="off" className="mt-1 w-full rounded-xl border border-[#6b2a3f] bg-[#0f0b15] px-4 py-3 font-mono text-base text-white outline-none focus:border-[#ff7a9a]" />
         </label>
@@ -202,7 +203,7 @@ export default function ProfilePage() {
           <div className="flex w-full gap-3 sm:w-auto">
             <div className="flex-1 rounded-2xl border border-[#f6c453]/40 bg-[#0f0b15]/60 px-5 py-3 sm:flex-none">
               <div className="text-[10px] font-bold uppercase tracking-widest text-[#8f83a8]">{t("balance")}</div>
-              <div className="text-2xl font-black text-[#f6c453]" data-testid="profile-balance">☀️ {balance.toLocaleString("en-IN")}</div>
+              <div className="text-2xl font-black text-[#f6c453]" data-testid="profile-balance"><SunMark /> {balance.toLocaleString("en-IN")}</div>
               <div className="mt-1 flex gap-3 text-xs font-black"><Link href="/recharge" className="text-[#ff6ec7]">{t("recharge")}</Link><button onClick={openRedeem} className="text-[#f6c453]">🎁 {t("redeemNow")}</button></div>
             </div>
             {SERVER_WALLET && (
