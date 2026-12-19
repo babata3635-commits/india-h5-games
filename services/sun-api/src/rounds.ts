@@ -143,8 +143,10 @@ async function viewOf(
   db: D1Database,
   r: RoundRow,
   extra: Partial<RoundView> = {},
+  /** 调用方已经在同一趟查询里拿到余额时传进来，省一次查询 */
+  knownBalance?: number,
 ): Promise<RoundView> {
-  const u = await getUser(db, r.user_id);
+  const u = knownBalance === undefined ? await getUser(db, r.user_id) : { balance: knownBalance };
   return {
     roundId: r.id,
     gameId: r.game_id,
@@ -385,18 +387,24 @@ export async function actRound(
     !/^[A-Za-z0-9_.:-]{8,100}$/.test(input.roundId)
   )
     throw new ApiError('BAD_REQUEST', 'bad id');
-  const r = await findBy(db, 'id = ? AND user_id = ?', input.roundId, userId);
+  // 对局、是否已经走过这一步、玩法配置：三条查询放进同一个 batch，只跑一趟数据库
+  // （以前是一条接一条，每条都要往返一次；Worker 和 D1 不在同一个地方时，这就是玩家感到的“卡一下”）
+  const [roundQ, doneQ, cfgQ] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT * FROM rounds WHERE id = ? AND user_id = ?').bind(input.roundId, userId),
+    db
+      .prepare('SELECT seq FROM round_actions WHERE round_id = ? AND action_id = ?')
+      .bind(input.roundId, input.actionId),
+    db.prepare('SELECT config FROM wager_games WHERE game_id = ?').bind(input.gameId),
+  ]);
+  const r = roundQ?.results[0] as unknown as RoundRow | undefined;
   if (!r || r.game_id !== input.gameId) throw new ApiError('NOT_FOUND', 'round not found');
 
-  const done = await db
-    .prepare('SELECT seq FROM round_actions WHERE round_id = ? AND action_id = ?')
-    .bind(r.id, input.actionId)
-    .first<{ seq: number }>();
-  if (done) return viewOf(db, r);
+  if (doneQ?.results[0]) return viewOf(db, r);
   if (r.status !== 'open' || r.seq !== input.seq)
     throw new ApiError('ROUND_CONFLICT', 'round has moved on; reload it', { seq: r.seq });
 
-  const cfg = await wagerConfig(db, input.gameId);
+  const cfgRow = cfgQ?.results[0] as { config: string } | undefined;
+  const cfg = cfgRow ? mergeConfig(rules.defaults, JSON.parse(cfgRow.config)) : rules.defaults;
   // 已经开始的局可以下完（避免卡住玩家的奖池），只有新增押注才看开关
   const step = run(() => rules.act(JSON.parse(r.state), input.action, cfg, cryptoRng()));
   // 新增押注才拦；已经押下的局（比如 Hi-Lo 收手）允许在任何地区收尾，避免吞掉玩家的奖池
@@ -448,8 +456,16 @@ export async function actRound(
         now,
       ),
     ...money(db, userId, r.id, `${r.id}:${next}`, r.game_id, step, now, cond),
+    // 走完这一步后的对局和余额也在同一趟里读回来，成功时不用再查两次
+    db.prepare('SELECT * FROM rounds WHERE id = ?').bind(r.id),
+    db.prepare('SELECT balance FROM users WHERE id = ?').bind(userId),
   ]);
-  if (res[0]?.meta.changes === 1) return viewOf(db, (await findBy(db, 'id = ?', r.id))!);
+  if (res[0]?.meta.changes === 1) {
+    const after = res[res.length - 2]?.results[0] as unknown as RoundRow | undefined;
+    const bal = res[res.length - 1]?.results[0] as { balance: number } | undefined;
+    if (after && bal) return viewOf(db, after, {}, bal.balance);
+    return viewOf(db, (await findBy(db, 'id = ?', r.id))!);
+  }
 
   // 没走成：同一个 actionId 的并发请求抢先了 / 状态变了 / 钱不够或到上限
   const raced = await db

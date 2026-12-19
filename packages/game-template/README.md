@@ -28,7 +28,7 @@ pnpm --filter @khelo/game-template dev   # http://localhost:5174 ，开发时独
 2. 保留 Boot / Pause / Result 和 `src/core/`，重写 `GameScene` 的玩法部分。
 3. 所有布局都按 `this.scale.width / height` 相对计算，不要写死 720×1280。
 4. 手感清单：每个操作都要有反馈（音效 + 形变或粒子），死亡要有震屏和停顿，场景切换用 `goto()` 淡出。
-5. 美术放 `public/assets/`。首包（含 Phaser）控制在 3MB 以内，现在约 1.3MB。
+5. 美术放 `public/art/`（`assets/` 留给构建产物：里面的文件名带哈希，线上会被长期缓存）。首包（含 Phaser）控制在 3MB 以内，现在约 1.3MB。
 
 ## 调试
 

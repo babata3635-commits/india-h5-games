@@ -1,0 +1,17 @@
+# Cloudflare Pages response headers.
+# Files under a game's assets/ folder have content-hashed names (engine, atlases, sounds, fonts),
+# so browsers may cache them for a year: a second visit to the same game downloads nothing and
+# does not revalidate file by file. The entry index.html is not matched here and is still
+# revalidated on every visit, so a new release takes effect immediately.
+/games/*/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Covers, banners, posters and lobby music have stable names: cache for one day.
+/covers/*
+  Cache-Control: public, max-age=86400
+/banners/*
+  Cache-Control: public, max-age=86400
+/posters/*
+  Cache-Control: public, max-age=86400
+/audio/*
+  Cache-Control: public, max-age=86400

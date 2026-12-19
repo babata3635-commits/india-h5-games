@@ -33,7 +33,7 @@ export class BootScene extends Phaser.Scene {
     this.load.on('complete', () => label.setText('100%'));
 
     const svg = (key: string, w: number, h: number) =>
-      this.load.svg(key, `assets/${key}.svg`, { width: w, height: h });
+      this.load.svg(key, `art/${key}.svg`, { width: w, height: h });
     for (const f of ['run1', 'run2', 'run3', 'jump', 'fall', 'hurt']) svg(`hero-${f}`, 160, 160);
     svg('coin', 72, 72);
     svg('obstacle-pot', 108, 144);
