@@ -49,7 +49,7 @@ const terms: LegalDoc = {
         {
           ul: [
             "Sun **cannot be withdrawn**, cashed out, or exchanged for money, goods, gift cards, cryptocurrency or anything else of value.",
-            "Sun **cannot be transferred**, sold, gifted or traded to another account or person, on or off the Platform.",
+            "Sun **cannot be sold, bought or traded** for money or anything of value, on or off the Platform. The only way to move Sun between accounts is the in-app **Friends gift** feature: you may gift Sun, free of charge, to players you have added as friends, within the daily limits shown in the app. Gifted Sun keeps all the restrictions in this section. Purchased Sun may not be gifted unless the app says otherwise. We may limit, pause or turn off gifting at any time, and may reverse gifts or suspend accounts involved in selling Sun, buying Sun, or collecting Sun from many accounts.",
             "Sun is not legal tender, not a deposit, not a stored-value instrument, and not a financial product or investment.",
             "Sun is licensed to you, not sold. You do not own Sun; you have a limited, personal, revocable right to use it on the Platform under these Terms.",
           ],

@@ -14,7 +14,7 @@ const DEVICE = "k24_device_id"; // 游客账号的"密码"：只发给 sun-api�
 const TOKEN = "k24_sun_token";
 const CACHE = "k24_sun_balance_cache"; // 只用于刷新页面时先显示上次的数字
 
-export type ServerTxType = "redeem" | "spend" | "adjust" | "bonus" | "purchase" | "bet" | "win";
+export type ServerTxType = "redeem" | "spend" | "adjust" | "bonus" | "purchase" | "bet" | "win" | "transfer_out" | "transfer_in";
 export type ServerTx = { id: string; type: ServerTxType; sun: number; note: string; at: number; ref?: string };
 
 const ls = {
@@ -119,7 +119,7 @@ export function refreshWallet(): Promise<void> {
   return inflight;
 }
 
-export const LEDGER_NOTE: Record<ServerTxType, string> = { redeem: "Game Key", spend: "Game item", adjust: "Adjustment", bonus: "Bonus", purchase: "Recharge", bet: "Game play", win: "Game reward" };
+export const LEDGER_NOTE: Record<ServerTxType, string> = { redeem: "Game Key", spend: "Game item", adjust: "Adjustment", bonus: "Bonus", purchase: "Recharge", bet: "Game play", win: "Game reward", transfer_out: "Gift to friend", transfer_in: "Gift from friend" };
 
 export type LedgerRow = { id: number; type: ServerTxType; amount: number; balanceAfter: number; ref: string; gameId: string | null; item: string | null; note: string | null; createdAt: number };
 export function toServerTx(it: LedgerRow): ServerTx {
@@ -127,6 +127,9 @@ export function toServerTx(it: LedgerRow): ServerTx {
   if (it.type === "spend" && it.gameId) note = `${it.gameId}: ${it.item ?? "item"}`;
   else if ((it.type === "bet" || it.type === "win") && it.gameId) note = `${it.gameId}: ${LEDGER_NOTE[it.type]}`;
   if (it.type === "adjust" && it.ref.startsWith("merge-in:")) note = "Guest Sun moved to account";
+  // 好友互转：服务端 note 是对方好友码 → "Gift to ABCD-2345"
+  if ((it.type === "transfer_out" || it.type === "transfer_in") && it.note && /^[2-9A-HJKMNP-Z]{8}$/.test(it.note))
+    note = `${LEDGER_NOTE[it.type]} ${it.note.slice(0, 4)}-${it.note.slice(4)}`;
   return { id: `L${it.id}`, type: it.type, sun: it.amount, note, at: it.createdAt, ref: it.ref };
 }
 
@@ -174,3 +177,4 @@ export async function serverRedeem(code: string): Promise<ServerRedeem> {
     return { ok: false, code: e instanceof WalletError ? e.code : "UNKNOWN" };
   }
 }
+

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SERVER_WALLET, refreshLedger, refreshWallet, serverStars, type ServerTx, type ServerTxType } from "@/lib/server-wallet";
 import { deleteServerAccount, ledgerPage, refreshFavorites, refreshHistory, refreshMe, saveProfile, serverMe } from "@/lib/account";
+import { friendsText } from "@/lib/friends-text";
 import { allGames as games } from "@/data/games";
 import GameCard from "@/components/GameCard";
 import { LANGS, useI18n, type Lang } from "@/lib/i18n";
@@ -15,8 +16,8 @@ import { SunMark, SunText } from "@/components/SunMark";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 
 const AVATARS = ["🏏", "🎮", "🦁", "🐯", "🚀", "👑", "⚡", "🎯", "🏎️", "🥷", "🦚", "🐘"];
-const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎲", win: "🏆", play: "🎮" };
-const SERVER_ICON: Record<ServerTxType, string> = { redeem: "🎁", spend: "🛒", adjust: "🧾", bonus: "🎉", purchase: "💳", bet: "🎲", win: "🏆" };
+const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎲", win: "🏆", play: "🎮", gift: "🤝" };
+const SERVER_ICON: Record<ServerTxType, string> = { redeem: "🎁", spend: "🛒", adjust: "🧾", bonus: "🎉", purchase: "💳", bet: "🎲", win: "🏆", transfer_out: "🎁", transfer_in: "🤝" };
 const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 const card = "rounded-2xl border border-[#29233a] bg-[#17131f]";
 
@@ -241,6 +242,7 @@ export default function ProfilePage() {
               <div className="text-[10px] font-bold uppercase tracking-widest text-[#8f83a8]">{t("balance")}</div>
               <div className="text-2xl font-black text-[#f6c453]" data-testid="profile-balance"><SunMark /> {balance.toLocaleString("en-IN")}</div>
               <div className="mt-1 flex gap-3 text-xs font-black">{PAY_ENABLED && <Link href="/recharge" className="text-[#ff6ec7]">{t("recharge")}</Link>}<button onClick={openRedeem} className="text-[#f6c453]">🎁 {t("redeemNow")}</button></div>
+              {SERVER_WALLET && <Link href="/friends" data-testid="profile-friends" className="mt-1 block text-xs font-black text-[#7ee2a8]">🤝 {friendsText(lang).send}</Link>}
             </div>
             {SERVER_WALLET && (
               <div className="rounded-2xl border border-[#3b2d60] bg-[#0f0b15]/60 px-4 py-3">
