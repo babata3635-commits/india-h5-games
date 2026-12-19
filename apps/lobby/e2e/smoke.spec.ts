@@ -81,13 +81,13 @@ test('lobby music starts after first tap, follows mute, stops on game page', asy
   await page.goto('/');
   await page.waitForFunction(() => '__lobbyMusicPlaying' in window);
   expect(await playing()).toBe(false);
-  await page.getByTestId('mute-toggle').locator('visible=true').click(); // 第一次点击：解锁并静音
+  await page.getByTestId('mute-toggle').locator('visible=true').click(); // 第一次点击：解锁并关掉音乐
   expect(await playing()).toBe(false);
   await page.getByTestId('mute-toggle').locator('visible=true').click();
   await expect.poll(playing).toBe(true);
   await page.getByTestId('mute-toggle').locator('visible=true').click();
   await expect.poll(playing).toBe(false);
-  expect(await page.evaluate(() => localStorage.getItem('khelo:muted'))).toBe('true');
+  expect(await page.evaluate(() => localStorage.getItem('khelo:music-off'))).toBe('true');
   await page.getByTestId('mute-toggle').locator('visible=true').click();
   await expect.poll(playing).toBe(true);
   await page.locator('a[href="/game/sun-runner"]').first().click();

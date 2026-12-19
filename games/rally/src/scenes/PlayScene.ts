@@ -12,7 +12,7 @@ import {
   label,
   makeButton,
   makePanel,
-  soundButton,
+  audioButtons,
   sunPill,
   toast,
   type GameButton,
@@ -166,9 +166,9 @@ export class PlayScene extends Phaser.Scene {
       canToggle: () =>
         this.phase === 'results' || (this.phase === 'betting' && (this.round?.stake ?? 0) === 0),
     });
-    soundButton(this, W - 150, 56, 72).setDepth(500);
-    iconButton(this, W - 58, 56, 'btn_pause', () => this.openPause(), 72).setDepth(500);
-    iconButton(this, W - 242, 56, 'hint', () => this.showRules(), 66).setDepth(500);
+    audioButtons(this, W - 128, 56, 64).setDepth(500);
+    iconButton(this, W - 52, 56, 'btn_pause', () => this.openPause(), 64).setDepth(500);
+    iconButton(this, W - 272, 56, 'hint', () => this.showRules(), 58).setDepth(500);
     this.openPause = bindPause(this, { home: 'Play' });
     footerNote(this);
 

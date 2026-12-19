@@ -204,6 +204,38 @@ export function soundButton(scene: Phaser.Scene, x: number, y: number, size = 84
   return b;
 }
 
+export function musicButton(scene: Phaser.Scene, x: number, y: number, size = 84) {
+  const b = iconButton(
+    scene,
+    x,
+    y,
+    Sfx.musicOff ? 'btn_music_off' : 'btn_music_on',
+    () => b.setFrame(Sfx.toggleMusic() ? 'btn_music_off' : 'btn_music_on'),
+    size,
+  );
+  return b;
+}
+
+/**
+ * 音乐 + 声音两个开关。(x, y) 是声音按钮的位置，音乐按钮放在它的 dir 方向（默认左边）。
+ * 返回一个容器，可直接 setDepth / 加进面板。
+ */
+export function audioButtons(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  size = 84,
+  dir: 'left' | 'right' | 'down' = 'left',
+) {
+  const gap = size * 1.18;
+  const mx = dir === 'left' ? x - gap : dir === 'right' ? x + gap : x;
+  const my = dir === 'down' ? y + gap : y;
+  return scene.add.container(0, 0, [
+    musicButton(scene, mx, my, size),
+    soundButton(scene, x, y, size),
+  ]);
+}
+
 /** 奶油色面板（九宫格）。 */
 export function makePanel(scene: Phaser.Scene, w: number, h: number) {
   return scene.add.nineslice(0, 0, UI, 'panel', w, h, 44, 44, 44, 44);

@@ -22,7 +22,7 @@ import {
   makeButton,
   makePanel,
   popIn,
-  soundButton,
+  audioButtons,
   spendButton,
   starRow,
   sunPill,
@@ -225,8 +225,8 @@ export function makeMenuScene(def: TdGameDef) {
           color: '#FFC93C',
         });
       coinPill(this, 20, 62, [def.atlas, 'coin'], save.gold);
-      sunPill(this, W - 330, 62);
-      soundButton(this, W - 62, 62, 76);
+      sunPill(this, W - 424, 62);
+      audioButtons(this, W - 62, 62, 76);
     }
 
     private move(d: number, save: TdSave) {

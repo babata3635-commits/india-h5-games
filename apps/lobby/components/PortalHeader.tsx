@@ -9,7 +9,7 @@ import { friendsText } from "@/lib/friends-text";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import { getBalance, getUser, getVip, useStore, type User } from "@/lib/store";
 import { VipAvatar, VipTag } from "@/components/VipBadge";
-import { setMuted, useMuted } from "@/lib/music";
+import { setMusicOn, useMusicOff } from "@/lib/music";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 import { SunMark } from "@/components/SunMark";
 
@@ -63,15 +63,24 @@ export default function PortalHeader() {
   const user = useStore<User | null>(getUser, null);
   const balance = useStore(getBalance, 0);
   const vip = useStore(getVip, null);
-  const muted = useMuted();
+  const musicOff = useMusicOff();
   const [menu, setMenu] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const menuRef = useOutsideClose(menu, () => setMenu(false));
   const langRef = useOutsideClose(langOpen, () => setLangOpen(false));
   const current = LANGS.find((l) => l.id === lang) || LANGS[0];
 
-  // 手机上页头已经很挤，静音按钮放到搜索框那一行
-  const muteBtn = <button data-testid="mute-toggle" onClick={() => setMuted(!muted)} aria-pressed={muted} aria-label={muted ? "Unmute sound" : "Mute sound"} className="shrink-0 rounded-full border border-[#3b2d60] px-2.5 py-1.5 text-sm text-[#ddd5eb]">{muted ? "🔇" : "🔊"}</button>;
+  // 手机上页头已经很挤，音乐按钮放到搜索框那一行
+  const muteBtn = (
+    <button data-testid="mute-toggle" onClick={() => setMusicOn(musicOff)} aria-pressed={!musicOff} aria-label={musicOff ? t("musicOff") : t("musicOn")} title={musicOff ? t("musicOff") : t("musicOn")}
+      className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full border transition ${musicOff ? "border-[#3b2d60] text-[#7d7392]" : "border-[#f6c453]/70 text-[#f6c453] shadow-[0_0_12px_rgba(246,196,83,.35)]"}`}>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+        <path d="M9 17.5V6.2l10-2.2v11" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
+        <ellipse cx="6.6" cy="17.6" rx="3" ry="2.4" /><ellipse cx="16.6" cy="15.4" rx="3" ry="2.4" />
+        {musicOff && <path d="M3 3l18 18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />}
+      </svg>
+    </button>
+  );
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#29233a] bg-[#0f0b15]/90 backdrop-blur-xl">
