@@ -73,8 +73,8 @@ export default function RechargePage() {
     setBusy(false);
     if (!result.ok || !result.amount) { setKeyMsg({ ok: false, text: redeemErrorText(lang, result.code) }); return; }
     setKeyInput("");
-    celebrate(result.amount);
-    setKeyMsg({ ok: true, text: `+☀ ${result.amount.toLocaleString("en-IN")} — ${t("redeemOk")}` });
+    celebrate(result.amount + (result.vipBonus ?? 0));
+    setKeyMsg({ ok: true, text: `+☀ ${result.amount.toLocaleString("en-IN")}${result.vipBonus ? ` + ☀ ${result.vipBonus.toLocaleString("en-IN")} ${t("vipRedeemBonus")}` : ""} — ${t("redeemOk")}` });
   }
 
   return (

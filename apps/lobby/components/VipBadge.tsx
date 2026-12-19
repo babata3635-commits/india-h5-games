@@ -211,10 +211,11 @@ export function VipTag({ level, height = 16, className = "" }: { level: number; 
 }
 
 /**
- * 带等级框的头像：外圈是等级色的环（VIP3 起环会流动），底部挂等级标签。
+ * 带等级框的头像：外圈是等级色的环（VIP3 起环会流动），底部挂等级标签（tag=false 不挂，空间太小时在旁边另放 VipTag）。
+ * 只给登录用户用：游客没有等级，直接显示普通头像。
  * children 是头像内容（emoji 或图片）。size 是头像直径（px）。
  */
-export function VipAvatar({ level, size = 40, children, className = "", onClick, title }: { level: number | null | undefined; size?: number; children: ReactNode; className?: string; onClick?: () => void; title?: string }) {
+export function VipAvatar({ level, size = 40, children, className = "", onClick, title, tag: showTag = true }: { level: number | null | undefined; size?: number; children: ReactNode; className?: string; onClick?: () => void; title?: string; tag?: boolean }) {
   const lv = clampLevel(level ?? 1);
   const look = VIP_LOOKS[lv]!;
   const ring = Math.max(2, Math.round(size * 0.07));
@@ -240,9 +241,11 @@ export function VipAvatar({ level, size = 40, children, className = "", onClick,
       >
         {children}
       </span>
-      <span className="absolute left-1/2 -translate-x-1/2" style={{ bottom: -Math.round(tag * 0.45) }}>
-        <VipTag level={lv} height={tag} />
-      </span>
+      {showTag && (
+        <span className="absolute left-1/2 -translate-x-1/2" style={{ bottom: -Math.round(tag * 0.45) }}>
+          <VipTag level={lv} height={tag} />
+        </span>
+      )}
     </Tag>
   );
 }

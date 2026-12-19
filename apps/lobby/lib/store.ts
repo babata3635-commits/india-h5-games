@@ -149,8 +149,11 @@ export function addSun(amount: number, tx?: Omit<Transaction, "id" | "at" | "sun
 // ---------- VIP 等级 ----------
 // 规则在 @khelo/sun-vip：按累计消耗定 1–10 级，等级越高兑换 Key 加赠越多。
 // 服务端钱包时等级由 sun-api 算（GET /v1/wallet 的 vip）；本地钱包按本地流水算，只供开发。
-export function getVip(): VipStatus {
-  if (SERVER_WALLET) return serverVip() ?? vipStatus(0);
+// 只有登录（注册）账号有等级，游客返回 null（用户定）。
+export function getVip(): VipStatus | null {
+  if (SERVER_WALLET) return getUser() ? serverVip() : null;
+  const u = getUser();
+  if (!u || u.method === "guest") return null;
   const t = { spend: 0, bet: 0, win: 0 };
   for (const x of read(scope("tx"), [] as Transaction[])) {
     if (x.type === "item" && x.sun < 0) t.spend += x.sun;
@@ -208,8 +211,8 @@ export function redeemKey(raw: string): RedeemResult {
   rememberRedeemedKey(key);
   const vip = getVip();
   addSun(res.amount, { type: "redeem", note: `Drama key ${key}` });
-  const vipBonus = vipRedeemBonus(vip.level, res.amount);
-  if (vipBonus > 0) addSun(vipBonus, { type: "welcome", note: `VIP${vip.level} +${vip.redeemBonusPct}%` });
+  const vipBonus = vip ? vipRedeemBonus(vip.level, res.amount) : 0;
+  if (vip && vipBonus > 0) addSun(vipBonus, { type: "welcome", note: `VIP${vip.level} +${vip.redeemBonusPct}%` });
   return { ...res, vipBonus };
 }
 

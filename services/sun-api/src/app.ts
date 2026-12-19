@@ -297,7 +297,10 @@ export function createApp() {
 
   /** 别人的 VIP 等级（好友列表等显示头像角标用）：?ids=a,b,c，最多 100 个。 */
   app.get('/v1/vip/levels', async (c) => {
-    const ids = (c.req.query('ids') ?? '').split(',').map((s) => s.trim()).filter((s) => /^u_[\w-]{1,64}$/.test(s));
+    const ids = (c.req.query('ids') ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => /^u_[\w-]{1,64}$/.test(s));
     return c.json({ levels: await vipLevels(c.env.DB, ids) });
   });
 
@@ -336,7 +339,12 @@ export function createApp() {
         r.reason === 'KEY_USED' ? 'key already redeemed' : 'key is not valid',
       );
     }
-    return c.json({ credited: r.credited, vipBonus: r.vipBonus, vipLevel: r.vipLevel, balance: r.balance });
+    return c.json({
+      credited: r.credited,
+      vipBonus: r.vipBonus,
+      vipLevel: r.vipLevel,
+      balance: r.balance,
+    });
   });
 
   app.get('/v1/prices', async (c) => {

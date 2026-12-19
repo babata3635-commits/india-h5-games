@@ -71,14 +71,14 @@ export async function redeemKey(
   code: string,
   now: number,
 ): Promise<
-  | { ok: true; credited: number; vipBonus: number; vipLevel: number; balance: number }
+  | { ok: true; credited: number; vipBonus: number; vipLevel: number | null; balance: number }
   | { ok: false; reason: RedeemFailure }
 > {
   const normalized = normalizeKeyCode(code);
   if (!normalized) return { ok: false, reason: 'KEY_INVALID' };
   // VIP 加赠：按兑换前的等级。比例放进同一个事务里按 Key 面额算，Key 没兑换成功就不会生效。
-  const vip = await getVip(env.DB, userId);
-  const bonusPct = vip.redeemBonusPct;
+  const vip = await getVip(env.DB, userId); // 游客为 null：没有加赠
+  const bonusPct = vip?.redeemBonusPct ?? 0;
   const codeHash = await hashKeyCode(env.KEY_PEPPER, normalized);
   const legacyOk = env.LEGACY_KEYS_ENABLED === 'true' ? 1 : 0;
   const redemptionId = `r_${uuid()}`;
@@ -126,15 +126,15 @@ export async function redeemKey(
          FROM keys k JOIN users u ON u.id = ?1
          WHERE k.redemption_id = ?2 AND ?3 > 0 AND k.amount * ?3 / 100 > 0`,
       )
-      .bind(userId, redemptionId, bonusPct, `VIP${vip.level} +${bonusPct}%`, now),
+      .bind(userId, redemptionId, bonusPct, `VIP${vip?.level ?? 0} +${bonusPct}%`, now),
   ]);
 
   const credited = mark?.results[0]?.amount;
   const afterBonus = bonus?.results[0]?.balance;
   const balance = afterBonus ?? credit?.results[0]?.balance;
   if (credited !== undefined && balance !== undefined) {
-    const vipBonus = afterBonus !== undefined ? vipRedeemBonus(vip.level, credited) : 0;
-    return { ok: true, credited, vipBonus, vipLevel: vip.level, balance };
+    const vipBonus = afterBonus !== undefined && vip ? vipRedeemBonus(vip.level, credited) : 0;
+    return { ok: true, credited, vipBonus, vipLevel: vip?.level ?? null, balance };
   }
 
   const existing = await db

@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LANGS, useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
-import { getBalance, getUser, useStore, type User } from "@/lib/store";
+import { getBalance, getUser, getVip, useStore, type User } from "@/lib/store";
+import { VipAvatar } from "@/components/VipBadge";
 import { setMuted, useMuted } from "@/lib/music";
 
 const STYLES = `
@@ -57,6 +58,7 @@ export default function PortalHeader() {
   const { openAuth, openRedeem } = useUI();
   const user = useStore<User | null>(getUser, null);
   const balance = useStore(getBalance, 0);
+  const vip = useStore(getVip, null);
   const muted = useMuted();
   const [menu, setMenu] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -99,8 +101,7 @@ export default function PortalHeader() {
           {user ? (
             <div ref={menuRef} className="relative">
               <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-1.5 rounded-full border border-[#3b2d60] bg-[#17131f] py-1 pl-1 pr-2">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7] text-sm">{user.avatar}</span>
-                {user.vip && <span className="rounded bg-gradient-to-r from-[#f6c453] to-[#ffdf8a] px-1.5 text-[9px] font-black text-[#3a2400]">{t("vip")}</span>}
+                {vip ? <VipAvatar level={vip.level} size={28}>{user.avatar}</VipAvatar> : <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7] text-sm">{user.avatar}</span>}
                 <span className="text-[10px] text-[#aaa0bf]">▾</span>
               </button>
               {menu && (

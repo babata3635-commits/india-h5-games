@@ -50,7 +50,13 @@ export interface WalletInfo {
   balance: number;
   stars: number;
   /** sun-api 返回的 VIP 状态（规则见 @khelo/sun-vip）；本地假钱包没有 */
-  vip?: { level: number; spent: number; redeemBonusPct: number; nextAt: number | null; progress: number };
+  vip?: {
+    level: number;
+    spent: number;
+    redeemBonusPct: number;
+    nextAt: number | null;
+    progress: number;
+  };
 }
 
 export interface RedeemInfo {
