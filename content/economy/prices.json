@@ -2034,6 +2034,60 @@
           "price": 10000
         }
       ]
+    },
+    "jod": {
+      "gameId": "jod",
+      "items": [
+        {
+          "item": "revive",
+          "price": 8000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "skip_level",
+          "price": 10000
+        }
+      ]
+    },
+    "kancha": {
+      "gameId": "kancha",
+      "items": [
+        {
+          "item": "revive",
+          "price": 8000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "skip_level",
+          "price": 10000
+        }
+      ]
     }
   },
   "limits": {
@@ -2050,7 +2104,11 @@
       "qila.extra_moves": 3,
       "bagh.revive": 2,
       "bagh.extra_moves": 3,
-      "chakka.revive": 2
+      "chakka.revive": 2,
+      "jod.revive": 2,
+      "jod.extra_moves": 3,
+      "kancha.revive": 2,
+      "kancha.extra_moves": 3
     },
     "dailySpendCapSun": 60000,
     "gameLimits": [
@@ -2107,6 +2165,18 @@
         "maxScorePerSec": 2,
         "maxScoreBase": 40,
         "maxLevel": 60
+      },
+      {
+        "gameId": "jod",
+        "maxScorePerSec": 400,
+        "maxScoreBase": 20000,
+        "maxLevel": 999
+      },
+      {
+        "gameId": "kancha",
+        "maxScorePerSec": 40,
+        "maxScoreBase": 4000,
+        "maxLevel": 999
       }
     ]
   }
