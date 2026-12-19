@@ -56,4 +56,4 @@
 
 ## 上线
 
-迁移 `0011_leaderboard_rewards.sql`（只加列和新表）。**先在线上跑迁移，再合并代码。**
+迁移 `0012_leaderboard_rewards.sql`（只加列和新表）。**先在线上跑迁移，再合并代码。**
