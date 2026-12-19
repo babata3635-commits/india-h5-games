@@ -3,14 +3,14 @@ import type { LegalDoc } from "./types";
 const privacy: LegalDoc = {
   title: "Privacy Policy",
   intro:
-    "This Privacy Policy explains what personal data KHELO24 collects, why we collect it, who we share it with, and the choices and rights you have under India's Digital Personal Data Protection Act, 2023.",
+    "This Privacy Policy explains what personal data SunQQ collects, why we collect it, who we share it with, and the choices and rights you have under India's Digital Personal Data Protection Act, 2023.",
   sections: [
     {
       id: "who",
       title: "1. Who we are",
       body: [
-        "KHELO24 is operated by **{{COMPANY}}** ({{CIN}}), {{ADDRESS}}. For the purposes of the Digital Personal Data Protection Act, 2023 (\"DPDP Act\") and its rules, we are the **Data Fiduciary** for the personal data described in this policy.",
-        "This policy applies to the KHELO24 website and app, KHELO24 Original games, Sun wallet, Game Key redemption and payments. It does not apply to third-party games or websites, which have their own policies.",
+        "SunQQ is operated by **{{COMPANY}}** ({{CIN}}), {{ADDRESS}}. For the purposes of the Digital Personal Data Protection Act, 2023 (\"DPDP Act\") and its rules, we are the **Data Fiduciary** for the personal data described in this policy.",
+        "This policy applies to the SunQQ website and app, SunQQ Original games, Sun wallet, Game Key redemption and payments. It does not apply to third-party games or websites, which have their own policies.",
       ],
     },
     {
@@ -47,7 +47,7 @@ const privacy: LegalDoc = {
             "to comply with law and lawful requests from authorities.",
           ],
         },
-        "We do not sell your personal data. We do not use your personal data for targeted advertising in KHELO24 Original games.",
+        "We do not sell your personal data. We do not use your personal data for targeted advertising in SunQQ Original games.",
       ],
     },
     {
@@ -73,7 +73,7 @@ const privacy: LegalDoc = {
             "**A buyer or successor** — if our business is merged, sold or restructured, subject to this policy.",
           ],
         },
-        "Game Keys are issued by us and distributed through our short-drama partner {{PARTNER}}. KHELO24 and {{PARTNER}} accounts are separate: we do not receive your {{PARTNER}} account data and we do not send them your KHELO24 personal data.",
+        "Game Keys are issued by us and distributed through our short-drama partner {{PARTNER}}. SunQQ and {{PARTNER}} accounts are separate: we do not receive your {{PARTNER}} account data and we do not send them your SunQQ personal data.",
       ],
     },
     {
@@ -120,14 +120,14 @@ const privacy: LegalDoc = {
       id: "children",
       title: "9. Children",
       body: [
-        "KHELO24 is only for people aged 18 and over. We do not knowingly collect personal data from anyone under 18 and do not track, behaviourally monitor or target ads at children. If we learn that we have collected data from a child, we will delete it and close the account. If you are a parent or guardian and believe your child is using KHELO24, contact {{PRIVACY_EMAIL}}.",
+        "SunQQ is only for people aged 18 and over. We do not knowingly collect personal data from anyone under 18 and do not track, behaviourally monitor or target ads at children. If we learn that we have collected data from a child, we will delete it and close the account. If you are a parent or guardian and believe your child is using SunQQ, contact {{PRIVACY_EMAIL}}.",
       ],
     },
     {
       id: "storage",
       title: "10. Cookies and local storage",
       body: [
-        "KHELO24 uses your browser's local storage (not advertising cookies) to keep you logged in, remember your language, device ID, favourites, recently played games and game progress, and to cache your Sun balance. You can clear these in your browser settings, but you will be logged out and a guest account may be lost.",
+        "SunQQ uses your browser's local storage (not advertising cookies) to keep you logged in, remember your language, device ID, favourites, recently played games and game progress, and to cache your Sun balance. You can clear these in your browser settings, but you will be logged out and a guest account may be lost.",
         "Third-party games from GameMonetize may set their own cookies and similar technologies for ads and analytics. You can limit these through your browser or device settings.",
       ],
     },

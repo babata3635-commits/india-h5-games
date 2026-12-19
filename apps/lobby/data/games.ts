@@ -12,7 +12,7 @@ export type GameDefinition = {
   hindiDescription: string;
   type: "internal" | "external" | "local";
   component?: "super-six-cricket" | "2048" | "super-over-predictor";
-  provider?: "GameMonetize" | "GameDistribution" | "Local" | "KHELO24";
+  provider?: "GameMonetize" | "GameDistribution" | "Local" | "SunQQ";
   iframeUrl?: string;
   views?: string;
   tags?: string[];
@@ -31,7 +31,7 @@ export type GameDefinition = {
   devUrl?: string;
 };
 
-// KHELO24 自研游戏：自托管在 /games/<slug>/，通过阳光 SDK（@khelo/sun-sdk）花 Sun。
+// SunQQ 自研游戏：自托管在 /games/<slug>/，通过阳光 SDK（@khelo/sun-sdk）花 Sun。
 // 排在目录最前面。sdkGameId 必须和游戏里 SunSDK.init({ gameId }) 用的一致。
 // 之前的 cricket-3d / ludo-3d / sniper-arena 因来源许可证问题已下线。
 const exclusiveGames: GameDefinition[] = [
@@ -45,7 +45,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Tinku has a hot tiffin to deliver and the lanes are busy! Jump over carts and puddles, slide under banners and dodge playful street dogs. Use Sun to revive and keep your best run going.",
     hindiDescription: "टिंकू को गरम टिफ़िन पहुँचाना है और गलियाँ भरी हुई हैं! ठेलों और गड्ढों के ऊपर से कूदें, बैनरों के नीचे से फिसलें और गली के कुत्तों से बचें। Sun से रिवाइव करके अपनी दौड़ जारी रखें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/runner/index.html",
     devUrl: "http://localhost:5181/",
     sdkGameId: "runner",
@@ -67,7 +67,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "A colourful puzzle full of chillies, marigolds, mangoes and more. Match three or more to clear jelly, break crates and reach the goal before you run out of moves. Stuck? Use Sun for +5 moves or a hint.",
     hindiDescription: "मिर्च, गेंदे, आम और बहुत कुछ से भरी रंगीन पहेली। तीन या ज़्यादा मिलाकर जेली साफ़ करें, पेटियाँ तोड़ें और चालें ख़त्म होने से पहले लक्ष्य पूरा करें। अटक गए? Sun से +5 चालें या हिंट लें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/match3/index.html",
     devUrl: "http://localhost:5182/",
     sdkGameId: "match3",
@@ -89,7 +89,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Step up to the crease in your own street match. Read the bowler, tap at the right moment and smash fours and sixes to chase down the target. Got out? Use Sun to replay the ball or revive.",
     hindiDescription: "अपनी गली के मैच में क्रीज़ पर उतरें। गेंदबाज़ को पढ़ें, सही समय पर टैप करें और चौके-छक्के लगाकर लक्ष्य का पीछा करें। आउट हो गए? Sun से गेंद दोबारा खेलें या रिवाइव करें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/cricket/index.html",
     devUrl: "http://localhost:5183/",
     sdkGameId: "cricket",
@@ -112,7 +112,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "It's kite festival on the rooftops! Each kite shows a number from 1 to 13 — guess if the next one is higher or lower. Every right guess grows your pot; collect any time, or keep flying for more. 18+. Sun is for in-game fun only and can't be withdrawn.",
     hindiDescription: "छतों पर पतंग का त्योहार! हर पतंग पर 1 से 13 तक का नंबर है — अंदाज़ा लगाएँ अगला बड़ा होगा या छोटा। हर सही अंदाज़े पर इनाम बढ़ता है; कभी भी ले लें या और उड़ाएँ। 18+। Sun सिर्फ़ खेल के लिए है, निकाला नहीं जा सकता।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/hilo/index.html",
     devUrl: "http://localhost:5186/",
     sdkGameId: "hilo",
@@ -134,7 +134,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Four autos, one bazaar street, one finish line. Check each driver's form, pick a winner, a top-2 finish or the exact 1-2, and watch the race. Up to 4 bets per race. 18+. Sun is for in-game fun only and can't be withdrawn.",
     hindiDescription: "चार ऑटो, एक बाज़ार की सड़क, एक फ़िनिश लाइन। हर ड्राइवर की फ़ॉर्म देखें, विजेता, टॉप-2 या सही 1-2 क्रम चुनें और रेस देखें। एक रेस में 4 दांव तक। 18+। Sun सिर्फ़ खेल के लिए है, निकाला नहीं जा सकता।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/rally/index.html",
     devUrl: "http://localhost:5185/",
     sdkGameId: "rally",
@@ -156,7 +156,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "25 gift boxes at the sweet shop, and a few hide fiery chillies. Pick how many chillies, then open boxes one by one: every sweet grows your prize, a chilli takes it all. Collect any time. Golden laddoos multiply the whole prize. 18+. Sun is for in-game fun only and can't be withdrawn.",
     hindiDescription: "मिठाई की दुकान में 25 डिब्बे, कुछ में तीखी मिर्च छिपी है। मिर्चों की संख्या चुनें और एक-एक डिब्बा खोलें: हर मिठाई इनाम बढ़ाती है, मिर्च सब ले जाती है। कभी भी इनाम ले लें। सुनहरा लड्डू पूरा इनाम कई गुना कर देता है। 18+। Sun सिर्फ़ खेल के लिए है, निकाला नहीं जा सकता।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/mines/index.html",
     devUrl: "http://localhost:5187/",
     sdkGameId: "mines",
@@ -178,7 +178,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "It's Holi! Drop colour balls from the pichkari, watch them bounce through the pegs and splash into a pot. Choose low, medium or high risk, drop up to 5 balls at once, and hope for a golden ball. 18+. Sun is for in-game fun only and can't be withdrawn.",
     hindiDescription: "होली है! पिचकारी से रंग की गेंदें गिराएँ, कीलों से उछलकर मटके में गिरते देखें। कम, मध्यम या ज़्यादा जोखिम चुनें, एक बार में 5 गेंदें तक गिराएँ और सुनहरी गेंद की उम्मीद रखें। 18+। Sun सिर्फ़ खेल के लिए है, निकाला नहीं जा सकता।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/drop/index.html",
     devUrl: "http://localhost:5188/",
     sdkGameId: "drop",
@@ -199,7 +199,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "It is Diwali night and the courtyard is dark. Turn the tiles to join the strings of lights from the big brass lamp to every little diya. Fewer taps earn more stars. Stuck? Use Sun for a hint, +5 taps or to skip the level.",
     hindiDescription: "दिवाली की रात है और आँगन में अँधेरा है। टाइलें घुमाकर बड़े पीतल के दीपक से हर छोटे दीये तक रोशनी की लड़ी जोड़ें। कम टैप में ज़्यादा सितारे। अटक गए? Sun से हिंट, +5 टैप या लेवल स्किप लें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/diya/index.html",
     devUrl: "http://localhost:5184/",
     sdkGameId: "diya",
@@ -221,7 +221,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Drag colourful rangoli blocks onto the board. Fill a whole row or column to clear it, clear several at once for big points and keep clearing to build a combo. Use Sun to swap your blocks or revive when you run out of space.",
     hindiDescription: "रंग-बिरंगे रंगोली ब्लॉक बोर्ड पर खींचें। पूरी पंक्ति या कॉलम भरकर साफ़ करें, एक साथ कई साफ़ करके ज़्यादा अंक पाएँ। जगह ख़त्म हो जाए तो Sun से ब्लॉक बदलें या रिवाइव करें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/blocks/index.html",
     devUrl: "http://localhost:5189/",
     sdkGameId: "blocks",
@@ -243,7 +243,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Holi is here and the colours got mixed up! Tap a bottle, then another, to pour the top colour across until every bottle holds one shade. 30 levels with mystery bottles. Undo is free. Stuck? Use Sun for a hint, an extra bottle or to skip.",
     hindiDescription: "होली आ गई और रंग आपस में मिल गए! एक बोतल पर टैप करें, फिर दूसरी पर — ऊपर का रंग उसमें चला जाएगा। हर बोतल एक रंग की बनाएँ। 30 लेवल, अनडू मुफ़्त। अटक गए? Sun से हिंट, एक और बोतल या स्किप लें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/rang/index.html",
     devUrl: "http://localhost:5190/",
     sdkGameId: "rang",
@@ -265,7 +265,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Swipe and every sweet slides together. Two of the same merge into a bigger treat: sugar crystals, peda, laddu, jalebi, all the way to a jewelled Royal Box, 12 sweets in all. 999 stages with their own goals and move limits, stones in the way, ice to crack and rainbow candy, plus an Endless mode. Use Sun for +5 moves, a revive or to skip a stage.",
     hindiDescription: "स्वाइप करो और सारी मिठाइयाँ साथ खिसकेंगी। दो एक जैसी मिलकर बड़ी मिठाई बनती हैं: मिश्री, पेड़ा, लड्डू, जलेबी से लेकर जगमगाते शाही डिब्बे तक, कुल 12 मिठाइयाँ। 999 स्टेज, हर एक का अपना लक्ष्य और चालें, रास्ते में पत्थर, तोड़ने को बर्फ़ और इंद्रधनुषी कैंडी, साथ में एंडलेस मोड। Sun से +5 चालें, रिवाइव या स्टेज स्किप लें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/jod/index.html",
     devUrl: "http://localhost:5194/",
     sdkGameId: "jod",
@@ -287,7 +287,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Aim your slingshot and fire a stream of glass marbles. They bounce off the walls and knock numbers off every brick they hit, while the wall moves down a row after each shot. Grab +1 rings, set off cracker crates and fire lightning across whole rows. 999 stages and an Endless mode. Use Sun for +5 marbles, a revive or to skip a stage.",
     hindiDescription: "गुलेल से निशाना लगाओ और कांच के कंचों की लड़ी छोड़ो। वे दीवारों से उछलकर हर ईंट का नंबर घटाते हैं, और हर शॉट के बाद दीवार एक पंक्ति नीचे आती है। +1 रिंग पकड़ो, पटाखा बक्से फोड़ो और पूरी पंक्ति में बिजली दौड़ाओ। 999 स्टेज और एंडलेस मोड। Sun से +5 कंचे, रिवाइव या स्टेज स्किप लें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/kancha/index.html",
     devUrl: "http://localhost:5195/",
     sdkGameId: "kancha",
@@ -309,7 +309,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Smog-bots are choking the city sky. Drag to fly your hand-built, truck-art jet while it fires fireworks on its own. Grab P orbs to power up through 8 levels, switch between Phuljhadi sparks, a wide Chakri spread and homing rockets, and take down five giant bosses. Save your Mega Anaar to wipe the screen. 999 stages and an Endless mode. Use Sun for +2 Anaar, a revive or to skip a stage.",
     hindiDescription: "स्मॉग-बॉट्स शहर के आसमान का दम घोंट रहे हैं। अपना हाथ से बना ट्रक-आर्ट जेट उड़ाने के लिए खींचो, वह अपने-आप आतिशबाज़ी चलाता है। P गोले पकड़कर 8 लेवल तक ताक़त बढ़ाओ, फुलझड़ी, चौड़ी चकरी और निशाना ढूँढने वाले रॉकेट में बदलो, और पाँच बड़े बॉस गिराओ। मुश्किल में मेगा अनार से पूरी स्क्रीन साफ़ करो। 999 स्टेज और एंडलेस मोड। Sun से +2 अनार, रिवाइव या स्टेज स्किप लो।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/jet/index.html",
     devUrl: "http://localhost:5197/",
     sdkGameId: "jet",
@@ -375,7 +375,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "A colourful race board game for 2 to 4 players. Roll a 6 to bring a goti out, race it round the board and up your home lane. Knock rivals back to their yard, park two gotis together to build a wall and rest on the safe marigold squares. Climb 12 ranks from Naya Khiladi to Goti Raja against smarter rivals, in Classic (4 gotis) or Quick (2 gotis). Use Sun to re-roll the dice, shield a goti or bring back one that was knocked out.",
     hindiDescription: "2 से 4 खिलाड़ियों का रंग-बिरंगा रेस बोर्ड गेम। 6 आने पर गोटी बाहर निकालो, बोर्ड का चक्कर लगाओ और अपनी घर वाली लेन में पहुँचो। विरोधियों को वापस भेजो, दो गोटियाँ साथ रखकर दीवार बनाओ और गेंदे वाले सुरक्षित खानों पर आराम करो। क्लासिक (4 गोटियाँ) या क्विक (2 गोटियाँ) में नया खिलाड़ी से गोटी राजा तक 12 रैंक चढ़ो। Sun से दोबारा पासा फेंको, गोटी को शील्ड दो या कटी गोटी वापस लाओ।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/goti/index.html",
     devUrl: "http://localhost:5196/",
     sdkGameId: "goti",
@@ -397,7 +397,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Monsters march down the road to your fort. Summon weapons onto the wall and drag two of the same kind together to merge: every merge changes the weapon's look and attack and more than doubles its damage. 999 stages, a boss every 10, Endless mode and permanent upgrades. Use Sun for a supply crate, a revive or to skip a stage.",
     hindiDescription: "राक्षस सड़क से क़िले की ओर बढ़ रहे हैं। दीवार पर हथियार बुलाएँ और एक जैसे दो को मिलाएँ: हर बार रूप और वार बदलता है, ताक़त दोगुनी से ज़्यादा। 999 स्टेज, हर 10 पर बॉस, एंडलेस मोड और हमेशा रहने वाले अपग्रेड। Sun से सप्लाई बॉक्स, रिवाइव या स्टेज स्किप लें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/qila/index.html",
     devUrl: "http://localhost:5191/",
     sdkGameId: "qila",
@@ -419,7 +419,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Pests crawl across your garden row by row. Plant chillies, mint, pumpkins and more, then merge two of the same plant into a stronger one with a new attack: fire chillies, whole-lane mint wind, exploding pumpkins. 999 stages, boss beetles, Endless mode and permanent upgrades. Use Sun for a water bucket, a revive or to skip a stage.",
     hindiDescription: "कीड़े लाइन से आपके बाग़ में घुस रहे हैं। मिर्ची, पुदीना, कद्दू लगाएँ और एक जैसे दो पौधे मिलाकर नए वार वाला ताक़तवर पौधा बनाएँ: आग वाली मिर्ची, पूरी लाइन में पुदीने की हवा, फटने वाला कद्दू। 999 स्टेज, बॉस भृंग, एंडलेस मोड और हमेशा रहने वाले अपग्रेड। Sun से पानी की बाल्टी, रिवाइव या स्टेज स्किप लें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/bagh/index.html",
     devUrl: "http://localhost:5192/",
     sdkGameId: "bagh",
@@ -441,7 +441,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Bat like a champ from behind the stumps. Swipe the way you want to hit and time it as the ring closes. Bowlers swing, spin and bounce it, and they move the field when you keep hitting one way. Chase targets across 60 levels from the gully to the night stadium, or survive the endless Super Over. Use Sun to read the ball, rebowl or revive.",
     hindiDescription: "स्टंप्स के पीछे से चैंपियन की तरह बल्लेबाज़ी करें। जिधर शॉट मारना है उधर स्वाइप करें और रिंग बंद होते ही टाइमिंग मिलाएँ। गेंदबाज़ स्विंग, स्पिन और बाउंसर डालते हैं, और एक ही तरफ़ मारते रहें तो फ़ील्ड बदल देते हैं। 60 लेवल या अंतहीन सुपर ओवर। Sun से गेंद पढ़ें, दोबारा गेंद डलवाएँ या रिवाइव करें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/chakka/index.html",
     devUrl: "http://localhost:5193/",
     sdkGameId: "chakka",
@@ -463,7 +463,7 @@ const exclusiveGames: GameDefinition[] = [
     description: "Dash through the evening bazaar, hop over pots and crates, duck under birds and grab every sun on the way. Crash? Revive on the spot with Sun and keep your run alive.",
     hindiDescription: "शाम के बाज़ार में दौड़ें, गमलों और टोकरियों के ऊपर से कूदें, चिड़ियों से बचें और रास्ते का हर सूरज बटोरें। टकरा गए? Sun से वहीं रिवाइव करें और दौड़ जारी रखें।",
     type: "local",
-    provider: "KHELO24",
+    provider: "SunQQ",
     iframeUrl: "/games/sun-runner-demo/index.html",
     devUrl: "http://localhost:5174/",
     sdkGameId: "sun-runner-demo",

@@ -51,7 +51,7 @@ function LocalAuthModal({ onClose }: { onClose: () => void }) {
         <div className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-[#e755a7]/15 blur-3xl" />
         <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#756b88] hover:text-white">×</button>
         <div className="relative">
-          <div className="k24-logo text-2xl font-black tracking-[-.04em]">KHELO24</div>
+          <div className="k24-logo text-2xl font-black tracking-[-.04em]">SunQQ</div>
           <h2 className="mt-3 text-xl font-black text-white">{t("authTitle")}</h2>
           {/* 服务端钱包默认不发注册奖励（游客号可以无限刷），所以不显示"注册送 Sun" */}
           {!SERVER_WALLET && <p className="mt-1 text-sm font-bold text-[#f6c453]"><SunText text={t("authSub")} /></p>}

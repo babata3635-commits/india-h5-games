@@ -1,5 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { altPath } from "@/lib/seo";
 
 export type Lang = "en" | "hi";
 export const LANGS: { id: Lang; label: string; short: string }[] = [
@@ -23,7 +25,7 @@ const en = {
   heroFirstTitle: "First Top-Up ₹50 INR = 150,000 Sun",
   heroFirstSub: "300% Bonus! One-time offer for every new player.",
   heroFirstCta: "Top up now",
-  heroDramaBadge: "Short Drama × KHELO24",
+  heroDramaBadge: "Short Drama × SunQQ",
   heroDramaTitle: "Watch Short Dramas, Earn Sun",
   heroDramaSub: "Claim free 50,000 / 100,000 Sun Game Keys and redeem them instantly!",
   heroDramaCta: "Redeem a key",
@@ -31,7 +33,7 @@ const en = {
   heroCupTitle: "Super Six Cricket & 3D Racing Championship",
   heroCupSub: "Play & Win! Climb this week's leaderboard.",
   heroCupCta: "Play now",
-  authTitle: "Welcome to KHELO24",
+  authTitle: "Welcome to SunQQ",
   authSub: "Sign up free and get ☀ 5,000 Sun",
   phone: "Phone",
   email: "Email",
@@ -53,7 +55,7 @@ const en = {
   legalContents: "Contents",
   legalDraft: "Draft — this page is under legal review and may change before launch.",
   legalBack: "Back to games",
-  footerNote: "18+ only. Sun is a virtual in-game currency with no cash value. It cannot be withdrawn or exchanged for money. You can only gift it to friends inside KHELO24.",
+  footerNote: "18+ only. Sun is a virtual in-game currency with no cash value. It cannot be withdrawn or exchanged for money. You can only gift it to friends inside SunQQ.",
   footerContact: "Contact",
   welcomeToast: "Welcome! +5,000 Sun added to your wallet.",
   welcomeBack: "Welcome back!",
@@ -98,7 +100,7 @@ const en = {
   popular: "Popular games",
   titles: "titles",
   freshDrops: "Fresh drops",
-  originals: "KHELO24 Originals",
+  originals: "SunQQ Originals",
   originalsSub: "Made by us. Use Sun to revive and skip levels.",
   originalBadge: "Original",
   seeAll: "See all",
@@ -114,7 +116,7 @@ const en = {
   play: "Play",
   favAdded: "Added to My List",
   favRemoved: "Removed from My List",
-  installTitle: "Install KHELO24",
+  installTitle: "Install SunQQ",
   installGuide: "Open your browser menu (⋮ on Android, Share on iPhone) and choose “Add to Home screen”.",
   gotIt: "Got it",
   uid: "UID",
@@ -288,7 +290,7 @@ const hi: Dict = {
   heroFirstTitle: "पहला टॉप-अप ₹50 = 1,50,000 Sun",
   heroFirstSub: "300% बोनस! हर नए खिलाड़ी के लिए एक बार का ऑफ़र।",
   heroFirstCta: "अभी टॉप-अप करें",
-  heroDramaBadge: "शॉर्ट ड्रामा × KHELO24",
+  heroDramaBadge: "शॉर्ट ड्रामा × SunQQ",
   heroDramaTitle: "शॉर्ट ड्रामा देखें, Sun कमाएँ",
   heroDramaSub: "मुफ़्त 50,000 / 1,00,000 Sun की गेम Key पाएँ और तुरंत रिडीम करें!",
   heroDramaCta: "Key रिडीम करें",
@@ -296,7 +298,7 @@ const hi: Dict = {
   heroCupTitle: "सुपर सिक्स क्रिकेट और 3D रेसिंग चैंपियनशिप",
   heroCupSub: "खेलें और जीतें! इस हफ़्ते लीडरबोर्ड पर चढ़ें।",
   heroCupCta: "अभी खेलें",
-  authTitle: "KHELO24 में आपका स्वागत है",
+  authTitle: "SunQQ में आपका स्वागत है",
   authSub: "मुफ़्त साइन अप करें और ☀ 5,000 Sun पाएँ",
   phone: "फ़ोन",
   email: "ईमेल",
@@ -318,7 +320,7 @@ const hi: Dict = {
   legalContents: "विषय-सूची",
   legalDraft: "ड्राफ़्ट — यह पेज क़ानूनी समीक्षा में है और लॉन्च से पहले बदल सकता है।",
   legalBack: "गेम्स पर वापस जाएँ",
-  footerNote: "केवल 18+ के लिए। Sun एक वर्चुअल इन-गेम मुद्रा है जिसका कोई नक़द मूल्य नहीं है। इसे निकाला या पैसे में बदला नहीं जा सकता। इसे सिर्फ़ KHELO24 के अंदर दोस्तों को गिफ़्ट किया जा सकता है।",
+  footerNote: "केवल 18+ के लिए। Sun एक वर्चुअल इन-गेम मुद्रा है जिसका कोई नक़द मूल्य नहीं है। इसे निकाला या पैसे में बदला नहीं जा सकता। इसे सिर्फ़ SunQQ के अंदर दोस्तों को गिफ़्ट किया जा सकता है।",
   footerContact: "संपर्क",
   welcomeToast: "स्वागत है! आपके वॉलेट में +5,000 Sun जोड़े गए।",
   welcomeBack: "फिर से स्वागत है!",
@@ -363,7 +365,7 @@ const hi: Dict = {
   popular: "लोकप्रिय गेम",
   titles: "गेम",
   freshDrops: "नए गेम",
-  originals: "KHELO24 ओरिजिनल्स",
+  originals: "SunQQ ओरिजिनल्स",
   originalsSub: "हमारे अपने गेम। Sun से रिवाइव करें और लेवल स्किप करें।",
   originalBadge: "ओरिजिनल",
   seeAll: "सभी देखें",
@@ -379,7 +381,7 @@ const hi: Dict = {
   play: "खेलें",
   favAdded: "मेरी सूची में जोड़ा गया",
   favRemoved: "मेरी सूची से हटाया गया",
-  installTitle: "KHELO24 इंस्टॉल करें",
+  installTitle: "SunQQ इंस्टॉल करें",
   installGuide: "ब्राउज़र मेनू (Android पर ⋮, iPhone पर Share) खोलें और “होम स्क्रीन में जोड़ें” चुनें।",
   gotIt: "ठीक है",
   uid: "UID",
@@ -540,19 +542,39 @@ export const CATEGORY_KEYS: Record<string, TKey> = {
   All: "catAll", Cricket: "catCricket", "Ludo & Board": "catBoard", Action: "catAction", Racing: "catRacing", Puzzle: "catPuzzle", Shooting: "catShooting", Prediction: "catPrediction",
 };
 
-type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: TKey) => string; cat: (c: string) => string };
-const I18nCtx = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => en[k], cat: (c) => c });
+type Ctx = {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (k: TKey) => string;
+  cat: (c: string) => string;
+  /** 站内链接：在 /hi 页面上，指向有印地语版本的页面时自动加 /hi 前缀 */
+  href: (path: string) => string;
+  /** 用户在页头切语言：保存偏好；当前页有另一种语言的网址时跳过去 */
+  switchLang: (l: Lang) => void;
+};
+const I18nCtx = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => en[k], cat: (c) => c, href: (p) => p, switchLang: () => {} });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
+  const pathname = usePathname() || "/";
+  const router = useRouter();
+  // /hi 开头的网址固定显示印地语（服务端渲染就是印地语，搜索引擎能收录）
+  const routeLang: Lang | null = pathname === "/hi" || pathname.startsWith("/hi/") ? "hi" : null;
+  const [saved, setSaved] = useState<Lang>("en");
   useEffect(() => {
-    const saved = localStorage.getItem("k24_lang") as Lang | null;
-    if (saved && saved in DICTS) setLangState(saved);
+    const v = localStorage.getItem("k24_lang") as Lang | null;
+    if (v && v in DICTS) setSaved(v);
   }, []);
+  const lang: Lang = routeLang ?? saved;
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  const setLang = (l: Lang) => { setLangState(l); localStorage.setItem("k24_lang", l); };
+  const setLang = (l: Lang) => { setSaved(l); localStorage.setItem("k24_lang", l); };
+  const switchLang = (l: Lang) => {
+    setLang(l);
+    const target = altPath(pathname, l);
+    if (target && target !== pathname) router.push(target);
+  };
+  const href = (path: string) => (routeLang === "hi" ? altPath(path, "hi") ?? path : path);
   const t = (k: TKey) => DICTS[lang][k] || en[k];
   const cat = (c: string) => (CATEGORY_KEYS[c] ? t(CATEGORY_KEYS[c]) : c);
-  return <I18nCtx.Provider value={{ lang, setLang, t, cat }}>{children}</I18nCtx.Provider>;
+  return <I18nCtx.Provider value={{ lang, setLang, t, cat, href, switchLang }}>{children}</I18nCtx.Provider>;
 }
 export const useI18n = () => useContext(I18nCtx);

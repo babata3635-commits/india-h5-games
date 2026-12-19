@@ -18,7 +18,7 @@
 | ID + 密码       | 不需要配置                                                                                                                                                                                       |
 | WhatsApp 验证码 | `WHATSAPP_TOKEN`、`WHATSAPP_PHONE_NUMBER_ID`（Meta WhatsApp Cloud API；可选 `WHATSAPP_TEMPLATE` 默认 `login_code`、`WHATSAPP_LANG` 默认 `en`，模板须是带"复制验证码"按钮的 Authentication 模板） |
 | 手机号验证码    | `MSG91_AUTH_KEY`、`MSG91_TEMPLATE_ID`（模板需在印度 DLT 备案，变量 `##otp##`）                                                                                                                   |
-| 邮箱验证码      | `RESEND_API_KEY`（密钥）；`EMAIL_FROM` 已在 wrangler.jsonc 设为 `KHELO24 <login@sunqq.app>`，sunqq.app 需在 Resend 验证                                                                          |
+| 邮箱验证码      | `RESEND_API_KEY`（密钥）；`EMAIL_FROM` 已在 wrangler.jsonc 设为 `SunQQ <login@sunqq.app>`，sunqq.app 需在 Resend 验证                                                                            |
 | Google          | `GOOGLE_CLIENT_ID`（Google Cloud 的 Web OAuth 客户端，授权来源加上大厅域名）                                                                                                                     |
 | 测试模式        | `OTP_TEST_MODE=true`：不发短信/邮件，验证码放在返回的 `devCode` 里。**生产不要开。**                                                                                                             |
 
