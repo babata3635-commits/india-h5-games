@@ -6,6 +6,7 @@ import hi from "@/data/legal/terms.hi";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "KHELO24 Terms of Service: Sun virtual currency, Game Keys, payments, refunds, prediction games and responsible play.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function Page() {

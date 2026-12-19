@@ -1,5 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { altPath } from "@/lib/seo";
 
 export type Lang = "en" | "hi";
 export const LANGS: { id: Lang; label: string; short: string }[] = [
@@ -540,19 +542,39 @@ export const CATEGORY_KEYS: Record<string, TKey> = {
   All: "catAll", Cricket: "catCricket", "Ludo & Board": "catBoard", Action: "catAction", Racing: "catRacing", Puzzle: "catPuzzle", Shooting: "catShooting", Prediction: "catPrediction",
 };
 
-type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: TKey) => string; cat: (c: string) => string };
-const I18nCtx = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => en[k], cat: (c) => c });
+type Ctx = {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (k: TKey) => string;
+  cat: (c: string) => string;
+  /** 站内链接：在 /hi 页面上，指向有印地语版本的页面时自动加 /hi 前缀 */
+  href: (path: string) => string;
+  /** 用户在页头切语言：保存偏好；当前页有另一种语言的网址时跳过去 */
+  switchLang: (l: Lang) => void;
+};
+const I18nCtx = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => en[k], cat: (c) => c, href: (p) => p, switchLang: () => {} });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
+  const pathname = usePathname() || "/";
+  const router = useRouter();
+  // /hi 开头的网址固定显示印地语（服务端渲染就是印地语，搜索引擎能收录）
+  const routeLang: Lang | null = pathname === "/hi" || pathname.startsWith("/hi/") ? "hi" : null;
+  const [saved, setSaved] = useState<Lang>("en");
   useEffect(() => {
-    const saved = localStorage.getItem("k24_lang") as Lang | null;
-    if (saved && saved in DICTS) setLangState(saved);
+    const v = localStorage.getItem("k24_lang") as Lang | null;
+    if (v && v in DICTS) setSaved(v);
   }, []);
+  const lang: Lang = routeLang ?? saved;
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  const setLang = (l: Lang) => { setLangState(l); localStorage.setItem("k24_lang", l); };
+  const setLang = (l: Lang) => { setSaved(l); localStorage.setItem("k24_lang", l); };
+  const switchLang = (l: Lang) => {
+    setLang(l);
+    const target = altPath(pathname, l);
+    if (target && target !== pathname) router.push(target);
+  };
+  const href = (path: string) => (routeLang === "hi" ? altPath(path, "hi") ?? path : path);
   const t = (k: TKey) => DICTS[lang][k] || en[k];
   const cat = (c: string) => (CATEGORY_KEYS[c] ? t(CATEGORY_KEYS[c]) : c);
-  return <I18nCtx.Provider value={{ lang, setLang, t, cat }}>{children}</I18nCtx.Provider>;
+  return <I18nCtx.Provider value={{ lang, setLang, t, cat, href, switchLang }}>{children}</I18nCtx.Provider>;
 }
 export const useI18n = () => useContext(I18nCtx);

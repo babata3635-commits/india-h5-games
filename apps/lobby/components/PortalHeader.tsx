@@ -22,21 +22,22 @@ const STYLES = `
 `;
 
 function SearchBox({ className = "" }: { className?: string }) {
-  const { t } = useI18n();
+  const { t, href } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
+  const home = href("/");
   const [q, setQ] = useState("");
   useEffect(() => { setQ(new URLSearchParams(window.location.search).get("q") || ""); }, []);
   function change(v: string) {
     setQ(v);
-    if (pathname === "/") {
+    if (pathname === home) {
       window.dispatchEvent(new CustomEvent("k24:search", { detail: v }));
-      window.history.replaceState(null, "", v ? `/?q=${encodeURIComponent(v)}` : "/");
+      window.history.replaceState(null, "", v ? `${home}?q=${encodeURIComponent(v)}` : home);
     }
   }
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (pathname !== "/") router.push(q ? `/?q=${encodeURIComponent(q)}` : "/");
+    if (pathname !== home) router.push(q ? `${home}?q=${encodeURIComponent(q)}` : home);
   }
   return (
     <form onSubmit={submit} className={`flex items-center gap-2 rounded-full border border-[#3b2d60] bg-[#17131f] px-4 focus-within:border-[#e755a7] ${className}`}>
@@ -58,7 +59,7 @@ function useOutsideClose(open: boolean, close: () => void) {
 }
 
 export default function PortalHeader() {
-  const { t, lang, setLang } = useI18n();
+  const { t, lang, switchLang, href } = useI18n();
   const { openAuth, openRedeem } = useUI();
   const user = useStore<User | null>(getUser, null);
   const balance = useStore(getBalance, 0);
@@ -86,7 +87,7 @@ export default function PortalHeader() {
     <header className="sticky top-0 z-40 border-b border-[#29233a] bg-[#0f0b15]/90 backdrop-blur-xl">
       <style>{STYLES}</style>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
-        <Link href="/" className="flex shrink-0 items-center gap-2">
+        <Link href={href("/")} className="flex shrink-0 items-center gap-2">
           <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#ff6ec7] via-[#7c5cff] to-[#38e1ff] text-base font-black text-white shadow-[0_0_18px_rgba(124,92,255,.6)]">K</span>
           <span className="k24-logo hidden text-xl font-black tracking-[-.04em] sm:block">KHELO24</span>
         </Link>
@@ -106,7 +107,7 @@ export default function PortalHeader() {
             {langOpen && (
               <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-xl border border-[#3b2d60] bg-[#17131f] shadow-2xl">
                 {LANGS.map((l) => (
-                  <button key={l.id} onClick={() => { setLang(l.id); setLangOpen(false); }} className={`block w-full px-4 py-2.5 text-left text-sm font-bold ${l.id === lang ? "bg-[#241d31] text-[#f6c453]" : "text-[#ddd5eb] hover:bg-[#241d31]"}`}>{l.label}</button>
+                  <button key={l.id} onClick={() => { switchLang(l.id); setLangOpen(false); }} className={`block w-full px-4 py-2.5 text-left text-sm font-bold ${l.id === lang ? "bg-[#241d31] text-[#f6c453]" : "text-[#ddd5eb] hover:bg-[#241d31]"}`}>{l.label}</button>
                 ))}
               </div>
             )}
