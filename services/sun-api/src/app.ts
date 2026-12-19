@@ -96,6 +96,7 @@ import {
 import { endSession, startSession } from './sessions';
 import { getStats } from './stats';
 import { getVip, vipLevels } from './vip';
+import { getLeaderboard } from './leaderboard';
 import { adjust, getUser, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
 
 type Ctx = {
@@ -422,6 +423,25 @@ export function createApp() {
       .map((s) => s.trim())
       .filter((s) => /^u_[\w-]{1,64}$/.test(s));
     return c.json({ levels: await vipLevels(c.env.DB, ids) });
+  });
+
+  /**
+   * 阳光消耗排行榜前八（公开，不用登录）：?period=week|all（默认 week）。
+   * 带了有效 token 时多返回自己的名次 me。规则见 src/leaderboard.ts。
+   */
+  app.get('/v1/leaderboard/spend', async (c) => {
+    const period = c.req.query('period') === 'all' ? 'all' : 'week';
+    const t = await readAuth(c).catch(() => null);
+    const ttl = Number(c.env.LEADERBOARD_CACHE_SEC ?? 60);
+    const board = await getLeaderboard(c.env.DB, {
+      period,
+      now: Date.now(),
+      ttlSec: Number.isFinite(ttl) && ttl >= 0 ? ttl : 60,
+      userId: t?.userId ?? null,
+    });
+    // 同一个地址带不带 token 结果不同：不让浏览器缓存（前八名服务端已经缓存）
+    c.header('cache-control', 'no-store');
+    return c.json(board);
   });
 
   /** 玩家自己的流水（大厅「我的记录」用），按时间倒序。 */

@@ -33,6 +33,8 @@ export interface Env {
   WHATSAPP_LANG?: string;
   /** Google 登录：Google Cloud 里建的 Web OAuth 客户端 id。设了才启用 */
   GOOGLE_CLIENT_ID?: string;
+  /** 排行榜前八的缓存秒数（默认 60；0 = 不缓存，测试用） */
+  LEADERBOARD_CACHE_SEC?: string;
   /** 可选：用 JSON 覆盖 DEFAULT_LIMITS 里的任意字段 */
   LIMITS_JSON?: string;
 

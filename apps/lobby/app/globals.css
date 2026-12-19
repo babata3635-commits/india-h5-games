@@ -17,7 +17,7 @@ button,input { font:inherit; }
 /* 首页轮播：进度条走满触发翻页；鼠标悬停时暂停 */
 @keyframes k24-hero-bar { from { transform: scaleX(0);} to { transform: scaleX(1);} }
 .k24-hero-bar { transform-origin:left center; animation: k24-hero-bar linear forwards; }
-.k24-hero:hover .k24-hero-bar { animation-play-state: paused; }
+.k24-hero-stage:hover .k24-hero-bar { animation-play-state: paused; }
 /* Top 5 的大号描边名次 */
 .k24-rank { font-style:italic; font-weight:900; line-height:.8; color:transparent; -webkit-text-stroke:2px #f6c453; text-shadow:0 0 22px rgba(246,196,83,.35); }
 .k24-rank-1 { color:#f6c453; -webkit-text-stroke:0; }
