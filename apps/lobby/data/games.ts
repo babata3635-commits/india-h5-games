@@ -25,6 +25,8 @@ export type GameDefinition = {
   exclusive?: boolean;
   /** 接了阳光 SDK 的自研游戏：SunSDK.init 用的 gameId */
   sdkGameId?: string;
+  /** 这款游戏里实际能用 Sun 买的道具（详情页只列这些；不填则列出价格表里的全部） */
+  sunItems?: string[];
   /** 本地开发时游戏 dev server 的地址（pnpm dev） */
   devUrl?: string;
 };
@@ -131,6 +133,7 @@ const exclusiveGames: GameDefinition[] = [
     iframeUrl: "/games/sun-runner-demo/index.html",
     devUrl: "http://localhost:5174/",
     sdkGameId: "sun-runner-demo",
+    sunItems: ["revive"],
     views: "New",
     tags: ["runner", "arcade", "exclusive"],
     tagline: "One-tap bazaar runner — double jump, grab suns, revive with Sun.",
