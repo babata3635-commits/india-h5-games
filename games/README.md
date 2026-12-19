@@ -17,6 +17,7 @@
 | `games/diya`    | Diya Glow（益智）          | 5184     | `hint`、`extra_moves`、`skip_level`                       |
 | `games/blocks`  | Rangoli Blocks（方块拼放） | 5189     | `reroll`、`revive`（递增价）                              |
 | `games/rang`    | Rang Sort（颜色排序）      | 5190     | `hint`、`extra_moves`（+1 空瓶）、`skip_level`            |
+| `games/chakka`  | Chakka Champs（精品板球）  | 5193     | `hint`、`reroll`、`revive`（递增价）、`skip_level`        |
 | `games/qila`    | Qila Guard（合成塔防）     | 5191     | `revive`（递增价）、`extra_moves`（补给箱）、`skip_level` |
 | `games/bagh`    | Bagh Bachao（合成守菜园）  | 5192     | `revive`（递增价）、`extra_moves`（水桶）、`skip_level`   |
 | `games/_kit`    | 三款游戏共用的代码         | —        | —                                                         |

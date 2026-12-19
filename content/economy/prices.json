@@ -1703,6 +1703,337 @@
           "price": 10000
         }
       ]
+    },
+    "chakka": {
+      "gameId": "chakka",
+      "items": [
+        {
+          "item": "hint",
+          "price": 2000
+        },
+        {
+          "item": "reroll",
+          "price": 2500
+        },
+        {
+          "item": "revive",
+          "price": 8000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "price": 10000
+        },
+        {
+          "item": "skip_level",
+          "level": 1,
+          "price": 3000
+        },
+        {
+          "item": "skip_level",
+          "level": 2,
+          "price": 3000
+        },
+        {
+          "item": "skip_level",
+          "level": 3,
+          "price": 3000
+        },
+        {
+          "item": "skip_level",
+          "level": 4,
+          "price": 3000
+        },
+        {
+          "item": "skip_level",
+          "level": 5,
+          "price": 3000
+        },
+        {
+          "item": "skip_level",
+          "level": 6,
+          "price": 3000
+        },
+        {
+          "item": "skip_level",
+          "level": 7,
+          "price": 3000
+        },
+        {
+          "item": "skip_level",
+          "level": 8,
+          "price": 3000
+        },
+        {
+          "item": "skip_level",
+          "level": 9,
+          "price": 3000
+        },
+        {
+          "item": "skip_level",
+          "level": 10,
+          "price": 3000
+        },
+        {
+          "item": "skip_level",
+          "level": 11,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "level": 12,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "level": 13,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "level": 14,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "level": 15,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "level": 16,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "level": 17,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "level": 18,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "level": 19,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "level": 20,
+          "price": 4000
+        },
+        {
+          "item": "skip_level",
+          "level": 21,
+          "price": 5000
+        },
+        {
+          "item": "skip_level",
+          "level": 22,
+          "price": 5000
+        },
+        {
+          "item": "skip_level",
+          "level": 23,
+          "price": 5000
+        },
+        {
+          "item": "skip_level",
+          "level": 24,
+          "price": 5000
+        },
+        {
+          "item": "skip_level",
+          "level": 25,
+          "price": 5000
+        },
+        {
+          "item": "skip_level",
+          "level": 26,
+          "price": 5000
+        },
+        {
+          "item": "skip_level",
+          "level": 27,
+          "price": 5000
+        },
+        {
+          "item": "skip_level",
+          "level": 28,
+          "price": 5000
+        },
+        {
+          "item": "skip_level",
+          "level": 29,
+          "price": 5000
+        },
+        {
+          "item": "skip_level",
+          "level": 30,
+          "price": 5000
+        },
+        {
+          "item": "skip_level",
+          "level": 31,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "level": 32,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "level": 33,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "level": 34,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "level": 35,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "level": 36,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "level": 37,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "level": 38,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "level": 39,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "level": 40,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "level": 41,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 42,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 43,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 44,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 45,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 46,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 47,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 48,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 49,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 50,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "level": 51,
+          "price": 10000
+        },
+        {
+          "item": "skip_level",
+          "level": 52,
+          "price": 10000
+        },
+        {
+          "item": "skip_level",
+          "level": 53,
+          "price": 10000
+        },
+        {
+          "item": "skip_level",
+          "level": 54,
+          "price": 10000
+        },
+        {
+          "item": "skip_level",
+          "level": 55,
+          "price": 10000
+        },
+        {
+          "item": "skip_level",
+          "level": 56,
+          "price": 10000
+        },
+        {
+          "item": "skip_level",
+          "level": 57,
+          "price": 10000
+        },
+        {
+          "item": "skip_level",
+          "level": 58,
+          "price": 10000
+        },
+        {
+          "item": "skip_level",
+          "level": 59,
+          "price": 10000
+        },
+        {
+          "item": "skip_level",
+          "level": 60,
+          "price": 10000
+        }
+      ]
     }
   },
   "limits": {
@@ -1718,7 +2049,8 @@
       "qila.revive": 2,
       "qila.extra_moves": 3,
       "bagh.revive": 2,
-      "bagh.extra_moves": 3
+      "bagh.extra_moves": 3,
+      "chakka.revive": 2
     },
     "dailySpendCapSun": 60000,
     "gameLimits": [
@@ -1769,6 +2101,12 @@
         "maxScorePerSec": 20,
         "maxScoreBase": 4000,
         "maxLevel": 999
+      },
+      {
+        "gameId": "chakka",
+        "maxScorePerSec": 2,
+        "maxScoreBase": 40,
+        "maxLevel": 60
       }
     ]
   }

@@ -183,6 +183,11 @@
       "name": "Bagh Bachao",
       "short": "Grow, merge and save the garden from pests!",
       "store": "Beetles, locusts and snails crawl across your garden row by row. Plant chillies, mint, pumpkins and more, then merge two of the same plant to grow a stronger one with a new attack: fire chillies, whole-lane mint wind, exploding pumpkins. 999 stages, a boss beetle every 10 stages and an Endless mode for high scores. Upgrade your plants for good in the Workshop. Use Sun for a water bucket, a revive or to skip a stage."
+    },
+    "chakka": {
+      "name": "Chakka Champs",
+      "short": "Read the ball, find the gap, hit it out of the park!",
+      "store": "Bat like a champ from behind the stumps. Swipe the way you want to hit and time it as the ring closes. Bowlers swing, spin and bounce it, and they change the field when you keep hitting one way. Chase targets across 60 levels from the gully to the night stadium, or survive the endless Super Over. Use Sun to read the ball, rebowl or revive."
     }
   },
   "runner": {
@@ -595,6 +600,159 @@
       "pudina": "{dmg} + slow",
       "nariyal": "{dmg} smash",
       "haldi": "{dmg} burst around it"
+    }
+  },
+  "chakka": {
+    "title": "Chakka Champs",
+    "hud": {
+      "need": "Need {runs} off {balls} balls",
+      "superOver": "Super Over · Over {n}",
+      "wickets": "Wickets left: {n}",
+      "momentum": "Momentum",
+      "hotBalls": "ON FIRE · {n} balls"
+    },
+    "shot": {
+      "perfect": "Perfect!",
+      "good": "Good shot",
+      "early": "Too early",
+      "late": "Too late",
+      "miss": "Missed!",
+      "leave": "Left alone",
+      "edge": "Edged!"
+    },
+    "out": {
+      "bowled": "BOWLED!",
+      "lbw": "LBW!",
+      "caught": "CAUGHT!",
+      "run_out": "RUN OUT!"
+    },
+    "four": "FOUR!",
+    "six": "CHAKKA!",
+    "dot": "Dot ball",
+    "dropped": "Dropped!",
+    "hot": "ON FIRE!",
+    "fieldChange": "Field change!",
+    "kmh": "{speed} km/h",
+    "run": {
+      "stay": "Stay",
+      "take": "Take {n}",
+      "push": "Push for {n} · {risk}% risk"
+    },
+    "kind": {
+      "good_length": "Good length",
+      "full": "Full ball",
+      "yorker": "Yorker",
+      "bouncer": "Bouncer",
+      "slower": "Slower ball",
+      "outswing": "Outswinger",
+      "inswing": "Inswinger",
+      "offbreak": "Off break",
+      "legbreak": "Leg break",
+      "googly": "Googly"
+    },
+    "bowlerType": {
+      "pace": "Fast",
+      "swing": "Swing",
+      "seam": "Seam",
+      "offspin": "Off spin",
+      "legspin": "Leg spin",
+      "mystery": "Mystery spin"
+    },
+    "tut": {
+      "swipe": "Swipe when the ring closes on the ball. Swipe the way you want to hit!",
+      "loft": "Short swipe keeps it on the ground. Long swipe lofts it for a Chakka!",
+      "match": "Short ball? Swipe sideways to pull or cut. Full ball? Swipe up to drive.",
+      "run": "Push for an extra run if you dare. Check the risk first!",
+      "hot": "Good shots fill the Momentum bar. Fill it to go ON FIRE!",
+      "swing": "Swing bowlers curve the ball in the air. Watch where it lands.",
+      "spin": "Spin turns after it lands. Wait for it, then hit."
+    },
+    "item": {
+      "hintOn": "Reading the next {n} balls",
+      "rebowled": "Ball replayed!",
+      "reviveBody": "Get one more wicket and keep batting.",
+      "rebowlBody": "Replay the last ball and try again."
+    },
+    "result": {
+      "won": "Target chased!",
+      "wonBy": "{balls} balls to spare",
+      "lost": "Fell short by {runs} runs",
+      "allOut": "All out!",
+      "score": "Scored {runs} · Target {target}",
+      "superOver": "Super Over: {runs} runs",
+      "coins": "+{n} coins"
+    },
+    "menu": {
+      "superOver": "Super Over",
+      "superDesc": "Endless batting. 3 wickets. Bowlers get tougher every over.",
+      "best": "Best {n}",
+      "lv": "Lv {n}/{max}",
+      "locked": "Locked",
+      "unlock": "Unlock",
+      "upgrade": "Upgrade",
+      "select": "Select",
+      "selected": "Selected",
+      "maxed": "Max level",
+      "needCoins": "You need {n} more coins"
+    },
+    "stat": {
+      "power": "Power",
+      "timing": "Timing",
+      "running": "Running"
+    },
+    "venue": {
+      "gully": "Gully Lane",
+      "maidan": "Town Maidan",
+      "rooftop": "Sunset Terrace",
+      "coastal": "Coastal Ground",
+      "hill": "Hill Station",
+      "stadium": "Night Stadium"
+    },
+    "batter": {
+      "veer": {
+        "name": "Veer Solanki",
+        "tag": "All-rounder from the gully"
+      },
+      "chhotu": {
+        "name": "Chhotu Pathak",
+        "tag": "Fastest legs in the lane"
+      },
+      "tara": {
+        "name": "Tara Deshmukh",
+        "tag": "Silky timing, every time"
+      },
+      "bheem": {
+        "name": "Bheem Rathore",
+        "tag": "One swing, out of the park"
+      },
+      "kabir": {
+        "name": "Kabir Fernandes",
+        "tag": "Beach boy with big hits"
+      },
+      "zoya": {
+        "name": "Zoya Qureshi",
+        "tag": "The complete champion"
+      }
+    },
+    "bowler": {
+      "toofan": "Toofan Tiwari",
+      "bijli": "Bijli Bose",
+      "lehar": "Lehar Lobo",
+      "hawa": "Hawa Hussain",
+      "seedha": "Seedha Singh",
+      "patthar": "Patthar Pillai",
+      "chakri": "Chakri Chacha",
+      "lattoo": "Lattoo Lal",
+      "firki": "Firki Fatima",
+      "jalebi": "Jalebi Joshi",
+      "jadoo": "Jadoo Jamal",
+      "paheli": "Paheli Paul",
+      "boss_gully": "Gully Don",
+      "boss_maidan": "Maidan Master",
+      "boss_rooftop": "Terrace Tiger",
+      "boss_coastal": "Sea Storm",
+      "boss_hill": "Mountain Express",
+      "boss_stadium": "King of the Night"
     }
   }
 }
