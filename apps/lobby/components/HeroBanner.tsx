@@ -95,17 +95,17 @@ function CoinArt() {
 }
 
 export default function HeroBanner() {
-  const { t, lang, cat } = useI18n();
+  const { t, lang, cat, href } = useI18n();
   const [index, setIndex] = useState(0);
   const touchX = useRef<number | null>(null);
 
   const gameSlide = (g: GameDefinition): Slide => ({
     key: g.slug,
-    badge: `KHELO24 ${t("originalBadge")} · ${cat(g.category)}`,
+    badge: `SunQQ ${t("originalBadge")} · ${cat(g.category)}`,
     title: lang === "hi" ? g.hindiTitle : g.title,
     sub: lang === "en" ? g.tagline || g.description : lang === "hi" ? g.hindiDescription : g.tagline || g.description,
     cta: t("heroCupCta"),
-    href: `/game/${g.slug}`,
+    href: href(`/game/${g.slug}`),
     glow: g.accent,
     image: g.banner,
     thumb: g.thumb,
@@ -134,7 +134,7 @@ export default function HeroBanner() {
           {slides.map((s, i) => (
             <div key={s.key} data-slide={s.key} className="relative h-[228px] w-full shrink-0 sm:h-[340px] lg:h-[396px]" style={{ background: s.bg || "#150f20" }} aria-hidden={i !== index}>
               {s.image ? (
-                <img src={s.image} alt="" loading={i === 0 ? "eager" : "lazy"} className="absolute inset-0 h-full w-full object-cover object-[68%_center]" />
+                <img src={s.image} alt="" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} className="absolute inset-0 h-full w-full object-cover object-[68%_center]" />
               ) : (
                 <div className="absolute inset-y-0 right-0 w-[62%] sm:w-[50%]">{s.art}</div>
               )}

@@ -68,7 +68,6 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
 
-  const enterFullscreen = useCallback(() => { document.getElementById("k24-stage")?.requestFullscreen?.(); }, []);
 
   return (
     <>
@@ -89,7 +88,7 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
             <span className="text-xs font-black uppercase tracking-widest text-[#8f83a8]">Live stage</span>
             <div className="flex items-center gap-2">
               {guided && <HowToButton onClick={() => setHowto(true)} />}
-              <button onClick={toggleTheater} className={`rounded-full px-4 py-2 text-xs font-black transition-colors ${theater ? "bg-[#f6c453] text-[#1a1024]" : "bg-[#241d31] text-[#f6c453] hover:bg-[#2a2037]"}`}> Reeves Theater {theater ? "✕" : "▭"}</button>
+              <button onClick={toggleTheater} className={`rounded-full px-4 py-2 text-xs font-black transition-colors ${theater ? "bg-[#f6c453] text-[#1a1024]" : "bg-[#241d31] text-[#f6c453] hover:bg-[#2a2037]"}`}> Theater {theater ? "✕" : "▭"}</button>
               <FullscreenButton />
             </div>
           </div>

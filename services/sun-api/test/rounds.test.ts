@@ -445,7 +445,9 @@ describe('走一步要跑几趟数据库', () => {
     const g = await t.fundedGuest(50_000);
     const r0 = (await start(g.token, 'hilo', { stake: 1000 })).json.round;
     const c = countingDb(t.db);
-    const res = await act(g.token, r0, { type: 'guess', guess: 'hi' }, rid(), { DB: c.db });
+    // 牌面是最大点时猜不了「大」（会返回 400）：按牌面选一个一定能猜的方向，避免测试偶发失败
+    const guess = r0.state.card <= 7 ? 'hi' : 'lo';
+    const res = await act(g.token, r0, { type: 'guess', guess }, rid(), { DB: c.db });
     expect(res.status).toBe(200);
     expect(res.json.round.seq).toBe(1);
     // 以前是 9 趟，一条接一条

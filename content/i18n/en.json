@@ -29,7 +29,7 @@
     "comingSoon": "Coming soon"
   },
   "lobby": {
-    "title": "khelo24 Games",
+    "title": "SunQQ Games",
     "tagline": "Play free. Earn Sun from dramas. Spend it in games.",
     "balance": "Your Sun",
     "stars": "Stars",
@@ -45,7 +45,7 @@
       },
       "s2": {
         "title": "One more try? Use Sun!",
-        "body": "Revive, skip a tough level or get extra moves — your Sun works in every khelo24 game.",
+        "body": "Revive, skip a tough level or get extra moves — your Sun works in every SunQQ game.",
         "cta": "Play now"
       },
       "s3": {
@@ -118,7 +118,7 @@
     "starsEarned": "You earned {count} stars"
   },
   "onboarding": {
-    "welcomeTitle": "Welcome to khelo24!",
+    "welcomeTitle": "Welcome to SunQQ!",
     "welcomeBody": "Free games made for you. Play any game without paying.",
     "sunTitle": "Meet Sun ☀",
     "sunBody": "Sun is your game power. Use it to revive, skip levels or get extra moves.",
@@ -208,6 +208,16 @@
       "name": "Jugaad Jet",
       "short": "Fly your truck-art jet, fire fireworks and blast the smog-bots!",
       "store": "Smog-bots are choking the city sky, and only your hand-built, truck-art painted jet can clear it. Drag anywhere to fly, your jet fires on its own. Grab P orbs to power up through 8 levels and swap between three firework weapons: Phuljhadi sparks, a wide Chakri spread and homing rockets. Dodge drones, divers, turrets and flying factories, then take on five giant bosses with their own attack patterns. Save your Mega Anaar firework to wipe the screen when things get tight. 999 stages and an Endless mode. Use Sun for +2 Anaar, a revive or to skip a stage."
+    },
+    "sadak": {
+      "name": "Sadak Rush",
+      "short": "Weave your bike through Indian highway traffic and race to first place!",
+      "store": "Twist the throttle and race five rival riders down busy Indian highways. Swerve past autos, tempos, buses, tractors and trucks, brush close for near-miss bonuses and ride in a rival's slipstream to fill your nitro. Six roads to ride: green fields, city streets, the coast road, misty ghat bends, the desert highway and neon nights. Finish in the top three to clear a stage and beat the champion rider every tenth stage. 999 stages plus an Endless checkpoint run. Use Sun for a crash shield, a full nitro tank, more time in Endless or to skip a stage."
+    },
+    "carrom": {
+      "name": "Carrom Adda",
+      "short": "Flick the striker, pocket your coins and cover the Queen!",
+      "store": "Pull back the striker, aim and flick to send your white coins into the corner pockets of a real wooden carrom board. Every coin you sink lets you shoot again. Grab the red Queen and cover it with your next coin for a big bonus, but watch out: a striker in the pocket is a foul. Play against neighbourhood rivals who get sharper as you climb 12 ranks from Naya Khiladi to Carrom Ustad. Classic with 9 coins each or Quick with 5. Use Sun for a pro aim hint, to retake a bad shot or for one more chance when you lose."
     }
   },
   "runner": {
@@ -377,7 +387,7 @@
     "getSun": "Get Sun",
     "limit": "You've reached today's limit. Come back tomorrow!",
     "closed": "This game is closed right now.",
-    "offline": "Open this game from khelo24 to play with Sun.",
+    "offline": "Open this game from SunQQ to play with Sun.",
     "error": "Something went wrong. Please try again.",
     "conflict": "Game updated. Loading your round…",
     "limitLine": "Today: {used} / {cap} Sun",
@@ -869,6 +879,71 @@
       "chakri": "Chakri",
       "rocket": "Rocket"
     }
+  },
+  "sadak": {
+    "tutorial": "Hold left or right to steer. Tap NITRO for a burst of speed. Finish in the top 3!",
+    "go": "GO!",
+    "crash": "Crash!",
+    "saved": "Shield saved you!",
+    "close": "Close call",
+    "shieldOn": "Shield on!",
+    "nitroFull": "Nitro full!",
+    "place": "#{n} place!",
+    "finish": "Finish!",
+    "timeUp": "Time up!",
+    "reviveBody": "Get {n} more seconds and keep riding.",
+    "lost": "You finished #{n}. Top 3 clears the stage."
+  },
+  "carrom": {
+    "classic": "Classic",
+    "quick": "Quick",
+    "classicSub": "9 coins each",
+    "quickSub": "5 coins · faster",
+    "continue": "Continue match",
+    "rank": "Rank {n}",
+    "wins": "Wins",
+    "queens": "Queens",
+    "rulesBtn": "Rules",
+    "rulesTitle": "How to play",
+    "rules": {
+      "goal": "Pocket all your coins before your rival. You play white.",
+      "own": "Pocket your own coin: it counts for you and you shoot again.",
+      "opp": "Pocket a rival's coin: it counts for the rival and your turn ends.",
+      "queen": "You can take the red Queen once you have pocketed a coin. Cover it by pocketing one of your coins on the same or the very next shot, or it goes back to the centre.",
+      "foul": "Striker in a pocket is a foul: coins from that shot come back, you return one more coin and lose the turn.",
+      "last": "Do not pocket your last coin while the Queen is uncovered: it comes back with a penalty coin.",
+      "win": "The winner scores 1 point for each rival coin left on the board, +3 for covering the Queen."
+    },
+    "you": "You",
+    "ai": {
+      "easy": "Beginner",
+      "normal": "Regular",
+      "hard": "Sharp shooter",
+      "ustad": "Ustad"
+    },
+    "tutorial": "Slide the striker on the rail, then drag back from it and let go to shoot!",
+    "yourTurn": "Your turn: drag back and let go",
+    "aiTurn": "{name} is aiming...",
+    "queenCover": "Queen! Now cover it",
+    "queenAi": "Rival took the Queen!",
+    "covered": "Queen covered!",
+    "queenBack": "Queen back to centre",
+    "foul": {
+      "striker": "Foul! Striker pocketed",
+      "lastCoin": "Foul! Cover the Queen first"
+    },
+    "due": "You owe {n} coin(s)",
+    "again": "Shoot again!",
+    "hintOn": "Pro aim: follow the gold line",
+    "undone": "Shot undone!",
+    "reviveTitle": "So close!",
+    "reviveBody": "Put the rival's last coin back on the board and take your shot.",
+    "win": "You won the match!",
+    "wonBy": "{name} won the match",
+    "points": "+{n} board points",
+    "trophyUp": "+{n} trophies",
+    "trophyDown": "{n} trophies",
+    "promoted": "Promoted to {rank}!"
   },
   "party": {
     "battle": "Friends Battle",

@@ -53,7 +53,7 @@ export default function Providers({ children }: { children: ReactNode }) {
   const toastTimer = useRef<number | undefined>(undefined);
   // 背景音乐只在大厅页面放；游戏页由游戏自己放音乐
   const pathname = usePathname();
-  useLobbyMusic(!pathname.startsWith("/game/"));
+  useLobbyMusic(!/^(\/hi)?\/game\//.test(pathname));
   useEffect(() => { (window as unknown as { __lobbyMusicPlaying?: () => boolean }).__lobbyMusicPlaying = musicPlaying; }, []);
 
   useEffect(() => {

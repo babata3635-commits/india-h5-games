@@ -110,7 +110,7 @@ async function deliver(
     return;
   }
   const html = `<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#1a1226;color:#fff;border-radius:16px">
-<div style="font-weight:900;font-size:22px;color:#f6c453">KHELO24</div>
+<div style="font-weight:900;font-size:22px;color:#f6c453">SunQQ</div>
 <p style="color:#ddd5eb">Your login code / आपका लॉगिन कोड:</p>
 <div style="font-size:34px;font-weight:900;letter-spacing:8px;color:#fff">${code}</div>
 <p style="color:#8f83a8;font-size:12px">Valid for 10 minutes. Never share this code with anyone. If you did not request it, ignore this email.</p></div>`;
@@ -120,9 +120,9 @@ async function deliver(
     body: JSON.stringify({
       from: env.EMAIL_FROM,
       to: [target],
-      subject: `${code} is your KHELO24 login code`,
+      subject: `${code} is your SunQQ login code`,
       html,
-      text: `Your KHELO24 login code is ${code}. Valid for 10 minutes. Never share it.`,
+      text: `Your SunQQ login code is ${code}. Valid for 10 minutes. Never share it.`,
     }),
   });
   if (!res.ok) throw new Error(`resend ${res.status} ${await res.text().catch(() => '')}`);

@@ -64,9 +64,9 @@ function FavButton({ game, className = "" }: { game: GameDefinition; className?:
 type Props = { game: GameDefinition; /** grid：目录网格；feature：自研精品大卡 */ variant?: "grid" | "feature"; eager?: boolean };
 
 export default function GameCard({ game, variant = "grid", eager }: Props) {
-  const { lang, t, cat } = useI18n();
+  const { lang, t, cat, href: localHref } = useI18n();
   const title = lang === "hi" ? game.hindiTitle : game.title;
-  const href = `/game/${game.slug}`;
+  const href = localHref(`/game/${game.slug}`);
   const onPlay = () => recordPlay({ slug: game.slug, title: game.title, thumb: game.thumb });
 
   if (variant === "feature") {
