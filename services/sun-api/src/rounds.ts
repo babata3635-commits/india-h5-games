@@ -174,7 +174,7 @@ export async function currentRound(db: D1Database, userId: string, gameId: strin
  * 还没花掉的充值 Sun（充值的先花在道具上）。只看账本，不依赖支付模块的表结构。
  * u 是 SQL 参数占位符。
  */
-const paidLeftSql = (u: string) => `MAX(0,
+export const paidLeftSql = (u: string) => `MAX(0,
   (SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE user_id = ${u} AND type = 'purchase')
   + (SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE user_id = ${u} AND type = 'spend'))`;
 

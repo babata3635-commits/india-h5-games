@@ -16,7 +16,7 @@ export type User = {
   vip: boolean;
   totalRechargeInr: number;
 };
-export type TxType = "welcome" | "recharge" | "redeem" | "item" | "bet" | "win" | "play";
+export type TxType = "welcome" | "recharge" | "redeem" | "item" | "bet" | "win" | "play" | "gift";
 export type Transaction = { id: string; type: TxType; sun: number; inr?: number; note: string; at: number };
 export type HistoryItem = { slug: string; title: string; thumb?: string; at: number };
 
@@ -83,10 +83,16 @@ export function logout() { if (!isBrowser()) return; localStorage.removeItem(SES
 // 设置了 NEXT_PUBLIC_SUN_API（SERVER_WALLET）时，余额和流水来自服务端（lib/server-wallet.ts），
 // 这里的 getBalance 只是读显示用的缓存，addSun / spendSun / redeemKey 一律不生效：
 // 前端不能自己加减余额。没设置时沿用下面的浏览器本地钱包，只供本地开发。
-const SERVER_TX_TYPE = { redeem: "redeem", spend: "item", adjust: "welcome", bonus: "welcome", bet: "bet", win: "win" } as const;
+const SERVER_TX_TYPE = { redeem: "redeem", spend: "item", adjust: "welcome", bonus: "welcome", bet: "bet", win: "win", transfer_out: "gift", transfer_in: "gift" } as const;
+/** 好友互转的流水：服务端 note 是对方好友码 → "Gift to ABCD-2345" */
+function giftNote(type: string, note: string): string {
+  if (type !== "transfer_out" && type !== "transfer_in") return note;
+  const code = /^[2-9A-HJKMNP-Z]{8}$/.test(note) ? ` ${note.slice(0, 4)}-${note.slice(4)}` : "";
+  return `${type === "transfer_out" ? "Gift to" : "Gift from"}${code}`;
+}
 export function getBalance(): number { return SERVER_WALLET ? serverBalance() : Number(read(scope("balance"), 0)); }
 export function getTransactions(): Transaction[] {
-  if (SERVER_WALLET) return serverLedger().map((t) => ({ id: t.id, type: SERVER_TX_TYPE[t.type] ?? "item", sun: t.sun, note: t.note, at: t.at }));
+  if (SERVER_WALLET) return serverLedger().map((t) => ({ id: t.id, type: SERVER_TX_TYPE[t.type] ?? "item", sun: t.sun, note: giftNote(t.type, t.note), at: t.at }));
   return read(scope("tx"), [] as Transaction[]);
 }
 export function spendSun(amount: number, note: string): boolean {

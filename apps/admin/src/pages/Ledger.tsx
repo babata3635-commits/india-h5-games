@@ -27,6 +27,11 @@ const TYPE: Record<string, string> = {
   spend: '游戏消耗',
   adjust: '人工调账',
   bonus: '欢迎奖励',
+  purchase: '充值',
+  bet: '竞猜押注',
+  win: '竞猜派奖',
+  transfer_out: '转给好友',
+  transfer_in: '好友转入',
 };
 
 export function Ledger({ conn }: PageProps) {

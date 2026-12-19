@@ -14,7 +14,7 @@ const DEVICE = "k24_device_id"; // 游客账号的"密码"：只发给 sun-api�
 const TOKEN = "k24_sun_token";
 const CACHE = "k24_sun_balance_cache"; // 只用于刷新页面时先显示上次的数字
 
-export type ServerTx = { id: string; type: "redeem" | "spend" | "adjust" | "bonus" | "bet" | "win"; sun: number; note: string; at: number };
+export type ServerTx = { id: string; type: "redeem" | "spend" | "adjust" | "bonus" | "bet" | "win" | "transfer_out" | "transfer_in"; sun: number; note: string; at: number };
 
 const ls = {
   get(key: string): string | null {
@@ -81,7 +81,7 @@ export function refreshWallet(): Promise<void> {
   return inflight;
 }
 
-const LEDGER_NOTE: Record<ServerTx["type"], string> = { redeem: "Game Key", spend: "Game item", adjust: "Adjustment", bonus: "Bonus", bet: "Game play", win: "Game reward" };
+const LEDGER_NOTE: Record<ServerTx["type"], string> = { redeem: "Game Key", spend: "Game item", adjust: "Adjustment", bonus: "Bonus", bet: "Game play", win: "Game reward", transfer_out: "Gift to friend", transfer_in: "Gift from friend" };
 
 /** 从服务端拉最近的流水（个人中心用）。 */
 export async function refreshLedger(): Promise<void> {
@@ -118,3 +118,4 @@ export async function serverRedeem(code: string): Promise<ServerRedeem> {
     return { ok: false, code: e instanceof WalletError ? e.code : "UNKNOWN" };
   }
 }
+

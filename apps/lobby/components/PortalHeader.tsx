@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LANGS, useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
+import { friendsText } from "@/lib/friends-text";
+import { SERVER_WALLET } from "@/lib/server-wallet";
 import { getBalance, getUser, useStore, type User } from "@/lib/store";
 import { setMuted, useMuted } from "@/lib/music";
 
@@ -110,6 +112,7 @@ export default function PortalHeader() {
                     <div className="text-[10px] text-[#756b88]">{t("uid")} {user.uid}</div>
                   </div>
                   <Link href="/profile" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">👤 {t("profile")}</Link>
+                  {SERVER_WALLET && <Link href="/friends" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">🤝 {friendsText(lang).menu}</Link>}
                   <Link href="/recharge" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">☀️ {t("rechargeCenter")}</Link>
                   <button onClick={() => { setMenu(false); openRedeem(); }} className="block w-full px-4 py-2.5 text-left text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">🎁 {t("redeemKey")}</button>
                   <button onClick={() => { setMenu(false); backend.signOut(); }} className="block w-full border-t border-[#29233a] px-4 py-2.5 text-left text-sm font-bold text-[#ff7a9a] hover:bg-[#241d31]">{t("logout")}</button>

@@ -1,0 +1,51 @@
+# 好友与好友互转 Sun（sun-api）
+
+代码：`services/sun-api/src/friends.ts`，迁移 `0008_friends.sql`，大厅页面 `/friends`，后台「好友互转」页。
+
+Sun 不能提现、不能换钱。互转只是好友之间免费赠送，只能转给双方都同意了的好友。
+
+## 玩家接口（需要登录 token）
+
+| 接口                                                    | 说明                                                                                                 |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /v1/friends`                                       | 我的好友码、好友（含 `canSendAt`）、收到/发出的申请、互转规则、今天已用额度、可转余额 `transferable` |
+| `POST /v1/friends/request {code}`                       | 按好友码申请。对方已申请过我 → 直接成为好友（`status: friends`），否则 `requested`                   |
+| `POST /v1/friends/respond {code, accept}`               | 同意 / 拒绝对方申请                                                                                  |
+| `POST /v1/friends/remove {code}`                        | 删好友，或撤回我发出的申请                                                                           |
+| `POST /v1/transfers {toCode, amount, clientTransferId}` | 转 Sun。按 `(转出方, clientTransferId)` 幂等，返回 `{transferId, amount, toCode, balance}`           |
+| `GET /v1/transfers?limit&cursor`                        | 我的转账记录（`direction: in/out`）                                                                  |
+
+好友码 8 位（不含 0/1/I/L/O），输入时大小写、空格、横线都能识别。对外只露好友码，不露 userId。
+昵称取自账号模块的 `profiles` 表（PR #11）；表还不存在时 `name` 为 null，前端显示 `Player ABCD-2345`。
+
+错误码：`NOT_FRIENDS` 403、`TRANSFER_TOO_SOON` 403（带 `availableAt`）、`TRANSFER_DISABLED` 403、
+`TRANSFER_FUNDS` 402（充值的 Sun 不能转，带 `transferable`）、`INSUFFICIENT` 402、
+`DAILY_LIMIT` 429（`reason`: `send_cap` / `send_count` / `receive_cap`）、`FRIEND_LIMIT` 409、`NOT_FOUND` 404。
+
+## 防刷规则（后台可改，存在 `settings` 表，立即生效）
+
+| 字段                              | 默认            | 说明                                                                                  |
+| --------------------------------- | --------------- | ------------------------------------------------------------------------------------- |
+| `enabled`                         | 1               | 0 = 关闭互转（好友功能照常）                                                          |
+| `minAmount` / `maxAmount`         | 1,000 / 100,000 | 单笔范围                                                                              |
+| `dailySendCap` / `dailySendCount` | 200,000 / 10    | 每人每天转出总额 / 笔数，0 = 不限                                                     |
+| `dailyReceiveCap`                 | 300,000         | 每人每天最多收到，防止多个小号集中给一个号                                            |
+| `friendMinHours`                  | 24              | 成为好友满多久才能转                                                                  |
+| `accountMinHours`                 | 24              | 双方账号都要注册满多久                                                                |
+| `maxFriends` / `requestsPerDay`   | 200 / 30        | 好友上限、每天申请数                                                                  |
+| `paidSunTransferable`             | 0               | 0 = 充值买的 Sun 不能转（按"先花充值的"计算，和竞猜的 `wagerFreeSunOnly` 同一套算法） |
+
+另有接口限频：好友接口每人每分钟 60 次；转账每人每分钟 10 次、每 IP 每 10 分钟 120 次。
+「天」按统计时区（默认印度时间）。
+
+## 后台接口
+
+- `GET/PUT /v1/admin/transfer-settings`：PUT 传要改的字段，会记 `admin_audit`。
+- `GET /v1/admin/transfers?userId=|code=&limit&cursor`：转账记录，带双方 userId 和好友码。
+- `GET /v1/admin/transfers/top`：今天转出最多 / 收到最多的用户（含对端人数），用来发现集中收号和倒卖。
+
+## 账本
+
+一次转账在一个 D1 事务里写两笔：转出方 `transfer_out`（负数）、收款方 `transfer_in`（正数），`ref` 都是转账 id，`note` 是对方好友码。
+**注意**：`0008` 重建了 ledger 表来加这两个类型。以后任何迁移再重建 ledger（例如支付的 0005），类型列表必须包含
+`transfer_out`、`transfer_in`，否则复制旧数据会失败。
