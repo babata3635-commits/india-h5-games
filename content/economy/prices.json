@@ -2173,6 +2173,33 @@
           "price": 10000
         }
       ]
+    },
+    "carrom": {
+      "gameId": "carrom",
+      "items": [
+        {
+          "item": "hint",
+          "price": 1000
+        },
+        {
+          "item": "reroll",
+          "price": 1500
+        },
+        {
+          "item": "revive",
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 3000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 6000
+        }
+      ]
     }
   },
   "limits": {
@@ -2201,7 +2228,10 @@
       "jet.extra_moves": 3,
       "sadak.shield": 2,
       "sadak.extra_moves": 3,
-      "sadak.revive": 2
+      "sadak.revive": 2,
+      "carrom.hint": 5,
+      "carrom.reroll": 3,
+      "carrom.revive": 2
     },
     "dailySpendCapSun": 60000,
     "gameLimits": [
@@ -2288,6 +2318,12 @@
         "maxScorePerSec": 40,
         "maxScoreBase": 2000,
         "maxLevel": 999
+      },
+      {
+        "gameId": "carrom",
+        "maxScorePerSec": 10,
+        "maxScoreBase": 3000,
+        "maxLevel": 12
       }
     ]
   }

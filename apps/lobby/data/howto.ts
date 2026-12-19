@@ -92,6 +92,13 @@ export const HOWTO: Record<string, HowTo> = {
       sunTip("Use Sun for a crash shield, a full nitro tank, more time in Endless or a skip.", "Sun से क्रैश शील्ड, पूरा नाइट्रो, एंडलेस में ज़्यादा समय या स्किप लें।"),
     ],
   },
+  carrom: {
+    steps: [
+      { gesture: "drag", icon: "↔️", en: "Slide the striker along the rail to choose where to shoot from.", hi: "स्ट्राइकर को पट्टी पर खिसकाकर तय करें कि कहाँ से मारना है।" },
+      { gesture: "drag", icon: "🎯", en: "Drag back from the striker and let go. Pocket your white coins, then take and cover the red Queen.", hi: "स्ट्राइकर से पीछे खींचकर छोड़ें। अपनी सफ़ेद गोटियाँ पॉकेट करें, फिर लाल क्वीन लेकर कवर करें।" },
+      sunTip("Use Sun for a pro aim hint, to retake a bad shot or for one more chance.", "Sun से प्रो निशाना, ख़राब शॉट दोबारा या एक और मौक़ा लें।"),
+    ],
+  },
   "sun-runner": {
     steps: [
       { gesture: "tap", icon: "⬆️", en: "Tap to jump. Tap again in the air for a double jump.", hi: "कूदने के लिए टैप करें। हवा में दोबारा टैप करें तो डबल जंप।" },
