@@ -57,12 +57,11 @@ def sun_body(cx, cy, r, face=True):
 
 add("ui", "sun", 128, 128, sun_body(64, 64, 38))
 add("ui", "sun_plain", 128, 128, sun_body(64, 64, 38, face=False))
-add("ui", "sun_coin", 96, 96,
-    f'<circle cx="48" cy="50" r="40" fill="{C["saffron"]}" stroke="{INK}" stroke-width="{SW}"/>'
-    f'<circle cx="48" cy="46" r="40" {st(C["gold"])}/>'
-    f'<circle cx="48" cy="46" r="29" fill="none" stroke="{C["saffron"]}" stroke-width="4"/>'
-    f'<polygon points="{star_pts(48, 46, 8, 20, 11)}" fill="{C["saffron"]}"/>'
-    f'<circle cx="48" cy="46" r="10" fill="{C["gold"]}"/>' + shine(32, 28, 10, 5))
+# Sun 货币符号（方案 A「太阳 S」）：sun_mark 用于价格/余额，sun_coin 是游戏里可拾取的金币。
+# sun / sun_plain 保留为装饰用的太阳（如跑酷天空），不再代表货币。
+from sun_symbol import icon as sun_mark_icon
+add("ui", "sun_mark", 128, 128, sun_mark_icon(128))
+add("ui", "sun_coin", 96, 96, sun_mark_icon(96))
 add("ui", "star", 96, 96, f'<polygon points="{star_pts(48, 50, 5, 40, 18)}" {st(C["gold"])}/>' + shine(38, 32, 8, 4))
 add("ui", "star_empty", 96, 96, f'<polygon points="{star_pts(48, 50, 5, 40, 18)}" {st(C["lgrey"])}/>')
 heart = "M64 108 C20 78 10 54 22 36 C34 18 56 22 64 40 C72 22 94 18 106 36 C118 54 108 78 64 108Z"

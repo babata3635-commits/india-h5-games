@@ -81,5 +81,5 @@ test('add a friend by code, accept, and gift Sun', async ({ browser }) => {
 
   await b.page.reload();
   await expect(b.page.getByTestId('header-balance')).toHaveText('5,000');
-  await expect(b.page.getByText('+☀5,000')).toBeVisible();
+  await expect(b.page.getByText('+5,000')).toBeVisible();
 });

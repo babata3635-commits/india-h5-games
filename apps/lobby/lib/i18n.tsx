@@ -113,6 +113,7 @@ const en = {
   catRacing: "Racing",
   catPuzzle: "Puzzle",
   catShooting: "Shooting",
+  catPrediction: "Prediction",
 };
 export type TKey = keyof typeof en;
 type Dict = Record<TKey, string>;
@@ -223,11 +224,12 @@ const hi: Dict = {
   catRacing: "रेसिंग",
   catPuzzle: "पज़ल",
   catShooting: "शूटिंग",
+  catPrediction: "अनुमान",
 };
 
 const DICTS: Record<Lang, Dict> = { en, hi };
 export const CATEGORY_KEYS: Record<string, TKey> = {
-  All: "catAll", Cricket: "catCricket", "Ludo & Board": "catBoard", Action: "catAction", Racing: "catRacing", Puzzle: "catPuzzle", Shooting: "catShooting",
+  All: "catAll", Cricket: "catCricket", "Ludo & Board": "catBoard", Action: "catAction", Racing: "catRacing", Puzzle: "catPuzzle", Shooting: "catShooting", Prediction: "catPrediction",
 };
 
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: TKey) => string; cat: (c: string) => string };

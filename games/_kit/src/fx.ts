@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 
 export const FONT =
-  '"Baloo 2","Noto Sans","Noto Sans Devanagari","Trebuchet MS",system-ui,sans-serif';
+  '"Sun Mark","Baloo 2","Noto Sans","Noto Sans Devanagari","Trebuchet MS",system-ui,sans-serif';
 export const INK = '#1D2B53';
 export const INK_N = 0x1d2b53;
 export const CREAM = '#FFF4DC';

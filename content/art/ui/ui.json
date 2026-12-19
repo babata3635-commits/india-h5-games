@@ -520,6 +520,26 @@
     "h": 96
    }
   },
+  "sun_mark": {
+   "frame": {
+    "x": 4,
+    "y": 532,
+    "w": 128,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 128
+   }
+  },
   "sun_plain": {
    "frame": {
     "x": 330,

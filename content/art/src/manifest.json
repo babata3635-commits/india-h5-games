@@ -13,6 +13,12 @@
  },
  {
   "pack": "ui",
+  "name": "sun_mark",
+  "w": 128,
+  "h": 128
+ },
+ {
+  "pack": "ui",
   "name": "sun_coin",
   "w": 96,
   "h": 96

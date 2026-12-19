@@ -8,6 +8,7 @@ import GameCard from "@/components/GameCard";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { getBalance, getFavorites, getHistory, getTransactions, getUser, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
+import { SunMark } from "@/components/SunMark";
 
 const AVATARS = ["🏏", "🎮", "🦁", "🐯", "🚀", "👑", "⚡", "🎯", "🏎️", "🥷", "🦚", "🐘"];
 const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎲", win: "🏆", play: "🎮", gift: "🤝" };
@@ -74,7 +75,7 @@ export default function ProfilePage() {
           </div>
           <div className="rounded-2xl border border-[#f6c453]/40 bg-[#0f0b15]/60 px-5 py-3">
             <div className="text-[10px] font-bold uppercase tracking-widest text-[#8f83a8]">{t("balance")}</div>
-            <div className="text-2xl font-black text-[#f6c453]">☀️ {balance.toLocaleString("en-IN")}</div>
+            <div className="text-2xl font-black text-[#f6c453]"><SunMark /> {balance.toLocaleString("en-IN")}</div>
             <Link href="/recharge" className="mt-1 block text-xs font-black text-[#ff6ec7]">{t("recharge")}</Link>
             {SERVER_WALLET && <Link href="/friends" data-testid="profile-friends" className="mt-1 block text-xs font-black text-[#7ee2a8]">🤝 {friendsText(lang).send}</Link>}
           </div>
@@ -131,7 +132,7 @@ export default function ProfilePage() {
               <li key={tx.id} className="flex items-center gap-3 px-4 py-3">
                 <span className="text-xl">{TX_ICON[tx.type]}</span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-white">{tx.note}</span><span className="text-[10px] text-[#756b88]">{dateFmt(tx.at)} · {tx.id}</span></span>
-                <span className="text-right"><span className={`block text-sm font-black ${tx.sun < 0 ? "text-[#ff9aa8]" : "text-[#7ee2a8]"}`}>{tx.sun < 0 ? "−" : "+"}☀ {Math.abs(tx.sun).toLocaleString("en-IN")}</span>{tx.inr ? <span className="text-[10px] text-[#aaa0bf]">₹{tx.inr.toLocaleString("en-IN")}</span> : null}</span>
+                <span className="text-right"><span className={`block text-sm font-black ${tx.sun < 0 ? "text-[#ff9aa8]" : "text-[#7ee2a8]"}`}>{tx.sun < 0 ? "−" : "+"}<SunMark /> {Math.abs(tx.sun).toLocaleString("en-IN")}</span>{tx.inr ? <span className="text-[10px] text-[#aaa0bf]">₹{tx.inr.toLocaleString("en-IN")}</span> : null}</span>
               </li>
             ))}
           </ul>

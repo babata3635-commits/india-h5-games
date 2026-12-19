@@ -4,6 +4,7 @@
 import { useEffect } from "react";
 import type { SpendPrompt, SunItem } from "@khelo/sun-sdk";
 import { useI18n, type Lang } from "@/lib/i18n";
+import { SunMark, SunText } from "@/components/SunMark";
 
 export const ITEM_ICON: Record<SunItem, string> = { revive: "💖", skip_level: "⏭️", extra_moves: "➕", hint: "💡", reroll: "🎲", shield: "🛡️" };
 
@@ -39,15 +40,15 @@ export default function SpendConfirmModal({ prompt, onClose }: { prompt: SpendPr
             <div className="text-lg font-black text-white">{(ITEM_LABEL[lang] ?? ITEM_LABEL.en)[prompt.item]}</div>
             {prompt.level !== undefined && <div className="text-xs font-bold text-[#aaa0bf]">{T.level(prompt.level)}</div>}
           </div>
-          <div className="ml-auto text-2xl font-black tabular-nums text-[#f6c453]">☀ {fmt(prompt.price)}</div>
+          <div className="ml-auto text-2xl font-black tabular-nums text-[#f6c453]"><SunMark /> {fmt(prompt.price)}</div>
         </div>
         <dl className="mt-4 space-y-1.5 text-sm text-[#aaa0bf]">
-          <div className="flex justify-between"><dt>{T.balance}</dt><dd className="font-bold tabular-nums text-white">☀ {fmt(prompt.balance)}</dd></div>
-          <div className="flex justify-between"><dt>{T.after}</dt><dd className="font-bold tabular-nums text-white">☀ {fmt(prompt.balance - prompt.price)}</dd></div>
+          <div className="flex justify-between"><dt>{T.balance}</dt><dd className="font-bold tabular-nums text-white"><SunMark /> {fmt(prompt.balance)}</dd></div>
+          <div className="flex justify-between"><dt>{T.after}</dt><dd className="font-bold tabular-nums text-white"><SunMark /> {fmt(prompt.balance - prompt.price)}</dd></div>
         </dl>
         <div className="mt-5 flex gap-3">
           <button onClick={() => onClose(false)} data-testid="spend-cancel" className="flex-1 rounded-xl border border-[#3b2d60] bg-[#241d31] py-3 text-sm font-black text-white">{T.cancel}</button>
-          <button autoFocus onClick={() => onClose(true)} data-testid="spend-confirm" className="flex-1 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white">{T.confirm(fmt(prompt.price))}</button>
+          <button autoFocus onClick={() => onClose(true)} data-testid="spend-confirm" className="flex-1 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white"><SunText text={T.confirm(fmt(prompt.price))} /></button>
         </div>
       </div>
     </div>

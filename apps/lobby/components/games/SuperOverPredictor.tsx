@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { getBalance, getUser, addSun, spendSun } from "@/lib/store";
 import { celebrate } from "@/components/CoinBurst";
 import { useUI } from "@/lib/ui";
+import { SunMark } from "@/components/SunMark";
 
 type Outcome = "four" | "six" | "single" | "wicket";
 // Rough T20 ball-by-ball distribution, varied by bowler type.
@@ -64,7 +65,7 @@ export default function SuperOverPredictor() {
     <div className="mx-auto max-w-lg rounded-3xl border border-[#3b2d60] bg-gradient-to-b from-[#141a33] to-[#0f0b15] p-5 text-white">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-black"> Cricket Super Over Predictor</h2>
-        <span className="rounded-full bg-[#0f0b15] px-3 py-1 text-xs font-black text-[#f6c453]">☀️ {balance.toLocaleString("en-IN")}</span>
+        <span className="rounded-full bg-[#0f0b15] px-3 py-1 text-xs font-black text-[#f6c453]"><SunMark /> {balance.toLocaleString("en-IN")}</span>
       </div>
       <p className="mt-1 text-xs text-[#8f83a8]">Pick the next ball and play your Sun · odds follow real T20 chances</p>
 
@@ -79,12 +80,12 @@ export default function SuperOverPredictor() {
 
       <div className="mt-3 grid grid-cols-3 gap-2">
         {BETS.map((b) => (
-          <button key={b} onClick={() => setBet(b)} disabled={rolling} className={`rounded-xl border py-2 text-xs font-black ${bet === b ? "border-[#f6c453] bg-[#2a1d12] text-[#f6c453]" : "border-[#3b2d60] text-[#aaa0bf]"}`}>☀ {b.toLocaleString("en-IN")}</button>
+          <button key={b} onClick={() => setBet(b)} disabled={rolling} className={`rounded-xl border py-2 text-xs font-black ${bet === b ? "border-[#f6c453] bg-[#2a1d12] text-[#f6c453]" : "border-[#3b2d60] text-[#aaa0bf]"}`}><SunMark /> {b.toLocaleString("en-IN")}</button>
         ))}
       </div>
 
       <button onClick={play} disabled={!pick || rolling} className="mt-4 w-full rounded-2xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-4 text-sm font-black text-white disabled:opacity-50">
-        {rolling ? "Bowling…" : pick ? `Play ☀ ${bet.toLocaleString("en-IN")} · Bowl` : "Pick an outcome first"}
+        {rolling ? "Bowling…" : pick ? <>Play <SunMark /> {bet.toLocaleString("en-IN")} · Bowl</> : "Pick an outcome first"}
       </button>
 
       {ball && !rolling && (
@@ -92,7 +93,7 @@ export default function SuperOverPredictor() {
           <div className="text-3xl">{ball.scenario.emoji}</div>
           <div className="mt-1 text-xs font-bold text-[#8f83a8]">{ball.scenario.name}</div>
           <div className="mt-2 text-2xl font-black">{resultLabel[ball.result]}</div>
-          <div className={`mt-1 text-sm font-black ${ball.won ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{ball.won ? `YOU WIN +☀ ${ball.payout.toLocaleString("en-IN")}` : "Missed this one. Try the next ball."}</div>
+          <div className={`mt-1 text-sm font-black ${ball.won ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{ball.won ? <>YOU WIN +<SunMark /> {ball.payout.toLocaleString("en-IN")}</> : "Missed this one. Try the next ball."}</div>
         </div>
       )}
 
