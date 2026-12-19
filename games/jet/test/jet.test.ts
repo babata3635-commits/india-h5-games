@@ -1,0 +1,578 @@
+import { describe, expect, it } from 'vitest';
+import { Bot, botEndless, botPlay } from '../src/logic/bot';
+import {
+  ENDLESS_FROM,
+  INTRO,
+  MAX_STAGE,
+  bossAt,
+  makeEndless,
+  makeStage,
+  powerAt,
+  tension,
+} from '../src/logic/stage';
+import {
+  BOMB_BOSS_FRAC,
+  BOSS_ORDER,
+  DT,
+  EB_CAP,
+  H,
+  INVULN_BOMB,
+  INVULN_HIT,
+  INVULN_REVIVE,
+  KINDS,
+  MAX_BOMBS,
+  MAX_HP,
+  MAX_LEVEL,
+  PLAYER_SPEED,
+  SCORE,
+  W,
+  World,
+  weaponDps,
+  type BossArche,
+  type EBullet,
+  type Ev,
+  type MobKind,
+  type Pickup,
+  type PickupKind,
+  type StageDef,
+  type WaveDef,
+} from '../src/logic/world';
+
+const stage = (over: Partial<StageDef> = {}): StageDef => ({
+  n: 1,
+  seed: 7,
+  power: 10,
+  hpK: 1,
+  bulletSpeed: 1,
+  density: 1,
+  rate: 1,
+  pester: 0,
+  waves: [],
+  boss: null,
+  ...over,
+});
+const wave = (over: Partial<WaveDef> = {}): WaveDef => ({
+  t: 0,
+  kind: 'puff',
+  form: 'line',
+  count: 1,
+  x: W / 2,
+  y: 240,
+  side: 1,
+  gap: 0.4,
+  spread: 90,
+  hpMul: 1,
+  drop: null,
+  ...over,
+});
+/** 场边一颗打不烂的地雷慢慢飘：让关卡在十几秒内一直处在进行中，又不碍事。 */
+const bystander = () => wave({ kind: 'mine', x: 50, hpMul: 1e6 });
+const idle = () => stage({ waves: [bystander()] });
+const eb = (x: number, y: number, vx = 0, vy = 0): EBullet => ({
+  id: 9000 + Math.round(x + y),
+  kind: 'round',
+  x,
+  y,
+  vx,
+  vy,
+  r: 11,
+  dead: false,
+});
+const pickup = (kind: PickupKind, x: number, y: number): Pickup => ({
+  id: 8000 + Math.round(x + y),
+  kind,
+  x,
+  y,
+  vx: 0,
+  vy: 0,
+  r: 24,
+  dead: false,
+});
+/** 跑 secs 秒，返回期间所有事件。god = 一直无敌。 */
+function run(w: World, secs: number, o: { god?: boolean; until?: (ev: Ev[]) => boolean } = {}) {
+  const all: Ev[] = [];
+  for (let i = 0; i < secs / DT && w.state === 'play'; i++) {
+    if (o.god) w.player.invuln = 1;
+    const ev = w.step(null);
+    all.push(...ev);
+    if (o.until?.(ev)) break;
+  }
+  return all;
+}
+const bossStage = (arche: BossArche, mini: boolean, hpSec = 6) =>
+  stage({ boss: { arche, mini, hpSec } });
+
+describe('World: player and weapons', () => {
+  it('is deterministic: same stage + same inputs give the same world', () => {
+    const play = () => {
+      const w = new World(makeStage(23));
+      const bot = new Bot(5);
+      for (let i = 0; i < 1500 && w.state === 'play'; i++) w.step(bot.think(w));
+      return JSON.stringify([
+        w.score,
+        w.time,
+        w.player,
+        w.enemies.map((e) => [e.id, e.x, e.y, e.hp]),
+        w.ebullets.length,
+      ]);
+    };
+    expect(play()).toBe(play());
+  });
+  it('moves toward the target at a capped speed and stays inside the field', () => {
+    const w = new World(idle());
+    const x0 = w.player.x;
+    w.step({ x: x0 + 500, y: w.player.y });
+    expect(w.player.x - x0).toBeCloseTo(PLAYER_SPEED * DT, 5);
+    for (let i = 0; i < 60; i++) w.step({ x: 5000, y: 5000 });
+    expect(w.player.x).toBeLessThan(W);
+    expect(w.player.y).toBeLessThan(H);
+    w.step({ x: w.player.x - 3, y: w.player.y });
+    expect(w.player.x).toBeCloseTo(W - 24 - 3, 5);
+  });
+  it('auto-fires and kills a puff flying straight at it', () => {
+    const w = new World(stage({ waves: [wave()] }));
+    const ev = run(w, 6, { until: (e) => e.some((x) => x.t === 'kill') });
+    const kill = ev.find((e) => e.t === 'kill');
+    expect(kill).toMatchObject({ kind: 'puff', score: KINDS.puff.score });
+    expect(w.score).toBeGreaterThanOrEqual(KINDS.puff.score);
+    expect(ev.some((e) => e.t === 'spawn')).toBe(true);
+    expect(ev.some((e) => e.t === 'hit')).toBe(true);
+  });
+  it('scales damage and enemy hp together with stage power', () => {
+    const timeToKill = (power: number) => {
+      const w = new World(stage({ power, waves: [wave({ kind: 'tank' })] }));
+      run(w, 20, { god: true, until: (e) => e.some((x) => x.t === 'kill') });
+      return w.time;
+    };
+    // 只差在伤害取整上
+    const a = timeToKill(10);
+    expect(Math.abs(timeToKill(100000) / a - 1)).toBeLessThan(0.1);
+    const big = new World(stage({ power: 100000, waves: [wave({ kind: 'tank' })] }));
+    const hit = run(big, 5, { god: true }).find((e) => e.t === 'hit');
+    expect(hit && hit.t === 'hit' && hit.dmg).toBeGreaterThan(50000);
+  });
+  it('throttles shoot events for sfx', () => {
+    const w = new World(idle());
+    const shots = run(w, 2).filter((e) => e.t === 'shoot');
+    expect(shots.length).toBeGreaterThan(10);
+    expect(shots.length).toBeLessThanOrEqual(21);
+  });
+  it('each weapon level fires a stronger volley, and the three types differ', () => {
+    const volley = (type: 'spark' | 'chakri' | 'rocket', level: number) => {
+      const w = new World(idle());
+      w.weapon = { type, level };
+      run(w, 0.6);
+      return w.bullets;
+    };
+    expect(volley('spark', 8).length).toBeGreaterThan(volley('spark', 1).length);
+    expect(volley('spark', 3).every((b) => b.vx === 0 || Math.abs(b.vx) < 1e-6)).toBe(true);
+    const fan = volley('chakri', 8);
+    expect(Math.max(...fan.map((b) => b.vx))).toBeGreaterThan(
+      Math.max(...volley('chakri', 1).map((b) => b.vx)),
+    );
+    expect(volley('rocket', 5).some((b) => b.kind === 'rocket')).toBe(true);
+    for (const t of ['spark', 'chakri', 'rocket'] as const)
+      for (let l = 2; l <= MAX_LEVEL; l++)
+        expect(weaponDps(t, l)).toBeGreaterThan(weaponDps(t, l - 1));
+    expect(weaponDps('chakri', 4)).toBeGreaterThan(weaponDps('spark', 4));
+    expect(weaponDps('rocket', 4)).toBeLessThan(weaponDps('spark', 4));
+  });
+  it('rockets home in on an enemy the straight shots cannot reach', () => {
+    const w = new World(stage({ waves: [wave({ kind: 'gunner', x: 140 })] }));
+    w.weapon = { type: 'rocket', level: 3 };
+    w.player.x = 600;
+    const ev = run(w, 8, { god: true });
+    expect(ev.some((e) => e.t === 'kill' && e.kind === 'gunner')).toBe(true);
+  });
+});
+
+describe('World: getting hit, bomb, revive', () => {
+  it('an enemy bullet costs a heart and a weapon level, clears nearby bullets and grants invulnerability', () => {
+    const w = new World(idle());
+    const p = w.player;
+    w.ebullets.push(eb(p.x, p.y), eb(p.x + 100, p.y - 100), eb(p.x, p.y - 700));
+    const ev = w.step(null);
+    expect(ev.some((e) => e.t === 'playerHit')).toBe(true);
+    expect(p.hp).toBe(MAX_HP - 1);
+    expect(w.hits).toBe(1);
+    expect(w.weapon.level).toBe(1);
+    expect(w.invuln).toBeCloseTo(INVULN_HIT, 5);
+    expect(w.ebullets).toHaveLength(1);
+    // 无敌期间不会再掉血
+    w.ebullets.push(eb(p.x, p.y));
+    w.step(null);
+    expect(p.hp).toBe(MAX_HP - 1);
+    expect(w.weapon.level).toBe(1);
+  });
+  it('a bullet that only grazes the sprite does not hit the tiny hitbox', () => {
+    const w = new World(idle());
+    w.ebullets.push(eb(w.player.x + 30, w.player.y));
+    w.step(null);
+    expect(w.hits).toBe(0);
+  });
+  it('colliding with an enemy body also hurts', () => {
+    const w = new World(stage({ waves: [wave({ kind: 'tank' })] }));
+    w.weapon.level = 1;
+    w.player.y = 200;
+    const ev = run(w, 8, { until: (e) => e.some((x) => x.t === 'playerHit') });
+    expect(ev.some((e) => e.t === 'playerHit')).toBe(true);
+  });
+  it('loses after three hits and can be revived', () => {
+    const w = new World(idle());
+    for (let i = 0; i < 3; i++) {
+      w.player.invuln = 0;
+      w.ebullets.push(eb(w.player.x, w.player.y));
+      w.step(null);
+    }
+    expect(w.state).toBe('lost');
+    expect(w.stars()).toBe(0);
+    const t = w.time;
+    w.step(null);
+    expect(w.time).toBe(t);
+    w.ebullets.push(eb(100, 100));
+    expect(w.revive()).toBe(true);
+    expect(w.state).toBe('play');
+    expect(w.player.hp).toBe(MAX_HP);
+    expect(w.invuln).toBe(INVULN_REVIVE);
+    expect(w.ebullets).toHaveLength(0);
+    expect(w.step(null).some((e) => e.t === 'revive')).toBe(true);
+    expect(w.revive()).toBe(false);
+  });
+  it('the bomb clears bullets, kills small enemies, only dents a tank, and is limited', () => {
+    const w = new World(
+      stage({ waves: [wave({ count: 3, spread: 120 }), wave({ kind: 'tank', x: 150 })] }),
+    );
+    w.weapon.level = 1;
+    w.player.x = 660;
+    run(w, 1.5, { god: true });
+    w.player.invuln = 0;
+    w.ebullets.push(eb(300, 300), eb(400, 500));
+    expect(w.bombs).toBe(1);
+    expect(w.useBomb()).toBe(true);
+    expect(w.ebullets).toHaveLength(0);
+    expect(w.invuln).toBe(INVULN_BOMB);
+    const ev = w.step(null);
+    expect(ev.some((e) => e.t === 'bomb')).toBe(true);
+    expect(ev.filter((e) => e.t === 'kill' && e.kind === 'puff')).toHaveLength(3);
+    const tank = w.enemies.find((e) => e.kind === 'tank')!;
+    expect(tank.hp).toBeGreaterThan(0);
+    expect(tank.hp).toBeLessThan(tank.maxHp);
+    expect(w.useBomb()).toBe(false);
+    w.addBombs(99);
+    expect(w.bombs).toBe(MAX_BOMBS);
+  });
+});
+
+describe('World: pickups', () => {
+  it('p raises the weapon level up to 8, then gives score', () => {
+    const w = new World(idle());
+    const p = w.player;
+    for (let i = 0; i < 8; i++) {
+      w.pickups.push(pickup('p', p.x, p.y));
+      w.step(null);
+    }
+    expect(w.weapon).toEqual({ type: 'spark', level: MAX_LEVEL });
+    expect(w.score).toBe(2 * SCORE.pMax);
+  });
+  it('a different weapon token switches type keeping the level; the same type levels up', () => {
+    const w = new World(idle());
+    const p = w.player;
+    w.weapon.level = 4;
+    w.pickups.push(pickup('w_chakri', p.x, p.y));
+    const ev = w.step(null);
+    expect(w.weapon).toEqual({ type: 'chakri', level: 4 });
+    expect(ev.some((e) => e.t === 'pickup' && e.kind === 'w_chakri')).toBe(true);
+    expect(ev.some((e) => e.t === 'weapon' && e.type === 'chakri')).toBe(true);
+    w.pickups.push(pickup('w_chakri', p.x, p.y));
+    w.step(null);
+    expect(w.weapon).toEqual({ type: 'chakri', level: 5 });
+    w.pickups.push(pickup('w_rocket', p.x, p.y));
+    w.step(null);
+    expect(w.weapon).toEqual({ type: 'rocket', level: 5 });
+  });
+  it('pickups drift down, are pulled in within magnet range, and heart / bomb / gem work', () => {
+    const w = new World(idle());
+    const p = w.player;
+    p.hp = 1;
+    w.pickups.push(
+      pickup('heart', p.x + 110, p.y),
+      pickup('bomb', p.x - 110, p.y),
+      pickup('gem', p.x, p.y - 500),
+    );
+    run(w, 0.5);
+    expect(p.hp).toBe(2);
+    expect(w.bombs).toBe(2);
+    expect(w.pickups).toHaveLength(1);
+    expect(w.pickups[0]!.x).toBe(p.x);
+    expect(w.pickups[0]!.y).toBeGreaterThan(p.y - 500);
+    run(w, 5);
+    expect(w.score).toBe(SCORE.gem);
+  });
+  it('a tank always drops a p and the carrier of a wave drops its item', () => {
+    const w = new World(
+      stage({
+        waves: [
+          wave({ kind: 'tank' }),
+          wave({ t: 0.1, count: 3, drop: 'w_rocket', x: 360, spread: 30 }),
+        ],
+      }),
+    );
+    w.weapon.level = 8;
+    const ev = run(w, 12, { god: true });
+    const drops = ev.filter((e) => e.t === 'drop').map((e) => (e.t === 'drop' ? e.kind : ''));
+    expect(drops).toContain('p');
+    expect(drops).toContain('w_rocket');
+  });
+  it('a mine releases a ring of bullets when it is shot down', () => {
+    const w = new World(stage({ waves: [wave({ kind: 'mine' }), bystander()] }));
+    w.weapon.level = 8;
+    run(w, 10, { god: true, until: (e) => e.some((x) => x.t === 'kill') });
+    expect(w.ebullets.length).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('World: bosses and clearing', () => {
+  it('wins when everything is dead: 3 stars and a clear bonus without hits', () => {
+    const w = new World(stage({ waves: [wave()] }));
+    const ev = run(w, 12);
+    expect(w.state).toBe('won');
+    expect(ev[ev.length - 1]).toEqual({ t: 'won' });
+    expect(w.stars()).toBe(3);
+    expect(w.finalScore()).toBe(w.score + MAX_HP * SCORE.clearPerHp + SCORE.noHit);
+    const hurt = new World(stage({ waves: [wave()] }));
+    hurt.ebullets.push(eb(hurt.player.x, hurt.player.y));
+    run(hurt, 12);
+    expect(hurt.stars()).toBe(2);
+    expect(hurt.finalScore()).toBe(hurt.score + 2 * SCORE.clearPerHp);
+  });
+  it('enemies that fly off the screen do not block the clear', () => {
+    const w = new World(stage({ waves: [wave({ x: 100 })] }));
+    w.player.x = 650;
+    run(w, 14);
+    expect(w.state).toBe('won');
+    expect(w.kills).toBe(0);
+  });
+  it('a big boss warns, enters shielded, goes through 3 phases and drops the win', () => {
+    for (const arche of BOSS_ORDER) {
+      const w = new World(bossStage(arche, false));
+      const ev = run(w, 4, { god: true });
+      expect(ev.find((e) => e.t === 'waveText')).toMatchObject({ text: 'warning' });
+      expect(ev.some((e) => e.t === 'bossIn' && e.arche === arche && !e.mini)).toBe(true);
+      expect(w.boss).not.toBeNull();
+      expect(w.boss!.hp).toBe(w.boss!.maxHp);
+      expect(w.enemies).toContain(w.boss);
+      const rest = run(w, 90, { god: true });
+      const phases = rest
+        .filter((e) => e.t === 'bossPhase')
+        .map((e) => (e.t === 'bossPhase' ? e.phase : -1));
+      expect(phases).toEqual([1, 2]);
+      expect(rest.some((e) => e.t === 'bossDown')).toBe(true);
+      expect(rest.some((e) => e.t === 'ebShoot')).toBe(true);
+      expect(w.state).toBe('won');
+      expect(w.boss).toBeNull();
+      expect(w.score).toBeGreaterThanOrEqual(SCORE.boss);
+    }
+  });
+  it('a mini boss has 2 phases', () => {
+    const w = new World(bossStage('pankha', true));
+    const ev = run(w, 90, { god: true });
+    expect(ev.filter((e) => e.t === 'bossPhase')).toHaveLength(1);
+    expect(w.score).toBeGreaterThanOrEqual(SCORE.miniBoss);
+    expect(w.state).toBe('won');
+  });
+  it('the bomb takes a fixed share of a boss, and never more than that', () => {
+    const w = new World(bossStage('chimney', false, 500));
+    w.weapon = { type: 'spark', level: 1 };
+    w.player.x = 30;
+    run(w, 5, { god: true });
+    const b = w.boss!;
+    const before = b.hp;
+    w.useBomb();
+    expect(before - b.hp).toBe(Math.ceil(b.maxHp * BOMB_BOSS_FRAC));
+  });
+  it('lane beams are announced first and only hurt once they fire', () => {
+    const w = new World(bossStage('genset', false, 500));
+    w.player.x = 500;
+    const ev = run(w, 12, { god: true, until: (e) => e.some((x) => x.t === 'beamWarn') });
+    const warn = ev.find((e) => e.t === 'beamWarn')!;
+    expect(warn.t === 'beamWarn' && Math.abs(warn.x - 500)).toBeLessThan(1);
+    expect(w.beams[0]).toMatchObject({ on: false });
+    const t0 = w.time;
+    run(w, 3, { god: true, until: (e) => e.some((x) => x.t === 'beam') });
+    expect(w.time - t0).toBeGreaterThan(0.8);
+    expect(w.beams[0]).toMatchObject({ on: true });
+
+    const solo = new World(idle());
+    const p = solo.player;
+    solo.beams.push({
+      id: 1,
+      x: p.x + 40,
+      w: 110,
+      y: 0,
+      warn: 0.3,
+      life: 0.5,
+      on: false,
+      dead: false,
+    });
+    run(solo, 0.25);
+    expect(solo.hits).toBe(0);
+    run(solo, 0.2);
+    expect(solo.hits).toBe(1);
+    const dodge = new World(idle());
+    dodge.beams.push({
+      id: 1,
+      x: dodge.player.x + 80,
+      w: 110,
+      y: 0,
+      warn: 0.3,
+      life: 0.5,
+      on: false,
+      dead: false,
+    });
+    run(dodge, 1);
+    expect(dodge.hits).toBe(0);
+    expect(dodge.beams).toHaveLength(0);
+  });
+  it('keeps enemy bullets under the cap even in the densest boss fight', () => {
+    const w = new World(makeStage(990));
+    const bot = new Bot(1);
+    let max = 0;
+    for (let i = 0; i < 9000 && w.state === 'play'; i++) {
+      w.player.invuln = 1;
+      w.step(bot.think(w));
+      max = Math.max(max, w.ebullets.length);
+    }
+    expect(max).toBeGreaterThan(20);
+    expect(max).toBeLessThanOrEqual(EB_CAP);
+  });
+});
+
+describe('stage generator', () => {
+  const kindsOf = (s: StageDef) => new Set(s.waves.map((w) => w.kind));
+  it('builds a valid, deterministic stage for every number 1–999', () => {
+    let prevPower = 0;
+    for (let n = 1; n <= MAX_STAGE; n++) {
+      const s = makeStage(n);
+      expect(s.n).toBe(n);
+      expect(s.waves.length).toBeGreaterThanOrEqual(5);
+      expect(s.power).toBeGreaterThanOrEqual(prevPower);
+      prevPower = s.power;
+      expect(Number.isSafeInteger(s.power)).toBe(true);
+      expect(s.bulletSpeed).toBeLessThanOrEqual(1.5);
+      expect(s.density).toBeLessThanOrEqual(1.45);
+      expect(s.density).toBeGreaterThanOrEqual(0.6);
+      let t = 0;
+      for (const w of s.waves) {
+        expect(w.t).toBeGreaterThanOrEqual(t);
+        t = w.t;
+        expect(w.count).toBeGreaterThanOrEqual(1);
+        expect(w.count).toBeLessThanOrEqual(10);
+        expect(w.x).toBeGreaterThan(0);
+        expect(w.x).toBeLessThan(W);
+        expect(w.hpMul).toBeGreaterThan(0.8);
+        expect(n).toBeGreaterThanOrEqual(INTRO[w.kind]);
+      }
+      expect(t).toBeLessThan(90);
+      if (n % 97 === 0) expect(makeStage(n)).toEqual(s);
+    }
+  });
+  it('introduces each enemy kind exactly on schedule', () => {
+    const first: Partial<Record<MobKind, number>> = {};
+    for (let n = 1; n <= 40; n++) for (const k of kindsOf(makeStage(n))) first[k] ??= n;
+    expect(first).toEqual(INTRO);
+    expect(INTRO).toMatchObject({
+      gunner: 3,
+      diver: 6,
+      spinner: 8,
+      tank: 12,
+      mine: 15,
+      carrier: 20,
+    });
+  });
+  it('stage 1 is gentle: only puffs and zigs, no stray shots, no boss', () => {
+    const s = makeStage(1);
+    expect([...kindsOf(s)].sort()).toEqual(['puff', 'zig']);
+    expect(s.pester).toBe(0);
+    expect(s.boss).toBeNull();
+    expect(s.waves[s.waves.length - 1]!.t).toBeLessThan(50);
+    expect(s.waves.reduce((a, w) => a + w.count, 0)).toBeLessThan(45);
+    expect(s.hpK).toBeLessThan(makeStage(9).hpK);
+  });
+  it('puts a mini boss on every 5th stage and a big boss on every 10th, rotating archetypes', () => {
+    expect(bossAt(4)).toBeNull();
+    expect(bossAt(5)).toMatchObject({ mini: true });
+    expect(bossAt(10)).toMatchObject({ mini: false });
+    expect(makeStage(15).boss?.mini).toBe(true);
+    expect(makeStage(990).boss?.mini).toBe(false);
+    const seen = new Set<string>();
+    for (let n = 5; n <= 50; n += 5) seen.add(`${bossAt(n)!.arche}/${bossAt(n)!.mini}`);
+    expect(seen.size).toBe(10);
+    expect(new Set(BOSS_ORDER).size).toBeGreaterThanOrEqual(4);
+  });
+  it('difficulty is a saw-tooth that peaks on boss stages and creeps up over time', () => {
+    for (const n of [10, 50, 200, 990]) {
+      expect(tension(n)).toBeGreaterThan(tension(n - 1));
+      expect(tension(n)).toBeGreaterThan(tension(n + 1));
+    }
+    expect(tension(1)).toBeLessThan(tension(4));
+    expect(tension(508)).toBeGreaterThan(tension(18));
+    expect(powerAt(999)).toBeGreaterThan(powerAt(1) * 1e9);
+  });
+  it('stages differ from each other', () => {
+    const sig = (n: number) =>
+      makeStage(n)
+        .waves.map((w) => `${w.kind}${w.form}${w.count}`)
+        .join(',');
+    const all = new Set<string>();
+    for (let n = 30; n < 130; n++) all.add(sig(n));
+    expect(all.size).toBe(100);
+  });
+  it('endless mode chains segments with rising difficulty and a boss each', () => {
+    const gen = makeEndless(42);
+    expect(gen(0)).toEqual(makeEndless(42)(0));
+    expect(gen(0)).not.toEqual(makeEndless(43)(0));
+    expect(gen(0).n).toBe(ENDLESS_FROM);
+    expect(gen(0).boss?.mini).toBe(true);
+    expect(gen(1).boss?.mini).toBe(false);
+    expect(gen(8).hpK).toBeGreaterThan(gen(0).hpK);
+    expect(gen(8).power).toBeGreaterThan(gen(0).power);
+
+    // 小型无尽：每段一架 puff，打完进入下一段，玩家状态带过去
+    const w = new World(null, (i) => stage({ n: i + 1, waves: [wave()] }));
+    expect(w.isEndless).toBe(true);
+    const ev = run(w, 30);
+    expect(w.state).toBe('play');
+    expect(w.segment).toBeGreaterThanOrEqual(3);
+    expect(w.bombs).toBeGreaterThan(1);
+    expect(ev.some((e) => e.t === 'waveText' && e.text === 'segment' && e.n === 2)).toBe(true);
+    expect(ev.some((e) => e.t === 'won')).toBe(false);
+    expect(w.finalScore()).toBe(w.score);
+  });
+});
+
+describe('bot', () => {
+  it('clears stages 1–3 on the first try without losing all hearts', () => {
+    for (const n of [1, 2, 3]) {
+      const r = botPlay(n, 1);
+      expect(r.won).toBe(true);
+      expect(r.world.stars()).toBeGreaterThanOrEqual(2);
+      expect(r.secs).toBeGreaterThan(20);
+      expect(r.secs).toBeLessThan(70);
+    }
+  });
+  it('beats the first mini boss and the first big boss within a few tries', () => {
+    for (const n of [5, 10]) {
+      let won = false;
+      for (let a = 1; a <= 3 && !won; a++) won = botPlay(n, a).won;
+      expect(won).toBe(true);
+    }
+  });
+  it('is reproducible and eventually dies in endless mode', () => {
+    const a = botPlay(37, 2);
+    const b = botPlay(37, 2);
+    expect(a.world.score).toBe(b.world.score);
+    expect(a.secs).toBe(b.secs);
+    const e = botEndless(3, {}, 120);
+    expect(e.world.score).toBeGreaterThan(500);
+  });
+});

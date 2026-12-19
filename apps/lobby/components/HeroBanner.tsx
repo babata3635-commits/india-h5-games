@@ -7,6 +7,7 @@ import { recordPlay } from "@/lib/store";
 import { SunIcon } from "@/components/GameCard";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 import SpendLeaderboard from "@/components/SpendLeaderboard";
+import { FEATURED_SLUGS, featuredFirst } from "@/lib/game-art";
 
 type Slide = {
   key: string;
@@ -110,13 +111,15 @@ export default function HeroBanner() {
     thumb: g.thumb,
     onClick: () => recordPlay({ slug: g.slug, title: g.title, thumb: g.thumb }),
   });
-  const originals = allGames.filter((g) => g.exclusive && g.banner).map(gameSlide);
+  const originals = featuredFirst(allGames.filter((g) => g.exclusive && g.banner)).map(gameSlide);
   const promos: Slide[] = [
     { key: "drama", badge: t("heroDramaBadge"), title: t("heroDramaTitle"), sub: t("heroDramaSub"), cta: t("heroDramaCta"), href: "/recharge#redeem", glow: "#ff6ec7", bg: "linear-gradient(120deg,#2a0f3d 0%,#5a1f6e 50%,#1a0f2b 100%)", art: <KeyArt /> },
     { key: "first", badge: t("heroFirstBadge"), title: t("heroFirstTitle"), sub: t("heroFirstSub"), cta: t("heroFirstCta"), href: "/recharge", glow: "#f6c453", bg: "linear-gradient(120deg,#3a1f0c 0%,#7a2f3a 50%,#1a1024 100%)", art: <CoinArt /> },
   ];
   // 自研游戏在前，短剧 Key 活动插在第二张之后，首充放最后
-  const slides: Slide[] = [...originals.slice(0, 2), promos[0], ...originals.slice(2), ...(PAY_ENABLED ? [promos[1]] : [])];
+  // 主推游戏连续排在最前，短剧 Key 活动插在它们后面
+  const lead = Math.max(2, FEATURED_SLUGS.length);
+  const slides: Slide[] = [...originals.slice(0, lead), promos[0], ...originals.slice(lead), ...(PAY_ENABLED ? [promos[1]] : [])];
   const n = slides.length;
   const go = (d: number) => setIndex((i) => (i + d + n) % n);
 
