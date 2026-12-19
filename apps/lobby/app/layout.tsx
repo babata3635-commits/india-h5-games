@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import Providers from "@/components/Providers";
 import PortalHeader from "@/components/PortalHeader";
+import SiteFooter from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
   title: { default: "KHELO24 — Play Free H5 Games in India", template: "%s | KHELO24" },
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Providers>
           <PortalHeader />
           {children}
+          <SiteFooter />
         </Providers>
       </body>
     </html>
