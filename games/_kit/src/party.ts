@@ -42,7 +42,13 @@ export interface RoomView {
 }
 
 export type PartyFail =
-  'unsupported' | 'ROOM_NOT_FOUND' | 'ROOM_FULL' | 'IN_PROGRESS' | 'PARTY_UNAVAILABLE' | 'network';
+  | 'unsupported'
+  | 'ROOM_NOT_FOUND'
+  | 'ROOM_FULL'
+  | 'IN_PROGRESS'
+  | 'PARTY_UNAVAILABLE'
+  | 'WRONG_GAME'
+  | 'network';
 
 type Cb = (m: PartyMsg) => void;
 
@@ -71,6 +77,13 @@ export function roomFromUrl(): string | null {
   if (typeof window === 'undefined') return null;
   const v = new URLSearchParams(window.location.search).get('room');
   return v && /^[A-HJKMNP-Z2-9]{6}$/i.test(v) ? v.toUpperCase() : null;
+}
+
+/** 从输入里取出房间码：可以直接输 6 位码，也可以粘贴整条邀请消息或链接 */
+export function parseRoomCode(v: string): string | null {
+  const m = /[?&]room=([A-Za-z0-9]{6})(?![A-Za-z0-9])/.exec(v);
+  const s = (m ? m[1]! : v.replace(/[^A-Za-z0-9]/g, '')).toUpperCase();
+  return /^[A-HJKMNP-Z2-9]{6}$/.test(s) ? s : null;
 }
 
 /** 进过房间后，从地址上去掉 room，刷新页面不会又进去（游戏和大厅同源时才能改到大厅地址） */
@@ -117,11 +130,13 @@ export async function createRoom(
 
 export async function joinRoom(
   code: string,
+  /** 只加入这款游戏的房间（手动输入房间码时防止进错游戏） */
+  gameId?: string,
 ): Promise<{ ok: true; party: Party } | { ok: false; reason: PartyFail }> {
   const t = await getTicket();
   if (typeof t === 'string') return { ok: false, reason: t };
   try {
-    const r = await api<{ status: string; players: number; max: number }>(
+    const r = await api<{ gameId?: string; status: string; players: number; max: number }>(
       t,
       'GET',
       `/party/rooms/${code}`,
@@ -129,6 +144,8 @@ export async function joinRoom(
     if (r.status === 404) return { ok: false, reason: 'ROOM_NOT_FOUND' };
     if (r.status === 503) return { ok: false, reason: 'PARTY_UNAVAILABLE' };
     if (r.status !== 200) return { ok: false, reason: 'network' };
+    if (gameId && r.data.gameId && r.data.gameId !== gameId)
+      return { ok: false, reason: 'WRONG_GAME' };
   } catch {
     return { ok: false, reason: 'network' };
   }
@@ -249,7 +266,7 @@ export class Party {
       const t = ticket;
       if (t) {
         try {
-          const r = await api<{ status: string; players: number; max: number }>(
+          const r = await api<{ gameId?: string; status: string; players: number; max: number }>(
             t,
             'GET',
             `/party/rooms/${this.code}`,
