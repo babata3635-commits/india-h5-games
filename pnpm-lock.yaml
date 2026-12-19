@@ -173,6 +173,28 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
 
+  games/carrom:
+    dependencies:
+      '@khelo/sun-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sun-sdk
+      phaser:
+        specifier: ~3.90.0
+        version: 3.90.0
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vite:
+        specifier: ^7.1.0
+        version: 7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+      vite-node:
+        specifier: ^3.2.0
+        version: 3.2.4(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+
   games/chakka:
     dependencies:
       '@khelo/sun-sdk':
@@ -487,6 +509,28 @@ importers:
       vite:
         specifier: ^7.1.0
         version: 7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+
+  games/sadak:
+    dependencies:
+      '@khelo/sun-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sun-sdk
+      phaser:
+        specifier: ~3.90.0
+        version: 3.90.0
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vite:
+        specifier: ^7.1.0
+        version: 7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+      vite-node:
+        specifier: ^3.2.0
+        version: 3.2.4(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
       vitest:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)

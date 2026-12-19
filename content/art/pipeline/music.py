@@ -560,6 +560,18 @@ TRACKS = {
                 perc={"nagara": "x.......x.......", "kick": "x...x...x...x...", "tom": "....x.....x..x..",
                       "tomhi": ("..o.....o...o...", "..o..o..o.oxoxox"), "clap": "....x.......x...",
                       "shaker": "oooooooooooooooo"}),
+    # Sadak Rush: open-road highway racing — driving bhangra groove, shehnai-style reed lead, sitar answers.
+    "sadak": dict(out="games/sadak/assets/audio/music", bpm=140, root=64, mode="khamaj", mel=PENTA_MAJ, seed=151,
+                  progA=[0, 4, 5, 3], progB=[3, 4, 0, 4], lead="reed", leadB="sitar", feel="busy", bass="bhangra",
+                  bass_kind="synth", pad="strings", drone=False, echo="santoor", swing=.05,
+                  perc={"nagara": "x.......x.......", "kick": "x...x...x...x...", "tom": "....x.....x..x..",
+                        "tomhi": ("..o.....o...o...", "..o..o..o.oxoxox"), "clap": "....x.......x...",
+                        "shaker": "oooooooooooooooo"}),
+    # Carrom Adda: relaxed tea-stall afternoon — santoor + flute over a light tabla groove.
+    "carrom": dict(out="games/carrom/assets/audio/music", bpm=96, root=62, mode="yaman", mel=PENTA_MAJ, seed=167,
+                   progA=[0, 3, 4, 0], progB=[5, 3, 1, 4], lead="flute", leadB="santoor", feel="mid", arp="santoor",
+                   arp_pat=[0, 2, 1, 3, 2, 1, 3, 2], arp_gain=.11, arp_from_start=True, bass="pulse", bass_kind="pluck",
+                   pad="pad", echo="bell", swing=.12),
     "bagh": dict(out="games/bagh/assets/audio/music", bpm=118, root=64, mode="kafi", mel=PENTA_MIN, seed=97,
                  progA=[0, 3, 0, 6], progB=[2, 3, 6, 4], lead="flute", leadB="marimba", feel="mid", arp="marimba",
                  arp_pat=[0, 2, 1, 2, 3, 2, 1, 2], arp_gain=.12, arp_from_start=True, bass="walk", bass_kind="pluck",

@@ -85,6 +85,20 @@ export const HOWTO: Record<string, HowTo> = {
       sunTip("Shot down? Use Sun to revive, get +2 Anaar or skip a stage.", "जेट गिर गया? Sun से रिवाइव करें, +2 अनार लें या स्टेज स्किप करें।"),
     ],
   },
+  sadak: {
+    steps: [
+      { gesture: "tap", icon: "🏍️", en: "Hold the left or right side of the screen to steer around the traffic.", hi: "ट्रैफ़िक से बचने के लिए स्क्रीन का बायाँ या दायाँ हिस्सा दबाए रखें।" },
+      { gesture: "tap", icon: "⚡", en: "Pass close to vehicles and ride behind rivals to fill nitro, then tap NITRO. Finish in the top 3!", hi: "गाड़ियों के पास से निकलें और राइडर्स के पीछे चलकर नाइट्रो भरें, फिर NITRO दबाएँ। टॉप 3 में आएँ!" },
+      sunTip("Use Sun for a crash shield, a full nitro tank, more time in Endless or a skip.", "Sun से क्रैश शील्ड, पूरा नाइट्रो, एंडलेस में ज़्यादा समय या स्किप लें।"),
+    ],
+  },
+  carrom: {
+    steps: [
+      { gesture: "drag", icon: "↔️", en: "Slide the striker along the rail to choose where to shoot from.", hi: "स्ट्राइकर को पट्टी पर खिसकाकर तय करें कि कहाँ से मारना है।" },
+      { gesture: "drag", icon: "🎯", en: "Drag back from the striker and let go. Pocket your white coins, then take and cover the red Queen.", hi: "स्ट्राइकर से पीछे खींचकर छोड़ें। अपनी सफ़ेद गोटियाँ पॉकेट करें, फिर लाल क्वीन लेकर कवर करें।" },
+      sunTip("Use Sun for a pro aim hint, to retake a bad shot or for one more chance.", "Sun से प्रो निशाना, ख़राब शॉट दोबारा या एक और मौक़ा लें।"),
+    ],
+  },
   "sun-runner": {
     steps: [
       { gesture: "tap", icon: "⬆️", en: "Tap to jump. Tap again in the air for a double jump.", hi: "कूदने के लिए टैप करें। हवा में दोबारा टैप करें तो डबल जंप।" },

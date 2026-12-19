@@ -46,9 +46,16 @@ const USED: Record<string, Array<{ item: PriceItem['item']; levels?: [number, nu
     { item: 'skip_level', levels: [1, 999] },
   ],
   goti: [{ item: 'reroll' }, { item: 'shield' }, { item: 'revive', levels: [1, 2] }],
+  carrom: [{ item: 'hint' }, { item: 'reroll' }, { item: 'revive', levels: [1, 2] }],
   kancha: [
     { item: 'revive', levels: [1, 2] },
     { item: 'extra_moves' },
+    { item: 'skip_level', levels: [1, 999] },
+  ],
+  sadak: [
+    { item: 'shield' },
+    { item: 'extra_moves' },
+    { item: 'revive', levels: [1, 2] },
     { item: 'skip_level', levels: [1, 999] },
   ],
   jet: [
