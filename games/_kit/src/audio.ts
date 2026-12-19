@@ -49,6 +49,23 @@ class SfxPlayer {
     }
   }
 
+  /** 循环播放背景音乐（资源 key 默认 'music'，即 assets/audio/music.{ogg,mp3}）。静音设置同样生效；浏览器音频未解锁时等解锁后再开始。 */
+  music(key = 'music', volume = 0.35) {
+    const g = this.game;
+    if (!g || !g.cache.audio.exists(key)) return;
+    if (g.sound.get(key)?.isPlaying) return;
+    const start = () => {
+      try {
+        const m = g.sound.get(key) ?? g.sound.add(key, { loop: true, volume });
+        if (!m.isPlaying) m.play();
+      } catch {
+        /* 忽略 */
+      }
+    };
+    if (g.sound.locked) g.sound.once('unlocked', start);
+    else start();
+  }
+
   toggleMute() {
     this.muted = !this.muted;
     saveJSON(MUTE_KEY, this.muted);

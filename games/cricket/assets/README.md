@@ -13,4 +13,4 @@
 | target_ring | 击球时机圈 |
 | badge_four / badge_six / badge_out | 结果徽章（数字是图形，不需要翻译；文字提示走 i18n `cricket.shot.*`） |
 
-背景：`assets/bg/bg_gully.webp`（1024×768，竖屏时居中裁切）。音效：bat_hit、whoosh、wicket、crowd_cheer、four、six。
+背景：`assets/bg/` 下四个场地 `bg_gully`（街巷）、`bg_rooftop`（黄昏屋顶网）、`bg_beach`（海滩）、`bg_maidan`（大球场），都是 1024×768，球道中线统一在图上 y=662，`src/venue.ts` 按关卡的 `venue` 选图。音效：bat_hit、whoosh、wicket、crowd_cheer、four、six。背景音乐 `audio/music`（32 秒循环，dhol + 拍手 + 铜管旋律）。
