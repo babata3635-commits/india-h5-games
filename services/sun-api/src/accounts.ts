@@ -316,10 +316,9 @@ export async function updateProfile(
   const set: { nickname?: string; avatar?: string; lang?: string } = {};
   if (b.nickname !== undefined) {
     if (typeof b.nickname !== 'string') throw bad('nickname is invalid');
-    // eslint-disable-next-line no-control-regex
     const n = b.nickname
       .normalize('NFC')
-      .replace(/[\u0000-\u001f\u007f<>]/g, '')
+      .replace(/[\p{Cc}<>]/gu, '')
       .replace(/\s+/g, ' ')
       .trim();
     if ([...n].length < 2 || [...n].length > 20) throw bad('nickname must be 2-20 characters');

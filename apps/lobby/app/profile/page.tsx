@@ -309,8 +309,8 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="flex gap-4 px-4 py-3 text-xs font-bold text-[#aaa0bf]">
-            <Link href="/terms" className="hover:text-white">{t("termsLink")}</Link>
-            <Link href="/privacy" className="hover:text-white">{t("privacyLink")}</Link>
+            <Link href="/terms" className="hover:text-white">{t("termsOfService")}</Link>
+            <Link href="/privacy" className="hover:text-white">{t("privacyPolicy")}</Link>
           </div>
           {registered && <button onClick={() => void signOut()} className="block w-full px-4 py-3 text-left text-sm font-black text-[#ff7a9a] hover:bg-[#241d31]">↪ {t("logout")}</button>}
           {SERVER_WALLET && registered && <button onClick={() => setDeleting(true)} className="block w-full px-4 py-3 text-left text-xs font-bold text-[#8f83a8] hover:bg-[#241d31] hover:text-[#ff7a9a]">🗑 {t("deleteAccount")}</button>}

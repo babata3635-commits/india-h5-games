@@ -212,7 +212,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
           )}
 
           <p className="mt-5 text-center text-[11px] leading-5 text-[#756b88]">
-            {t("termsPre")} <Link href="/terms" onClick={onClose} className="font-bold text-[#aaa0bf] underline">{t("termsLink")}</Link> {t("and")} <Link href="/privacy" onClick={onClose} className="font-bold text-[#aaa0bf] underline">{t("privacyLink")}</Link>{t("termsPost")}
+            {t("termsPre")}<Link href="/terms" onClick={onClose} className="font-bold text-[#aaa0bf] underline">{t("termsOfService")}</Link>{t("termsAnd")}<Link href="/privacy" onClick={onClose} className="font-bold text-[#aaa0bf] underline">{t("privacyPolicy")}</Link>{t("termsPost")}
           </p>
         </div>
       </div>
