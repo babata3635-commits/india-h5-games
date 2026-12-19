@@ -61,6 +61,8 @@ jobs:
         working-directory: services/sun-api
         run: |
           sed 's#^ALLOWED_ORIGINS=.*#ALLOWED_ORIGINS=http://localhost:4173#' .dev.vars.example > .dev.vars
+          # 注册 e2e 要在 60 秒内对同一号码发两次验证码
+          echo 'LIMITS_JSON={"otpResendSec":0}' >> .dev.vars
           pnpm db:migrate:local
           nohup pnpm dev > /tmp/sun-api.log 2>&1 &
           for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8787/ && exit 0; sleep 1; done

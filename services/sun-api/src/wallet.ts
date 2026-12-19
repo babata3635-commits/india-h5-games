@@ -2,6 +2,8 @@ import { hashDevice, hashKeyCode, normalizeKeyCode, signTicket, uuid } from './c
 import { getLimits, type Env } from './env';
 import { ApiError } from './errors';
 import { resolvePrice, type Item } from './prices';
+import { vipRedeemBonus } from '@khelo/sun-vip';
+import { getVip } from './vip';
 
 export interface UserRow {
   id: string;
@@ -68,15 +70,21 @@ export async function redeemKey(
   userId: string,
   code: string,
   now: number,
-): Promise<{ ok: true; credited: number; balance: number } | { ok: false; reason: RedeemFailure }> {
+): Promise<
+  | { ok: true; credited: number; vipBonus: number; vipLevel: number | null; balance: number }
+  | { ok: false; reason: RedeemFailure }
+> {
   const normalized = normalizeKeyCode(code);
   if (!normalized) return { ok: false, reason: 'KEY_INVALID' };
+  // VIP 加赠：按兑换前的等级。比例放进同一个事务里按 Key 面额算，Key 没兑换成功就不会生效。
+  const vip = await getVip(env.DB, userId); // 游客为 null：没有加赠
+  const bonusPct = vip?.redeemBonusPct ?? 0;
   const codeHash = await hashKeyCode(env.KEY_PEPPER, normalized);
   const legacyOk = env.LEGACY_KEYS_ENABLED === 'true' ? 1 : 0;
   const redemptionId = `r_${uuid()}`;
   const db = env.DB;
 
-  const [mark, credit] = await db.batch<{ balance: number; amount: number }>([
+  const [mark, credit, , bonus] = await db.batch<{ balance: number; amount: number }>([
     db
       .prepare(
         `UPDATE keys SET redeemed_by = ?1, redeemed_at = ?2, redemption_id = ?3
@@ -103,11 +111,31 @@ export async function redeemKey(
          WHERE k.redemption_id = ?2`,
       )
       .bind(userId, redemptionId, now),
+    // 4) VIP 加赠：单独一笔 bonus 流水（ref = vip:<redemptionId>），加赠为 0 时不写
+    db
+      .prepare(
+        `UPDATE users SET balance = balance + (SELECT amount * ?3 / 100 FROM keys WHERE redemption_id = ?2)
+         WHERE id = ?1 AND ?3 > 0 AND EXISTS (SELECT 1 FROM keys WHERE redemption_id = ?2 AND amount * ?3 / 100 > 0)
+         RETURNING balance`,
+      )
+      .bind(userId, redemptionId, bonusPct),
+    db
+      .prepare(
+        `INSERT INTO ledger (user_id, type, amount, balance_after, ref, item, note, created_at)
+         SELECT u.id, 'bonus', k.amount * ?3 / 100, u.balance, 'vip:' || ?2, 'vip', ?4, ?5
+         FROM keys k JOIN users u ON u.id = ?1
+         WHERE k.redemption_id = ?2 AND ?3 > 0 AND k.amount * ?3 / 100 > 0`,
+      )
+      .bind(userId, redemptionId, bonusPct, `VIP${vip?.level ?? 0} +${bonusPct}%`, now),
   ]);
 
   const credited = mark?.results[0]?.amount;
-  const balance = credit?.results[0]?.balance;
-  if (credited !== undefined && balance !== undefined) return { ok: true, credited, balance };
+  const afterBonus = bonus?.results[0]?.balance;
+  const balance = afterBonus ?? credit?.results[0]?.balance;
+  if (credited !== undefined && balance !== undefined) {
+    const vipBonus = afterBonus !== undefined && vip ? vipRedeemBonus(vip.level, credited) : 0;
+    return { ok: true, credited, vipBonus, vipLevel: vip?.level ?? null, balance };
+  }
 
   const existing = await db
     .prepare('SELECT redeemed_by FROM keys WHERE code_hash = ?')
