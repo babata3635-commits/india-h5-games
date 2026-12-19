@@ -198,6 +198,11 @@
       "name": "Kancha Blast",
       "short": "Aim, fire a stream of marbles and smash the number wall!",
       "store": "Drag to aim your slingshot and let a stream of glass marbles fly. They bounce off the walls and knock numbers off every brick they hit. After each shot the wall moves down a row: clear it before it reaches your line. Grab +1 rings for more marbles, set off cracker crates and fire lightning across whole rows. 999 stages where marbles, power and bricks keep growing, plus an Endless mode for high scores. Use Sun for a jar of +5 marbles, a revive or to skip a stage."
+    },
+    "goti": {
+      "name": "Goti Raja",
+      "short": "Roll the dice, race your gotis home and become the Raja of the board!",
+      "store": "A colourful race board game for 2 to 4 players. Roll a 6 to bring a goti out of your yard, race it round the board and up your home lane. Land on a rival to send them back to their yard, park two gotis together to build a wall, and rest on the marigold squares where nobody can touch you. Climb 12 ranks from Naya Khiladi to Goti Raja against smarter and smarter rivals. Play Classic with 4 gotis or Quick with 2. Use Sun to re-roll the dice, shield a goti or bring back one that was knocked out."
     }
   },
   "runner": {
@@ -798,5 +803,51 @@
     "rowsLeft": "Rows left: {n}",
     "lost": "The wall broke through!",
     "reviveBody": "Blast away the bottom rows and keep playing."
+  },
+  "goti": {
+    "classic": "Classic",
+    "quick": "Quick",
+    "classicSub": "4 gotis each",
+    "quickSub": "2 gotis · faster",
+    "continue": "Continue match",
+    "rank": "Rank",
+    "trophies": "Trophies",
+    "wins": "Wins",
+    "streak": "Best streak",
+    "vs": "{n} players",
+    "you": "You",
+    "yourTurn": "Your turn!",
+    "tapDice": "Tap the dice",
+    "pickGoti": "Tap a goti to move",
+    "needSix": "Roll a 6 to bring a goti out",
+    "noMove": "No move this time",
+    "tripleSix": "Three 6s! Turn lost",
+    "extraSix": "Rolled 6: roll again!",
+    "extraCapture": "Knocked out! Roll again",
+    "extraHome": "Home! Roll again",
+    "captured": "{name} knocked out your goti!",
+    "safe": "Safe square",
+    "jodi": "Wall built! Rivals can't land here",
+    "blocked": "A wall is in the way",
+    "reroll": "Re-roll",
+    "shield": "Shield",
+    "shieldPick": "Tap one of your gotis on the board to shield it",
+    "shieldNone": "No goti on the board to shield",
+    "shielded": "Shielded for 3 turns",
+    "limit": "Limit reached for this match",
+    "reviveTitle": "Goti knocked out!",
+    "reviveBody": "Put it back where it was and keep the race going.",
+    "win": "You are the Raja!",
+    "place": "{n} place",
+    "wonBy": "{name} won the match",
+    "trophyUp": "+{n} trophies",
+    "trophyDown": "{n} trophies",
+    "promoted": "Promoted to {rank}!",
+    "quit": "Leave match? Your progress in this match is saved.",
+    "tutorial": "Tap the dice. Roll a 6 to bring a goti out, then race all your gotis to the crown in the middle!",
+    "p1": "1st",
+    "p2": "2nd",
+    "p3": "3rd",
+    "p4": "4th"
   }
 }

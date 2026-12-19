@@ -107,11 +107,26 @@ export type PassWhy = 'moved' | 'noMove' | 'tripleSix';
 
 export type GameEvent =
   /** 走子。path = 依次经过的每个 progress（含终点，不含起点）；出营时 from=-1, path=[0]。 */
-  | { t: 'move'; color: number; token: number; from: number; to: number; path: number[]; exit: boolean }
+  | {
+      t: 'move';
+      color: number;
+      token: number;
+      from: number;
+      to: number;
+      path: number[];
+      exit: boolean;
+    }
   /** 拐进回家直道（progress 51+）。 */
   | { t: 'enterColumn'; color: number; token: number }
   /** 吃子：victim 的 victimToken 从 progress 被送回营地。 */
-  | { t: 'capture'; color: number; token: number; victim: number; victimToken: number; progress: number }
+  | {
+      t: 'capture';
+      color: number;
+      token: number;
+      victim: number;
+      victimToken: number;
+      progress: number;
+    }
   /** 落点形成 jodi（同色 n 子同格）。 */
   | { t: 'jodi'; color: number; progress: number; count: number }
   | { t: 'home'; color: number; token: number; homeCount: number }
@@ -202,7 +217,8 @@ function blockedFor(s: MatchState, color: number, abs: number): boolean {
   for (const o of s.players) {
     if (o.color === color) continue;
     let n = 0;
-    for (const q of o.pos) if (q >= 0 && q <= LAST_TRACK && (o.color * 13 + q) % TRACK_LEN === abs) n++;
+    for (const q of o.pos)
+      if (q >= 0 && q <= LAST_TRACK && (o.color * 13 + q) % TRACK_LEN === abs) n++;
     if (n >= 2) return true;
   }
   return false;
@@ -270,7 +286,11 @@ export function roll(s: MatchState): number {
   if (s.phase === 'over') throw new Error('goti: match is over');
   if (s.phase === 'roll') s.lastCaptures = [];
   const r = nextRand(s);
-  const die = mercyActive(s) ? (r < 1 / 3 ? 6 : 1 + Math.floor(((r - 1 / 3) / (2 / 3)) * 5)) : 1 + Math.floor(r * 6);
+  const die = mercyActive(s)
+    ? r < 1 / 3
+      ? 6
+      : 1 + Math.floor(((r - 1 / 3) / (2 / 3)) * 5)
+    : 1 + Math.floor(r * 6);
   s.die = Math.min(6, Math.max(1, die));
   s.phase = 'move';
   s.rollNo++;
@@ -349,13 +369,27 @@ export function move(s: MatchState, token: number): GameEvent[] {
       if (o.color === me.color) continue;
       for (let k = 0; k < o.pos.length; k++) {
         const q = o.pos[k]!;
-        if (q < 0 || q > LAST_TRACK || (o.color * 13 + q) % TRACK_LEN !== abs || o.shield[k]! > 0) continue;
+        if (q < 0 || q > LAST_TRACK || (o.color * 13 + q) % TRACK_LEN !== abs || o.shield[k]! > 0)
+          continue;
         o.pos[k] = YARD;
         o.lost++;
         me.captures++;
         captured = true;
-        s.lastCaptures.push({ by: me.color, byToken: token, color: o.color, token: k, progress: q });
-        ev.push({ t: 'capture', color: me.color, token, victim: o.color, victimToken: k, progress: q });
+        s.lastCaptures.push({
+          by: me.color,
+          byToken: token,
+          color: o.color,
+          token: k,
+          progress: q,
+        });
+        ev.push({
+          t: 'capture',
+          color: me.color,
+          token,
+          victim: o.color,
+          victimToken: k,
+          progress: q,
+        });
       }
     }
   }

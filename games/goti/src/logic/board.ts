@@ -27,9 +27,19 @@ const c = (x: number, y: number): Pt => ({ x: x + 0.5, y: y + 0.5 });
 
 // 红方的四分之一圈（13 格），其余旋转得到
 const QUARTER: Pt[] = [
-  c(6, 13), c(6, 12), c(6, 11), c(6, 10), c(6, 9),
-  c(5, 8), c(4, 8), c(3, 8), c(2, 8), c(1, 8), c(0, 8),
-  c(0, 7), c(0, 6),
+  c(6, 13),
+  c(6, 12),
+  c(6, 11),
+  c(6, 10),
+  c(6, 9),
+  c(5, 8),
+  c(4, 8),
+  c(3, 8),
+  c(2, 8),
+  c(1, 8),
+  c(0, 8),
+  c(0, 7),
+  c(0, 6),
 ];
 
 /** 主环 52 格的格中心坐标，下标 = 绝对格号。 */
@@ -53,7 +63,10 @@ export const HOME_COLS: readonly (readonly Pt[])[] = Array.from({ length: COLORS
 export const CENTER: Pt = { x: 7.5, y: 7.5 };
 
 const YARD_RED: Pt[] = [
-  { x: 2, y: 11 }, { x: 4, y: 11 }, { x: 2, y: 13 }, { x: 4, y: 13 },
+  { x: 2, y: 11 },
+  { x: 4, y: 11 },
+  { x: 2, y: 13 },
+  { x: 4, y: 13 },
 ];
 /** 营地 4 个停靠点：YARD_SPOTS[color][token]。 */
 export const YARD_SPOTS: readonly (readonly Pt[])[] = Array.from({ length: COLORS }, (_, col) =>
@@ -61,12 +74,17 @@ export const YARD_SPOTS: readonly (readonly Pt[])[] = Array.from({ length: COLOR
 );
 /** 营地 6×6 区域左上角（格单位）。 */
 export const YARD_RECTS: readonly Pt[] = [
-  { x: 0, y: 9 }, { x: 0, y: 0 }, { x: 9, y: 0 }, { x: 9, y: 9 },
+  { x: 0, y: 9 },
+  { x: 0, y: 0 },
+  { x: 9, y: 0 },
+  { x: 9, y: 9 },
 ];
 
 /** 到家后停在中心各色三角里，按 token 稍微错开。 */
 export const HOME_SPOTS: readonly (readonly Pt[])[] = Array.from({ length: COLORS }, (_, col) =>
-  [0, 1, 2, 3].map((t) => rotN({ x: 7.5 + (t - 1.5) * 0.3, y: 8.45 - Math.abs(t - 1.5) * 0.18 }, col)),
+  [0, 1, 2, 3].map((t) =>
+    rotN({ x: 7.5 + (t - 1.5) * 0.3, y: 8.45 - Math.abs(t - 1.5) * 0.18 }, col),
+  ),
 );
 
 /** progress → 主环绝对格号；不在主环上（营地/直道/到家）返回 null。 */
@@ -96,10 +114,24 @@ export function cellOf(color: number, progress: number, tokenIdx = 0): Pt {
 /** 同格 n 个棋子的扇开偏移（格单位），UI 可再配合缩小棋子。 */
 export function stackOffsets(n: number): Pt[] {
   if (n <= 1) return [{ x: 0, y: 0 }];
-  if (n === 2) return [{ x: -0.17, y: 0 }, { x: 0.17, y: 0 }];
-  if (n === 3) return [{ x: -0.18, y: 0.12 }, { x: 0.18, y: 0.12 }, { x: 0, y: -0.18 }];
+  if (n === 2)
+    return [
+      { x: -0.17, y: 0 },
+      { x: 0.17, y: 0 },
+    ];
+  if (n === 3)
+    return [
+      { x: -0.18, y: 0.12 },
+      { x: 0.18, y: 0.12 },
+      { x: 0, y: -0.18 },
+    ];
   if (n === 4)
-    return [{ x: -0.18, y: -0.18 }, { x: 0.18, y: -0.18 }, { x: -0.18, y: 0.18 }, { x: 0.18, y: 0.18 }];
+    return [
+      { x: -0.18, y: -0.18 },
+      { x: 0.18, y: -0.18 },
+      { x: -0.18, y: 0.18 },
+      { x: 0.18, y: 0.18 },
+    ];
   return Array.from({ length: n }, (_, i) => {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2;
     return { x: Math.cos(a) * 0.24, y: Math.sin(a) * 0.24 };

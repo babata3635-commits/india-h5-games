@@ -55,7 +55,11 @@ const duo = (over: Partial<Parameters<typeof createMatch>[0]> = {}): MatchState 
     ...over,
   });
 const quad = (): MatchState =>
-  createMatch({ seats: [0, 1, 2, 3].map((color) => ({ color, kind: 'ai' as const })), tokens: 4, seed: 1 });
+  createMatch({
+    seats: [0, 1, 2, 3].map((color) => ({ color, kind: 'ai' as const })),
+    tokens: 4,
+    seed: 1,
+  });
 /** 摆子：place(s, {0: [5,-1,-1,-1], 2: [...]}) */
 function place(s: MatchState, pos: Record<number, number[]>): MatchState {
   for (const [c, list] of Object.entries(pos)) playerOf(s, Number(c)).pos = [...list];
@@ -154,7 +158,15 @@ describe('rolling and leaving the yard', () => {
     setDie(s, 6);
     expect(legalMoves(s)).toEqual([0, 1, 2, 3]);
     const ev = move(s, 2);
-    expect(ev[0]).toEqual({ t: 'move', color: 0, token: 2, from: -1, to: 0, path: [0], exit: true });
+    expect(ev[0]).toEqual({
+      t: 'move',
+      color: 0,
+      token: 2,
+      from: -1,
+      to: 0,
+      path: [0],
+      exit: true,
+    });
     expect(last(ev)).toEqual({ t: 'extra', color: 0, why: 'six' });
     expect(s.players[0]!.pos).toEqual([-1, -1, 0, -1]);
     expect(s.phase).toBe('roll');
@@ -181,7 +193,13 @@ describe('rolling and leaving the yard', () => {
     const s = place(duo(), { 0: [10, -1, -1, -1] });
     setDie(s, 4);
     const ev = move(s, 0);
-    expect(ev[0]).toMatchObject({ t: 'move', from: 10, to: 14, path: [11, 12, 13, 14], exit: false });
+    expect(ev[0]).toMatchObject({
+      t: 'move',
+      from: 10,
+      to: 14,
+      path: [11, 12, 13, 14],
+      exit: false,
+    });
     expect(last(ev)).toEqual({ t: 'pass', color: 0, next: 2, why: 'moved' });
   });
   it('a 6 with no legal move still grants the extra roll', () => {
@@ -250,7 +268,11 @@ describe('home', () => {
       passTurn(s);
     }
     expect(playerOf(s, 0).pos).toEqual([52, 55, 56, 56]);
-    expect(stacks(s).map((g) => g.key).sort()).toEqual(['h0_52', 'h0_55', 't17']);
+    expect(
+      stacks(s)
+        .map((g) => g.key)
+        .sort(),
+    ).toEqual(['h0_52', 'h0_55', 't17']);
     // 任何颜色的任何 progress：>50 就没有绝对格
     for (let c = 0; c < 4; c++) for (let p = 51; p <= 56; p++) expect(absCell(c, p)).toBeNull();
   });
@@ -270,7 +292,12 @@ describe('home', () => {
     expect(pl[1]!.progress).toBe(31 + 52);
   });
   it('ranks the rest by tokens home then progress', () => {
-    const s = place(quad(), { 0: [56, 56, 56, 56], 1: [10, 10, -1, -1], 2: [56, -1, -1, -1], 3: [40, 40, 40, 40] });
+    const s = place(quad(), {
+      0: [56, 56, 56, 56],
+      1: [10, 10, -1, -1],
+      2: [56, -1, -1, -1],
+      3: [40, 40, 40, 40],
+    });
     s.winner = 0;
     s.phase = 'over';
     expect(placements(s).map((p) => p.color)).toEqual([0, 2, 3, 1]);
@@ -315,7 +342,14 @@ describe('capture and safe cells', () => {
     setDie(s, 3);
     const ev = move(s, 0);
     expect(types(ev)).toEqual(['move', 'capture', 'extra']);
-    expect(ev[1]).toEqual({ t: 'capture', color: 0, token: 0, victim: 2, victimToken: 0, progress: 4 });
+    expect(ev[1]).toEqual({
+      t: 'capture',
+      color: 0,
+      token: 0,
+      victim: 2,
+      victimToken: 0,
+      progress: 4,
+    });
     expect(last(ev)).toEqual({ t: 'extra', color: 0, why: 'capture' });
     expect(playerOf(s, 2).pos[0]).toBe(YARD);
     expect(playerOf(s, 0).captures).toBe(1);
@@ -384,7 +418,7 @@ describe('shield', () => {
     expect(playerOf(s, 2).pos[0]).toBe(4);
     expect(playerOf(s, 0).pos[0]).toBe(30);
   });
-  it('lasts for the owner\'s next 3 turns', () => {
+  it("lasts for the owner's next 3 turns", () => {
     const s = place(duo(), { 0: [10, -1, -1, -1], 2: [10, -1, -1, -1] });
     applyShield(s, 0, 0);
     const seen: number[] = [];
@@ -466,9 +500,18 @@ describe('turn order', () => {
     expect(s.turnNo).toBe(4);
   });
   it('rejects bad seat lists', () => {
-    expect(() => createMatch({ seats: [{ color: 0, kind: 'human' }], tokens: 4, seed: 1 })).toThrow();
     expect(() =>
-      createMatch({ seats: [{ color: 0, kind: 'human' }, { color: 0, kind: 'ai' }], tokens: 4, seed: 1 }),
+      createMatch({ seats: [{ color: 0, kind: 'human' }], tokens: 4, seed: 1 }),
+    ).toThrow();
+    expect(() =>
+      createMatch({
+        seats: [
+          { color: 0, kind: 'human' },
+          { color: 0, kind: 'ai' },
+        ],
+        tokens: 4,
+        seed: 1,
+      }),
     ).toThrow();
   });
 });
@@ -520,7 +563,14 @@ describe('determinism and serialization', () => {
     const a = run(quad(), 400);
     const b = run(quad(), 400);
     expect(a).toEqual(b);
-    const c = run(createMatch({ seats: [0, 1, 2, 3].map((color) => ({ color, kind: 'ai' as const })), tokens: 4, seed: 2 }), 400);
+    const c = run(
+      createMatch({
+        seats: [0, 1, 2, 3].map((color) => ({ color, kind: 'ai' as const })),
+        tokens: 4,
+        seed: 2,
+      }),
+      400,
+    );
     expect(c).not.toEqual(a);
   });
   it('a JSON round-trip mid-match continues identically', () => {
@@ -546,7 +596,10 @@ describe('ai', () => {
   it('every level finishes matches with legal moves only (2 and 4 seats, both modes)', () => {
     for (const level of AI_LEVELS) {
       for (const tokens of [2, 4] as const) {
-        for (const colors of [[0, 2], [0, 1, 2, 3]]) {
+        for (const colors of [
+          [0, 2],
+          [0, 1, 2, 3],
+        ]) {
           const s = createMatch({
             seats: colors.map((color) => ({ color, kind: 'ai' as const, level })),
             tokens,
@@ -565,7 +618,12 @@ describe('ai', () => {
     }
   });
   it('chooseMove is pure: same answer twice, state untouched', () => {
-    const s = place(quad(), { 0: [5, 20, 33, -1], 1: [3, 9, -1, -1], 2: [40, 2, -1, -1], 3: [11, -1, -1, -1] });
+    const s = place(quad(), {
+      0: [5, 20, 33, -1],
+      1: [3, 9, -1, -1],
+      2: [40, 2, -1, -1],
+      3: [11, -1, -1, -1],
+    });
     setDie(s, 4);
     const snap = JSON.stringify(s);
     for (const level of AI_LEVELS) {
@@ -602,7 +660,8 @@ describe('career', () => {
     expect(RANKS).toHaveLength(12);
     expect(RANKS[0]!.name).toBe('Naya Khiladi');
     expect(RANKS[11]!.name).toBe('Goti Raja');
-    for (let i = 1; i < RANKS.length; i++) expect(RANKS[i]!.trophies).toBeGreaterThan(RANKS[i - 1]!.trophies);
+    for (let i = 1; i < RANKS.length; i++)
+      expect(RANKS[i]!.trophies).toBeGreaterThan(RANKS[i - 1]!.trophies);
     for (const r of RANKS) {
       expect(r.rivals).toHaveLength(r.seats - 1);
       const seats = seatsForRank(r.id, 1);
@@ -640,7 +699,14 @@ describe('career', () => {
     const out = applyResult(save, r);
     expect(save.trophies).toBe(30);
     expect(out.score).toBe(980);
-    expect(out.save).toMatchObject({ trophies: 54, wins: 1, matches: 1, bestScore: 980, winStreak: 1, captures: 2 });
+    expect(out.save).toMatchObject({
+      trophies: 54,
+      wins: 1,
+      matches: 1,
+      bestScore: 980,
+      winStreak: 1,
+      captures: 2,
+    });
     expect(out.promoted).toBe(true);
     expect(out.rankAfter.id).toBe(1);
     const lost = applyResult(out.save, { ...r, won: false, place: 2, tokensHome: 1 });

@@ -43,15 +43,27 @@ export function rankProgress(trophies: number): { rank: RankDef; next: RankDef |
   const rank = rankOf(trophies);
   const next = RANKS[rank.id + 1] ?? null;
   if (!next) return { rank, next, t: 1 };
-  return { rank, next, t: Math.min(1, Math.max(0, (trophies - rank.trophies) / (next.trophies - rank.trophies))) };
+  return {
+    rank,
+    next,
+    t: Math.min(1, Math.max(0, (trophies - rank.trophies) / (next.trophies - rank.trophies))),
+  };
 }
 
 /** 该段位排位赛的座位：人类拿 humanColor，对手按顺时针依次入座；2 人局坐对面。 */
 export function seatsForRank(rankId: number, humanColor = 0): SeatDef[] {
   const r = RANKS[Math.min(MAX_RANK, Math.max(0, rankId))]!;
   const human: SeatDef = { color: humanColor, kind: 'human' };
-  if (r.seats === 2) return [human, { color: (humanColor + 2) % 4, kind: 'ai', level: r.rivals[0]! }];
-  return [human, ...r.rivals.map((level, i): SeatDef => ({ color: (humanColor + i + 1) % 4, kind: 'ai', level }))];
+  if (r.seats === 2)
+    return [human, { color: (humanColor + 2) % 4, kind: 'ai', level: r.rivals[0]! }];
+  return [
+    human,
+    ...r.rivals.map((level, i): SeatDef => ({
+      color: (humanColor + i + 1) % 4,
+      kind: 'ai',
+      level,
+    })),
+  ];
 }
 
 const TROPHY_4 = [30, 12, -6, -16];
@@ -89,7 +101,10 @@ export function resultOf(s: MatchState, color: number): MatchResult {
 }
 
 /** 单局得分：每个到家的子 100，每次吃子 40，获胜 +500，再乘 (1 + 0.05×段位)，封顶 3000。 */
-export function matchScore(r: Pick<MatchResult, 'won' | 'tokensHome' | 'captures'>, rankId = 0): number {
+export function matchScore(
+  r: Pick<MatchResult, 'won' | 'tokensHome' | 'captures'>,
+  rankId = 0,
+): number {
   const base = 100 * Math.max(0, r.tokensHome) + 40 * Math.max(0, r.captures) + (r.won ? 500 : 0);
   const mult = 1 + 0.05 * Math.min(MAX_RANK, Math.max(0, rankId));
   return Math.min(MAX_MATCH_SCORE, Math.round(base * mult));
@@ -159,5 +174,12 @@ export function applyResult(save: GotiSave, r: MatchResult, ranked = true): Resu
     resume: null,
   };
   const rankAfter = rankOf(trophies);
-  return { save: next, score, trophyDelta: delta, rankBefore, rankAfter, promoted: rankAfter.id > rankBefore.id };
+  return {
+    save: next,
+    score,
+    trophyDelta: delta,
+    rankBefore,
+    rankAfter,
+    promoted: rankAfter.id > rankBefore.id,
+  };
 }

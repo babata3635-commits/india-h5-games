@@ -193,7 +193,8 @@ function captureGain(s: MatchState, me: PlayerState, to: number): number {
   for (const o of s.players) {
     if (o.color === me.color) continue;
     o.pos.forEach((q, k) => {
-      if (q >= 0 && q <= LAST_TRACK && (o.color * 13 + q) % TRACK_LEN === abs && o.shield[k]! === 0) g += 30 + q;
+      if (q >= 0 && q <= LAST_TRACK && (o.color * 13 + q) % TRACK_LEN === abs && o.shield[k]! === 0)
+        g += 30 + q;
     });
   }
   return g;

@@ -16,7 +16,8 @@ function play(s: MatchState): Out {
   let guard = 0;
   while (s.phase !== 'over') {
     aiStep(s, current(s).level ?? 'normal');
-    if (++guard > TURN_CAP * 4 || s.turnNo > TURN_CAP) throw new Error(`match hung: seed rng=${s.rng} turns=${s.turnNo}`);
+    if (++guard > TURN_CAP * 4 || s.turnNo > TURN_CAP)
+      throw new Error(`match hung: seed rng=${s.rng} turns=${s.turnNo}`);
   }
   return {
     winner: s.winner!,
@@ -68,16 +69,26 @@ for (const [a, b] of pairs) {
 }
 console.log(`hard vs easy  Quick (2 tokens)  ${pct(duel('hard', 'easy', 2, N))}`);
 console.log(`hard vs easy  jodiBlock=off     ${pct(duel('hard', 'easy', 4, N, false))}`);
-if (hardVsEasy <= 0.65) throw new Error(`hard should beat easy >65% in 1v1, got ${pct(hardVsEasy)}`);
+if (hardVsEasy <= 0.65)
+  throw new Error(`hard should beat easy >65% in 1v1, got ${pct(hardVsEasy)}`);
 
 console.log(`\n== 4 seats Classic: one X vs three Y (fair share 25%) ==`);
-for (const [a, b] of [['normal', 'easy'], ['hard', 'easy'], ['hard', 'normal'], ['raja', 'hard']] as [AiLevel, AiLevel][]) {
+for (const [a, b] of [
+  ['normal', 'easy'],
+  ['hard', 'easy'],
+  ['hard', 'normal'],
+  ['raja', 'hard'],
+] as [AiLevel, AiLevel][]) {
   let win = 0;
   const n = Math.max(40, Math.floor(N / 2));
   for (let i = 0; i < n; i++) {
     const ac = i % 4;
     const s = createMatch({
-      seats: [0, 1, 2, 3].map((color) => ({ color, kind: 'ai' as const, level: color === ac ? a : b })),
+      seats: [0, 1, 2, 3].map((color) => ({
+        color,
+        kind: 'ai' as const,
+        level: color === ac ? a : b,
+      })),
       tokens: 4,
       seed: 50_000 + i * 104729,
       first: (i >> 2) % 4,
@@ -113,10 +124,16 @@ for (const tokens of [4, 2] as const) {
       total++;
     }
     console.log(
-      `${(tokens === 4 ? 'Classic' : 'Quick').padEnd(8)} ${String(seats).padStart(5)}  ${(turns / n).toFixed(0).padStart(8)}  ${(rolls / n)
+      `${(tokens === 4 ? 'Classic' : 'Quick').padEnd(8)} ${String(seats).padStart(5)}  ${(turns / n).toFixed(0).padStart(8)}  ${(
+        rolls / n
+      )
         .toFixed(0)
-        .padStart(8)}  ${String(maxTurns).padStart(8)}  ${(caps / n).toFixed(1).padStart(11)}  ${(turns / n / seats).toFixed(0).padStart(10)}`,
+        .padStart(
+          8,
+        )}  ${String(maxTurns).padStart(8)}  ${(caps / n).toFixed(1).padStart(11)}  ${(turns / n / seats).toFixed(0).padStart(10)}`,
     );
   }
 }
-console.log(`\n${total} matches, none hung (cap ${TURN_CAP} turns). ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+console.log(
+  `\n${total} matches, none hung (cap ${TURN_CAP} turns). ${((Date.now() - t0) / 1000).toFixed(1)}s`,
+);
