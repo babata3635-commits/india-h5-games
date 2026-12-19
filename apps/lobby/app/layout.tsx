@@ -11,7 +11,15 @@ export const metadata: Metadata = {
   description: HOME_META.en.description,
   manifest: "/manifest.json",
   applicationName: SITE_NAME,
-  icons: { icon: "/icons/icon.svg" },
+  // 浏览器标签页图标 = 阳光符号。Safari 不认 SVG 图标，所以同时给 ico/png。
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+  },
   formatDetection: { telephone: false },
   openGraph: { siteName: SITE_NAME, type: "website", locale: "en_IN", images: [{ url: DEFAULT_OG_IMAGE, alt: SITE_NAME }] },
   twitter: { card: "summary_large_image" },
