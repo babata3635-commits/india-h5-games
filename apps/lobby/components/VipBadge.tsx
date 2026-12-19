@@ -270,7 +270,7 @@ export function VipTag({ level, height = 16, className = "", icon = true }: { le
   if (icon) {
     return (
       <span className={`inline-flex shrink-0 items-center ${className}`} style={{ gap: Math.max(1, Math.round(height * 0.1)) }}>
-        <VipBadge level={lv} size={Math.round(height * 1.9)} mini={height < 24} />
+        <VipBadge level={lv} size={Math.round(height * 2.3)} />
         <VipTag level={lv} height={height} icon={false} />
       </span>
     );
@@ -365,7 +365,7 @@ export function VipAvatar({ level, size = 40, children, className = "", onClick,
       </span>
       {badge && (
         <span aria-hidden className="pointer-events-none absolute" style={{ right: -Math.round(size * 0.1), bottom: -Math.round(size * 0.1) }}>
-          <VipBadge level={lv} size={Math.max(16, Math.round(size * (size < 40 ? 0.58 : 0.46)))} mini={size < 56} />
+          <VipBadge level={lv} size={Math.max(18, Math.round(size * (size < 40 ? 0.56 : 0.5)))} />
         </span>
       )}
       {crown && (
