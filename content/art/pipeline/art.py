@@ -322,5 +322,166 @@ g += f'<rect y="560" width="1024" height="208" fill="#C9B79C"/><rect y="560" wid
 g += f'<rect x="200" y="620" width="624" height="80" fill="#E3D2B4" stroke="#B49E7E" stroke-width="3"/><path d="M300 620 v80 M724 620 v80" stroke="#fff" stroke-width="5"/>'
 add("cricket_bg", "bg_gully", 1024, 768, g)
 
+# ---- round 2 (appended into art.py): cricket venues + runner customers ----
+def _pitch(ground, strip, edge, crease="#fff"):
+    return (f'<rect y="560" width="1024" height="208" fill="{ground}"/><rect y="560" width="1024" height="8" fill="{INK}" opacity=".25"/>'
+            f'<rect x="200" y="620" width="624" height="80" fill="{strip}" stroke="{edge}" stroke-width="3"/><path d="M300 620 v80 M724 620 v80" stroke="{crease}" stroke-width="5"/>')
+
+
+def _sky(top, bot, gid="s"):
+    return (f'<defs><linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bot}"/></linearGradient></defs>'
+            f'<rect width="1024" height="768" fill="url(#{gid})"/>')
+
+
+def _kite(x, y, col, s=1):
+    return (f'<g transform="translate({x} {y}) scale({s})"><path d="M0 -26 L20 0 L0 26 L-20 0Z" fill="{col}" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<path d="M0 -26 V26 M-20 0 H20" stroke="{INK}" stroke-width="1.5" opacity=".5"/><path d="M0 26 q-8 30 10 60" fill="none" stroke="{INK}" stroke-width="2"/></g>')
+
+
+# Rooftop nets at sunset: distant rooftops with water tanks, kites, a parapet and practice net
+rng2 = random.Random(11)
+g = _sky("#F7A072", "#FFE0A3")
+g += f'<circle cx="820" cy="300" r="70" fill="#FFD27A" opacity=".9"/>'
+x = -20
+while x < 1024:  # far roofline silhouettes
+    w = rng2.randint(70, 140); h = rng2.randint(60, 170)
+    g += f'<rect x="{x}" y="{470 - h}" width="{w}" height="{h + 100}" fill="#C98C8C" opacity=".75"/>'
+    if rng2.random() < .5:
+        g += f'<rect x="{x + 14}" y="{470 - h - 28}" width="30" height="28" rx="4" fill="#B57878"/>'
+    x += w
+x = -10
+cols = ["#F2B5A0", "#E8C39E", "#D9A3B5", "#F6D58E"]
+i = 0
+while x < 1024:  # nearer rooftops with tanks + dish + clotheslines
+    w = rng2.randint(150, 220); h = rng2.randint(70, 140); c = cols[i % 4]
+    g += f'<rect x="{x}" y="{520 - h}" width="{w}" height="{h + 60}" fill="{c}" stroke="{INK}" stroke-width="4"/>'
+    g += f'<rect x="{x}" y="{520 - h - 10}" width="{w}" height="12" fill="#fff" opacity=".5" stroke="{INK}" stroke-width="3"/>'
+    if i % 2 == 0:
+        g += (f'<rect x="{x + 24}" y="{520 - h - 58}" width="46" height="48" rx="8" fill="#3A4A7A" stroke="{INK}" stroke-width="4"/>'
+              f'<rect x="{x + 24}" y="{520 - h - 58}" width="46" height="10" rx="5" fill="#4E62A0"/>')
+    else:
+        g += (f'<path d="M{x + w - 60} {520 - h - 40} a26 26 0 0 0 40 30Z" fill="#E9EDF5" stroke="{INK}" stroke-width="3"/>'
+              f'<path d="M{x + w - 40} {520 - h - 10} v-14" stroke="{INK}" stroke-width="3"/>')
+    for wx in range(x + 20, x + w - 30, 52):
+        g += f'<rect x="{wx}" y="{520 - h + 26}" width="28" height="34" rx="3" fill="#FFE7A8" stroke="{INK}" stroke-width="3"/>'
+    x += w; i += 1
+g += _kite(150, 120, C["rose"]) + _kite(420, 70, C["teal"], .8) + _kite(640, 160, C["gold"], .7) + _kite(940, 110, C["purple"], .9)
+# parapet wall + practice net posts behind pitch
+g += f'<rect y="520" width="1024" height="44" fill="#E6D3BC" stroke="{INK}" stroke-width="4"/>' + "".join(
+    f'<rect x="{px}" y="520" width="8" height="44" fill="#CDB89E"/>' for px in range(60, 1024, 120))
+g += _pitch("#B99A84", "#7DA37A", "#5E7F5B")  # green practice mat on a terrace
+g += "".join(f'<rect x="{tx}" y="{ty}" width="60" height="30" fill="none" stroke="#A3846E" stroke-width="2"/>' for tx in range(0, 1024, 60) for ty in (710, 740))
+g += (f'<path d="M150 400 v220 M874 400 v220" stroke="#5A4A3A" stroke-width="8"/><path d="M150 400 H874" stroke="#5A4A3A" stroke-width="5"/>'
+      f'<path d="M150 400 L150 620 M874 400 L874 620" stroke="{INK}" stroke-width="2"/>'
+      + "".join(f'<path d="M{nx} 400 V560" stroke="#fff" stroke-width="1.5" opacity=".35"/>' for nx in range(170, 874, 22))
+      + "".join(f'<path d="M150 {ny} H874" stroke="#fff" stroke-width="1.5" opacity=".35"/>' for ny in range(420, 560, 22)))
+add("cricket_bg", "bg_rooftop", 1024, 768, g)
+
+# Beach cup: sea, waves, palms, a snack stall with striped awning, umbrellas
+g = _sky("#7FD8EE", "#E8FBFF")
+g += f'<circle cx="160" cy="130" r="50" fill="#FFE27A"/><circle cx="160" cy="130" r="70" fill="#FFE27A" opacity=".3"/>'
+for cx, cy, s in ((380, 120, 1), (700, 90, .8), (900, 170, .6)):
+    g += f'<g transform="translate({cx} {cy}) scale({s})"><ellipse cx="0" cy="0" rx="60" ry="22" fill="#fff"/><ellipse cx="-30" cy="-12" rx="30" ry="20" fill="#fff"/><ellipse cx="25" cy="-14" rx="34" ry="24" fill="#fff"/></g>'
+g += f'<rect y="380" width="1024" height="120" fill="#2FA4C9"/><rect y="380" width="1024" height="14" fill="#7FD1F2"/>'
+g += "".join(f'<path d="M{wx} {wy} q20 -10 40 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>' for wx, wy in
+             ((60, 420), (260, 450), (480, 415), (700, 455), (880, 425), (150, 480), (600, 485)))
+g += f'<path d="M80 400 l40 -26 l0 26Z M90 400 h60 l-8 10 h-46Z" fill="#fff" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+g += f'<path d="M0 500 Q256 470 512 500 T1024 500 V560 H0Z" fill="#F2DCA2"/><path d="M0 500 Q256 470 512 500 T1024 500" fill="none" stroke="#fff" stroke-width="6" opacity=".8"/>'
+
+
+def palm(x, y, s=1, flip=1):
+    leaves = "".join(f'<path d="M0 0 q{flip * dx * .5} {-40 + dy * .2} {flip * dx} {dy}" fill="none" stroke="{INK}" stroke-width="16" stroke-linecap="round"/>'
+                     f'<path d="M0 0 q{flip * dx * .5} {-40 + dy * .2} {flip * dx} {dy}" fill="none" stroke="#3E9E45" stroke-width="10" stroke-linecap="round"/>'
+                     for dx, dy in ((90, 10), (-80, 20), (50, 50), (-40, 55), (110, -30), (-100, -20)))
+    return (f'<g transform="translate({x} {y}) scale({s})"><path d="M0 0 q{-20 * flip} 120 {10 * flip} 240" fill="none" stroke="{INK}" stroke-width="26" stroke-linecap="round"/>'
+            f'<path d="M0 0 q{-20 * flip} 120 {10 * flip} 240" fill="none" stroke="#B07A4A" stroke-width="18" stroke-linecap="round"/>{leaves}'
+            f'<circle cx="-8" cy="8" r="9" fill="#7A4E2A" stroke="{INK}" stroke-width="3"/><circle cx="8" cy="10" r="9" fill="#7A4E2A" stroke="{INK}" stroke-width="3"/></g>')
+
+
+g += palm(70, 300, 1.05) + palm(960, 320, .95, -1)
+# snack stall
+g += (f'<rect x="640" y="440" width="160" height="110" fill="#FFF4DC" stroke="{INK}" stroke-width="4"/>'
+      f'<path d="M624 440 h192 l-14 -40 h-164Z" fill="#fff" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+      + "".join(f'<path d="M{638 + k * 32} 400 h16 l6 40 h-16Z" fill="{C["orange"]}"/>' for k in range(6))
+      + f'<rect x="660" y="470" width="120" height="16" rx="6" fill="{C["gold"]}" stroke="{INK}" stroke-width="3"/>'
+      + "".join(f'<circle cx="{672 + k * 24}" cy="508" r="9" fill="{c}" stroke="{INK}" stroke-width="3"/>' for k, c in enumerate([C["leaf"], C["saffron"], C["rose"], C["gold"], C["sky"]])))
+for ux, col in ((300, C["rose"]), (480, C["teal"])):
+    g += (f'<path d="M{ux} 548 v-90" stroke="{INK}" stroke-width="5"/>'
+          f'<path d="M{ux - 70} 462 Q{ux} 400 {ux + 70} 462Z" fill="{col}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+          f'<path d="M{ux - 24} 462 Q{ux} 410 {ux + 24} 462" fill="#fff" opacity=".6"/>')
+g += _pitch("#E6D09A", "#D8B979", "#B89A5E")
+g += "".join(f'<circle cx="{sx}" cy="{sy}" r="{r}" fill="#C9AE76" opacity=".6"/>' for sx, sy, r in ((80, 600, 5), (900, 720, 6), (150, 740, 4), (960, 610, 4), (520, 740, 5)))
+g += f'<path d="M60 720 l14 -10 l14 10 l-6 14 h-16Z" fill="{C["saffron"]}" stroke="{INK}" stroke-width="3"/>'  # starfish-ish shell
+add("cricket_bg", "bg_beach", 1024, 768, g)
+
+# Big maidan: wide green field, tree line, small pavilion with flags, stands with tiny crowd
+g = _sky("#86D6E8", "#E9FFF2")
+for cx, cy, s in ((200, 110, .9), (620, 70, 1.1), (900, 140, .7)):
+    g += f'<g transform="translate({cx} {cy}) scale({s})"><ellipse cx="0" cy="0" rx="60" ry="22" fill="#fff"/><ellipse cx="-30" cy="-12" rx="30" ry="20" fill="#fff"/><ellipse cx="25" cy="-14" rx="34" ry="24" fill="#fff"/></g>'
+for k in range(-1, 20):  # tree line
+    tx = k * 58 + (k % 3) * 8; ty = 360 + (k % 2) * 10
+    g += f'<circle cx="{tx}" cy="{ty}" r="{40 + (k % 3) * 8}" fill="{["#4FA65A", "#3E9150", "#5CB85F"][k % 3]}" stroke="{INK}" stroke-width="4"/>'
+# pavilion
+g += (f'<rect x="380" y="250" width="264" height="150" fill="#FFF4DC" stroke="{INK}" stroke-width="4"/>'
+      f'<path d="M360 250 L512 190 L664 250Z" fill="{C["orange"]}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+      f'<circle cx="512" cy="228" r="14" fill="{C["gold"]}" stroke="{INK}" stroke-width="3"/>'
+      + "".join(f'<rect x="{px}" y="290" width="34" height="50" rx="16" fill="#5A6B8C" stroke="{INK}" stroke-width="3"/>' for px in range(400, 640, 52))
+      + "".join(f'<rect x="{px}" y="250" width="12" height="150" fill="#F1E2C4" stroke="{INK}" stroke-width="2"/>' for px in (380, 632)))
+for fx, col in ((420, C["teal"]), (512, C["rose"]), (604, C["leaf"])):
+    g += f'<path d="M{fx} 250 v-70" stroke="{INK}" stroke-width="3"/><path d="M{fx} 180 l32 9 l-32 9Z" fill="{col}" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round"/>'
+# stands with crowd dots
+rngc = random.Random(5)
+for sx0, sx1 in ((0, 360), (664, 1024)):
+    g += f'<path d="M{sx0} 470 L{sx0} 390 L{sx1} 420 L{sx1} 470Z" fill="#9AA5B8" stroke="{INK}" stroke-width="4"/>'
+    for row in range(3):
+        for k in range(sx0 + 14, sx1 - 10, 22):
+            yy = 405 + row * 20 + (k - sx0) * 30 / (sx1 - sx0) * (1 if sx0 == 0 else 1)
+            col = rngc.choice([C["rose"], C["gold"], C["teal"], C["saffron"], "#fff", C["purple"], C["leaf"]])
+            g += f'<circle cx="{k}" cy="{yy:.0f}" r="7" fill="{col}" stroke="{INK}" stroke-width="2"/>'
+g += f'<rect y="470" width="1024" height="90" fill="#7DBB66"/><path d="M0 470 H1024" stroke="#fff" stroke-width="5"/>'
+g += "".join(f'<rect x="{k * 128}" y="470" width="64" height="90" fill="#8CC872"/>' for k in range(8))
+g += _pitch("#93BF73", "#D9C58E", "#B8A266")
+g += "".join(f'<rect x="{k * 128}" y="560" width="64" height="208" fill="#A0CC82" opacity=".6"/>' for k in range(8))
+g += f'<rect x="200" y="620" width="624" height="80" fill="#D9C58E" stroke="#B8A266" stroke-width="3"/><path d="M300 620 v80 M724 620 v80" stroke="#fff" stroke-width="5"/>'
+add("cricket_bg", "bg_maidan", 1024, 768, g)
+
+# ---- runner customers (stand at the doorstep when a delivery completes) ----
+from chars import person
+CUST = {
+    "aunty": dict(skin="#B9784A", skinl="#D9A06E", skind="#94592F", hair="#2B2238", cap=None, shirt="#E84A7F", shirtl="#F27AA3", shirtd="#B8325E",
+                  stripe="#FFC93C", shorts="#E84A7F", shortsd="#B8325E", shoe="#FFC93C", shoed="#D9A030"),
+    "uncle": dict(skin="#A86A3E", skinl="#CF915F", skind="#83502B", hair="#E9EDF5", cap=None, shirt="#FFF4DC", shirtl="#FFFFFF", shirtd="#E3D2B4",
+                  stripe=None, shorts="#7B4FC9", shortsd="#5B3A99", shoe="#8A5A3B", shoed="#6B4226"),
+    "kid": dict(skin="#C68A5A", skinl="#E0AC7E", skind="#9C653A", hair="#1E1A26", cap=None, shirt="#FFC93C", shirtl="#FFE07A", shirtd="#D9A030",
+                stripe="#1FA398", shorts="#2F80ED", shortsd="#1D5FB8", shoe="#5BBA47", shoed="#3F8F30"),
+}
+
+
+for kind, o in CUST.items():
+    for pose, (armF, armB, face) in {"wait": ((4, 6), (-4, 4), "focus"), "happy": ((95, 45), (-20, 10), "happy")}.items():
+        body = person(dict(o, face=face), dict(lean=-2, legF=(6, 0), legB=(-6, 0), armF=armF, armB=armB, dy=0), W=140, H=200, hip=(70, 126))
+        hx, hy = 76, 56  # head centre for this rig/hip
+        if kind == "aunty":
+            body += (f'<circle cx="{hx - 20}" cy="{hy - 20}" r="11" fill="#2B2238" stroke="{INK}" stroke-width="3"/>'
+                     f'<circle cx="{hx + 9}" cy="{hy - 9}" r="2.8" fill="{C["red"]}"/>'
+                     f'<circle cx="{hx - 12}" cy="{hy + 16}" r="3.5" fill="{C["gold"]}" stroke="{INK}" stroke-width="1.5"/>')
+        elif kind == "uncle":
+            body += (f'<path d="M{hx + 7} {hy + 10} q6 -4 12 0 q-6 3 -12 0Z" fill="#E9EDF5" stroke="{INK}" stroke-width="2"/>'
+                     f'<circle cx="{hx + 11}" cy="{hy + 2}" r="8" fill="none" stroke="{INK}" stroke-width="2.5"/><path d="M{hx + 3} {hy} h-12" stroke="{INK}" stroke-width="2.5"/>')
+        else:
+            body += f'<path d="M{hx - 4} {hy - 26} q4 -12 12 -8 q-2 6 -12 8Z" fill="#1E1A26"/>'
+        if pose == "happy":
+            body += "".join(f'<path d="M{x0} {y0} l4 -10 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4Z" fill="{C["gold"]}" stroke="{INK}" stroke-width="2"/>' for x0, y0 in ((16, 30), (118, 24)))
+        # customers face left, towards the runner coming in from the left
+        add("runner", f"cust_{kind}_{pose}", 140, 200, f'<g transform="translate(140 0) scale(-1 1)">{body}</g>')
+# doorstep prop the customer stands in front of
+add("runner", "door", 160, 220,
+    f'<rect x="10" y="10" width="140" height="200" rx="6" fill="#8A5A3B" stroke="{INK}" stroke-width="5"/>'
+    f'<rect x="26" y="26" width="108" height="184" rx="4" fill="#A0704C" stroke="{INK}" stroke-width="4"/>'
+    f'<path d="M26 26 h108 v20 h-108Z" fill="{C["saffron"]}"/>' + "".join(f'<circle cx="{34 + k * 13}" cy="36" r="5" fill="{[C["gold"], C["orange"]][k % 2]}"/>' for k in range(8))
+    + f'<circle cx="116" cy="120" r="6" fill="{C["gold"]}" stroke="{INK}" stroke-width="3"/><rect x="0" y="206" width="160" height="12" rx="3" fill="#CDB89E" stroke="{INK}" stroke-width="3"/>')
+add("runner", "bubble_heart", 96, 88, f'<path d="M10 10 h76 a8 8 0 0 1 8 8 v40 a8 8 0 0 1 -8 8 h-40 l-14 16 l-2 -16 h-20 a8 8 0 0 1 -8 -8 v-40 a8 8 0 0 1 8 -8Z" fill="#fff" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+    f'<path d="M48 54 C30 42 28 32 34 26 C40 20 46 24 48 30 C50 24 56 20 62 26 C68 32 66 42 48 54Z" fill="{C["rose"]}" stroke="{INK}" stroke-width="3"/>')
+
 json.dump(items, open(os.path.join(OUT, "manifest.json"), "w"), indent=1)
 print(len(items), "sprites")

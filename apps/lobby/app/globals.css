@@ -2,7 +2,7 @@
 :root { --ink:#f7f3ff; --muted:#aaa0bf; --cream:#0f0b15; --lime:#f6c453; --orange:#e755a7; --line:#29233a; }
 * { box-sizing:border-box; }
 html { background:#0f0b15; }
-body { margin:0; color:var(--ink); background:radial-gradient(circle at 50% -20%,#2a1835 0,#0f0b15 45%); font-family:Arial, Helvetica, sans-serif; }
+body { margin:0; color:var(--ink); background:radial-gradient(circle at 50% -20%,#2a1835 0,#0f0b15 45%); font-family:system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif; }
 button,input { font:inherit; }
 ::selection { background:#e755a7; color:white; }
 .game-card { transition:transform .2s ease, box-shadow .2s ease; }
@@ -12,3 +12,10 @@ button,input { font:inherit; }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { transition:none !important; } }
 @keyframes k24-load { from { transform: translateX(-100%);} to { transform: translateX(340%);} }
 .k24-loadbar { animation: k24-load 1.2s ease-in-out infinite; }
+/* 首页轮播：进度条走满触发翻页；鼠标悬停时暂停 */
+@keyframes k24-hero-bar { from { transform: scaleX(0);} to { transform: scaleX(1);} }
+.k24-hero-bar { transform-origin:left center; animation: k24-hero-bar linear forwards; }
+.k24-hero:hover .k24-hero-bar { animation-play-state: paused; }
+/* Top 5 的大号描边名次 */
+.k24-rank { font-style:italic; font-weight:900; line-height:.8; color:transparent; -webkit-text-stroke:2px #f6c453; text-shadow:0 0 22px rgba(246,196,83,.35); }
+.k24-rank-1 { color:#f6c453; -webkit-text-stroke:0; }

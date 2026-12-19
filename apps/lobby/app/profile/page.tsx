@@ -39,7 +39,7 @@ export default function ProfilePage() {
   }
 
   const favGames = favs.map((s) => games.find((g) => g.slug === s)).filter(Boolean) as typeof games;
-  const dateFmt = (ms: number) => new Date(ms).toLocaleString(lang === "zh" ? "zh-CN" : lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const dateFmt = (ms: number) => new Date(ms).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short" });
   const saveName = () => { const n = name.trim().slice(0, 20); if (n) updateUser({ nickname: n }); setEditing(false); };
 
   return (

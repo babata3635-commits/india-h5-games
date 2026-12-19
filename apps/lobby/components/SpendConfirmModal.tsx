@@ -10,13 +10,11 @@ export const ITEM_ICON: Record<SunItem, string> = { revive: "💖", skip_level: 
 export const ITEM_LABEL: Record<Lang, Record<SunItem, string>> = {
   en: { revive: "Revive", skip_level: "Skip level", extra_moves: "Extra moves", hint: "Hint", reroll: "Re-roll", shield: "Start shield" },
   hi: { revive: "रिवाइव", skip_level: "लेवल स्किप", extra_moves: "अतिरिक्त चालें", hint: "हिंट", reroll: "दोबारा पासा", shield: "शुरुआती शील्ड" },
-  zh: { revive: "复活", skip_level: "跳过本关", extra_moves: "加步数", hint: "提示", reroll: "重掷骰子", shield: "开局护盾" },
 };
 
 const TEXT: Record<Lang, { title: string; level: (n: number) => string; balance: string; after: string; cancel: string; confirm: (p: string) => string }> = {
   en: { title: "Use Sun?", level: (n) => `Level ${n}`, balance: "Balance", after: "After", cancel: "Cancel", confirm: (p) => `Use ☀ ${p}` },
   hi: { title: "Sun इस्तेमाल करें?", level: (n) => `लेवल ${n}`, balance: "बैलेंस", after: "बाद में", cancel: "रद्द करें", confirm: (p) => `☀ ${p} इस्तेमाल करें` },
-  zh: { title: "使用阳光？", level: (n) => `第 ${n} 关`, balance: "当前余额", after: "使用后", cancel: "取消", confirm: (p) => `使用 ☀ ${p}` },
 };
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
