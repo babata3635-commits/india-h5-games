@@ -10,3 +10,15 @@ export type GameArt = { cover: string; banner: string; poster: string };
 export const GAME_ART: Record<string, GameArt> = Object.fromEntries(
   ART_SLUGS.map((slug) => [slug, { cover: `/covers/${slug}.webp`, banner: `/banners/${slug}.webp`, poster: `/posters/${slug}.webp` }]),
 );
+
+// 首页主推：这些游戏排在轮播、自研精品和 Top 5 的最前面（按这里的顺序）。改主推就改这一行。
+export const FEATURED_SLUGS: readonly string[] = ["drop", "mines", "kancha"];
+
+/** 把主推游戏按 FEATURED_SLUGS 的顺序挪到最前，其余保持原顺序。 */
+export function featuredFirst<T extends { slug: string }>(list: T[]): T[] {
+  const rank = (slug: string) => {
+    const i = FEATURED_SLUGS.indexOf(slug);
+    return i === -1 ? FEATURED_SLUGS.length : i;
+  };
+  return list.map((g, i) => ({ g, i })).sort((a, b) => rank(a.g.slug) - rank(b.g.slug) || a.i - b.i).map((x) => x.g);
+}
