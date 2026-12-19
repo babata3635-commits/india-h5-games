@@ -27,6 +27,19 @@ import {
   revokeBatch,
 } from './keys-admin';
 import {
+  adminTransfers,
+  friendsOverview,
+  myTransfers,
+  putTransferSettings,
+  removeFriend,
+  requestFriend,
+  respondFriend,
+  transfer,
+  transferSettings,
+  transferTop,
+  userIdByCode,
+} from './friends';
+import {
   banState,
   banUser,
   bannedError,
@@ -204,6 +217,9 @@ export function createApp() {
     '/v1/me/*',
     '/v1/auth/logout',
     '/v1/rounds/*',
+    '/v1/friends',
+    '/v1/friends/*',
+    '/v1/transfers',
   ])
     app.use(p, auth);
 
@@ -478,6 +494,60 @@ export function createApp() {
       country(c),
     );
     return c.json({ round });
+  });
+
+  // ---------- 好友与互转（见 src/friends.ts） ----------
+
+  const friendLimit = (c: C) =>
+    enforce(c.env.DB, `friends:user:${c.get('userId')}`, 60, 60, Date.now());
+
+  app.get('/v1/friends', async (c) => {
+    await friendLimit(c);
+    return c.json(await friendsOverview(c.env, c.get('userId'), Date.now()));
+  });
+
+  app.post('/v1/friends/request', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    await friendLimit(c);
+    const s = await transferSettings(c.env.DB);
+    await enforce(c.env.DB, `friend-req:user:${userId}`, s.requestsPerDay, 86400, now);
+    return c.json(await requestFriend(c.env.DB, userId, (await body(c)).code, now));
+  });
+
+  app.post('/v1/friends/respond', async (c) => {
+    await friendLimit(c);
+    const b = await body(c);
+    if (typeof b.accept !== 'boolean') throw bad('accept must be true or false');
+    return c.json(await respondFriend(c.env.DB, c.get('userId'), b.code, b.accept, Date.now()));
+  });
+
+  app.post('/v1/friends/remove', async (c) => {
+    await friendLimit(c);
+    return c.json(await removeFriend(c.env.DB, c.get('userId'), (await body(c)).code));
+  });
+
+  app.get('/v1/transfers', async (c) => {
+    const limit = Math.min(Math.max(Number(c.req.query('limit')) || 20, 1), 50);
+    return c.json(await myTransfers(c.env.DB, c.get('userId'), limit, c.req.query('cursor')));
+  });
+
+  app.post('/v1/transfers', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    await enforce(c.env.DB, `transfer:user:${userId}`, 10, 60, now);
+    await enforce(c.env.DB, `transfer:ip:${ip(c)}`, 120, 600, now);
+    const b = await body(c);
+    const clientTransferId = b.clientTransferId;
+    if (typeof clientTransferId !== 'string' || !SAFE_ID.test(clientTransferId))
+      throw bad('clientTransferId must be 8-100 chars of [A-Za-z0-9_.:-]');
+    const r = await transfer(
+      c.env,
+      userId,
+      { toCode: b.toCode, amount: int(b.amount, 'amount', 1, 1e12), clientTransferId },
+      now,
+    );
+    return c.json(r);
   });
 
   // ---------- 合作方接口（短剧站的服务器调用，不能从浏览器调用） ----------
@@ -757,6 +827,33 @@ export function createApp() {
     const config = await putWagerConfig(c.env.DB, gid, b, Date.now());
     await audit(c, 'wager-games.put', { gameId: gid, override: b });
     return c.json({ gameId: gid, config, limits: wagerLimits(c.env) });
+  });
+
+  app.get('/v1/admin/transfer-settings', async (c) => {
+    return c.json({ settings: await transferSettings(c.env.DB) });
+  });
+
+  /** 改互转设置：传哪些字段改哪些（例如 {"enabled":0} 一键关闭互转）。 */
+  app.put('/v1/admin/transfer-settings', async (c) => {
+    const b = await body(c);
+    const settings = await putTransferSettings(c.env.DB, b, Date.now());
+    await audit(c, 'transfer-settings.put', b);
+    return c.json({ settings });
+  });
+
+  app.get('/v1/admin/transfers', async (c) => {
+    const code = c.req.query('code');
+    const userId = code ? await userIdByCode(c.env.DB, code) : c.req.query('userId') || undefined;
+    if (userId) await getUserOr404(c.env.DB, userId);
+    const limit = Math.min(Math.max(Number(c.req.query('limit')) || 50, 1), 200);
+    return c.json({
+      userId: userId ?? null,
+      ...(await adminTransfers(c.env.DB, userId, limit, c.req.query('cursor'))),
+    });
+  });
+
+  app.get('/v1/admin/transfers/top', async (c) => {
+    return c.json(await transferTop(c.env, Date.now()));
   });
 
   app.get('/v1/admin/sessions/flagged', async (c) => {

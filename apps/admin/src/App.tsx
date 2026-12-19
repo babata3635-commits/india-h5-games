@@ -4,6 +4,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Keys } from './pages/Keys';
 import { Ledger } from './pages/Ledger';
 import { Prices } from './pages/Prices';
+import { Transfers } from './pages/Transfers';
 import { Users } from './pages/Users';
 
 const TABS = [
@@ -12,6 +13,7 @@ const TABS = [
   { id: 'users', name: '用户管理', el: Users },
   { id: 'ledger', name: '用户与流水', el: Ledger },
   { id: 'prices', name: '价格', el: Prices },
+  { id: 'transfers', name: '好友互转', el: Transfers },
 ] as const;
 
 export function App() {
