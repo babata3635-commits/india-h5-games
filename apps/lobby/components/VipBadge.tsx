@@ -155,9 +155,10 @@ function Sparkles() {
 /**
  * VIP 等级徽章。size 是像素边长；label=true 时在下方加铭牌（大图用）。
  */
-export function VipBadge({ level, size = 28, label = false, className = "", title }: { level: number; size?: number; label?: boolean; className?: string; title?: string }) {
+export function VipBadge({ level, size = 28, label = false, mini = false, className = "", title }: { level: number; size?: number; label?: boolean; /** 小尺寸（头像角标）：只画主体和数字，去掉光芒/翅膀/皇冠等装饰 */ mini?: boolean; className?: string; title?: string }) {
   const lv = clampLevel(level);
-  const L = VIP_LOOKS[lv]!;
+  const L0 = VIP_LOOKS[lv]!;
+  const L: VipLook = mini ? { ...L0, rays: false, wings: false, crown: false, laurel: false, ribbon: false } : L0;
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const id = (s: string) => `v${s}${uid}`;
   const [hi, li, mid, dk, deep] = L.metal;
@@ -215,7 +216,7 @@ export function VipBadge({ level, size = 28, label = false, className = "", titl
             <Rays fill={`url(#${id("m")})`} edge={L.edge} sun={isSun} />
           </g>
         )}
-        {isSun && (
+        {isSun && !mini && (
           <g className="vip-spin-rev" style={{ transformOrigin: `${CX}px ${CY}px` }}>
             <circle cx={CX} cy={CY} r="22.5" fill="none" stroke={li} strokeWidth="1" strokeDasharray="1.5 3" opacity=".9" />
           </g>
@@ -250,7 +251,7 @@ export function VipBadge({ level, size = 28, label = false, className = "", titl
         <text x={CX} y={isSun ? 39.6 : 39.4} textAnchor="middle" fontFamily='"Baloo 2", system-ui, sans-serif' fontWeight="900" fontSize={lv === 10 ? 16.5 : 19.5} fill={`url(#${id("d")})`} stroke={L.edge} strokeWidth="1.4" paintOrder="stroke">{lv}</text>
       </g>
 
-      {lv >= 9 && <Sparkles />}
+      {lv >= 9 && !mini && <Sparkles />}
       {label && (
         <g>
           <rect x="13.5" y="52.5" width="37" height="11.5" rx="5.75" fill={lv === 10 ? "#0A0702" : L.edge} stroke={`url(#${id("m")})`} strokeWidth="1.2" />
@@ -264,8 +265,16 @@ export function VipBadge({ level, size = 28, label = false, className = "", titl
 /**
  * 名字旁的等级标签："VIP7"。金属渐变底 + 深色金属描边；VIP3 起扫光，VIP7 起带小皇冠，VIP10 黑底暗金字。
  */
-export function VipTag({ level, height = 16, className = "" }: { level: number; height?: number; className?: string }) {
+export function VipTag({ level, height = 16, className = "", icon = true }: { level: number; height?: number; className?: string; /** 标签左边放当前等级的徽章图标（用户要求），默认开 */ icon?: boolean }) {
   const lv = clampLevel(level);
+  if (icon) {
+    return (
+      <span className={`inline-flex shrink-0 items-center ${className}`} style={{ gap: Math.max(1, Math.round(height * 0.1)) }}>
+        <VipBadge level={lv} size={Math.round(height * 2.3)} />
+        <VipTag level={lv} height={height} icon={false} />
+      </span>
+    );
+  }
   const L = VIP_LOOKS[lv]!;
   const [hi, li, mid, dk, deep] = L.metal;
   const fs = Math.round(height * 0.6);
@@ -300,10 +309,10 @@ export function VipTag({ level, height = 16, className = "" }: { level: number; 
 
 /**
  * 带等级框的头像：金属环（斜面 + 内外细线）随等级变化，VIP3 起环上有流光，VIP5 起外发光，
- * VIP7 起头顶小皇冠，VIP10 暗金双环 + 火焰日冕。等级标签放在名字旁边（VipTag），不挂在头像上。
+ * VIP7 起头顶小皇冠，VIP10 暗金双环 + 火焰日冕；右下角挂等级徽标（badge=false 可关）。名字旁另放 VipTag。
  * 只给登录用户用：游客没有等级，直接显示普通头像。
  */
-export function VipAvatar({ level, size = 40, children, className = "", onClick, title }: { level: number | null | undefined; size?: number; children: ReactNode; className?: string; onClick?: () => void; title?: string }) {
+export function VipAvatar({ level, size = 40, children, className = "", onClick, title, badge = true }: { level: number | null | undefined; size?: number; children: ReactNode; className?: string; onClick?: () => void; title?: string; /** 右下角 VIP 徽标（用户要求头像上显示 VIP 标），默认开 */ badge?: boolean }) {
   const lv = clampLevel(level ?? 1);
   const L = VIP_LOOKS[lv]!;
   const [hi, li, mid, dk, deep] = L.metal;
@@ -354,6 +363,11 @@ export function VipAvatar({ level, size = 40, children, className = "", onClick,
       >
         {children}
       </span>
+      {badge && (
+        <span aria-hidden className="pointer-events-none absolute" style={{ right: -Math.round(size * 0.1), bottom: -Math.round(size * 0.1) }}>
+          <VipBadge level={lv} size={Math.max(18, Math.round(size * (size < 40 ? 0.56 : 0.5)))} />
+        </span>
+      )}
       {crown && (
         <span aria-hidden className="pointer-events-none absolute left-1/2 -translate-x-1/2" style={{ top: -Math.round(size * 0.2) }}>
           <svg width={Math.round(size * 0.42)} height={Math.round(size * 0.26)} viewBox="20 0 24 15" style={{ display: "block", filter: "drop-shadow(0 1px 1px rgba(0,0,0,.5))" }}>
