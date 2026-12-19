@@ -137,7 +137,7 @@ export default function HeroBanner() {
               )}
               <div className="absolute inset-0 bg-gradient-to-r from-[#0f0b15] via-[#0f0b15]/55 to-transparent" style={{ width: "72%" }} />
               <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0f0b15]/80 to-transparent" />
-              <div className="absolute inset-0 flex max-w-[64%] flex-col justify-end p-4 pb-9 sm:max-w-[54%] sm:p-9 sm:pb-12">
+              <div className="absolute inset-0 flex max-w-[66%] flex-col justify-end p-4 pb-9 pl-11 sm:max-w-[56%] sm:p-9 sm:pb-12 sm:pl-[4.5rem]">
                 <span className="mb-2 w-fit max-w-full truncate rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#1a1024] sm:text-[11px]" style={{ background: s.image ? "linear-gradient(90deg,#ffd76a,#ff9a3d)" : s.glow }}>{s.badge}</span>
                 <h2 className="text-[26px] font-black leading-[1.05] tracking-[-.03em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,.6)] sm:text-5xl">{s.title}</h2>
                 <p className="mt-1.5 line-clamp-2 text-xs leading-[1.45] text-[#e6dff2] sm:mt-3 sm:text-base">{s.sub}</p>
@@ -148,6 +148,19 @@ export default function HeroBanner() {
             </div>
           ))}
         </div>
+        {/* 左右箭头：手机和电脑都显示，点一下翻一张（循环） */}
+        {n > 1 && ([-1, 1] as const).map((d) => (
+          <button
+            key={d}
+            onClick={() => go(d)}
+            aria-label={d < 0 ? "Previous slide" : "Next slide"}
+            className={`absolute top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/25 backdrop-blur transition hover:scale-110 hover:bg-black/65 active:scale-95 sm:h-11 sm:w-11 ${d < 0 ? "left-1.5 sm:left-3" : "right-1.5 sm:right-3"}`}
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+            </svg>
+          </button>
+        ))}
         {/* 进度条式指示器：当前这一格走满就翻到下一张 */}
         <div className="absolute inset-x-4 bottom-3.5 z-20 flex gap-1.5 sm:inset-x-9 sm:bottom-5">
           {slides.map((s, i) => (
