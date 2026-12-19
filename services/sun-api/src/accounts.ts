@@ -2,6 +2,7 @@ import { signAccountToken, uuid, type TokenInfo } from './crypto';
 import { getLimits, type Env } from './env';
 import { ApiError, bad } from './errors';
 import { banState, cleanBio } from './moderation';
+import { ensurePlayerId } from './player-id';
 
 export type IdentityKind = 'phone' | 'email' | 'google';
 
@@ -309,20 +310,20 @@ export async function getMe(db: D1Database, userId: string) {
     banState(db, userId, Date.now()),
   ]);
   const pw = await db
-    .prepare('SELECT login_id FROM password_logins WHERE user_id = ?')
+    .prepare('SELECT username FROM password_logins WHERE user_id = ?')
     .bind(userId)
-    .first<{ login_id: string }>();
+    .first<{ username: string | null }>();
   if (!u) throw new ApiError('UNAUTHORIZED', 'unknown user');
   if (p?.deleted_at) throw new ApiError('ACCOUNT_DELETED', 'account was deleted');
   const idOf = (k: IdentityKind) => ids.results.find((i) => i.kind === k);
   const phone = idOf('phone');
   const email = idOf('email');
+  const playerId = await ensurePlayerId(db, u.id, Date.now());
   return {
     userId: u.id,
-    shortId: u.id
-      .replace(/[^0-9a-f]/g, '')
-      .slice(0, 8)
-      .toUpperCase(),
+    /** 8 位数字玩家 ID：对外识别、加好友、转阳光、登录都用它（旧字段名 shortId 保留） */
+    shortId: playerId,
+    playerId,
     registered: !!p?.registered_at,
     registeredAt: p?.registered_at ?? null,
     createdAt: u.created_at,
@@ -333,8 +334,10 @@ export async function getMe(db: D1Database, userId: string) {
     phone: phone ? mask('phone', phone.value) : null,
     email: email ? mask('email', email.value) : null,
     google: !!idOf('google'),
-    /** ID + 密码登录用的 8 位 ID（自己的账号，不打码）；没设过密码为 null */
-    loginId: pw?.login_id ?? null,
+    /** 设了密码时 = playerId（可用 ID + 密码登录）；没设过密码为 null */
+    loginId: pw ? playerId : null,
+    /** 自定义用户名（也能用来登录），没设为 null */
+    username: pw?.username ?? null,
     balance: u.balance,
     stars: u.stars,
     status: ban ? 'banned' : 'active',

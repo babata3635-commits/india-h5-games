@@ -47,14 +47,19 @@
 
 `POST /v1/auth/google` `{ idToken }`：Google Identity Services 返回的 ID token（RS256，服务端用 Google JWKS 校验 aud/iss/exp）。结果和规则同上。
 
-## ID + 密码
+## 玩家 ID 和用户名
 
-`POST /v1/auth/password/register` `{ password }`（可带当前 token）→ 同 otp/verify 的返回，另加 `loginId`（8 位数字，首位非 0，**只能让玩家自己记住**）。
+- **玩家 ID**：每个用户（游客也有）一个 8 位数字（首位非 0），分配后不变，游客升级后保留。个人中心显示、加好友、转阳光、密码登录都用它。存在 `friend_codes.code`（迁移 0011）。`/v1/me` 返回 `playerId`（`shortId` 同值，旧字段）。
+- **用户名**：设密码时可自定义，4–16 位，字母开头，只能字母 / 数字 / `_`，不区分大小写唯一，保留词（admin、khelo24 等）不能用。设了就不能改；没设的可用 `PUT /v1/me/username {username}` 补一次。没起昵称时昵称默认用用户名。占用返回 `USERNAME_TAKEN`（409）。
+
+## 用户名 / ID + 密码
+
+`POST /v1/auth/password/register` `{ password, username? }`（可带当前 token）→ 同 otp/verify 的返回，另加 `loginId`（= 玩家 ID）。
 
 - 密码 8–64 字符，不能全是数字或同一个字符。PBKDF2-SHA256 10 万次 + 随机盐。
 - 没 token → 新建注册账号；游客 token → 游客升级（余额不变）；注册账号 token → 给当前账号加 ID（`linked`，不返回新 token），已有 ID 时 `IDENTITY_TAKEN`。每 IP 每小时 20 次。
 
-`POST /v1/auth/password/login` `{ loginId, password }`（可带游客 token，余额并入，规则同上表）
+`POST /v1/auth/password/login` `{ login, password }`（`login` = 用户名或 8 位玩家 ID；旧字段 `loginId` 也认）（可带游客 token，余额并入，规则同上表）
 
 - ID 里的空格和 `-` 会被去掉。ID 不存在和密码错都返回 `PASSWORD_WRONG`（**400**，不是 401，避免前端当成登录失效）。
 - 同一 ID 每小时错 10 次锁定（429）；每 IP 每 10 分钟 60 次。
@@ -69,16 +74,16 @@
 
 ## 个人中心
 
-| 接口                                    | 说明                                                                                                                                                                                                                               |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /v1/me`                            | `{ userId, shortId, registered, registeredAt, createdAt, nickname, bio, avatar, lang, phone, email, google, loginId, balance, stars, status, ban }`。手机号/邮箱已打码，`loginId` 不打码（是登录账号名）。`ban` 见 moderation.md。 |
-| `PUT /v1/me`                            | `{ nickname?, avatar?, lang?, bio? }`。签名最多 50 字符，空字符串 = 删除。昵称 2–20 字符（去掉控制字符和 `<>`）；头像只能是 accounts.ts 里 `AVATARS` 之一；语言 `en` / `hi`。返回新的 `/me`。                                      |
-| `POST /v1/me/delete`                    | `{ confirm: "DELETE" }`。解绑所有身份（号码可重新注册）、清资料/收藏/最近玩过、吊销所有登录。剩余 Sun 作废；账本作为财务记录保留。                                                                                                 |
-| `GET /v1/me/favorites`                  | `{ items: [{ slug, at }] }`，最多 200 个                                                                                                                                                                                           |
-| `PUT` / `DELETE /v1/me/favorites/:slug` | 收藏 / 取消                                                                                                                                                                                                                        |
-| `GET /v1/me/history?limit=`             | 最近玩过 `{ items: [{ slug, plays, at }] }`                                                                                                                                                                                        |
-| `POST /v1/me/history`                   | `{ slug }`，大厅点开游戏时记一次（每用户每分钟 60 次）                                                                                                                                                                             |
-| `GET /v1/wallet/ledger?type=`           | 流水，可按类型筛选：`redeem`（Key 兑换记录）、`purchase`（充值记录）、`spend`、`bet`、`win`、`adjust`、`bonus`                                                                                                                     |
+| 接口                                    | 说明                                                                                                                                                                                                                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /v1/me`                            | `{ userId, shortId, playerId, username, registered, registeredAt, createdAt, nickname, bio, avatar, lang, phone, email, google, loginId, balance, stars, status, ban }`。手机号/邮箱已打码，`loginId` 不打码（是登录账号名）。`ban` 见 moderation.md。 |
+| `PUT /v1/me`                            | `{ nickname?, avatar?, lang?, bio? }`。签名最多 50 字符，空字符串 = 删除。昵称 2–20 字符（去掉控制字符和 `<>`）；头像只能是 accounts.ts 里 `AVATARS` 之一；语言 `en` / `hi`。返回新的 `/me`。                                                          |
+| `POST /v1/me/delete`                    | `{ confirm: "DELETE" }`。解绑所有身份（号码可重新注册）、清资料/收藏/最近玩过、吊销所有登录。剩余 Sun 作废；账本作为财务记录保留。                                                                                                                     |
+| `GET /v1/me/favorites`                  | `{ items: [{ slug, at }] }`，最多 200 个                                                                                                                                                                                                               |
+| `PUT` / `DELETE /v1/me/favorites/:slug` | 收藏 / 取消                                                                                                                                                                                                                                            |
+| `GET /v1/me/history?limit=`             | 最近玩过 `{ items: [{ slug, plays, at }] }`                                                                                                                                                                                                            |
+| `POST /v1/me/history`                   | `{ slug }`，大厅点开游戏时记一次（每用户每分钟 60 次）                                                                                                                                                                                                 |
+| `GET /v1/wallet/ledger?type=`           | 流水，可按类型筛选：`redeem`（Key 兑换记录）、`purchase`（充值记录）、`spend`、`bet`、`win`、`adjust`、`bonus`                                                                                                                                         |
 
 ## 错误码
 
@@ -86,4 +91,4 @@
 
 ## 数据表（迁移 0006_accounts.sql、0010_password_login.sql）
 
-`identities`、`profiles`、`otp_codes`（每天 cron 清理两天前的）、`auth_sessions`、`favorites`、`play_history`；0010 加 `password_logins`（login_id、user_id 唯一、哈希、盐、迭代次数）。不改 `users`、`ledger` 结构。注销账号时删除 ID。
+`identities`、`profiles`、`otp_codes`（每天 cron 清理两天前的）、`auth_sessions`、`favorites`、`play_history`；0010 加 `password_logins`（login_id、user_id 唯一、哈希、盐、迭代次数），0011 加 `username`（`lower(username)` 唯一索引）并把玩家 ID 统一到 `friend_codes`。不改 `users`、`ledger` 结构。注销账号时删除 ID。

@@ -37,6 +37,10 @@ export type Me = {
   google: boolean;
   /** ID + 密码登录用的 8 位 ID；没设过密码为 null */
   loginId?: string | null;
+  /** 8 位数字玩家 ID：识别、加好友、转阳光、登录 */
+  playerId?: string;
+  /** 自定义用户名（可登录） */
+  username?: string | null;
   balance: number;
   stars: number;
   /** 被禁用/拉黑时有值：账号只读 */
@@ -152,13 +156,20 @@ export async function verifyOtp(otpId: string, code: string) {
   return afterSignIn(await api<SignInData>("POST", "/auth/otp/verify", { otpId, code }, { auth: false }));
 }
 
-/** 设密码注册：服务端分配 8 位 ID（结果里的 loginId，要让玩家记下来）。游客会被升级，注册账号是加一个 ID 登录方式。 */
-export async function passwordRegister(password: string) {
-  return afterSignIn(await api<SignInData>("POST", "/auth/password/register", { password }, { auth: false }));
+/** 设密码注册（可带自定义用户名）：登录名是 8 位玩家 ID（结果里的 loginId）或用户名。游客会被升级，注册账号是加一个密码登录方式。 */
+export async function passwordRegister(password: string, username?: string) {
+  return afterSignIn(await api<SignInData>("POST", "/auth/password/register", username ? { password, username } : { password }, { auth: false }));
 }
 
-export async function passwordLogin(loginId: string, password: string) {
-  return afterSignIn(await api<SignInData>("POST", "/auth/password/login", { loginId, password }, { auth: false }));
+/** login = 8 位玩家 ID 或用户名 */
+export async function passwordLogin(login: string, password: string) {
+  return afterSignIn(await api<SignInData>("POST", "/auth/password/login", { login, password }, { auth: false }));
+}
+
+export async function setUsername(username: string) {
+  const r = await api<{ username: string }>("PUT", "/me/username", { username });
+  if (r.ok) await refreshMe();
+  return r;
 }
 
 export async function changePassword(oldPassword: string, newPassword: string) {

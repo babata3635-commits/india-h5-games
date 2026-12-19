@@ -121,6 +121,24 @@ describe('好友', () => {
     expect(r.json.status).toBe('friends');
   });
 
+  it('好友码就是 8 位数字玩家 ID，和 /me 一致；旧字母好友码会换成数字 ID', async () => {
+    const a = await t.guest();
+    const c = await code(a);
+    expect(c).toMatch(/^[1-9]\d{7}$/);
+    expect((await t.call('GET', '/me', { token: a.token })).json).toMatchObject({
+      playerId: c,
+      shortId: c,
+    });
+    const b = await t.guest();
+    await t.db
+      .prepare('INSERT OR REPLACE INTO friend_codes (user_id, code, created_at) VALUES (?, ?, 0)')
+      .bind(b.userId, 'ABCD2345')
+      .run();
+    const nb = await code(b);
+    expect(nb).toMatch(/^[1-9]\d{7}$/);
+    expect(await code(b)).toBe(nb);
+  });
+
   it('不能加自己、好友码不存在是 404、格式不对是 400、没登录是 401', async () => {
     const a = await t.guest();
     expect(
@@ -128,7 +146,7 @@ describe('好友', () => {
         .status,
     ).toBe(400);
     expect(
-      (await t.call('POST', '/friends/request', { token: a.token, body: { code: 'ZZZZ-ZZZZ' } }))
+      (await t.call('POST', '/friends/request', { token: a.token, body: { code: '1111-1111' } }))
         .status,
     ).toBe(404);
     expect(

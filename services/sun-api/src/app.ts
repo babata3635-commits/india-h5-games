@@ -26,10 +26,12 @@ import {
 } from './otp';
 import {
   changePassword,
-  checkLoginId,
+  checkLogin,
   checkPassword,
   loginWithPassword,
   registerWithPassword,
+  setUsername,
+  checkUsername,
 } from './password';
 import { blockedCountries, configProblem, getLimits, type Env } from './env';
 import { ApiError, bad } from './errors';
@@ -284,13 +286,18 @@ export function createApp() {
     return c.json(await sendOtp(c.env, channel, target, ip(c), Date.now(), via));
   });
 
-  /** 随机 ID + 密码注册：系统分配 8 位数字 ID（返回 loginId，玩家要记下来）。带游客 token 时游客升级。 */
+  /**
+   * 密码注册（可带自定义用户名）：登录名是玩家的 8 位数字 ID（返回 loginId）或用户名。带游客 token 时游客升级。
+   */
   app.post('/v1/auth/password/register', async (c) => {
     const b = await body(c);
     return c.json(
       await registerWithPassword(
         c.env,
         checkPassword(b.password),
+        b.username === undefined || b.username === null || b.username === ''
+          ? null
+          : checkUsername(b.username),
         await readAuth(c),
         ip(c),
         Date.now(),
@@ -305,7 +312,7 @@ export function createApp() {
     return c.json(
       await loginWithPassword(
         c.env,
-        checkLoginId(b.loginId),
+        checkLogin(b.login ?? b.loginId),
         pw,
         await readAuth(c),
         ip(c),
@@ -366,6 +373,17 @@ export function createApp() {
   });
 
   /** 改密码（需要旧密码）。 */
+  app.put('/v1/me/username', async (c) =>
+    c.json(
+      await setUsername(
+        c.env.DB,
+        c.get('userId'),
+        checkUsername((await body(c)).username),
+        Date.now(),
+      ),
+    ),
+  );
+
   app.put('/v1/me/password', async (c) => {
     const b = await body(c);
     const old =
