@@ -52,8 +52,9 @@
 | `bagh`    | 关卡号 1–999（`revive` 由服务端按本局次数数）                                                                          | `revive`、`extra_moves`（水桶 +250 水）、`skip_level`                                                      |
 | `jod`     | 关卡号 1–999（`revive` 由服务端按本局次数数）                                                                          | `revive`、`extra_moves`（+5 步）、`skip_level`                                                             |
 | `kancha`  | 关卡号 1–999（`revive` 由服务端按本局次数数）                                                                          | `revive`、`extra_moves`（+5 颗弹珠）、`skip_level`                                                         |
+| `jet`     | 关卡号 1–999（`revive` 由服务端按本局次数数）                                                                          | `revive`、`extra_moves`（+2 个烟花筒炸弹）、`skip_level`                                                   |
 
-`reportProgress / gameOver` 里的 `level`：match3 和 cricket 是关卡号；runner 是“本局已复活次数 + 1”（1–4）。`score`：runner 是总分，match3 是关卡分数，cricket 是本局得分（runs），diya 是星数 × 1000 + 剩余步数 × 100（跳关报 0），blocks 是总分（level = 已复活次数 + 1），rang 是星数 × 1000 + 少用的步数 × 20，qila/bagh 闯关是星数 × 1000 + 剩余生命 × 100（level = 关卡号），无尽模式是撑过的波数 × 100（level = 已通过的最高关）；jod 是合成得分（合成出 n 级加 2^n × 5）+ 过关时每剩一步 20 分，kancha 是每碎一块砖 10 分 + 过关时按少用的回合数加分（两款 level 都是关卡号，无尽模式报已通过的最高关）；chakka 是本局得分（runs），level：生涯是关卡号，Super Over 是已复活次数 + 1。
+`reportProgress / gameOver` 里的 `level`：match3 和 cricket 是关卡号；runner 是“本局已复活次数 + 1”（1–4）。`score`：runner 是总分，match3 是关卡分数，cricket 是本局得分（runs），diya 是星数 × 1000 + 剩余步数 × 100（跳关报 0），blocks 是总分（level = 已复活次数 + 1），rang 是星数 × 1000 + 少用的步数 × 20，qila/bagh 闯关是星数 × 1000 + 剩余生命 × 100（level = 关卡号），无尽模式是撑过的波数 × 100（level = 已通过的最高关）；jod 是合成得分（合成出 n 级加 2^n × 5）+ 过关时每剩一步 20 分，kancha 是每碎一块砖 10 分 + 过关时按少用的回合数加分（两款 level 都是关卡号，无尽模式报已通过的最高关）；jet 是击落分 + 宝石 25 分 + 过关奖励（每剩 1 颗心 100、无伤 300），level 同 kancha；chakka 是本局得分（runs），level：生涯是关卡号，Super Over 是已复活次数 + 1。
 
 ## 4. 对接口约定的改动（需要架构组、引擎组确认）
 

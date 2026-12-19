@@ -198,6 +198,11 @@
       "name": "Kancha Blast",
       "short": "Aim, fire a stream of marbles and smash the number wall!",
       "store": "Drag to aim your slingshot and let a stream of glass marbles fly. They bounce off the walls and knock numbers off every brick they hit. After each shot the wall moves down a row: clear it before it reaches your line. Grab +1 rings for more marbles, set off cracker crates and fire lightning across whole rows. 999 stages where marbles, power and bricks keep growing, plus an Endless mode for high scores. Use Sun for a jar of +5 marbles, a revive or to skip a stage."
+    },
+    "jet": {
+      "name": "Jugaad Jet",
+      "short": "Fly your truck-art jet, fire fireworks and blast the smog-bots!",
+      "store": "Smog-bots are choking the city sky, and only your hand-built, truck-art painted jet can clear it. Drag anywhere to fly, your jet fires on its own. Grab P orbs to power up through 8 levels and swap between three firework weapons: Phuljhadi sparks, a wide Chakri spread and homing rockets. Dodge drones, divers, turrets and flying factories, then take on five giant bosses with their own attack patterns. Save your Mega Anaar firework to wipe the screen when things get tight. 999 stages and an Endless mode. Use Sun for +2 Anaar, a revive or to skip a stage."
     }
   },
   "runner": {
@@ -798,5 +803,20 @@
     "rowsLeft": "Rows left: {n}",
     "lost": "The wall broke through!",
     "reviveBody": "Blast away the bottom rows and keep playing."
+  },
+  "jet": {
+    "tutorial": "Drag anywhere to fly. Your jet fires by itself. Dodge the pink smog bullets!",
+    "lost": "Your jet went down!",
+    "reviveBody": "Repair the jet, clear the bullets and keep flying.",
+    "warning": "WARNING!",
+    "wave": "Wave {n}",
+    "powerUp": "Power up!",
+    "bossDown": "Boss down!",
+    "noBombs": "No Anaar left",
+    "w": {
+      "spark": "Phuljhadi",
+      "chakri": "Chakri",
+      "rocket": "Rocket"
+    }
   }
 }
