@@ -60,6 +60,9 @@ importers:
 
   apps/lobby:
     dependencies:
+      '@khelo/sun-rounds':
+        specifier: workspace:*
+        version: link:../../packages/sun-rounds
       '@khelo/sun-sdk':
         specifier: workspace:*
         version: link:../../packages/sun-sdk
@@ -106,6 +109,9 @@ importers:
 
   games/_kit:
     dependencies:
+      '@khelo/sun-rounds':
+        specifier: workspace:*
+        version: link:../../packages/sun-rounds
       '@khelo/sun-sdk':
         specifier: workspace:*
         version: link:../../packages/sun-sdk
@@ -142,8 +148,52 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
 
+  games/hilo:
+    dependencies:
+      '@khelo/sun-rounds':
+        specifier: workspace:*
+        version: link:../../packages/sun-rounds
+      '@khelo/sun-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sun-sdk
+      phaser:
+        specifier: ~3.90.0
+        version: 3.90.0
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vite:
+        specifier: ^7.1.0
+        version: 7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+
   games/match3:
     dependencies:
+      '@khelo/sun-sdk':
+        specifier: workspace:*
+        version: link:../../packages/sun-sdk
+      phaser:
+        specifier: ~3.90.0
+        version: 3.90.0
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vite:
+        specifier: ^7.1.0
+        version: 7.3.8(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+
+  games/rally:
+    dependencies:
+      '@khelo/sun-rounds':
+        specifier: workspace:*
+        version: link:../../packages/sun-rounds
       '@khelo/sun-sdk':
         specifier: workspace:*
         version: link:../../packages/sun-sdk
@@ -199,7 +249,20 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
 
+  packages/sun-rounds:
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+
   packages/sun-sdk:
+    dependencies:
+      '@khelo/sun-rounds':
+        specifier: workspace:*
+        version: link:../sun-rounds
     devDependencies:
       typescript:
         specifier: ^5.9.0
@@ -213,6 +276,9 @@ importers:
 
   services/sun-api:
     dependencies:
+      '@khelo/sun-rounds':
+        specifier: workspace:*
+        version: link:../../packages/sun-rounds
       hono:
         specifier: ^4
         version: 4.13.27

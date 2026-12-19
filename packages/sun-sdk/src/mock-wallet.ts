@@ -1,3 +1,4 @@
+import { LocalRounds, RoundError, type RoundRequest } from '@khelo/sun-rounds';
 import { DEFAULT_PRICES, MOCK_INITIAL_BALANCE } from './default-prices';
 import { randomId } from './protocol';
 import {
@@ -178,5 +179,37 @@ export class MockWallet implements WalletBackend {
   async endSession(_req: { sessionId: string; score: number; level: number; tickets: string[] }) {
     await this.delay();
     return { ok: true };
+  }
+
+  private rounds?: LocalRounds;
+  /** 竞猜对局：规则和服务端同一份（@khelo/sun-rounds），结果在本地随机。仅开发用。 */
+  async round(req: RoundRequest) {
+    await this.delay();
+    this.rounds ??= new LocalRounds({
+      storage: this.storage,
+      storageKey: `${this.key}:rounds`,
+      getBalance: () => this.load().balance,
+      addBalance: (d) => {
+        const s = this.load();
+        if (s.balance + d < 0) throw new WalletError('INSUFFICIENT');
+        s.balance += d;
+        this.save(s);
+        return s.balance;
+      },
+    });
+    try {
+      return await this.rounds.handle(req);
+    } catch (e) {
+      if (e instanceof RoundError)
+        throw new WalletError(
+          e.message === 'INSUFFICIENT'
+            ? 'INSUFFICIENT'
+            : e.code === 'ROUND_CONFLICT'
+              ? 'ROUND_CONFLICT'
+              : 'UNKNOWN',
+          e.message,
+        );
+      throw e;
+    }
   }
 }

@@ -9,6 +9,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@khelo/sun-rounds": "workspace:*",
     "@khelo/sun-sdk": "workspace:*",
     "phaser": "~3.90.0"
   },

@@ -4,6 +4,7 @@
 // - 设置了 NEXT_PUBLIC_SUN_API：ServerWallet，全部走 sun-api（HttpWallet）。
 // - 没设置（本地开发）：StoreWallet，接浏览器本地账户（lib/store.ts），价格用大厅的默认价格表。
 // 两种情况下游戏都只报道具名，不能自己报价。
+import { LocalRounds, RoundError, type RoundRequest } from "@khelo/sun-rounds";
 import {
   DEFAULT_PRICES,
   WalletError,
@@ -91,6 +92,23 @@ export class StoreWallet implements WalletBackend {
   async endSession(_req: { sessionId: string; score: number; level: number; tickets: string[] }) {
     return { ok: true };
   }
+
+  private rounds?: LocalRounds;
+  /** 本地钱包的竞猜对局：规则同服务端（@khelo/sun-rounds），只用于没有 sun-api 的本地开发。 */
+  async round(req: RoundRequest) {
+    this.rounds ??= new LocalRounds({
+      storage: sessionStorage,
+      storageKey: "k24_local_rounds",
+      getBalance,
+      addBalance: (d, note) => addSun(d, { type: d < 0 ? "bet" : "win", note }),
+    });
+    try {
+      return await this.rounds.handle(req);
+    } catch (e) {
+      if (e instanceof RoundError) throw new WalletError(e.message === "INSUFFICIENT" ? "INSUFFICIENT" : e.code === "ROUND_CONFLICT" ? "ROUND_CONFLICT" : "UNKNOWN", e.message);
+      throw e;
+    }
+  }
 }
 
 /** 服务端钱包：转给 HttpWallet，并把服务端返回的余额同步到页面上显示。 */
@@ -125,6 +143,13 @@ class ServerWallet implements WalletBackend {
   }
   endSession(req: { sessionId: string; score: number; level: number; tickets: string[] }) {
     return this.api.endSession(req);
+  }
+  /** 竞猜对局：结果由 sun-api 产生。defer 时先不更新页头余额，等游戏播完开奖动画发 reveal。 */
+  async round(req: RoundRequest) {
+    const r = await this.api.round(req);
+    const defer = "defer" in req && req.defer === true;
+    if ((r.op === "start" || r.op === "act") && !defer) setServerBalance(r.round.balance);
+    return r;
   }
 }
 

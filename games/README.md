@@ -20,3 +20,15 @@
 - 玩法规则都在各游戏的 `src/logic/`，是不依赖 Phaser 的纯逻辑，单测在 `test/`。
 - 美术和关卡用的是 `games/<slug>/assets`、`games/<slug>/levels`（内容组约定的目录，不是 `public/assets`），由 Vite 按引用打包。
 - 价格和数值说明：`content/economy/`，约定见 `docs/contracts/economy.md`。
+
+## 竞猜游戏
+
+| 目录          | 游戏           | gameId  | 端口 | 说明                                                                  |
+| ------------- | -------------- | ------- | ---- | --------------------------------------------------------------------- |
+| `games/hilo`  | Patang Hi-Lo   | `hilo`  | 5184 | 风筝猜大小：猜下一只风筝的数字更大还是更小，连对奖池涨，随时收手      |
+| `games/rally` | Rickshaw Rally | `rally` | 5185 | 三轮车竞猜：4 辆车，押冠军 / 前二 / 冠亚军顺序，最多 4 注，看比赛开奖 |
+
+- 规则和赔率在 `packages/sun-rounds`（服务端开奖用的同一份代码），游戏里只做演出。接口见 `docs/contracts/wallet-api.md` 2.5 节。
+- 共用的 18+ 提示、规则弹窗、押注条、错误提示在 `games/_kit/src/wager.ts`。
+- 美术：`content/art/pipeline/wager.py`（SVG）→ `render.js` → `wager_pack.py`；音效：`wager_sfx.py`。都是原创、代码绘制/合成。
+- 本地试玩：`pnpm --filter @khelo/game-hilo dev`，打开 `http://localhost:5184/?sdk=mock`（假钱包，规则同服务端）。

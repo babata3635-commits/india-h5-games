@@ -44,11 +44,18 @@ export async function setup(overrides: Partial<Env> = {}) {
   const call = async (
     method: string,
     path: string,
-    opts: { token?: string; body?: unknown; ip?: string; env?: Partial<Env> } = {},
+    opts: {
+      token?: string;
+      body?: unknown;
+      ip?: string;
+      env?: Partial<Env>;
+      country?: string;
+    } = {},
   ) => {
     if (method === 'GET') opts = { ...opts, body: undefined };
     const headers: Record<string, string> = { 'cf-connecting-ip': opts.ip ?? '10.0.0.1' };
     if (opts.token) headers.authorization = `Bearer ${opts.token}`;
+    if (opts.country) headers['cf-ipcountry'] = opts.country;
     if (opts.body !== undefined) headers['content-type'] = 'application/json';
     const res = await app.request(
       `http://api.test/v1${path}`,

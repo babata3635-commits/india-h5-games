@@ -64,3 +64,40 @@ it('HttpWallet 能认出约定里的错误码', async () => {
   for (let i = 0; i < 4; i++) await code(w.redeem('0000-0000-000' + i));
   expect(await code(w.redeem('0000-0000-0009'))).toBe('RATE_LIMITED');
 });
+
+it('HttpWallet.round 走通竞猜：配置 → 开局 → 走一步 → 当前局', async () => {
+  const w = wallet('contract-device-rounds-0123');
+  await w.login();
+  const { keys } = await t.mintKeys(1, 50_000);
+  await w.redeem(keys[0]!);
+  const cfg = await w.round({ op: 'config', gameId: 'hilo' });
+  expect(cfg.op === 'config' && cfg.info).toMatchObject({ gameId: 'hilo', cashOut: false });
+  const s = await w.round({
+    op: 'start',
+    gameId: 'hilo',
+    clientRoundId: 'contract-r-0001',
+    params: { stake: 500 },
+  });
+  if (s.op !== 'start') throw new Error('bad op');
+  expect(s.round.balance).toBe(49_500);
+  const a = await w.round({
+    op: 'act',
+    gameId: 'hilo',
+    roundId: s.round.roundId,
+    actionId: 'contract-a-0001',
+    seq: 0,
+    action: { type: 'skip' },
+  });
+  expect(a.op === 'act' && a.round.seq).toBe(1);
+  const cur = await w.round({ op: 'current', gameId: 'hilo' });
+  expect(cur.op === 'current' && cur.round?.roundId).toBe(s.round.roundId);
+  const stale = w.round({
+    op: 'act',
+    gameId: 'hilo',
+    roundId: s.round.roundId,
+    actionId: 'contract-a-0002',
+    seq: 0,
+    action: { type: 'skip' },
+  });
+  await expect(stale).rejects.toMatchObject({ code: 'ROUND_CONFLICT' });
+});

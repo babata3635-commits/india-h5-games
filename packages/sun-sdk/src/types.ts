@@ -1,3 +1,19 @@
+import type { RoundRequest, RoundResponse } from '@khelo/sun-rounds';
+
+export type {
+  RoundRequest,
+  RoundResponse,
+  RoundView,
+  WagerInfo,
+  WagerConfig,
+  HiloView,
+  HiloState,
+  RallyView,
+  RallyState,
+  RallyBet,
+  RallyBetKind,
+} from '@khelo/sun-rounds';
+
 /** 可消耗的道具，与钱包 API v1 一致。 */
 export type SunItem = 'revive' | 'skip_level' | 'extra_moves' | 'hint' | 'reroll' | 'shield';
 
@@ -40,6 +56,11 @@ export type WalletErrorCode =
   | 'KEY_USED'
   | 'RATE_LIMITED'
   | 'INSUFFICIENT'
+  | 'DAILY_LIMIT'
+  | 'ROUND_CONFLICT'
+  | 'WAGER_DISABLED'
+  | 'WAGER_FUNDS'
+  | 'WAGER_REGION'
   | 'UNAUTHORIZED'
   | 'NETWORK'
   | 'UNKNOWN';
@@ -71,6 +92,11 @@ export interface WalletBackend {
     level: number;
     tickets: string[];
   }): Promise<{ ok: boolean }>;
+  /**
+   * 竞猜类游戏的对局（开局/走一步/查当前局/查配置）。结果由后端产生。
+   * 不支持竞猜的后端可以不实现。见 docs/contracts/wallet-api.md「竞猜对局」。
+   */
+  round?(req: RoundRequest): Promise<RoundResponse>;
 }
 
 /** 根据道具和关卡查价格：先找同关卡的价格，再找默认价格。 */
