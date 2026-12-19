@@ -17,7 +17,7 @@
   ],
   "vars": {
     // 允许调用 API 的前端地址，逗号分隔（大厅和运营后台）。https://*.xxx 匹配一级子域名（Pages 预览）。本地开发见 .dev.vars
-    "ALLOWED_ORIGINS": "https://khelo24.pages.dev,https://india-h5-games.pages.dev,https://*.india-h5-games.pages.dev,https://khelo24-admin.pages.dev",
+    "ALLOWED_ORIGINS": "https://sunqq.app,https://www.sunqq.app,https://khelo24-733.pages.dev,https://khelo24.pages.dev,https://india-h5-games.pages.dev,https://*.india-h5-games.pages.dev,https://khelo24-admin.pages.dev",
     // 是否接受导入的旧 Key（KH100-XXXX / KH200-XXXX）。旧 Key 熵很低，默认关闭
     "LEGACY_KEYS_ENABLED": "false",
   },
