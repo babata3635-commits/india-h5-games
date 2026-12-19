@@ -343,7 +343,10 @@
     "footer": "18+ · Sun has no cash value · Can't be withdrawn",
     "paidOnly": "Purchased Sun can only be used for items. Use Sun from Game Keys to play here.",
     "gatePaid": "Purchased Sun can't be used in prediction games.",
-    "region": "Prediction games aren't available in your region."
+    "region": "Prediction games aren't available in your region.",
+    "maxBusy": "Finish this round first",
+    "maxOn": "MAX ×2 bets!",
+    "maxOff": "Normal bets"
   },
   "hilo": {
     "title1": "Patang",

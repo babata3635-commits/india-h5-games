@@ -8,6 +8,8 @@ import {
   TIMEOUTS,
   kindOf,
   makeEnvelope,
+  roundGameId,
+  toRoundRequest,
   randomId,
   type Channel,
   type Envelope,
@@ -16,14 +18,7 @@ import {
   type RoundPayload,
   type SpendOkResult,
 } from './protocol';
-import {
-  WalletError,
-  findPrice,
-  type PriceItem,
-  type RoundRequest,
-  type RoundResponse,
-  type SunItem,
-} from './types';
+import { WalletError, findPrice, type PriceItem, type RoundResponse, type SunItem } from './types';
 
 export interface InitOptions {
   gameId: string;
@@ -319,7 +314,9 @@ export class SunSDKClient {
     try {
       if (this.mode === 'mock') {
         const w = this.wallet!;
-        const res = await w.round({ ...req, gameId: this.gameId } as RoundRequest);
+        const gid = roundGameId(this.gameId, req.variant);
+        if (!gid) return { ok: false, reason: 'error', message: 'bad_request' };
+        const res = await w.round(toRoundRequest(req, gid));
         if (res.op === 'start' || res.op === 'act') {
           if (!defer) this.setBalance(res.round.balance);
           else this.deferred = res.round.balance;

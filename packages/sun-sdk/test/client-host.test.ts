@@ -224,6 +224,46 @@ describe('SunSDK mock mode', () => {
 });
 
 describe('竞猜对局 round', () => {
+  it('variant: max 走 <gameId>-max（押注翻倍）；不认识的 variant 被拒', async () => {
+    const [gameCh, hostCh] = memoryChannelPair();
+    const wallet = new MockWallet({ initialBalance: 50_000 });
+    new SunHost({
+      gameId: 'hilo',
+      channel: hostCh,
+      wallet,
+      ui: { confirmSpend: async () => true, promptRedeem: async () => false },
+    });
+    const sdk = new SunSDKClient({ channel: gameCh, timeouts: { init: 200, round: 500 } });
+    await sdk.init({ gameId: 'hilo' });
+
+    const cfg = await sdk.requestRound({ op: 'config', variant: 'max' });
+    if (!cfg.ok || cfg.result.op !== 'config') throw new Error('config failed');
+    expect(cfg.result.info.gameId).toBe('hilo-max');
+    expect(cfg.result.info.minStake).toBe(1000);
+    expect(cfg.result.info.stakes).toEqual([1000, 2000, 4000, 10_000, 20_000]);
+
+    const low = await sdk.requestRound({
+      op: 'start',
+      clientRoundId: 'hilo-max-test-1',
+      params: { stake: 500 },
+      variant: 'max',
+    });
+    expect(low.ok).toBe(false);
+
+    const r = await sdk.requestRound({
+      op: 'start',
+      clientRoundId: 'hilo-max-test-2',
+      params: { stake: 2000 },
+      variant: 'max',
+    });
+    if (!r.ok || r.result.op !== 'start') throw new Error('start failed');
+    expect(r.result.round.gameId).toBe('hilo-max');
+    expect(r.result.round.balance).toBe(48_000);
+
+    const bad = await sdk.requestRound({ op: 'config', variant: 'mega' } as never);
+    expect(bad.ok).toBe(false);
+  });
+
   it('gameId 由大厅填（游戏不能冒充别的游戏）；defer 时等 reveal 再更新余额', async () => {
     const [gameCh, hostCh] = memoryChannelPair();
     const wallet = new MockWallet({ initialBalance: 10_000 });
