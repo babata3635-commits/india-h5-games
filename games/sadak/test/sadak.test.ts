@@ -710,3 +710,18 @@ describe('bot', () => {
     expect(e.time).toBeGreaterThan(60);
   });
 });
+
+describe('endless revive', () => {
+  it('addTime resumes a timed-out endless run', () => {
+    const r = new Race(makeEndless(5));
+    expect(r.addTime(20)).toBe(false);
+    for (let i = 0; i < 60 * 120 && r.state !== 'finished'; i++) r.step({ steer: -1 });
+    expect(r.state).toBe('finished');
+    expect(r.addTime(20)).toBe(true);
+    expect(r.state).toBe('race');
+    expect(r.timeLeft).toBe(20);
+    const z = r.player.z;
+    for (let i = 0; i < 120; i++) r.step({ steer: 0 });
+    expect(r.player.z).toBeGreaterThan(z);
+  });
+});

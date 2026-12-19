@@ -423,6 +423,16 @@ export class Race {
     this.shield += n;
   }
 
+  /** 无尽模式时间到之后续命（Sun 复活）：加 sec 秒，比赛接着跑。只在无尽且已结束时有效。 */
+  addTime(sec: number) {
+    if (this.mode !== 'endless' || this.state !== 'finished') return false;
+    this.timeLeft = sec;
+    this.state = 'race';
+    this.result = null;
+    this.player.invuln = INVULN;
+    return true;
+  }
+
   /** 推进一步（1/60 秒）。返回这一步发生的事件。 */
   step(input: Input = NO_INPUT): Ev[] {
     const ev: Ev[] = [];
