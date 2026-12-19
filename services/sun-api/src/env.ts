@@ -59,6 +59,14 @@ export interface Limits {
   starsEverySec: number;
   starsPerStep: number;
   starsDailyCap: number;
+  /**
+   * 在线游戏产出 Sun（自研游戏，按服务端计时）：每满 playSunEverySec 秒给 playSunPerStep，
+   * 每天最多 playSunDailyCap。这两个都是 VIP1/游客的基础值，按 VIP 等级的 playBonusPct 放大。
+   * playSunPerStep 设 0 关闭。
+   */
+  playSunEverySec: number;
+  playSunPerStep: number;
+  playSunDailyCap: number;
   /** 管理接口：单批 Key 数量和面额上限 */
   batchMaxCount: number;
   keyMaxAmount: number;
@@ -117,6 +125,9 @@ export const DEFAULT_LIMITS: Limits = {
   starsEverySec: 300,
   starsPerStep: 10,
   starsDailyCap: 200,
+  playSunEverySec: 300,
+  playSunPerStep: 2500,
+  playSunDailyCap: 25000,
   batchMaxCount: 2000,
   keyMaxAmount: 10_000_000,
   statsTzOffsetMin: 330,

@@ -44,7 +44,9 @@ it('HttpWallet 走通：登录 → 兑换 → 查价 → 扣费 → 结算', asy
   const s2 = await w.spend(req);
   expect(s1.balance).toBe(95_000);
   expect(s2).toMatchObject({ orderId: s1.orderId, ticket: s1.ticket, balance: 95_000 });
-  expect(await w.endSession({ sessionId, score: 10, level: 3, tickets: [s1.ticket] })).toEqual({
+  expect(
+    await w.endSession({ sessionId, score: 10, level: 3, tickets: [s1.ticket] }),
+  ).toMatchObject({
     ok: true,
   });
 });

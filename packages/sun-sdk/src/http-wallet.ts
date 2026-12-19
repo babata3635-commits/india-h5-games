@@ -160,7 +160,7 @@ export class HttpWallet implements WalletBackend {
   }
 
   endSession(req: { sessionId: string; score: number; level: number; tickets: string[] }) {
-    return this.call<{ ok: boolean }>('POST', '/sessions/end', req);
+    return this.call<{ ok: boolean; sunEarned?: number }>('POST', '/sessions/end', req);
   }
 
   async round(req: RoundRequest): Promise<RoundResponse> {

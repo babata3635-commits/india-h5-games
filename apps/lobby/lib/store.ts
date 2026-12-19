@@ -2,7 +2,7 @@
 // KHELO24 local account store. All data persists in localStorage, scoped per user ID.
 // Swap the AuthBackend implementation (lib/backend.ts) for Supabase/Firebase later.
 import { useEffect, useState } from "react";
-import { vipRedeemBonus, vipStatus, spentFromTotals, type VipStatus } from "@khelo/sun-vip";
+import { vipRedeemBonus, vipStatus, vipTier, spentFromTotals, type VipStatus } from "@khelo/sun-vip";
 import { SERVER_WALLET, serverBalance, serverLedger, serverRedeem, serverVip } from "./server-wallet";
 import { recordServerPlay, serverFavorites, serverHistory, serverMe, signOutServer, toggleServerFavorite, type Me } from "./account";
 
@@ -151,7 +151,10 @@ export function addSun(amount: number, tx?: Omit<Transaction, "id" | "at" | "sun
 // 服务端钱包时等级由 sun-api 算（GET /v1/wallet 的 vip）；本地钱包按本地流水算，只供开发。
 // 只有登录（注册）账号有等级，游客返回 null（用户定）。
 export function getVip(): VipStatus | null {
-  if (SERVER_WALLET) return getUser() ? serverVip() : null;
+  if (SERVER_WALLET) {
+    const v = getUser() ? serverVip() : null;
+    return v ? { ...v, playBonusPct: v.playBonusPct ?? vipTier(v.level).playBonusPct } : null;
+  }
   const u = getUser();
   if (!u || u.method === "guest") return null;
   const t = { spend: 0, bet: 0, win: 0 };
