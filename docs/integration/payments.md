@@ -1,8 +1,14 @@
 # 充值支付对接说明
 
-- 主写：支付线程　状态：代码已完成，**测试/沙箱模式**；还没有任何真实商户账号
+- 主写：支付线程　状态：代码已完成，**充值总开关默认关闭**（2026-12-19 用户决定关掉充值入口，Sun 只在生态内流转）；还没有任何真实商户账号
 - 代码：`services/sun-api/src/pay.ts`（下单、入账）、`src/pay-providers.ts`（各渠道适配）、迁移 `0005_payments.sql`、大厅 `apps/lobby/app/recharge` + `lib/pay.ts`
 - 接口：`docs/contracts/wallet-api.md` 2.6 节
+
+## 0. 总开关（默认关闭）
+
+- sun-api：`PAY_ENABLED`，只有 `"true"` 才开放。关闭时 `GET /v1/pay/packages` 返回 `{ enabled: false, methods: [], packages: [] }`，下单返回 `PAY_UNAVAILABLE`，回调地址和模拟收银台都是 404。
+- 大厅：构建变量 `NEXT_PUBLIC_PAY_ENABLED`，只有 `"true"` 才显示充值入口（页头充值按钮、菜单、首充横幅、个人中心链接、充值档位）。关闭时 `/recharge` 只剩 Game Key 兑换，道具栏的 Top up 变成 Get Sun（跳到兑换）。
+- 两边都要打开才能充值。数字货币同样受这个开关控制。重新开放前要先过法务（见第 4 节）。
 
 ## 1. 渠道组合（推荐）
 

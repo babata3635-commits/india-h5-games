@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getBalance, spendSun, useStore, type User } from "@/lib/store";
 import { useUI } from "@/lib/ui";
+import { PAY_ENABLED } from "@/lib/pay-flag";
 
 export type ItemId = "revive" | "double" | "vip24";
 const ITEMS: { id: ItemId; icon: string; price: number; labelEn: string }[] = [
@@ -52,7 +53,7 @@ export default function ItemBar() {
           </button>
         );
       })}
-      {balance < 5000 && <Link href="/recharge" className="ml-auto shrink-0 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-3 py-2 text-xs font-black text-white">Top up</Link>}
+      {balance < 5000 && <Link href={PAY_ENABLED ? "/recharge" : "/recharge#redeem"} className="ml-auto shrink-0 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-3 py-2 text-xs font-black text-white">{PAY_ENABLED ? "Top up" : "Get Sun"}</Link>}
     </div>
   );
 }

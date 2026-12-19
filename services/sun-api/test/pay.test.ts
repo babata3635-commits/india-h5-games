@@ -5,7 +5,11 @@ import { mockWebhook, sortedJson } from '../src/pay-providers';
 import { ADMIN, setup, type T } from './helpers';
 
 const MOCK = 'test-mock-pay-secret-0123456789abcdef';
-const BASE: Partial<Env> = { PAY_MOCK_SECRET: MOCK, PAY_RETURN_ORIGIN: 'https://lobby.test' };
+const BASE: Partial<Env> = {
+  PAY_ENABLED: 'true',
+  PAY_MOCK_SECRET: MOCK,
+  PAY_RETURN_ORIGIN: 'https://lobby.test',
+};
 const STRIPE: Partial<Env> = {
   STRIPE_SECRET_KEY: 'sk_test_abc',
   STRIPE_WEBHOOK_SECRET: 'whsec_test_secret',
@@ -95,6 +99,27 @@ function stubFetch(routes: Array<[string, (init: RequestInit) => unknown]>) {
   });
   return calls;
 }
+
+describe('充值总开关', () => {
+  it('默认关闭：不列档位、不能下单、回调和模拟收银台都不存在', async () => {
+    const off = { PAY_ENABLED: undefined, ...STRIPE, ...NOW };
+    const g = await t.guest();
+    const pk = await t.call('GET', '/pay/packages', { token: g.token, env: off });
+    expect(pk.json).toMatchObject({ enabled: false, methods: [], packages: [] });
+    const r = await t.call('POST', '/pay/orders', {
+      token: g.token,
+      env: off,
+      body: { packageId: 'inr100', method: 'crypto', clientOrderId: coid() },
+    });
+    expect(r.json.error).toBe('PAY_UNAVAILABLE');
+    expect((await webhook('mock', '{}', {}, off)).status).toBe(404);
+    expect((await webhook('nowpayments', '{}', {}, off)).status).toBe(404);
+    // 开关打开前下的单（这里用打开时下单模拟）在关闭后也打不开模拟收银台
+    const o = await order(g.token, 'inr100', 'test');
+    expect((await t.app.request(o.checkoutUrl, {}, { ...t.env, ...off })).status).toBe(404);
+    expect(await balance(g.token)).toBe(0);
+  });
+});
 
 describe('档位和支付方式', () => {
   it('没配密钥的渠道不出现；测试模式只开模拟渠道', async () => {

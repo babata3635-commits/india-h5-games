@@ -36,6 +36,9 @@ export const PAY_METHODS = [
 }[];
 
 export type PayMethodId = (typeof PAY_METHODS)[number]['id'];
+/** 充值总开关，默认关闭。 */
+export const payEnabled = (env: Env) => env.PAY_ENABLED === 'true';
+
 export const isPayMethod = (v: unknown): v is PayMethodId =>
   typeof v === 'string' && PAY_METHODS.some((m) => m.id === v);
 
@@ -84,8 +87,11 @@ export async function listPackages(env: Env, userId: string) {
   const { results } = await env.DB.prepare(
     'SELECT id, inr_paise, usd_cents, sun, sun_base, first_only, best FROM pay_packages WHERE active = 1 ORDER BY sort, inr_paise',
   ).all<PackageRow>();
+  if (!payEnabled(env))
+    return { enabled: false, testMode: !isLive(env), methods: [], packages: [] };
   const used = await firstUsed(env.DB, userId);
   return {
+    enabled: true,
     testMode: !isLive(env),
     // 所有正式支付方式都列出来，没接通的 available=false（充值页显示成灰色）；
     // 模拟渠道只在启用时出现
@@ -159,6 +165,7 @@ export async function createPayOrder(
       throw new ApiError('ORDER_MISMATCH', 'clientOrderId was already used for a different order');
     return view(o);
   };
+  if (!payEnabled(env)) throw new ApiError('PAY_UNAVAILABLE', 'top-ups are closed');
   const existing = await find();
   if (existing) return replay(existing);
 

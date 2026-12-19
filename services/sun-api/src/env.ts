@@ -16,6 +16,8 @@ export interface Env {
   LIMITS_JSON?: string;
 
   // ---------- 充值支付（见 docs/integration/payments.md）。全部可选，没配的渠道不会出现在充值页 ----------
+  /** 充值总开关：只有 "true" 才开放充值。默认关闭，Sun 只在生态内流转（Key 兑换、游戏内获得和消耗） */
+  PAY_ENABLED?: string;
   /** "live" 才会走真实资金；其他任何值（包括不设置）都是测试模式，只接受各家的测试/沙箱密钥 */
   PAY_MODE?: string;
   /** 请求里没有可用的 Origin 时，付款后跳回的大厅地址，例如 https://khelo24.pages.dev */

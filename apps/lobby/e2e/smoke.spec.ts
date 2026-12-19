@@ -92,3 +92,12 @@ test('first-party game page lists Sun items with prices', async ({ page }) => {
   await expect(strip).toContainText('Revive');
   await expect(strip).toContainText('5,000');
 });
+
+test('top-ups are closed by default: no recharge entry, only Game Key redemption', async ({
+  page,
+}) => {
+  await page.goto('/recharge');
+  await expect(page.locator('#redeem')).toBeVisible();
+  await expect(page.getByTestId('recharge-tier')).toHaveCount(0);
+  await expect(page.locator('a[href="/recharge"]')).toHaveCount(0);
+});

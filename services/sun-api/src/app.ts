@@ -20,6 +20,7 @@ import {
   listPayOrders,
   loadPayOrder,
   mockCheckoutPage,
+  payEnabled,
 } from './pay';
 import {
   PROVIDERS,
@@ -329,7 +330,8 @@ export function createApp() {
   app.post('/v1/pay/webhooks/:provider', async (c) => {
     const id = c.req.param('provider');
     const provider = isProviderId(id) ? PROVIDERS[id] : null;
-    if (!provider || !provider.configured(c.env)) throw new ApiError('NOT_FOUND', 'not found');
+    if (!payEnabled(c.env) || !provider || !provider.configured(c.env))
+      throw new ApiError('NOT_FOUND', 'not found');
     const rawBody = await c.req.text();
     if (rawBody.length > 262_144) throw bad('body too large');
     let evt;
@@ -352,7 +354,8 @@ export function createApp() {
 
   // 模拟收银台：只有测试模式且配了 PAY_MOCK_SECRET 才存在。链接里的 sig 由服务端签发，猜不出来
   const mockOrder = async (c: C) => {
-    if (!PROVIDERS.mock.configured(c.env)) throw new ApiError('NOT_FOUND', 'not found');
+    if (!payEnabled(c.env) || !PROVIDERS.mock.configured(c.env))
+      throw new ApiError('NOT_FOUND', 'not found');
     const id = c.req.query('order') ?? '';
     const sig = c.req.query('sig') ?? '';
     const o = SAFE_ID.test(id) ? await loadPayOrder(c.env.DB, id) : null;

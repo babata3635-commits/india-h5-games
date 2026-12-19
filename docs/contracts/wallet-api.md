@@ -217,6 +217,8 @@
 
 对接细节、渠道选择、需要准备的密钥见 `docs/integration/payments.md`。
 
+**默认关闭**：sun-api 设 `PAY_ENABLED=true` 才开放，关闭时档位为空、下单返回 `PAY_UNAVAILABLE`、回调 404。
+
 - `GET /v1/pay/packages` → `{ testMode, methods: [{ id, currency, minMinor, available }], packages: [{ id, inr, usd, sun, bonus, firstOnly, best, available }] }`。所有支付方式都列出，没配密钥的 `available: false`（充值页显示灰色）。`method.id`：`upi`、`card`、`google_pay`、`apple_pay`、`paypal`、`crypto`、`test`（仅测试模式）。
 - `POST /v1/pay/orders` `{ packageId, method, clientOrderId }` → `{ orderId, status, amount, currency, sun, checkoutUrl }`。前端跳到 `checkoutUrl` 付款。金额和 Sun 由服务端按档位决定；按 `(用户, clientOrderId)` 幂等。付款后跳回请求 `Origin`（必须在 `ALLOWED_ORIGINS` 里）的 `/recharge?order=<orderId>&pay=return|cancel`。
 - `GET /v1/pay/orders/:id` → 订单状态（`created`/`paid`/`failed`/`expired`/`refunded`）和当前 `balance`。未付款时服务器会向支付平台核对一次。

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { addSun, getBalance, getRedeemedKeys, getUser, isFirstRechargeUsed, markFirstRechargeUsed, redeemKeyAsync, useStore } from "@/lib/store";
 import { SERVER_WALLET } from "@/lib/server-wallet";
+import { PAY_ENABLED } from "@/lib/pay-flag";
 import { METHOD_INFO, canShowMethod, createOrder, getCatalog, waitForOrder, type PayCatalog, type PayMethodId, type PayPackage } from "@/lib/pay";
 import { KEY_PLACEHOLDER, redeemErrorText } from "@/lib/redeem-text";
 import { celebrate } from "@/components/CoinBurst";
@@ -25,8 +26,8 @@ const GATEWAYS = [
 ];
 
 const PAY_TEXT: Record<string, Record<string, string>> = {
-  en: { soon2: "Coming soon", soon: "Payments are not open yet. Redeem a Game Key to get Sun.", waiting: "Confirming your payment…", pending: "Payment not confirmed yet. If you paid, your Sun will arrive automatically within a few minutes.", cancelled: "Payment cancelled.", failed: "Payment failed or expired. You were not charged Sun.", error: "Could not start the payment. Please try again.", test: "TEST MODE · no real money is charged", usd: "Charged in USD", min: "Not available for this pack" },
-  hi: { soon2: "जल्द आ रहा है", soon: "भुगतान अभी शुरू नहीं हुआ है। Sun पाने के लिए Game Key रिडीम करें।", waiting: "आपका भुगतान कन्फ़र्म हो रहा है…", pending: "भुगतान अभी कन्फ़र्म नहीं हुआ। अगर आपने भुगतान किया है तो कुछ मिनटों में Sun अपने आप आ जाएगा।", cancelled: "भुगतान रद्द किया गया।", failed: "भुगतान विफल या समाप्त हो गया।", error: "भुगतान शुरू नहीं हो सका। फिर से कोशिश करें।", test: "टेस्ट मोड · कोई असली पैसा नहीं कटेगा", usd: "USD में चार्ज होगा", min: "इस पैक के लिए उपलब्ध नहीं" },
+  en: { getSun: "Get Sun", getSunSub: "Redeem a Game Key from Dramapx to get Sun, then use it in games.", soon2: "Coming soon", soon: "Payments are not open yet. Redeem a Game Key to get Sun.", waiting: "Confirming your payment…", pending: "Payment not confirmed yet. If you paid, your Sun will arrive automatically within a few minutes.", cancelled: "Payment cancelled.", failed: "Payment failed or expired. You were not charged Sun.", error: "Could not start the payment. Please try again.", test: "TEST MODE · no real money is charged", usd: "Charged in USD", min: "Not available for this pack" },
+  hi: { getSun: "Sun पाएं", getSunSub: "Dramapx से मिली Game Key रिडीम करके Sun पाएं और गेम में इस्तेमाल करें।", soon2: "जल्द आ रहा है", soon: "भुगतान अभी शुरू नहीं हुआ है। Sun पाने के लिए Game Key रिडीम करें।", waiting: "आपका भुगतान कन्फ़र्म हो रहा है…", pending: "भुगतान अभी कन्फ़र्म नहीं हुआ। अगर आपने भुगतान किया है तो कुछ मिनटों में Sun अपने आप आ जाएगा।", cancelled: "भुगतान रद्द किया गया।", failed: "भुगतान विफल या समाप्त हो गया।", error: "भुगतान शुरू नहीं हो सका। फिर से कोशिश करें।", test: "टेस्ट मोड · कोई असली पैसा नहीं कटेगा", usd: "USD में चार्ज होगा", min: "इस पैक के लिए उपलब्ध नहीं" },
 };
 
 export default function RechargePage() {
@@ -48,7 +49,7 @@ export default function RechargePage() {
 
   // 服务端钱包：档位和支付方式都从 sun-api 取；从支付页跳回来时等服务端确认到账
   useEffect(() => {
-    if (!SERVER_WALLET) return;
+    if (!SERVER_WALLET || !PAY_ENABLED) return;
     const loadCatalog = () => getCatalog().then(setCatalog).catch((e) => console.warn("[khelo24] pay catalog failed", e));
     void loadCatalog();
     const q = new URLSearchParams(window.location.search);
@@ -124,8 +125,17 @@ export default function RechargePage() {
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-[-.05em] text-white sm:text-4xl">Recharge Center</h1>
-          <p className="mt-2 text-sm text-[#aaa0bf]">Standard rate <span className="font-black text-white">1 INR = 1,000 Sun</span> · bonus tiers add extra Sun.</p>
+          {PAY_ENABLED ? (
+            <>
+              <h1 className="text-3xl font-black tracking-[-.05em] text-white sm:text-4xl">Recharge Center</h1>
+              <p className="mt-2 text-sm text-[#aaa0bf]">Standard rate <span className="font-black text-white">1 INR = 1,000 Sun</span> · bonus tiers add extra Sun.</p>
+            </>
+          ) : (
+            <>
+              <h1 className="text-3xl font-black tracking-[-.05em] text-white sm:text-4xl">{tx.getSun}</h1>
+              <p className="mt-2 text-sm text-[#aaa0bf]">{tx.getSunSub}</p>
+            </>
+          )}
         </div>
         <div className="rounded-2xl border border-[#3b2d60] bg-[#17131f] px-5 py-3">
           <div className="text-[10px] font-bold uppercase tracking-widest text-[#756b88]">Wallet</div>
@@ -136,7 +146,7 @@ export default function RechargePage() {
       {SERVER_WALLET && catalog?.testMode && <p data-testid="pay-test-mode" className="mt-4 w-fit rounded-full bg-[#f6c453] px-3 py-1 text-[10px] font-black text-[#241426]">{tx.test}</p>}
       {payNote && <p data-testid="pay-note" className="mt-4 rounded-xl border border-[#3b2d60] bg-[#17131f] px-4 py-3 text-xs font-bold text-[#f6c453]">{payNote}</p>}
 
-      {SERVER_WALLET ? (
+      {!PAY_ENABLED ? null : SERVER_WALLET ? (
         <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {(catalog?.packages ?? []).map((p) => {
             const claimed = !p.available;

@@ -7,6 +7,7 @@ import GameCard from "@/components/GameCard";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { getBalance, getFavorites, getHistory, getTransactions, getUser, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
+import { PAY_ENABLED } from "@/lib/pay-flag";
 
 const AVATARS = ["🏏", "🎮", "🦁", "🐯", "🚀", "👑", "⚡", "🎯", "🏎️", "🥷", "🦚", "🐘"];
 const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎲", win: "🏆", play: "🎮" };
@@ -74,7 +75,7 @@ export default function ProfilePage() {
           <div className="rounded-2xl border border-[#f6c453]/40 bg-[#0f0b15]/60 px-5 py-3">
             <div className="text-[10px] font-bold uppercase tracking-widest text-[#8f83a8]">{t("balance")}</div>
             <div className="text-2xl font-black text-[#f6c453]">☀️ {balance.toLocaleString("en-IN")}</div>
-            <Link href="/recharge" className="mt-1 block text-xs font-black text-[#ff6ec7]">{t("recharge")}</Link>
+            {PAY_ENABLED && <Link href="/recharge" className="mt-1 block text-xs font-black text-[#ff6ec7]">{t("recharge")}</Link>}
           </div>
         </div>
       </section>
