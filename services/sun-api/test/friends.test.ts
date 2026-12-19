@@ -56,13 +56,15 @@ beforeEach(async () => {
 });
 
 describe('好友', () => {
-  it('每人一个固定的 8 位好友码；输入时大小写和横线都能识别', async () => {
+  it('每人一个固定的 8 位数字好友码（玩家 ID）；输入时空格和横线都能识别', async () => {
     const a = await t.guest();
     const c1 = await code(a);
-    expect(c1).toMatch(/^[2-9A-HJKMNP-Z]{8}$/);
+    expect(c1).toMatch(/^[1-9]\d{7}$/);
     expect(await code(a)).toBe(c1);
-    expect(normalizeFriendCode(`${c1.slice(0, 4).toLowerCase()}-${c1.slice(4)}`)).toBe(c1);
-    expect(normalizeFriendCode('OOOO-1111')).toBeNull();
+    expect(normalizeFriendCode(`${c1.slice(0, 4)}-${c1.slice(4)}`)).toBe(c1);
+    expect(normalizeFriendCode(`${c1.slice(0, 4)} ${c1.slice(4)}`)).toBe(c1);
+    expect(normalizeFriendCode('ABCD-2345')).toBeNull();
+    expect(normalizeFriendCode('0123-4567')).toBeNull();
   });
 
   it('申请 → 对方看到 → 同意后双方都是好友；拒绝和删除都生效', async () => {
