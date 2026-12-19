@@ -85,7 +85,7 @@ export class GameScene extends Phaser.Scene {
     sunPill(this, W - 236, 62);
 
     // 第二行：步数 + 撤销 + 重来
-    label(this, 110, 158, t('gulal.moves'), {
+    label(this, 110, 158, t('rang.moves'), {
       size: 26,
       color: '#1D2B53',
       stroke: '#FFF4DC',
@@ -93,11 +93,11 @@ export class GameScene extends Phaser.Scene {
     });
     this.movesText = label(this, 110, 200, '0', { size: 48, color: '#FFFFFF' });
     const undo = this.add
-      .image(W - 160, 176, 'gulal', 'undo')
+      .image(W - 160, 176, 'rang', 'undo')
       .setScale(0.86)
       .setInteractive({ useHandCursor: true });
     undo.on('pointerup', () => this.doUndo());
-    label(this, W - 160, 236, t('gulal.undo'), {
+    label(this, W - 160, 236, t('rang.undo'), {
       size: 22,
       color: '#1D2B53',
       stroke: '#FFF4DC',
@@ -160,13 +160,13 @@ export class GameScene extends Phaser.Scene {
       const x = W / 2 + (col - (inRow - 1) / 2) * slotW;
       const y = top + rowH * (row + 0.5);
       const box = this.add.container(x, y).setScale(this.k);
-      const glow = this.add.image(0, 0, 'gulal', 'tube_sel').setVisible(false);
-      const done = this.add.image(0, 0, 'gulal', 'tube_done').setVisible(false);
-      box.add([glow, this.add.image(0, 0, 'gulal', 'tube_back')]);
+      const glow = this.add.image(0, 0, 'rang', 'tube_sel').setVisible(false);
+      const done = this.add.image(0, 0, 'rang', 'tube_done').setVisible(false);
+      box.add([glow, this.add.image(0, 0, 'rang', 'tube_back')]);
       const tv: TubeView = { box, glow, layers: [], done, x, y };
       this.tubes.push(tv);
       this.renderLayers(i);
-      box.add([this.add.image(0, 0, 'gulal', 'tube_front'), done]);
+      box.add([this.add.image(0, 0, 'rang', 'tube_front'), done]);
       box.setSize(130, 330).setInteractive({ useHandCursor: true });
       box.on('pointerup', () => this.onTap(i));
     }
@@ -174,7 +174,7 @@ export class GameScene extends Phaser.Scene {
       const y = top + rowH * (r + 0.5) + 150 * this.k + 8;
       const inRow = r === rows - 1 ? n - perRow * (rows - 1) : perRow;
       const shelf = this.add
-        .image(W / 2, y, 'gulal', 'shelf')
+        .image(W / 2, y, 'rang', 'shelf')
         .setDisplaySize(Math.min(W - 20, inRow * slotW + 20), 40 * this.k)
         .setDepth(-1);
       this.shelves.push(shelf);
@@ -189,7 +189,7 @@ export class GameScene extends Phaser.Scene {
     tv.layers = this.board.tubes[i]!.map((color, k) => {
       const kind = k === 0 ? 'layerb' : 'layer';
       const frame = this.board.visible(i, k) ? `${kind}_${color}` : `${kind}_hidden`;
-      return this.add.image(0, layerY(k), 'gulal', frame);
+      return this.add.image(0, layerY(k), 'rang', frame);
     });
     // 层在 back 和 front 之间
     tv.box.addAt(tv.layers, 2);
@@ -209,7 +209,7 @@ export class GameScene extends Phaser.Scene {
       this,
       tv.box.x,
       tv.box.y - 140 * this.k,
-      'gulal',
+      'rang',
       16,
       {
         tint: [color, 0xffffff],
@@ -295,7 +295,7 @@ export class GameScene extends Phaser.Scene {
     Sfx.play('pour', { volume: 0.7 });
     // 彩粉流：从瓶口落到目标瓶口
     const mouthX = dst.x - side * 70 * k + side * 140 * k * Math.sin(Phaser.Math.DegToRad(72));
-    const em = this.add.particles(mouthX - side * 10 * k, dst.y - 250 * k, 'gulal', {
+    const em = this.add.particles(mouthX - side * 10 * k, dst.y - 250 * k, 'rang', {
       frame: 'puff',
       tint: COLOR[color]!,
       speedY: { min: 380, max: 520 },
@@ -316,7 +316,7 @@ export class GameScene extends Phaser.Scene {
       const add = this.add.image(
         0,
         layerY(kk),
-        'gulal',
+        'rang',
         `${kk === 0 ? 'layerb' : 'layer'}_${color}`,
       );
       add
@@ -340,7 +340,7 @@ export class GameScene extends Phaser.Scene {
       this,
       dst.x,
       dst.y - 120 * k,
-      'gulal',
+      'rang',
       6,
       {
         tint: COLOR[color]!,
@@ -374,7 +374,7 @@ export class GameScene extends Phaser.Scene {
     this.busy = false;
 
     if (this.board.solved) void this.win();
-    else if (this.board.stuck) toast(this, t('gulal.noMoves'), 2200);
+    else if (this.board.stuck) toast(this, t('rang.noMoves'), 2200);
   }
 
   private doUndo() {
@@ -419,7 +419,7 @@ export class GameScene extends Phaser.Scene {
     this.setSelected(-1);
     const step = this.board.hint();
     if (!step) {
-      toast(this, t('gulal.noHint'), 2200);
+      toast(this, t('rang.noHint'), 2200);
       return;
     }
     this.busy = true;
@@ -515,7 +515,7 @@ export class GameScene extends Phaser.Scene {
           this,
           x,
           H * 0.75,
-          'gulal',
+          'rang',
           22,
           {
             tint: [COLOR[1 + ((n * 3) % 8)]!, COLOR[1 + ((n * 5 + 2) % 8)]!],
@@ -532,7 +532,7 @@ export class GameScene extends Phaser.Scene {
       });
     }
     const praise = ['a', 'b', 'c', 'd'][Math.floor(Math.random() * 4)]!;
-    floatText(this, W / 2, H * 0.4, t(`gulal.praise.${praise}`), {
+    floatText(this, W / 2, H * 0.4, t(`rang.praise.${praise}`), {
       size: 76,
       color: '#E84A7F',
       hold: 900,
@@ -550,7 +550,7 @@ export class GameScene extends Phaser.Scene {
       }),
     );
     panel.add(starRow(this, 0, -110, stars, 120, true));
-    panel.add(label(this, 0, 10, t('gulal.moves'), { size: 28, color: '#5a6690', stroke: false }));
+    panel.add(label(this, 0, 10, t('rang.moves'), { size: 28, color: '#5a6690', stroke: false }));
     panel.add(
       label(this, 0, 66, num(this.board.moves), { size: 84, color: '#E84A7F', stroke: false }),
     );

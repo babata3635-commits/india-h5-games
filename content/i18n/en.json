@@ -169,10 +169,10 @@
       "short": "Drop the blocks, fill the lines, make it bloom!",
       "store": "Drag colourful rangoli blocks onto the board. Fill a whole row or column to clear it, clear several at once for big points and keep clearing to build a combo. How long can you keep the board open? Use Sun to swap your blocks or revive when you run out of space."
     },
-    "gulal": {
-      "name": "Gulal Sort",
+    "rang": {
+      "name": "Rang Sort",
       "short": "Pour the colours until every bottle is one shade!",
-      "store": "Holi is here and the gulal got mixed up! Tap a bottle, then tap another to pour the top colour across. Sort every bottle into one colour to finish the level. 30 levels, from easy warm-ups to mystery bottles that only show their top layer. Undo is always free. Stuck? Use Sun for a hint, an extra bottle or to skip."
+      "store": "Holi is here and the colours got mixed up! Tap a bottle, then tap another to pour the top colour across. Sort every bottle into one colour to finish the level. 30 levels, from easy warm-ups to mystery bottles that only show their top layer. Undo is always free. Stuck? Use Sun for a hint, an extra bottle or to skip."
     }
   },
   "runner": {
@@ -473,7 +473,7 @@
       "d": "Rangoli Magic!"
     }
   },
-  "gulal": {
+  "rang": {
     "moves": "Moves",
     "undo": "Undo",
     "extraTube": "+1 bottle",

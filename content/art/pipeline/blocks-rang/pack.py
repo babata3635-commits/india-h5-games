@@ -23,8 +23,8 @@ def atlas(pack, dst):
               open(f'{repo}/{dst}.json', 'w'), indent=1)
     print(dst, os.path.getsize(f'{repo}/{dst}.webp') // 1024, 'KB', (maxw, H2))
 atlas('blocks', 'games/blocks/assets/blocks')
-atlas('gulal', 'games/gulal/assets/gulal')
-for pack, name, game in [('blocks_bg', 'bg_rangoli', 'blocks'), ('gulal_bg', 'bg_holi', 'gulal')]:
+atlas('rang', 'games/rang/assets/rang')
+for pack, name, game in [('blocks_bg', 'bg_rangoli', 'blocks'), ('rang_bg', 'bg_holi', 'rang')]:
     f = f'{repo}/games/{game}/assets/bg/{name}.webp'
     Image.open(f'{png}/{pack}/{name}.png').convert('RGB').save(f, 'WEBP', quality=82, method=6)
     print(f, os.path.getsize(f) // 1024, 'KB')

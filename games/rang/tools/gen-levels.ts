@@ -1,5 +1,5 @@
 /**
- * 生成 levels/level-NNN.json：pnpm --filter @khelo/game-gulal gen-levels
+ * 生成 levels/level-NNN.json：pnpm --filter @khelo/game-rang gen-levels
  * 固定种子；每关都用求解器确认有解，par = 求解器步数。
  */
 import { writeFileSync } from 'node:fs';
@@ -39,13 +39,13 @@ COLORS.forEach((colors, i) => {
     hidden: id >= 16 && id % 3 !== 2,
     tutorial:
       id === 1
-        ? 'gulal.tut.pour'
+        ? 'rang.tut.pour'
         : id === 2
-          ? 'gulal.tut.same'
+          ? 'rang.tut.same'
           : id === 4
-            ? 'gulal.tut.undo'
+            ? 'rang.tut.undo'
             : id === 16
-              ? 'gulal.tut.hidden'
+              ? 'rang.tut.hidden'
               : undefined,
   });
 });

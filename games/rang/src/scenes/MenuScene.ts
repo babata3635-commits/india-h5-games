@@ -20,7 +20,7 @@ export class MenuScene extends Phaser.Scene {
 
     const titleY = 190;
     const title = this.add.container(W / 2, titleY);
-    title.add(label(this, 0, -50, 'Gulal', { size: 120, color: '#E84A7F', strokeThickness: 16 }));
+    title.add(label(this, 0, -50, 'Rang', { size: 120, color: '#E84A7F', strokeThickness: 16 }));
     title.add(label(this, 0, 60, 'Sort', { size: 120, color: '#FFC93C', strokeThickness: 16 }));
     title.setScale(0).setAngle(-3);
     this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
@@ -31,12 +31,12 @@ export class MenuScene extends Phaser.Scene {
         .container(x, titleY + 10)
         .setScale(0.5)
         .setAngle(side * 10);
-      c.add(this.add.image(0, 0, 'gulal', 'tube_back'));
+      c.add(this.add.image(0, 0, 'rang', 'tube_back'));
       for (let k = 0; k < 4; k++) {
         const color = ((i * 4 + k * 3) % 10) + 1;
-        c.add(this.add.image(0, 109 - 60 * k, 'gulal', `${k ? 'layer' : 'layerb'}_${color}`));
+        c.add(this.add.image(0, 109 - 60 * k, 'rang', `${k ? 'layer' : 'layerb'}_${color}`));
       }
-      c.add(this.add.image(0, 0, 'gulal', 'tube_front'));
+      c.add(this.add.image(0, 0, 'rang', 'tube_front'));
       this.tweens.add({
         targets: c,
         y: c.y - 12,
@@ -46,7 +46,7 @@ export class MenuScene extends Phaser.Scene {
         ease: 'Sine.InOut',
       });
     });
-    label(this, W / 2, titleY + 150, t('games.gulal.short'), {
+    label(this, W / 2, titleY + 150, t('games.rang.short'), {
       size: 30,
       color: '#1D2B53',
       stroke: '#FFF4DC',
@@ -63,7 +63,7 @@ export class MenuScene extends Phaser.Scene {
       const unlocked = lv.id <= prog.unlocked;
       const stars = prog.stars[lv.id] ?? 0;
       const c = this.add.container(x, y);
-      const pot = this.add.image(0, 0, 'gulal', 'pot').setScale(0.95);
+      const pot = this.add.image(0, 0, 'rang', 'pot').setScale(0.95);
       c.add(pot);
       if (unlocked) {
         c.add(label(this, 0, 18, String(lv.id), { size: 40, color: '#FFFFFF' }));

@@ -1183,8 +1183,8 @@
         }
       ]
     },
-    "gulal": {
-      "gameId": "gulal",
+    "rang": {
+      "gameId": "rang",
       "items": [
         {
           "item": "hint",
@@ -1660,7 +1660,7 @@
       "diya.extra_moves": 3,
       "blocks.revive": 2,
       "blocks.reroll": 3,
-      "gulal.extra_moves": 1
+      "rang.extra_moves": 1
     },
     "dailySpendCapSun": 60000,
     "gameLimits": [
@@ -1695,7 +1695,7 @@
         "maxLevel": 3
       },
       {
-        "gameId": "gulal",
+        "gameId": "rang",
         "maxScorePerSec": 100,
         "maxScoreBase": 5000,
         "maxLevel": 30

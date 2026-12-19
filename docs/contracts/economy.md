@@ -46,9 +46,9 @@
 | `cricket` | 关卡号 1–20                                                                              | `reroll`（重打本球）、`revive`、`skip_level`                   |
 | `diya`    | 关卡号 1–30                                                                              | `hint`（摆对并锁住一块）、`extra_moves`（+5 步）、`skip_level` |
 | `blocks`  | 无尽模式：`revive` 的 level = 本局第几次复活（1–2，服务端按次数数）；`reroll` 不带 level | `reroll`（换一批块）、`revive`（清空中间 4×4）                 |
-| `gulal`   | 关卡号 1–30                                                                              | `hint`（下一步）、`extra_moves`（+1 空瓶）、`skip_level`       |
+| `rang`    | 关卡号 1–30                                                                              | `hint`（下一步）、`extra_moves`（+1 空瓶）、`skip_level`       |
 
-`reportProgress / gameOver` 里的 `level`：match3 和 cricket 是关卡号；runner 是“本局已复活次数 + 1”（1–4）。`score`：runner 是总分，match3 是关卡分数，cricket 是本局得分（runs），diya 是星数 × 1000 + 剩余步数 × 100（跳关报 0），blocks 是总分（level = 已复活次数 + 1），gulal 是星数 × 1000 + 少用的步数 × 20。
+`reportProgress / gameOver` 里的 `level`：match3 和 cricket 是关卡号；runner 是“本局已复活次数 + 1”（1–4）。`score`：runner 是总分，match3 是关卡分数，cricket 是本局得分（runs），diya 是星数 × 1000 + 剩余步数 × 100（跳关报 0），blocks 是总分（level = 已复活次数 + 1），rang 是星数 × 1000 + 少用的步数 × 20。
 
 ## 4. 对接口约定的改动（需要架构组、引擎组确认）
 

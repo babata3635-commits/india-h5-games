@@ -1,6 +1,6 @@
-# Gulal Sort 关卡（30 关）
+# Rang Sort 关卡（30 关）
 
-由 `tools/gen-levels.ts` 用固定种子生成：`pnpm --filter @khelo/game-gulal gen-levels`。
+由 `tools/gen-levels.ts` 用固定种子生成：`pnpm --filter @khelo/game-rang gen-levels`。
 
 - `tubes`：每个瓶子从底到顶的颜色（1–10），每色正好 4 层，空瓶是 `[]`。
 - `hidden`：为 true 时每瓶只露出最上面一层，下面的层倒开后才揭开。
