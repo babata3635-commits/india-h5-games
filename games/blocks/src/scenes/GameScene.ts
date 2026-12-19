@@ -601,13 +601,13 @@ export class GameScene extends Phaser.Scene {
       }),
     );
     panel.add(
-      makeButton(this, 0, 190, t('common.playAgain'), () => goto(this, 'Game'), {
+      makeButton(this, -40, 190, t('common.playAgain'), () => goto(this, 'Game'), {
         width: 360,
         height: 110,
         icon: 'btn_retry',
       }),
     );
-    panel.add(iconButton(this, 240, 190, 'btn_home', () => goto(this, 'Menu'), 84));
+    panel.add(iconButton(this, 220, 190, 'btn_home', () => goto(this, 'Menu'), 84));
     popIn(this, panel);
   }
 }

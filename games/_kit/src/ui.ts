@@ -171,10 +171,13 @@ export function iconButton(
   const img = scene.add.image(x, y, UI, frame);
   const base = size / img.height;
   img.setScale(base);
-  img.setInteractive({ useHandCursor: true });
-  // 触控区域比图标大一圈
-  if (img.input)
-    img.input.hitArea = new Phaser.Geom.Circle(img.width / 2, img.height / 2, img.width * 0.7);
+  // 触控区域比图标大一圈。圆形热区必须同时给 Circle.Contains：
+  // 只换 hitArea 会沿用默认的 Rectangle.Contains，圆没有 width/height，永远判定不中。
+  img.setInteractive({
+    hitArea: new Phaser.Geom.Circle(img.width / 2, img.height / 2, img.width * 0.7),
+    hitAreaCallback: Phaser.Geom.Circle.Contains,
+    useHandCursor: true,
+  });
   img.on('pointerdown', () =>
     scene.tweens.add({ targets: img, scale: base * 0.88, duration: 60, ease: 'Quad.Out' }),
   );
