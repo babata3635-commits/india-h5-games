@@ -156,6 +156,14 @@
       "short": "Turn the tiles, light every diya!",
       "store": "It is Diwali night and the courtyard is dark. Turn the tiles to join the strings of lights from the big brass lamp to every little diya. Fixed tiles, linked tiles and tricky shapes keep each of the 30 levels fresh. Plan your turns: fewer taps earn more stars. Stuck? Use Sun for a hint, +5 taps or to skip the level."
     },
+    "mines": {
+      "name": "Mithai Box",
+      "tagline": "Find the sweets, dodge the chillies!"
+    },
+    "drop": {
+      "name": "Gulal Drop",
+      "tagline": "Drop the colour ball, hit the big pot!"
+    },
     "blocks": {
       "name": "Rangoli Blocks",
       "short": "Drop the blocks, fill the lines, make it bloom!",
@@ -296,38 +304,6 @@
     "levelsTitle": "Choose a level",
     "extraTaps": "+5 taps"
   },
-  "blocks": {
-    "perfect": "Board clear!",
-    "combo": "Combo ×{n}",
-    "noSpace": "No space left!",
-    "reviveBody": "Clear the middle of the board and get new blocks.",
-    "lines": "{n} lines cleared",
-    "praise": {
-      "b": "Double!",
-      "c": "Triple!",
-      "d": "Rangoli Magic!"
-    }
-  },
-  "gulal": {
-    "moves": "Moves",
-    "undo": "Undo",
-    "extraTube": "+1 bottle",
-    "noMoves": "No moves left — undo or use a hint",
-    "sorted": "Sorted!",
-    "noHint": "Undo a few moves first — this mix has no way out",
-    "tut": {
-      "pour": "Tap a bottle, then tap another to pour the top colour.",
-      "same": "You can only pour onto the same colour or into an empty bottle.",
-      "undo": "Made a mistake? Undo is free!",
-      "hidden": "Mystery bottles! Lower colours show up when you uncover them."
-    },
-    "praise": {
-      "a": "Rang Barse!",
-      "b": "Colourful!",
-      "c": "Holi Hai!",
-      "d": "Super Sort!"
-    }
-  },
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "offline": "You are offline.",
@@ -449,5 +425,72 @@
     "photo": "PHOTO FINISH!",
     "rules5": "Some races turn into Festival Races after the bets close: every winning bet is multiplied ×2 to ×{max}.",
     "unavailable": "—"
+  },
+  "mines": {
+    "title": "Mithai Box",
+    "pot": "Prize",
+    "next": "Next sweet {x} → {pot}",
+    "left": "{chili} chillies · {safe} sweets left",
+    "chilies": "How many chillies are hiding?",
+    "start": "Open the box!",
+    "luckyHint": "✨ Golden laddoos pay up to ×{max}",
+    "collect": "Collect",
+    "boom": "Too spicy!",
+    "golden": "GOLDEN LADDOO ×{x}!",
+    "lost": "A chilli! The prize is gone.",
+    "opened": "You opened {n} sweets",
+    "rules1": "25 boxes hide sweets and chillies. Pick how many chillies (3, 5, 8 or 12) before you start.",
+    "rules2": "Tap a box. A sweet grows your prize; a chilli ends the round and the prize is lost.",
+    "rules3": "More chillies = bigger jumps. Collect any time after your first sweet.",
+    "rules4": "Chilli positions are set by the server when the round starts and shown when it ends.",
+    "rules5": "Some sweets are Golden Laddoos: your whole prize is multiplied ×2 to ×{max}."
+  },
+  "drop": {
+    "title": "Gulal Drop",
+    "luckyHint": "✨ Golden balls pay up to ×{max}",
+    "risk": "Risk",
+    "low": "Low",
+    "mid": "Medium",
+    "high": "High",
+    "balls": "Balls",
+    "drop": "Drop!",
+    "golden": "GOLDEN BALL ×{x}!",
+    "last": "Bet {stake} · Won {won}",
+    "rules1": "Each colour ball bounces through 10 rows of pegs and lands in a pot. The number on the pot is your multiplier.",
+    "rules2": "Higher risk = tiny middle pots but huge edge pots.",
+    "rules3": "Drop 1, 3 or 5 balls at once; each ball costs your bet. Paths are decided by the server.",
+    "rules4": "Some balls are golden: that ball's win is multiplied ×2 to ×{max}."
+  },
+  "blocks": {
+    "perfect": "Board clear!",
+    "combo": "Combo ×{n}",
+    "noSpace": "No space left!",
+    "reviveBody": "Clear the middle of the board and get new blocks.",
+    "lines": "{n} lines cleared",
+    "praise": {
+      "b": "Double!",
+      "c": "Triple!",
+      "d": "Rangoli Magic!"
+    }
+  },
+  "gulal": {
+    "moves": "Moves",
+    "undo": "Undo",
+    "extraTube": "+1 bottle",
+    "noMoves": "No moves left — undo or use a hint",
+    "sorted": "Sorted!",
+    "noHint": "Undo a few moves first — this mix has no way out",
+    "tut": {
+      "pour": "Tap a bottle, then tap another to pour the top colour.",
+      "same": "You can only pour onto the same colour or into an empty bottle.",
+      "undo": "Made a mistake? Undo is free!",
+      "hidden": "Mystery bottles! Lower colours show up when you uncover them."
+    },
+    "praise": {
+      "a": "Rang Barse!",
+      "b": "Colourful!",
+      "c": "Holi Hai!",
+      "d": "Super Sort!"
+    }
   }
 }

@@ -27,3 +27,16 @@ save(R + 'festival', seq((0, tone(523, .12, None, 'sq') * .4), (.12, tone(659, .
                           (.24, tone(784, .12, None, 'sq') * .4), (.36, tone(1047, .45, None, 'tri') * .6), (.3, sparkle * .6)))
 # 冲线险胜：两声短促的快门
 save(R + 'photo', seq((0, noise(.04, .9) * .7), (.09, noise(.04, .9) * .7), (.1, tone(1800, .08, None, 'sine') * .3)))
+# Mithai Box：翻开点心、翻到辣椒；Gulal Drop：碰钉、落桶、彩粉炸开
+M = 'games/mines/assets/audio/'
+D = 'games/drop/assets/audio/'
+import os as _os
+for _d in (M, D):
+    _os.makedirs(_d, exist_ok=True)
+save(M + 'pop', seq((0, tone(520, .07, 900, 'tri') * .6), (.04, tone(1300, .08, None, 'sine') * .35)))
+save(M + 'boom', seq((0, noise(.5, .9) * .8), (0, tone(180, .5, 50, 'sine') * .8), (.05, tone(900, .25, 300, 'sq') * .15)))
+save(M + 'lucky', seq((0, sparkle), (.32, tone(1760, .5, 2640, 'sine') * .35)))
+save(D + 'tick', tone(1900, .035, None, 'tri') * .35)
+save(D + 'land', seq((0, noise(.08, .5) * .5), (0, tone(420, .12, 260, 'sine') * .5)))
+save(D + 'puff', seq((0, noise(.35, .2) * .7), (.02, tone(300, .3, 900, 'sine') * .25)))
+save(D + 'lucky', seq((0, sparkle), (.32, tone(1760, .5, 2640, 'sine') * .35)))
