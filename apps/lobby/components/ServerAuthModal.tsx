@@ -55,9 +55,10 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   const [channel, setChannel] = useState<Channel>(open.channel === "email" ? "email" : open.channel === "password" ? "password" : "phone");
   const [pwMode, setPwMode] = useState<"login" | "create">(bind ? "create" : "login");
   const [loginId, setLoginId] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
-  const [created, setCreated] = useState<{ id: string; pw: string } | null>(null);
+  const [created, setCreated] = useState<{ id: string; username: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [via, setVia] = useState<Via>("sms");
   const [phone, setPhone] = useState("");
@@ -107,10 +108,12 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
       case "OTP_UNAVAILABLE": case "GOOGLE_UNAVAILABLE": return t("loginUnavailable");
       case "IDENTITY_TAKEN": return channel === "password" ? t("idAlreadySet") : t("identityTaken");
       case "PASSWORD_WRONG": return t("pwWrong");
+      case "USERNAME_TAKEN": return t("usernameTaken");
       case "BAD_REQUEST":
         if (channel === "password") {
           if (f.message?.includes("simple")) return t("pwSimple");
-          if (f.message?.startsWith("id")) return t("idInvalid");
+          if (f.message?.startsWith("username")) return t("usernameRule");
+          if (f.message?.startsWith("enter")) return t("idInvalid");
           return t("pwLength");
         }
         return channel === "phone" ? t("invalidPhone") : t("invalidEmail");
@@ -131,7 +134,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     }
     if (r.loginId && channel === "password") {
       // 新建了 ID：先让玩家记下 ID 再关窗口
-      setCreated({ id: r.loginId, pw: password });
+      setCreated({ id: r.loginId, username: pwMode === "create" ? username.trim() : "" });
       if (r.merged > 0) celebrate(r.merged);
       toast(r.linked ? t("authLinked") : r.upgraded ? t("authUpgraded") : t("authCreated"));
       return;
@@ -148,16 +151,20 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     e.preventDefault();
     setError("");
     if (pwMode === "login") {
-      const id = loginId.replace(/\D/g, "");
-      if (!/^[1-9]\d{7}$/.test(id)) { setError(t("idInvalid")); return; }
+      const v = loginId.trim();
+      const id = v.replace(/[\s-]/g, "");
+      const login = /^[1-9]\d{7}$/.test(id) ? id : /^[a-zA-Z][a-zA-Z0-9_]{3,15}$/.test(v) ? v : "";
+      if (!login) { setError(t("idInvalid")); return; }
       if (!password) { setError(t("pwWrong")); return; }
-      void finish(passwordLogin(id, password));
+      void finish(passwordLogin(login, password));
       return;
     }
+    const name = username.trim();
+    if (!/^[a-zA-Z][a-zA-Z0-9_]{3,15}$/.test(name)) { setError(t("usernameRule")); return; }
     if (password.length < 8 || password.length > 64) { setError(t("pwLength")); return; }
     if (/^\d+$/.test(password) || /^(.)\1+$/.test(password)) { setError(t("pwSimple")); return; }
     if (password !== password2) { setError(t("pwMismatch")); return; }
-    void finish(passwordRegister(password));
+    void finish(passwordRegister(password, name));
   }
 
   async function copyId() {
@@ -231,6 +238,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
             <div className="mt-5" data-testid="id-created">
               <p className="text-sm font-black text-white">🎉 {t("idCreatedTitle")}</p>
               <div className="mt-3 rounded-2xl border border-[#f6c453]/50 bg-[#3a2408]/30 p-4 text-center">
+                {created.username && <div className="mb-3 text-lg font-black text-white" data-testid="created-username">@{created.username}</div>}
                 <div className="text-[11px] font-bold uppercase tracking-widest text-[#aaa0bf]">{t("loginIdLabel")}</div>
                 <div data-testid="created-id" className="mt-1 font-mono text-3xl font-black tracking-[.2em] text-white">{formatId(created.id)}</div>
                 <button type="button" onClick={() => void copyId()} className="mt-3 rounded-full border border-[#f6c453]/60 px-4 py-1.5 text-xs font-black text-[#f6c453]">{copied ? `✓ ${t("copied")}` : t("copy")}</button>
@@ -253,13 +261,14 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
                 <form className="mt-4 space-y-3" onSubmit={submitPassword}>
                   {pwMode === "login" ? (
                     <>
-                      <input name="loginId" inputMode="numeric" autoComplete="username" autoFocus value={loginId} onChange={(e) => { setLoginId(e.target.value.replace(/[^\d\s]/g, "").slice(0, 9)); setError(""); }} placeholder={t("loginIdPh")} className={`${inputCls} font-mono tracking-[.15em]`} />
+                      <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus value={loginId} maxLength={16} onChange={(e) => { setLoginId(e.target.value); setError(""); }} placeholder={t("loginPh")} className={inputCls} />
                       <PasswordInput name="password" autoComplete="current-password" value={password} onChange={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordLabel")} t={t} />
                     </>
                   ) : (
                     <>
                       <p className="text-xs leading-5 text-[#aaa0bf]">{bind ? t("addIdHint") : t("createIdHint")}</p>
-                      <PasswordInput name="new-password" autoComplete="new-password" autoFocus value={password} onChange={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordPh")} t={t} />
+                      <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus maxLength={16} value={username} onChange={(e) => { setUsername(e.target.value.replace(/\s/g, "")); setError(""); }} placeholder={t("usernamePh")} className={inputCls} />
+                      <PasswordInput name="new-password" autoComplete="new-password" value={password} onChange={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordPh")} t={t} />
                       <PasswordInput name="confirm-password" autoComplete="new-password" value={password2} onChange={(v) => { setPassword2(v); setError(""); }} placeholder={t("passwordConfirmPh")} t={t} />
                     </>
                   )}

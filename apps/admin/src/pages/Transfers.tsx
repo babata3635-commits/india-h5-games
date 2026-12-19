@@ -211,7 +211,7 @@ export function Transfers({ conn }: PageProps) {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="u_… 或 ABCD-2345"
+              placeholder="u_… 或玩家 ID 1234 5678"
             />
           </label>
           <button>查询</button>

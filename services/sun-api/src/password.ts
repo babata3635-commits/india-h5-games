@@ -3,10 +3,13 @@ import { safeEqual, toHex, uuid, type TokenInfo } from './crypto';
 import type { Env } from './env';
 import { ApiError, bad } from './errors';
 import { enforce, hit, peek } from './ratelimit';
+import { ensurePlayerId, normalizePlayerId, userIdByPlayerId } from './player-id';
 
 /** Workers 的 PBKDF2 最多 100000 次迭代。 */
 const ITERATIONS = 100_000;
-const LOGIN_ID = /^[1-9]\d{7}$/;
+const USERNAME = /^[a-zA-Z][a-zA-Z0-9_]{3,15}$/;
+const RESERVED =
+  /^(admin|administrator|root|system|support|help|official|khelo|khelo24|sunqq|sun|staff|moderator|mod|test|null|undefined|guest)$/i;
 
 export function checkPassword(v: unknown): string {
   if (typeof v !== 'string' || [...v].length < 8 || [...v].length > 64)
@@ -15,10 +18,22 @@ export function checkPassword(v: unknown): string {
   return v;
 }
 
-export function checkLoginId(v: unknown): string {
-  const s = typeof v === 'string' ? v.replace(/[\s-]/g, '') : '';
-  if (!LOGIN_ID.test(s)) throw bad('id must be 8 digits');
+/** 用户名：4–16 位，字母开头，只能字母、数字、下划线；不区分大小写唯一。 */
+export function checkUsername(v: unknown): string {
+  const s = typeof v === 'string' ? v.trim() : '';
+  if (!USERNAME.test(s))
+    throw bad('username must be 4-16 letters, digits or _ and start with a letter');
+  if (RESERVED.test(s)) throw new ApiError('USERNAME_TAKEN', 'this username is not available');
   return s;
+}
+
+/** 登录名：8 位玩家 ID 或用户名。返回规范后的值和查库用的 key。 */
+export function checkLogin(v: unknown): { pid: string } | { username: string } {
+  const pid = normalizePlayerId(v);
+  if (pid) return { pid };
+  const s = typeof v === 'string' ? v.trim() : '';
+  if (USERNAME.test(s)) return { username: s.toLowerCase() };
+  throw bad('enter your 8-digit id or username');
 }
 
 async function hashPassword(password: string, salt: string, iterations: number) {
@@ -37,32 +52,80 @@ async function hashPassword(password: string, salt: string, iterations: number) 
   return toHex(new Uint8Array(bits));
 }
 
-function randomLoginId(): string {
-  const b = crypto.getRandomValues(new Uint32Array(1))[0]!;
-  return String(10_000_000 + (b % 90_000_000));
+async function usernameTaken(db: D1Database, username: string) {
+  return !!(await db
+    .prepare('SELECT 1 AS x FROM password_logins WHERE lower(username) = lower(?)')
+    .bind(username)
+    .first());
 }
 
-/** 给用户建一个 ID + 密码登录。返回生成的 ID。用户已经有了就报错。 */
-async function createLogin(db: D1Database, userId: string, password: string, now: number) {
+/** 给用户建密码登录（登录名 = 玩家 ID，可选用户名）。返回玩家 ID。用户已经有了就报错。 */
+async function createLogin(
+  db: D1Database,
+  userId: string,
+  password: string,
+  username: string | null,
+  now: number,
+) {
+  if (await db.prepare('SELECT 1 AS x FROM password_logins WHERE user_id = ?').bind(userId).first())
+    throw new ApiError('IDENTITY_TAKEN', 'this account already has a password');
+  if (username && (await usernameTaken(db, username)))
+    throw new ApiError('USERNAME_TAKEN', 'this username is taken');
+  const pid = await ensurePlayerId(db, userId, now);
   const salt = uuid();
   const hash = await hashPassword(password, salt, ITERATIONS);
-  for (let i = 0; i < 8; i++) {
-    const id = randomLoginId();
-    const r = await db
+  try {
+    await db
       .prepare(
-        `INSERT OR IGNORE INTO password_logins (login_id, user_id, pw_hash, salt, iterations, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)`,
+        `INSERT INTO password_logins (login_id, user_id, pw_hash, salt, iterations, created_at, updated_at, username)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?7)`,
       )
-      .bind(id, userId, hash, salt, ITERATIONS, now)
+      .bind(pid, userId, hash, salt, ITERATIONS, now, username)
       .run();
-    if (r.meta.changes === 1) return id;
-    const own = await db
-      .prepare('SELECT 1 AS x FROM password_logins WHERE user_id = ?')
-      .bind(userId)
-      .first();
-    if (own) throw new ApiError('IDENTITY_TAKEN', 'this account already has an ID');
+  } catch (e) {
+    // 并发：同一账号同时建两次，或用户名刚被别人抢走
+    if (/UNIQUE/i.test((e as Error).message)) {
+      if (username && (await usernameTaken(db, username)))
+        throw new ApiError('USERNAME_TAKEN', 'this username is taken');
+      throw new ApiError('IDENTITY_TAKEN', 'this account already has a password');
+    }
+    throw e;
   }
-  throw new ApiError('INTERNAL', 'could not allocate an id');
+  // 还没起昵称的，昵称默认用用户名
+  if (username)
+    await db
+      .prepare(
+        `INSERT INTO profiles (user_id, nickname, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT (user_id) DO UPDATE SET nickname = ?2, updated_at = ?3 WHERE profiles.nickname IS NULL`,
+      )
+      .bind(userId, username, now)
+      .run();
+  return pid;
+}
+
+/** 已设密码、还没有用户名的账号补一个用户名（设了就不能改）。 */
+export async function setUsername(db: D1Database, userId: string, username: string, now: number) {
+  const row = await db
+    .prepare('SELECT username FROM password_logins WHERE user_id = ?')
+    .bind(userId)
+    .first<{ username: string | null }>();
+  if (!row) throw new ApiError('NOT_FOUND', 'set a password first');
+  if (row.username) throw new ApiError('IDENTITY_TAKEN', 'username is already set');
+  if (await usernameTaken(db, username))
+    throw new ApiError('USERNAME_TAKEN', 'this username is taken');
+  try {
+    await db
+      .prepare(
+        'UPDATE password_logins SET username = ?2, updated_at = ?3 WHERE user_id = ?1 AND username IS NULL',
+      )
+      .bind(userId, username, now)
+      .run();
+  } catch (e) {
+    if (/UNIQUE/i.test((e as Error).message))
+      throw new ApiError('USERNAME_TAKEN', 'this username is taken');
+    throw e;
+  }
+  return { username };
 }
 
 /**
@@ -74,6 +137,7 @@ async function createLogin(db: D1Database, userId: string, password: string, now
 export async function registerWithPassword(
   env: Env,
   password: string,
+  username: string | null,
   caller: TokenInfo | null,
   ip: string,
   now: number,
@@ -82,7 +146,7 @@ export async function registerWithPassword(
   await enforce(db, `pw-register:ip:${ip}`, 20, 3600, now);
   const st = await callerState(db, caller);
   if (st.registered) {
-    const loginId = await createLogin(db, caller!.userId, password, now);
+    const loginId = await createLogin(db, caller!.userId, password, username, now);
     return {
       userId: caller!.userId,
       isNew: false,
@@ -92,6 +156,9 @@ export async function registerWithPassword(
       loginId,
     };
   }
+  // 先查用户名，免得新建了空账号才发现用户名被占
+  if (username && (await usernameTaken(db, username)))
+    throw new ApiError('USERNAME_TAKEN', 'this username is taken');
   const userId = st.guest ? caller!.userId : `u_${uuid()}`;
   if (!st.guest)
     await db
@@ -100,33 +167,39 @@ export async function registerWithPassword(
       )
       .bind(userId, `acct:${userId}`, now)
       .run();
-  const loginId = await createLogin(db, userId, password, now);
+  const loginId = await createLogin(db, userId, password, username, now);
   await markRegistered(db, userId, now);
   const s = await newSession(env, userId, 'password', now);
   return { ...s, userId, isNew: !st.guest, upgraded: st.guest, merged: 0, linked: false, loginId };
 }
 
-/** ID + 密码登录。游客带 token 时游客余额并入。错密码按 ID 和 IP 限次数。 */
+/** 玩家 ID 或用户名 + 密码登录。游客带 token 时游客余额并入。错密码按登录名和 IP 限次数。 */
 export async function loginWithPassword(
   env: Env,
-  loginId: string,
+  login: { pid: string } | { username: string },
   password: string,
   caller: TokenInfo | null,
   ip: string,
   now: number,
 ): Promise<SignInResult> {
   const db = env.DB;
-  const failId = `pw-fail:id:${loginId}`;
+  const key = 'pid' in login ? login.pid : `@${login.username}`;
+  const failId = `pw-fail:id:${key}`;
   const failIp = `pw-fail:ip:${ip}`;
   await enforce(db, `pw-login:ip:${ip}`, 60, 600, now);
   if ((await peek(db, failId, 3600, now)) >= 10 || (await peek(db, failIp, 3600, now)) >= 50)
     throw new ApiError('RATE_LIMITED', 'too many wrong passwords, try again later', {
       retryAfter: 3600,
     });
-  const row = await db
-    .prepare('SELECT user_id, pw_hash, salt, iterations FROM password_logins WHERE login_id = ?')
-    .bind(loginId)
-    .first<{ user_id: string; pw_hash: string; salt: string; iterations: number }>();
+  type Row = { user_id: string; pw_hash: string; salt: string; iterations: number };
+  const cols = 'SELECT user_id, pw_hash, salt, iterations FROM password_logins';
+  let row: Row | null = null;
+  if ('pid' in login) {
+    const uid = await userIdByPlayerId(db, login.pid);
+    if (uid) row = await db.prepare(`${cols} WHERE user_id = ?`).bind(uid).first<Row>();
+  } else {
+    row = await db.prepare(`${cols} WHERE lower(username) = ?`).bind(login.username).first<Row>();
+  }
   // ID 不存在也照样算一次哈希，响应时间不泄露 ID 是否存在
   const hash = await hashPassword(
     password,
@@ -158,9 +231,9 @@ export async function changePassword(
   const db = env.DB;
   await enforce(db, `pw-change:user:${userId}`, 10, 3600, now);
   const row = await db
-    .prepare('SELECT login_id, pw_hash, salt, iterations FROM password_logins WHERE user_id = ?')
+    .prepare('SELECT pw_hash, salt, iterations FROM password_logins WHERE user_id = ?')
     .bind(userId)
-    .first<{ login_id: string; pw_hash: string; salt: string; iterations: number }>();
+    .first<{ pw_hash: string; salt: string; iterations: number }>();
   if (!row) throw new ApiError('NOT_FOUND', 'this account has no id yet');
   if (!(await safeEqual(await hashPassword(oldPassword, row.salt, row.iterations), row.pw_hash)))
     throw new ApiError('PASSWORD_WRONG', 'old password is wrong');
@@ -178,5 +251,5 @@ export async function changePassword(
     )
     .bind(now, userId, keepSid)
     .run();
-  return { loginId: row.login_id };
+  return { loginId: await ensurePlayerId(db, userId, now) };
 }

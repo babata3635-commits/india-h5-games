@@ -37,7 +37,7 @@ async function guestPage(browser: Browser) {
   const page = await ctx.newPage();
   await page.goto('/friends');
   const code = page.getByTestId('my-friend-code');
-  await expect(code).toHaveText(/^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/);
+  await expect(code).toHaveText(/^[1-9]\d{3} \d{4}$/);
   return { page, code: (await code.textContent())! };
 }
 
@@ -60,7 +60,7 @@ test('add a friend by code, accept, and gift Sun', async ({ browser }) => {
   expect(r.ok).toBe(true);
 
   // A 输入 B 的好友码（小写、不带横线也认）
-  await a.page.getByTestId('friend-add-input').fill(b.code.replace('-', '').toLowerCase());
+  await a.page.getByTestId('friend-add-input').fill(b.code.replace(' ', ''));
   await a.page.getByTestId('friend-add-submit').click();
   await expect(a.page.getByTestId('friend-add-ok')).toBeVisible();
   await expect(a.page.getByTestId('friend-outgoing')).toContainText(b.code);

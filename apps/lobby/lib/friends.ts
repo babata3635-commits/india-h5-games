@@ -79,13 +79,13 @@ export async function sendSun(toCode: string, amount: number, clientTransferId: 
   return r;
 }
 
-/** 好友码显示成 ABCD-2345 */
+/** 玩家 ID（8 位数字，好友码就是它）显示成 1234 5678 */
 export function formatCode(code: string): string {
-  return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
+  return code.length === 8 ? `${code.slice(0, 4)} ${code.slice(4)}` : code;
 }
 
-/** 用户输入 → 规范好友码；不合法返回 null */
+/** 用户输入 → 规范玩家 ID；不合法返回 null */
 export function parseCode(input: string): string | null {
-  const s = input.toUpperCase().replace(/[\s-]/g, "");
-  return /^[2-9A-HJKMNP-Z]{8}$/.test(s) ? s : null;
+  const s = input.replace(/[\s-]/g, "");
+  return /^[1-9]\d{7}$/.test(s) ? s : null;
 }
