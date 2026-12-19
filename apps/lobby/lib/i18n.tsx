@@ -167,6 +167,7 @@ const en = {
   viaGoogle: "Google",
   logoutConfirm: "Log out of this device?",
   redeemNow: "Redeem a Key",
+  catPrediction: "Prediction",
 };
 export type TKey = keyof typeof en;
 type Dict = Record<TKey, string>;
@@ -331,11 +332,12 @@ const hi: Dict = {
   viaGoogle: "Google",
   logoutConfirm: "इस डिवाइस से लॉग आउट करें?",
   redeemNow: "Key रिडीम करें",
+  catPrediction: "अनुमान",
 };
 
 const DICTS: Record<Lang, Dict> = { en, hi };
 export const CATEGORY_KEYS: Record<string, TKey> = {
-  All: "catAll", Cricket: "catCricket", "Ludo & Board": "catBoard", Action: "catAction", Racing: "catRacing", Puzzle: "catPuzzle", Shooting: "catShooting",
+  All: "catAll", Cricket: "catCricket", "Ludo & Board": "catBoard", Action: "catAction", Racing: "catRacing", Puzzle: "catPuzzle", Shooting: "catShooting", Prediction: "catPrediction",
 };
 
 type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: (k: TKey) => string; cat: (c: string) => string };
