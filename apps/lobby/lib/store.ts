@@ -2,7 +2,8 @@
 // KHELO24 local account store. All data persists in localStorage, scoped per user ID.
 // Swap the AuthBackend implementation (lib/backend.ts) for Supabase/Firebase later.
 import { useEffect, useState } from "react";
-import { SERVER_WALLET, serverBalance, serverLedger, serverRedeem } from "./server-wallet";
+import { vipRedeemBonus, vipStatus, spentFromTotals, type VipStatus } from "@khelo/sun-vip";
+import { SERVER_WALLET, serverBalance, serverLedger, serverRedeem, serverVip } from "./server-wallet";
 
 export type AuthMethod = "phone" | "email" | "guest";
 export type User = {
@@ -13,7 +14,8 @@ export type User = {
   contact: string;
   createdAt: number;
   reviveCards: number;
-  vip: boolean;
+  /** 旧版"充值 ₹500 解锁"的 VIP 标记，已不用；等级见 getVip() */
+  vip?: boolean;
   totalRechargeInr: number;
 };
 export type TxType = "welcome" | "recharge" | "redeem" | "item" | "bet" | "win" | "play";
@@ -25,7 +27,6 @@ const SESSION = "k24_session";
 const REDEEMED = "k24_redeemed_keys"; // device-wide, unscoped on purpose
 const EVT = "k24:store";
 export const WELCOME_BONUS = 5000;
-export const VIP_THRESHOLD_INR = 500;
 
 const isBrowser = () => typeof window !== "undefined";
 function read<T>(key: string, fallback: T): T {
@@ -107,11 +108,25 @@ export function addSun(amount: number, tx?: Omit<Transaction, "id" | "at" | "sun
   }
   if (type === "recharge" && tx?.inr) {
     const u = getUser();
-    if (u) { const total = u.totalRechargeInr + tx.inr; updateUser({ totalRechargeInr: total, vip: u.vip || tx.inr >= VIP_THRESHOLD_INR || total >= VIP_THRESHOLD_INR }); }
+    if (u) updateUser({ totalRechargeInr: u.totalRechargeInr + tx.inr });
   }
   write(scope("balance"), next);
   return next;
 }
+// ---------- VIP 等级 ----------
+// 规则在 @khelo/sun-vip：按累计消耗定 1–10 级，等级越高兑换 Key 加赠越多。
+// 服务端钱包时等级由 sun-api 算（GET /v1/wallet 的 vip）；本地钱包按本地流水算，只供开发。
+export function getVip(): VipStatus {
+  if (SERVER_WALLET) return serverVip() ?? vipStatus(0);
+  const t = { spend: 0, bet: 0, win: 0 };
+  for (const x of read(scope("tx"), [] as Transaction[])) {
+    if (x.type === "item" && x.sun < 0) t.spend += x.sun;
+    else if (x.type === "bet") t.bet += x.sun;
+    else if (x.type === "win") t.win += x.sun;
+  }
+  return vipStatus(spentFromTotals(t));
+}
+
 export function isFirstRechargeUsed(): boolean { return read(scope("first_recharge"), false); }
 export function markFirstRechargeUsed() { write(scope("first_recharge"), true); }
 
@@ -138,7 +153,7 @@ export function keyChecksum(key: string) {
   const sum = [...key.slice(0, 3)].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
   return KEY_ALPHABET[sum % 36];
 }
-export type RedeemResult = { ok: boolean; amount?: number; reason?: string; code?: "KEY_INVALID" | "KEY_USED" | "RATE_LIMITED" | "NETWORK" | "UNKNOWN" };
+export type RedeemResult = { ok: boolean; amount?: number; /** VIP 加赠 */ vipBonus?: number; reason?: string; code?: "KEY_INVALID" | "KEY_USED" | "RATE_LIMITED" | "NETWORK" | "UNKNOWN" };
 export function validateRedeemKey(raw: string): RedeemResult {
   const key = raw.trim().toUpperCase();
   const m = /^KH(100|200)-([0-9A-Z]{4})$/.exec(key);
@@ -153,8 +168,11 @@ export function redeemKey(raw: string): RedeemResult {
   if (!res.ok || !res.amount) return res;
   const key = raw.trim().toUpperCase();
   rememberRedeemedKey(key);
+  const vip = getVip();
   addSun(res.amount, { type: "redeem", note: `Drama key ${key}` });
-  return res;
+  const vipBonus = vipRedeemBonus(vip.level, res.amount);
+  if (vipBonus > 0) addSun(vipBonus, { type: "welcome", note: `VIP${vip.level} +${vip.redeemBonusPct}%` });
+  return { ...res, vipBonus };
 }
 
 /**
@@ -168,7 +186,7 @@ export async function redeemKeyAsync(raw: string): Promise<RedeemResult> {
     return res.ok ? res : { ...res, code: /already/.test(res.reason ?? "") ? "KEY_USED" : "KEY_INVALID" };
   }
   const r = await serverRedeem(raw);
-  if (r.ok) return { ok: true, amount: r.amount };
+  if (r.ok) return { ok: true, amount: r.amount, vipBonus: r.vipBonus };
   const code = r.code === "KEY_USED" || r.code === "RATE_LIMITED" || r.code === "NETWORK" || r.code === "KEY_INVALID" ? r.code : "UNKNOWN";
   return { ok: false, code, reason: code };
 }

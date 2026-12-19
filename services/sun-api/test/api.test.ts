@@ -18,7 +18,7 @@ describe('登录', () => {
     expect(a.status).toBe(200);
     expect(b.json.userId).toBe(a.json.userId);
     const w = await t.call('GET', '/wallet', { token: a.json.token });
-    expect(w.json).toEqual({ balance: 0, stars: 0 });
+    expect(w.json).toMatchObject({ balance: 0, stars: 0, vip: { level: 1, spent: 0 } });
   });
 
   it('没有 token、乱写的 token、被篡改的 token 都是 401', async () => {
@@ -65,7 +65,7 @@ describe('Key 兑换', () => {
     const { keys } = await t.mintKeys(1, 100_000);
     const r = await t.call('POST', '/keys/redeem', { token: g.token, body: { code: keys[0] } });
     expect(r.status).toBe(200);
-    expect(r.json).toEqual({ credited: 100_000, balance: 100_000 });
+    expect(r.json).toEqual({ credited: 100_000, vipBonus: 0, vipLevel: 1, balance: 100_000 });
 
     for (const who of [g, other]) {
       const again = await t.call('POST', '/keys/redeem', {
@@ -167,7 +167,7 @@ describe('Key 兑换', () => {
       body: { code: 'kh100-qw3r' },
       ...on,
     });
-    expect(ok.json).toEqual({ credited: 100_000, balance: 100_000 });
+    expect(ok.json).toMatchObject({ credited: 100_000, balance: 100_000 });
     const again = await t.call('POST', '/keys/redeem', {
       token: g.token,
       body: { code: 'KH100-QW3R' },
@@ -714,7 +714,7 @@ describe('合作方发 Key（短剧站）', () => {
 
     const g = await t.guest();
     const r = await t.call('POST', '/keys/redeem', { token: g.token, body: { code: a.json.code } });
-    expect(r.json).toEqual({ credited: 100_000, balance: 100_000 });
+    expect(r.json).toMatchObject({ credited: 100_000, balance: 100_000 });
     const st = await t.call('GET', `/partner/keys/status?requestId=${requestId}`, {
       token: P,
       ...cfg(),
@@ -828,5 +828,42 @@ describe('配置与 CORS', () => {
       expect(ok(bad)).toBe(false);
     expect(originAllowed('*', 'https://anything.test')).toBe(true);
     expect(originAllowed(undefined, 'https://anything.test')).toBe(false);
+  });
+});
+
+describe('VIP 等级', () => {
+  const addLedger = (userId: string, type: string, amount: number, ref: string) =>
+    t.db
+      .prepare(
+        `INSERT INTO ledger (user_id, type, amount, balance_after, ref, created_at) VALUES (?, ?, ?, 0, ?, ?)`,
+      )
+      .bind(userId, type, amount, ref, Date.now())
+      .run();
+
+  it('按道具消耗 + 竞猜净输定级，兑换 Key 时按等级加赠并单独记流水', async () => {
+    const g = await t.guest();
+    await addLedger(g.userId, 'spend', -90_000, `vip-test-a-${g.userId}`);
+    await addLedger(g.userId, 'bet', -30_000, `vip-test-b-${g.userId}`);
+    await addLedger(g.userId, 'win', 15_000, `vip-test-c-${g.userId}`);
+    const w = await t.call('GET', '/wallet', { token: g.token });
+    expect(w.json.vip).toMatchObject({ level: 2, spent: 105_000, redeemBonusPct: 2, nextAt: 300_000 });
+
+    const { keys } = await t.mintKeys(1, 50_000);
+    const r = await t.call('POST', '/keys/redeem', { token: g.token, body: { code: keys[0] } });
+    expect(r.json).toEqual({ credited: 50_000, vipBonus: 1_000, vipLevel: 2, balance: 51_000 });
+    const led = await t.call('GET', `/admin/ledger?userId=${g.userId}`, { token: ADMIN });
+    expect(led.json.items[0]).toMatchObject({ type: 'bonus', amount: 1_000, balanceAfter: 51_000 });
+    expect(led.json.items[1]).toMatchObject({ type: 'redeem', amount: 50_000, balanceAfter: 50_000 });
+  });
+
+  it('竞猜赢多输少不算消耗；1 亿封顶 VIP10', async () => {
+    const g = await t.guest();
+    await addLedger(g.userId, 'bet', -10_000, `vip-test-d-${g.userId}`);
+    await addLedger(g.userId, 'win', 20_000, `vip-test-e-${g.userId}`);
+    expect((await t.call('GET', '/wallet', { token: g.token })).json.vip).toMatchObject({ level: 1, spent: 0 });
+    await addLedger(g.userId, 'spend', -100_000_000, `vip-test-f-${g.userId}`);
+    expect((await t.call('GET', '/wallet', { token: g.token })).json.vip).toMatchObject({ level: 10, nextAt: null });
+    const lv = await t.call('GET', `/vip/levels?ids=${g.userId},u_nobody`, { token: g.token });
+    expect(lv.json.levels).toEqual({ [g.userId]: 10, u_nobody: 1 });
   });
 });

@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@khelo/sun-rounds": "workspace:*",
+    "@khelo/sun-vip": "workspace:*",
     "hono": "^4"
   },
   "devDependencies": {
