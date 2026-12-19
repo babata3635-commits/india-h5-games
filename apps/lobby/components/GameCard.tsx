@@ -5,6 +5,7 @@ import type { GameDefinition } from "@/data/games";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { getFavorites, recordPlay, toggleFavorite, useStore } from "@/lib/store";
+import { SunMark } from "@/components/SunMark";
 
 /** 封面：有图用图，图缺失或加载失败时退回渐变加表情。 */
 export function GameCover({ game, className = "", eager = false }: { game: GameDefinition; className?: string; eager?: boolean }) {
@@ -39,14 +40,7 @@ export function OriginalBadge({ className = "" }: { className?: string }) {
 }
 
 export function SunIcon({ className = "" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <g stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-        {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <line key={a} x1="12" y1="1.8" x2="12" y2="4.6" transform={`rotate(${a} 12 12)`} />)}
-      </g>
-      <circle cx="12" cy="12" r="5.2" fill="currentColor" />
-    </svg>
-  );
+  return <SunMark className={className} />;
 }
 
 function FavButton({ game, className = "" }: { game: GameDefinition; className?: string }) {
