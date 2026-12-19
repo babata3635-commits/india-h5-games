@@ -16,6 +16,7 @@ import {
   sunPill,
   toast,
   type GameButton,
+  maxToggle,
 } from '../../../_kit/src/ui';
 import {
   Wager,
@@ -161,6 +162,10 @@ export class PlayScene extends Phaser.Scene {
     this.panel.add(this.body);
 
     sunPill(this, 20, 56);
+    maxToggle(this, GAME_CONFIG.gameId, {
+      canToggle: () =>
+        this.phase === 'results' || (this.phase === 'betting' && (this.round?.stake ?? 0) === 0),
+    });
     soundButton(this, W - 150, 56, 72).setDepth(500);
     iconButton(this, W - 58, 56, 'btn_pause', () => this.openPause(), 72).setDepth(500);
     iconButton(this, W - 242, 56, 'hint', () => this.showRules(), 66).setDepth(500);
@@ -400,7 +405,8 @@ export class PlayScene extends Phaser.Scene {
     }
 
     // 押注额
-    const stakes = this.info?.stakes ?? [500, 1000, 2000, 5000];
+    const stakes =
+      this.info?.stakes ?? [500, 1000, 2000, 5000].map((v) => (this.wager.max ? v * 2 : v));
     if (!stakes.includes(this.stake)) this.stake = stakes[0]!;
     const picker = stakePicker(
       this,

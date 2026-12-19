@@ -17,6 +17,7 @@ import {
   sunPill,
   toast,
   type GameButton,
+  maxToggle,
 } from '../../../_kit/src/ui';
 import {
   Wager,
@@ -103,6 +104,9 @@ export class PlayScene extends Phaser.Scene {
     this.showIdle();
 
     sunPill(this, 20, 56);
+    maxToggle(this, GAME_CONFIG.gameId, {
+      canToggle: () => this.phase === 'idle' || this.phase === 'over',
+    });
     soundButton(this, W - 150, 56, 72).setDepth(500);
     iconButton(this, W - 58, 56, 'btn_pause', () => this.openPause(), 72).setDepth(500);
     iconButton(this, W - 242, 56, 'hint', () => this.showRules(), 66).setDepth(500);

@@ -192,6 +192,24 @@ describe('Mithai Box 和 Gulal Drop', () => {
   });
 });
 
+describe('Max 版', () => {
+  it('-max 是独立的竞猜游戏：押注翻倍，基础版的押注额在 Max 版不收；后台单独可关', async () => {
+    const g = await t.fundedGuest(100_000);
+    const cfg = await t.call('GET', '/rounds/config?gameId=hilo-max', { token: g.token });
+    expect(cfg.status).toBe(200);
+    expect(cfg.json.info).toMatchObject({ gameId: 'hilo-max', minStake: 1000, maxStake: 40_000 });
+    expect((await start(g.token, 'hilo-max', { stake: 500 })).status).toBe(400);
+    const r = (await start(g.token, 'hilo-max', { stake: 2000 })).json.round;
+    expect(r).toMatchObject({ gameId: 'hilo-max', stake: 2000, balance: 98_000 });
+    // 基础版不受影响，也没有未结束的对局
+    const cur = await t.call('GET', '/rounds/current?gameId=hilo', { token: g.token });
+    expect(cur.json.round).toBeNull();
+    const d = (await start(g.token, 'drop-max', { stake: 400, risk: 'low', balls: 1 })).json.round;
+    expect(d).toMatchObject({ gameId: 'drop-max', status: 'settled', stake: 400 });
+    await invariant();
+  });
+});
+
 describe('Rally', () => {
   it('开局不扣钱；下注后当场出名次并结算；比赛结束后不能再下', async () => {
     const g = await t.fundedGuest(100_000);

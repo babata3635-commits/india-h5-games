@@ -221,6 +221,8 @@
 
 `round`：`{roundId, gameId, seq, status: "open"|"settled", stake, payout, state, balance, resumed?}`。`state` 的格式见 `packages/sun-rounds/src/hilo.ts`、`rally.ts`、`mines.ts`、`drop.ts`。`mines` 的辣椒位置只在对局结束后随 `state.mines` 下发；`drop` 在 `start` 里一次结算（`status` 直接是 `settled`）。
 
+**Max 版**：每款竞猜游戏另有 `<gameId>-max`（`hilo-max`、`rally-max`、`mines-max`、`drop-max`），规则和赔率与基础版相同，默认押注上下限、快捷押注额和单局最高派奖翻倍。它是独立的 gameId：后台 `/v1/admin/wager-games/hilo-max` 单独配置和开关，对局也分开；每日输额上限按用户合计，不分版本。
+
 - **Hi-Lo**：`params {stake}`（开局扣）。`action` 是 `{type:"guess", guess:"hi"|"lo"}`、`{type:"skip"}`（每局一次）、`{type:"cashout"}`（至少猜对一次后）。倍数 = 返奖率 ÷ 猜中概率，向下取整，任何策略的期望回报都低于押注。
 - **Rally**：`params {}`（开局不扣钱，返回 4 辆车的权重和全部赔率）。`action` 是 `{type:"bet", bets:[{kind:"win"|"place"|"exacta", a, b?, stake}]}`，最多 4 注、合计不超过 `maxStake`；名次在这一步按权重抽出并立即结算。
 - 押注、派奖、写账本、推进对局在同一个 D1 事务里；流水类型 `bet`（负数）和 `win`（正数），`ref` 为 `<roundId>:<seq>`。
@@ -231,7 +233,7 @@
 | 配置                               | 默认      | 说明                                                                                                                 |
 | ---------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------- |
 | `wagerEnabled`                     | `1`       | 竞猜总开关。关掉后不能开新局、不能新押注；已经押下的局可以收尾                                                       |
-| `wagerDailyLossCap`                | `200000`  | 每人每天净亏损上限（把这次押注当作全输来算）。0 = 不限                                                               |
+| `wagerDailyLossCap`                | `0`       | 每人每天净亏损上限（把这次押注当作全输来算）。0 = 不限                                                               |
 | `wagerDailyStakeCap`               | `0`       | 每人每天押注总额上限。0 = 不限                                                                                       |
 | `wagerMinAge`                      | `18`      | 游戏里年龄确认的门槛。0 = 不显示                                                                                     |
 | `wagerFreeSunOnly`                 | `0`（关） | 1 = 竞猜只能用非充值来源的 Sun。可押注余额 = 余额 − max(0, 累计充值 − 累计道具消费)（道具先花充值的）                |

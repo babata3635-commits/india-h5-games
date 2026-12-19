@@ -2,6 +2,8 @@ import {
   PROTOCOL_VERSION,
   kindOf,
   makeEnvelope,
+  roundGameId,
+  toRoundRequest,
   type Channel,
   type Envelope,
   type ErrorCode,
@@ -18,7 +20,6 @@ import {
   WalletError,
   findPrice,
   type PriceItem,
-  type RoundRequest,
   type SunItem,
   type WalletBackend,
 } from './types';
@@ -241,7 +242,9 @@ export class SunHost {
     if (!wallet.round) return this.fail(id, 'error', 'unsupported');
     if (op !== 'config' && op !== 'current' && op !== 'start' && op !== 'act')
       return this.fail(id, 'error', 'bad_request');
-    const req = { ...p, gameId: this.opts.gameId } as RoundRequest;
+    const gid = roundGameId(this.opts.gameId, (p as { variant?: unknown }).variant);
+    if (!gid || !GAME_ID.test(gid)) return this.fail(id, 'error', 'bad_request');
+    const req = toRoundRequest(p, gid);
     try {
       const res = await wallet.round(req);
       const defer = (p as { defer?: boolean }).defer === true;
