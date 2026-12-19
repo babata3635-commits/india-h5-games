@@ -110,30 +110,30 @@ describe('VIP 等级', () => {
         body: { sessionId: s.json.sessionId, score, level: 1, tickets: [] },
       });
     };
-    // 游客：11 分钟 = 2 档 × 200
+    // 游客：11 分钟 = 2 档 × 2500
     const g = await t.guest();
-    expect((await play(g.token, 11 * 60)).json).toEqual({ ok: true, sunEarned: 400 });
-    expect((await t.call('GET', '/wallet', { token: g.token })).json.balance).toBe(400);
+    expect((await play(g.token, 11 * 60)).json).toEqual({ ok: true, sunEarned: 5000 });
+    expect((await t.call('GET', '/wallet', { token: g.token })).json.balance).toBe(5000);
     // 可疑对局不发
     expect((await play(g.token, 11 * 60, Number.MAX_SAFE_INTEGER)).json).toEqual({
       ok: false,
       sunEarned: 0,
     });
-    // 游客每日上限 2000
-    expect((await play(g.token, 5 * 3600)).json.sunEarned).toBe(1600);
+    // 游客每日上限 25000
+    expect((await play(g.token, 5 * 3600)).json.sunEarned).toBe(20000);
     expect((await play(g.token, 11 * 60)).json.sunEarned).toBe(0);
 
-    // VIP7：+100%，每档 400，上限 4000
+    // VIP7：+100%，每档 5000，上限 50000
     const u = await registered();
     await addLedger(u.userId, 'spend', -10_000_000);
     const before = (await t.call('GET', '/wallet', { token: u.token })).json.balance;
-    expect((await play(u.token, 11 * 60)).json.sunEarned).toBe(800);
-    expect((await play(u.token, 5 * 3600)).json.sunEarned).toBe(3200);
-    expect((await t.call('GET', '/wallet', { token: u.token })).json.balance).toBe(before + 4000);
+    expect((await play(u.token, 11 * 60)).json.sunEarned).toBe(10000);
+    expect((await play(u.token, 5 * 3600)).json.sunEarned).toBe(40000);
+    expect((await t.call('GET', '/wallet', { token: u.token })).json.balance).toBe(before + 50000);
     const led = await t.call('GET', `/admin/ledger?userId=${u.userId}`, { token: ADMIN });
     expect(led.json.items[0]).toMatchObject({
       type: 'bonus',
-      amount: 3200,
+      amount: 40000,
       item: 'play',
       gameId: 'sun-runner',
     });
