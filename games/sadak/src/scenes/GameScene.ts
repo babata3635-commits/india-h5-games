@@ -56,18 +56,54 @@ interface Palette {
   fog: number;
 }
 const PAL: Record<Zone, Palette> = {
-  fields: { grass: [0x6dbb62, 0x62ad57], rumble: [0xe84a4a, 0xffffff], road: [0x5a5f73, 0x555a6d], lane: 0xffffff, fog: 0xd8f2fb },
-  city: { grass: [0x9aa0a8, 0x8f959e], rumble: [0x1d2b53, 0xffd23c], road: [0x4a4f63, 0x464b5e], lane: 0xffffff, fog: 0xf5e6c8 },
-  coast: { grass: [0xf2d9a0, 0xe8cd92], rumble: [0xe84a4a, 0xffffff], road: [0x5a5f73, 0x555a6d], lane: 0xffffff, fog: 0xc9f1f5 },
-  ghat: { grass: [0x4f9a52, 0x468d49], rumble: [0xffffff, 0x20232e], road: [0x60606a, 0x5a5a64], lane: 0xffe14d, fog: 0xe6f3f7 },
-  desert: { grass: [0xe8b77a, 0xdcab6e], rumble: [0xe84a4a, 0xffffff], road: [0x6a6070, 0x645a6a], lane: 0xffffff, fog: 0xffe9c2 },
-  night: { grass: [0x203048, 0x1b2a40], rumble: [0xe84a4a, 0xd0d8f0], road: [0x2e3348, 0x2a2f43], lane: 0xffe58a, fog: 0x3a4a9a },
+  fields: {
+    grass: [0x6dbb62, 0x62ad57],
+    rumble: [0xe84a4a, 0xffffff],
+    road: [0x5a5f73, 0x555a6d],
+    lane: 0xffffff,
+    fog: 0xd8f2fb,
+  },
+  city: {
+    grass: [0x9aa0a8, 0x8f959e],
+    rumble: [0x1d2b53, 0xffd23c],
+    road: [0x4a4f63, 0x464b5e],
+    lane: 0xffffff,
+    fog: 0xf5e6c8,
+  },
+  coast: {
+    grass: [0xf2d9a0, 0xe8cd92],
+    rumble: [0xe84a4a, 0xffffff],
+    road: [0x5a5f73, 0x555a6d],
+    lane: 0xffffff,
+    fog: 0xc9f1f5,
+  },
+  ghat: {
+    grass: [0x4f9a52, 0x468d49],
+    rumble: [0xffffff, 0x20232e],
+    road: [0x60606a, 0x5a5a64],
+    lane: 0xffe14d,
+    fog: 0xe6f3f7,
+  },
+  desert: {
+    grass: [0xe8b77a, 0xdcab6e],
+    rumble: [0xe84a4a, 0xffffff],
+    road: [0x6a6070, 0x645a6a],
+    lane: 0xffffff,
+    fog: 0xffe9c2,
+  },
+  night: {
+    grass: [0x203048, 0x1b2a40],
+    rumble: [0xe84a4a, 0xd0d8f0],
+    road: [0x2e3348, 0x2a2f43],
+    lane: 0xffe58a,
+    fog: 0x3a4a9a,
+  },
 };
 
 function mix(a: number, b: number, k: number) {
-  const r = ((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * k);
-  const g = ((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * k);
-  const bl = (a & 255) + (((b & 255) - (a & 255)) * k);
+  const r = ((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * k;
+  const g = ((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * k;
+  const bl = (a & 255) + ((b & 255) - (a & 255)) * k;
   return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(bl);
 }
 
@@ -150,7 +186,9 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     fadeIn(this);
-    this.r = new Race(this.endless ? makeEndless(mixSeed(Date.now() & 0xffffff, 23)) : makeStage(this.stageN));
+    this.r = new Race(
+      this.endless ? makeEndless(mixSeed(Date.now() & 0xffffff, 23)) : makeStage(this.stageN),
+    );
     this.skyZone = this.r.track.segmentAt(this.r.player.z).zone;
     this.add.rectangle(0, 0, W, H, PAL[this.skyZone].fog).setOrigin(0).setDepth(-3);
     this.sky = this.add
@@ -160,10 +198,21 @@ export class GameScene extends Phaser.Scene {
     this.road = this.add.graphics().setDepth(0);
 
     this.flames = [-16, 16].map((dx) =>
-      this.add.image(W / 2 + dx, 0, A, 'flame').setOrigin(0.5, 0).setDepth(4000).setVisible(false),
+      this.add
+        .image(W / 2 + dx, 0, A, 'flame')
+        .setOrigin(0.5, 0)
+        .setDepth(4000)
+        .setVisible(false),
     );
-    this.bike = this.add.image(W / 2, H - 150, A, 'bike0_s').setOrigin(0.5, 0.95).setDepth(4001);
-    this.bubble = this.add.image(W / 2, H - 230, A, 'bubble').setDepth(4002).setVisible(false).setAlpha(0.8);
+    this.bike = this.add
+      .image(W / 2, H - 150, A, 'bike0_s')
+      .setOrigin(0.5, 0.95)
+      .setDepth(4001);
+    this.bubble = this.add
+      .image(W / 2, H - 230, A, 'bubble')
+      .setDepth(4002)
+      .setVisible(false)
+      .setAlpha(0.8);
     for (let i = 0; i < 10; i++)
       this.lines.push(this.add.image(0, 0, A, 'speedline').setDepth(3990).setVisible(false));
 
@@ -205,14 +254,28 @@ export class GameScene extends Phaser.Scene {
     this.rankText = label(this, 30, 140, '', { size: 92, color: '#FFC93C', strokeThickness: 14 })
       .setOrigin(0, 0.5)
       .setDepth(6000);
-    this.rankOf = label(this, 0, 156, '', { size: 34, color: '#FFFFFF' }).setOrigin(0, 0.5).setDepth(6000);
-    this.infoText = label(this, W - 30, 124, '', { size: 26, color: '#FFFFFF' }).setOrigin(1, 0.5).setDepth(6000);
-    this.speedText = label(this, 40, H - 70, '', { size: 56, color: '#FFFFFF', strokeThickness: 10 })
+    this.rankOf = label(this, 0, 156, '', { size: 34, color: '#FFFFFF' })
       .setOrigin(0, 0.5)
       .setDepth(6000);
-    label(this, 40, H - 118, 'km/h', { size: 24, color: '#7FD1F2' }).setOrigin(0, 0.5).setDepth(6000);
+    this.infoText = label(this, W - 30, 124, '', { size: 26, color: '#FFFFFF' })
+      .setOrigin(1, 0.5)
+      .setDepth(6000);
+    this.speedText = label(this, 40, H - 70, '', {
+      size: 56,
+      color: '#FFFFFF',
+      strokeThickness: 10,
+    })
+      .setOrigin(0, 0.5)
+      .setDepth(6000);
+    label(this, 40, H - 118, 'km/h', { size: 24, color: '#7FD1F2' })
+      .setOrigin(0, 0.5)
+      .setDepth(6000);
     this.bar = this.add.graphics().setDepth(6000);
-    this.shieldIcon = this.add.image(W - 70, 190, A, 'ic_shield').setScale(0.6).setDepth(6000).setVisible(false);
+    this.shieldIcon = this.add
+      .image(W - 70, 190, A, 'ic_shield')
+      .setScale(0.6)
+      .setDepth(6000)
+      .setVisible(false);
 
     // 氮气按钮：右下角，三格能量
     const g = this.add.graphics();
@@ -221,17 +284,38 @@ export class GameScene extends Phaser.Scene {
     const icon = this.add.image(0, -12, A, 'ic_nitro').setScale(0.9);
     const parts: Phaser.GameObjects.GameObject[] = [g, icon];
     for (let i = 0; i < MAX_CHARGES; i++) {
-      const cell = this.add.rectangle(-34 + i * 34, 40, 28, 12, 0x7fd1f2).setStrokeStyle(3, 0xffffff);
+      const cell = this.add
+        .rectangle(-34 + i * 34, 40, 28, 12, 0x7fd1f2)
+        .setStrokeStyle(3, 0xffffff);
       this.nitroCells.push(cell);
       parts.push(cell);
     }
-    this.nitroBtn = this.add.container(W - 100, H - 120, parts).setSize(150, 150).setDepth(6000);
+    this.nitroBtn = this.add
+      .container(W - 100, H - 120, parts)
+      .setSize(150, 150)
+      .setDepth(6000);
     this.nitroBtn.setInteractive({ useHandCursor: true });
     this.nitroBtn.on('pointerdown', () => this.tapNitro());
 
     if (sdkReady()) {
-      this.shieldChip = itemChip(this, 70, 260, 'shield', undefined, () => void this.buyShield(), 78).setDepth(6000);
-      this.nitroChip = itemChip(this, 70, 370, 'extra_moves', undefined, () => void this.buyNitro(), 78).setDepth(6000);
+      this.shieldChip = itemChip(
+        this,
+        70,
+        260,
+        'shield',
+        undefined,
+        () => void this.buyShield(),
+        78,
+      ).setDepth(6000);
+      this.nitroChip = itemChip(
+        this,
+        70,
+        370,
+        'extra_moves',
+        undefined,
+        () => void this.buyNitro(),
+        78,
+      ).setDepth(6000);
     }
     this.big = this.add
       .text(W / 2, H * 0.3, '', {
@@ -252,7 +336,9 @@ export class GameScene extends Phaser.Scene {
       const s = Math.ceil(r.timeLeft);
       this.rankText.setText(`${s}`).setColor(s <= 10 ? '#FF4E6A' : '#FFC93C');
       this.rankOf.setText('s');
-      this.infoText.setText(`${(r.distance / 1000).toFixed(1)} km   ${t('common.score')}: ${fmtBig(r.score)}`);
+      this.infoText.setText(
+        `${(r.distance / 1000).toFixed(1)} km   ${t('common.score')}: ${fmtBig(r.score)}`,
+      );
     } else {
       this.rankText.setText(`${r.rank}`).setColor(r.rank <= 3 ? '#FFC93C' : '#FF9F9F');
       this.rankOf.setText(`/ ${r.riders.length}`);
@@ -268,7 +354,9 @@ export class GameScene extends Phaser.Scene {
     this.nitroBtn.setAlpha(r.charges > 0 || r.nitroOn ? 1 : 0.6);
     this.shieldIcon.setVisible(r.shield > 0);
     this.shieldChip?.setEnabled(this.shieldsBought < MAX_SHIELDS && r.state !== 'finished');
-    this.nitroChip?.setEnabled(this.nitroBought < MAX_NITRO_BUYS && r.nitro < MAX_CHARGES && r.state !== 'finished');
+    this.nitroChip?.setEnabled(
+      this.nitroBought < MAX_NITRO_BUYS && r.nitro < MAX_CHARGES && r.state !== 'finished',
+    );
 
     // 右边的进度条：每个车手一个点，玩家是大点
     const g = this.bar.clear();
@@ -294,13 +382,16 @@ export class GameScene extends Phaser.Scene {
     let dragging = false;
     let active = false;
     const sideOf = (x: number) => (x < W / 2 ? -1 : 1);
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-      if (over.length || this.ended) return;
-      active = true;
-      downX = p.x;
-      dragging = false;
-      this.touchSteer = sideOf(p.x);
-    });
+    this.input.on(
+      'pointerdown',
+      (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+        if (over.length || this.ended) return;
+        active = true;
+        downX = p.x;
+        dragging = false;
+        this.touchSteer = sideOf(p.x);
+      },
+    );
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!active || !p.isDown) return;
       if (Math.abs(p.x - downX) > 26) dragging = true;
@@ -313,8 +404,7 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerup', up);
     this.input.on('pointerupoutside', up);
     const keys = this.input.keyboard?.addKeys('A,D,LEFT,RIGHT,SPACE,UP,W') as
-      | Record<string, Phaser.Input.Keyboard.Key>
-      | undefined;
+      Record<string, Phaser.Input.Keyboard.Key> | undefined;
     if (keys) {
       keys.SPACE!.on('down', () => this.tapNitro());
       keys.UP!.on('down', () => this.tapNitro());
@@ -367,7 +457,14 @@ export class GameScene extends Phaser.Scene {
       this.pool.push(im);
     }
     this.used++;
-    im.setFrame(frame).setVisible(true).setDepth(depth).setAlpha(1).setAngle(0).setFlipX(false).clearTint().setCrop();
+    im.setFrame(frame)
+      .setVisible(true)
+      .setDepth(depth)
+      .setAlpha(1)
+      .setAngle(0)
+      .setFlipX(false)
+      .clearTint()
+      .setCrop();
     return im;
   }
 
@@ -448,7 +545,8 @@ export class GameScene extends Phaser.Scene {
     }
     this.skyX += tr.curveAt(pl.z) * pl.speed * 0.006;
     this.sky.tilePositionX = this.skyX;
-    this.sky.y = HORIZON + 30 + Math.max(-40, Math.min(40, (camY - CAM_H - tr.heightAt(pl.z + 300)) * 0.5));
+    this.sky.y =
+      HORIZON + 30 + Math.max(-40, Math.min(40, (camY - CAM_H - tr.heightAt(pl.z + 300)) * 0.5));
 
     // 物体：从远到近
     this.used = 0;
@@ -478,7 +576,8 @@ export class GameScene extends Phaser.Scene {
         const sw = wm * k;
         im.setOrigin(0.5, 0.97).setPosition(sx, v.p1.y);
         im.setDisplaySize(sw, (sw * im.height) / im.width).setAlpha(fogA);
-        if (s.x < 0 && (s.kind === 'chevron' || s.kind === 'sign')) im.setFlipX(s.kind === 'chevron');
+        if (s.x < 0 && (s.kind === 'chevron' || s.kind === 'sign'))
+          im.setFlipX(s.kind === 'chevron');
         this.clipImg(im, v.clip);
       }
       // 终点拱门 / 检查点
@@ -486,7 +585,9 @@ export class GameScene extends Phaser.Scene {
       if (gz !== null) {
         const im = this.img(tr.endless ? 'gate_check' : 'gate_finish', depth + 2);
         const sw = v.p1.w * 2 * 1.16 * (1008 / 928);
-        im.setOrigin(0.5, 1).setPosition(v.p1.x, v.p1.y + 4).setDisplaySize(sw, (sw * 400) / 1008);
+        im.setOrigin(0.5, 1)
+          .setPosition(v.p1.x, v.p1.y + 4)
+          .setDisplaySize(sw, (sw * 400) / 1008);
         this.clipImg(im, v.clip);
       }
       // 车辆和对手
@@ -512,14 +613,23 @@ export class GameScene extends Phaser.Scene {
     const p0 = project(camX, tr.heightAt(pl.z), pl.z);
     const pk = p0.k;
     const bw = BIKE_VIS * KINDS.bike.w * pk * 1.6;
-    this.bike.setFrame(f).setFlipX(lean > 0.3).setPosition(p0.x + (pl.crashed > 0 ? Math.sin(this.time.now / 30) * 10 : 0), p0.y);
+    this.bike
+      .setFrame(f)
+      .setFlipX(lean > 0.3)
+      .setPosition(p0.x + (pl.crashed > 0 ? Math.sin(this.time.now / 30) * 10 : 0), p0.y);
     this.bike.setDisplaySize(bw, (bw * 200) / 150).setAngle(lean * 8);
-    this.bike.setAlpha(pl.invuln > 0 && pl.invuln < 50 && Math.floor(this.time.now / 90) % 2 ? 0.5 : 1);
-    this.bubble.setVisible(r.shield > 0).setPosition(this.bike.x, this.bike.y - this.bike.displayHeight * 0.48);
+    this.bike.setAlpha(
+      pl.invuln > 0 && pl.invuln < 50 && Math.floor(this.time.now / 90) % 2 ? 0.5 : 1,
+    );
+    this.bubble
+      .setVisible(r.shield > 0)
+      .setPosition(this.bike.x, this.bike.y - this.bike.displayHeight * 0.48);
     this.bubble.setDisplaySize(this.bike.displayWidth * 1.25, this.bike.displayHeight * 1.15);
     const on = r.nitroOn;
     this.flames.forEach((fl, i) => {
-      fl.setVisible(on).setPosition(this.bike.x + (i ? 14 : -14), this.bike.y - 18).setScale(0.8, 0.6 + Math.random() * 0.5);
+      fl.setVisible(on)
+        .setPosition(this.bike.x + (i ? 14 : -14), this.bike.y - 18)
+        .setScale(0.8, 0.6 + Math.random() * 0.5);
     });
     // 速度线
     const fast = (r.kmh - 150) / 90;
@@ -543,7 +653,8 @@ export class GameScene extends Phaser.Scene {
 
   private frameOf(kind: SpriteKind, zone: Zone, i: number) {
     if (kind === 'billboard') return `s_billboard_${i % 3}`;
-    if (kind === 'building') return zone === 'night' ? `s_building_lit_${i % 2}` : `s_building_${i % 4}`;
+    if (kind === 'building')
+      return zone === 'night' ? `s_building_lit_${i % 2}` : `s_building_${i % 4}`;
     if (kind === 'lamp') return zone === 'night' ? 's_lamp_lit' : 's_lamp';
     return `s_${kind}`;
   }
@@ -561,11 +672,22 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private drawVehicle(v: Vehicle, x: number, y: number, k: number, depth: number, clip: number, a: number) {
+  private drawVehicle(
+    v: Vehicle,
+    x: number,
+    y: number,
+    k: number,
+    depth: number,
+    clip: number,
+    a: number,
+  ) {
     const frame = v.kind === 'car' ? `car_${v.id % 4}` : v.kind;
     const im = this.img(frame, depth);
     const w = KINDS[v.kind].w * VEH_VIS * k * 1.1;
-    im.setOrigin(0.5, 0.95).setPosition(x, y).setDisplaySize(w, (w * im.height) / im.width).setAlpha(a);
+    im.setOrigin(0.5, 0.95)
+      .setPosition(x, y)
+      .setDisplaySize(w, (w * im.height) / im.width)
+      .setAlpha(a);
     this.clipImg(im, clip);
     if (v.blink && Math.floor(this.time.now / 250) % 2) {
       const b = this.img('blink', depth + 1);
@@ -575,7 +697,15 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private drawRider(o: Rider, x: number, y: number, k: number, depth: number, clip: number, a: number) {
+  private drawRider(
+    o: Rider,
+    x: number,
+    y: number,
+    k: number,
+    depth: number,
+    clip: number,
+    a: number,
+  ) {
     const lean = o.lean;
     const im = this.img(`bike${o.color}_${Math.abs(lean) > 0.3 ? 'l' : 's'}`, depth);
     const w = BIKE_VIS * KINDS.bike.w * k * 1.6;
@@ -588,12 +718,16 @@ export class GameScene extends Phaser.Scene {
     this.clipImg(im, clip);
     if (o.nitro) {
       const f = this.img('flame', depth - 1);
-      f.setOrigin(0.5, 0).setPosition(x, y - w * 0.15).setDisplaySize(w * 0.25, w * 0.5);
+      f.setOrigin(0.5, 0)
+        .setPosition(x, y - w * 0.15)
+        .setDisplaySize(w * 0.25, w * 0.5);
     }
     // 冠军头上一个皇冠标记，近处的对手显示名字首字
     if (o.boss && k > 4) {
       const c = this.img('dot', depth + 1);
-      c.setPosition(x, y - w * 1.45).setDisplaySize(w * 0.18, w * 0.18).setTint(0xffc93c);
+      c.setPosition(x, y - w * 1.45)
+        .setDisplaySize(w * 0.18, w * 0.18)
+        .setTint(0xffc93c);
     }
   }
 
@@ -615,15 +749,41 @@ export class GameScene extends Phaser.Scene {
           Sfx.play('crash');
           vibrate([50, 30, 80]);
           this.cameras.main.shake(320, 0.014);
-          burst(this, this.bike.x, this.bike.y - 60, A, 14, { speed: { min: 150, max: 420 } }, 4500, 'spark');
-          burst(this, this.bike.x, this.bike.y - 20, A, 6, { speed: { min: 40, max: 140 }, scale: { start: 1.4, end: 2.6 }, lifespan: 700 }, 4500, 'dust');
-          floatText(this, W / 2, this.bike.y - 230, t('sadak.crash'), { size: 46, color: '#FF4E6A', depth: 6200 });
+          burst(
+            this,
+            this.bike.x,
+            this.bike.y - 60,
+            A,
+            14,
+            { speed: { min: 150, max: 420 } },
+            4500,
+            'spark',
+          );
+          burst(
+            this,
+            this.bike.x,
+            this.bike.y - 20,
+            A,
+            6,
+            { speed: { min: 40, max: 140 }, scale: { start: 1.4, end: 2.6 }, lifespan: 700 },
+            4500,
+            'dust',
+          );
+          floatText(this, W / 2, this.bike.y - 230, t('sadak.crash'), {
+            size: 46,
+            color: '#FF4E6A',
+            depth: 6200,
+          });
         } else if (Math.random() < 0.6) Sfx.play('bump', { volume: 0.4 });
         break;
       case 'shieldPop':
         Sfx.play('shield');
         this.cameras.main.flash(200, 127, 209, 242);
-        floatText(this, W / 2, this.bike.y - 230, t('sadak.saved'), { size: 44, color: '#7FD1F2', depth: 6200 });
+        floatText(this, W / 2, this.bike.y - 230, t('sadak.saved'), {
+          size: 44,
+          color: '#7FD1F2',
+          depth: 6200,
+        });
         break;
       case 'bump':
         if (e.rear === 0 || e.front === 0) {
@@ -639,13 +799,17 @@ export class GameScene extends Phaser.Scene {
             W / 2 + (e.side < 0 ? -170 : 170),
             this.bike.y - 200,
             e.combo > 1 ? `${t('sadak.close')} ×${e.combo}` : t('sadak.close'),
-            { size: 34, color: '#FFE14D', depth: 6200, rise: 60 },
+            { size: 44, color: '#FFE14D', depth: 6200, rise: 60 },
           );
         break;
       case 'overtake':
         Sfx.play('overtake');
         if (!this.endless)
-          floatText(this, W / 2, this.bike.y - 300, `P${e.rank}`, { size: 54, color: '#FFC93C', depth: 6200 });
+          floatText(this, W / 2, this.bike.y - 300, `P${e.rank}`, {
+            size: 54,
+            color: '#FFC93C',
+            depth: 6200,
+          });
         break;
       case 'nitroOn':
         Sfx.play('nitro');
@@ -659,7 +823,8 @@ export class GameScene extends Phaser.Scene {
         if (e.on) Sfx.play('skid', { volume: 0.5 });
         break;
       case 'laneChange':
-        if (Math.random() < 0.3) Sfx.play('horn', { volume: 0.25, rate: 0.9 + Math.random() * 0.25 });
+        if (Math.random() < 0.3)
+          Sfx.play('horn', { volume: 0.25, rate: 0.9 + Math.random() * 0.25 });
         break;
       case 'checkpoint':
         Sfx.play('check');
@@ -705,7 +870,11 @@ export class GameScene extends Phaser.Scene {
     this.shieldsBought++;
     this.r.addShield(1);
     Sfx.play('shield');
-    floatText(this, W / 2, this.bike.y - 250, t('sadak.shieldOn'), { size: 40, color: '#7FD1F2', depth: 6200 });
+    floatText(this, W / 2, this.bike.y - 250, t('sadak.shieldOn'), {
+      size: 40,
+      color: '#7FD1F2',
+      depth: 6200,
+    });
   }
 
   private async buyNitro() {
@@ -714,7 +883,11 @@ export class GameScene extends Phaser.Scene {
     this.nitroBought++;
     this.r.addNitro(MAX_CHARGES);
     Sfx.play('ready');
-    floatText(this, this.nitroBtn.x, this.nitroBtn.y - 100, t('sadak.nitroFull'), { size: 38, color: '#7FD1F2', depth: 6200 });
+    floatText(this, this.nitroBtn.x, this.nitroBtn.y - 100, t('sadak.nitroFull'), {
+      size: 38,
+      color: '#7FD1F2',
+      depth: 6200,
+    });
   }
 
   // ───────────────────────── 结束
@@ -722,7 +895,10 @@ export class GameScene extends Phaser.Scene {
   private onFinished(rank: number, dnf: boolean) {
     this.ended = true;
     const cleared = rank <= 3 && !dnf;
-    this.bigText(cleared ? `${t('sadak.place', { n: rank })}` : t('sadak.finish'), cleared ? '#FFC93C' : '#FFFFFF');
+    this.bigText(
+      cleared ? `${t('sadak.place', { n: rank })}` : t('sadak.finish'),
+      cleared ? '#FFC93C' : '#FFFFFF',
+    );
     if (cleared) Sfx.play('star');
     this.time.delayedCall(1800, () => this.finish());
   }
@@ -732,23 +908,25 @@ export class GameScene extends Phaser.Scene {
     this.bigText(t('sadak.timeUp'), '#FF4E6A');
     this.time.delayedCall(900, () => {
       if (sdkReady() && this.revives < MAX_REVIVES)
-        showRevive(this, {
-          title: t('sadak.timeUp'),
-          body: t('sadak.reviveBody', { n: REVIVE_TIME }),
-          level: this.revives + 1,
-          onRevive: () => {
-            this.revives++;
-            this.r.addTime(REVIVE_TIME);
-            this.ended = false;
-            this.acc = 0;
-            try {
-              this.engine?.play();
-            } catch {
-              /* 忽略 */
-            }
-          },
-          onGiveUp: () => this.finish(),
-        });
+        this.onTop(() =>
+          showRevive(this, {
+            title: t('sadak.timeUp'),
+            body: t('sadak.reviveBody', { n: REVIVE_TIME }),
+            level: this.revives + 1,
+            onRevive: () => {
+              this.revives++;
+              this.r.addTime(REVIVE_TIME);
+              this.ended = false;
+              this.acc = 0;
+              try {
+                this.engine?.play();
+              } catch {
+                /* 忽略 */
+              }
+            },
+            onGiveUp: () => this.finish(),
+          }),
+        );
       else this.finish();
     });
   }
@@ -759,14 +937,31 @@ export class GameScene extends Phaser.Scene {
     const won = !this.endless && !!res?.cleared;
     const score = res?.score ?? this.r.score;
     if (this.endless && score > loadProgress(DEF.gameId).best) toast(this, t('common.new_best'));
-    showResult(this, {
-      gameId: DEF.gameId,
-      stage: this.stageN,
-      endless: this.endless,
-      won,
-      stars: won ? res!.stars : 0,
-      score,
-      reason: won ? undefined : t('sadak.lost', { n: res?.rank ?? 6 }),
-    });
+    this.onTop(() =>
+      showResult(this, {
+        gameId: DEF.gameId,
+        stage: this.stageN,
+        endless: this.endless,
+        won,
+        stars: won ? res!.stars : 0,
+        score,
+        reason: won
+          ? undefined
+          : this.endless
+            ? t('sadak.timeUp')
+            : t('sadak.lost', { n: res?.rank ?? 6 }),
+      }),
+    );
+  }
+
+  /** 弹窗是 kit 做的（深度 800），这里的 HUD 在 6000 上下：把新加的东西整体抬到最上面。 */
+  private onTop(fn: () => void) {
+    const before = new Set(this.children.list);
+    fn();
+    for (const o of this.children.list)
+      if (!before.has(o))
+        (o as unknown as Phaser.GameObjects.Components.Depth).setDepth?.(
+          9000 + ((o as unknown as { depth: number }).depth ?? 0),
+        );
   }
 }

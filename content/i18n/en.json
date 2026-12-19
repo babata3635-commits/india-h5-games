@@ -208,6 +208,11 @@
       "name": "Jugaad Jet",
       "short": "Fly your truck-art jet, fire fireworks and blast the smog-bots!",
       "store": "Smog-bots are choking the city sky, and only your hand-built, truck-art painted jet can clear it. Drag anywhere to fly, your jet fires on its own. Grab P orbs to power up through 8 levels and swap between three firework weapons: Phuljhadi sparks, a wide Chakri spread and homing rockets. Dodge drones, divers, turrets and flying factories, then take on five giant bosses with their own attack patterns. Save your Mega Anaar firework to wipe the screen when things get tight. 999 stages and an Endless mode. Use Sun for +2 Anaar, a revive or to skip a stage."
+    },
+    "sadak": {
+      "name": "Sadak Rush",
+      "short": "Weave your bike through Indian highway traffic and race to first place!",
+      "store": "Twist the throttle and race five rival riders down busy Indian highways. Swerve past autos, tempos, buses, tractors and trucks, brush close for near-miss bonuses and ride in a rival's slipstream to fill your nitro. Six roads to ride: green fields, city streets, the coast road, misty ghat bends, the desert highway and neon nights. Finish in the top three to clear a stage and beat the champion rider every tenth stage. 999 stages plus an Endless checkpoint run. Use Sun for a crash shield, a full nitro tank, more time in Endless or to skip a stage."
     }
   },
   "runner": {
@@ -869,5 +874,19 @@
       "chakri": "Chakri",
       "rocket": "Rocket"
     }
+  },
+  "sadak": {
+    "tutorial": "Hold left or right to steer. Tap NITRO for a burst of speed. Finish in the top 3!",
+    "go": "GO!",
+    "crash": "Crash!",
+    "saved": "Shield saved you!",
+    "close": "Close call",
+    "shieldOn": "Shield on!",
+    "nitroFull": "Nitro full!",
+    "place": "#{n} place!",
+    "finish": "Finish!",
+    "timeUp": "Time up!",
+    "reviveBody": "Get {n} more seconds and keep riding.",
+    "lost": "You finished #{n}. Top 3 clears the stage."
   }
 }

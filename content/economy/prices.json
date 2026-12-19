@@ -2142,6 +2142,37 @@
           "price": 10000
         }
       ]
+    },
+    "sadak": {
+      "gameId": "sadak",
+      "items": [
+        {
+          "item": "shield",
+          "price": 2000
+        },
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "revive",
+          "price": 8000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "price": 10000
+        }
+      ]
     }
   },
   "limits": {
@@ -2167,7 +2198,10 @@
       "goti.shield": 2,
       "goti.revive": 2,
       "jet.revive": 2,
-      "jet.extra_moves": 3
+      "jet.extra_moves": 3,
+      "sadak.shield": 2,
+      "sadak.extra_moves": 3,
+      "sadak.revive": 2
     },
     "dailySpendCapSun": 60000,
     "gameLimits": [
@@ -2247,6 +2281,12 @@
         "gameId": "jet",
         "maxScorePerSec": 100,
         "maxScoreBase": 1000,
+        "maxLevel": 999
+      },
+      {
+        "gameId": "sadak",
+        "maxScorePerSec": 40,
+        "maxScoreBase": 2000,
         "maxLevel": 999
       }
     ]
