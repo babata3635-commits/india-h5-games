@@ -1,0 +1,3239 @@
+[
+  {
+    "id": 1,
+    "venue": "gully",
+    "boss": false,
+    "balls": 6,
+    "wickets": 3,
+    "target": 10,
+    "bowlers": [
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.35,
+        "variety": 0
+      }
+    ],
+    "timing": {
+      "perfectMs": 38,
+      "goodMs": 100
+    },
+    "timeScale": 1.7,
+    "speedFactor": 0.74,
+    "fieldSkill": 0.15,
+    "maxDeep": 1,
+    "adapt": 0,
+    "starBalls": 1,
+    "tutorial": "chakka.tut.swipe",
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.938,
+      "avg": 18.6,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 2,
+    "venue": "gully",
+    "boss": false,
+    "balls": 6,
+    "wickets": 3,
+    "target": 10,
+    "bowlers": [
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.36,
+        "variety": 0
+      }
+    ],
+    "timing": {
+      "perfectMs": 38,
+      "goodMs": 100
+    },
+    "timeScale": 1.69,
+    "speedFactor": 0.74,
+    "fieldSkill": 0.16,
+    "maxDeep": 1,
+    "adapt": 0,
+    "starBalls": 1,
+    "tutorial": "chakka.tut.loft",
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.928,
+      "avg": 18.7,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 3,
+    "venue": "gully",
+    "boss": false,
+    "balls": 6,
+    "wickets": 3,
+    "target": 10,
+    "bowlers": [
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.37,
+        "variety": 0.12
+      }
+    ],
+    "timing": {
+      "perfectMs": 38,
+      "goodMs": 99
+    },
+    "timeScale": 1.69,
+    "speedFactor": 0.75,
+    "fieldSkill": 0.17,
+    "maxDeep": 1,
+    "adapt": 0,
+    "starBalls": 1,
+    "tutorial": "chakka.tut.match",
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.908,
+      "avg": 18.4,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 4,
+    "venue": "gully",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 26,
+    "bowlers": [
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.38,
+        "variety": 0.14
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.38,
+        "variety": 0.14
+      }
+    ],
+    "timing": {
+      "perfectMs": 37,
+      "goodMs": 99
+    },
+    "timeScale": 1.68,
+    "speedFactor": 0.75,
+    "fieldSkill": 0.18,
+    "maxDeep": 1,
+    "adapt": 0,
+    "starBalls": 2,
+    "tutorial": "chakka.tut.run",
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.765,
+      "avg": 32,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 5,
+    "venue": "gully",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 27,
+    "bowlers": [
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.39,
+        "variety": 0.15
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.39,
+        "variety": 0.15
+      }
+    ],
+    "timing": {
+      "perfectMs": 37,
+      "goodMs": 98
+    },
+    "timeScale": 1.67,
+    "speedFactor": 0.76,
+    "fieldSkill": 0.19,
+    "maxDeep": 1,
+    "adapt": 0.1,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.775,
+      "avg": 32.9,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 6,
+    "venue": "gully",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 26,
+    "bowlers": [
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.4,
+        "variety": 0.16
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.4,
+        "variety": 0.16
+      }
+    ],
+    "timing": {
+      "perfectMs": 37,
+      "goodMs": 98
+    },
+    "timeScale": 1.67,
+    "speedFactor": 0.76,
+    "fieldSkill": 0.2,
+    "maxDeep": 2,
+    "adapt": 0.12,
+    "starBalls": 2,
+    "tutorial": "chakka.tut.hot",
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.748,
+      "avg": 31.6,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 7,
+    "venue": "gully",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 26,
+    "bowlers": [
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.41,
+        "variety": 0.17
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.41,
+        "variety": 0.17
+      }
+    ],
+    "timing": {
+      "perfectMs": 37,
+      "goodMs": 97
+    },
+    "timeScale": 1.66,
+    "speedFactor": 0.77,
+    "fieldSkill": 0.21,
+    "maxDeep": 2,
+    "adapt": 0.13,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.793,
+      "avg": 32,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 8,
+    "venue": "gully",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 25,
+    "bowlers": [
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.42,
+        "variety": 0.18
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.42,
+        "variety": 0.18
+      }
+    ],
+    "timing": {
+      "perfectMs": 37,
+      "goodMs": 97
+    },
+    "timeScale": 1.65,
+    "speedFactor": 0.77,
+    "fieldSkill": 0.22,
+    "maxDeep": 2,
+    "adapt": 0.14,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.818,
+      "avg": 31,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 9,
+    "venue": "gully",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 26,
+    "bowlers": [
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.42,
+        "variety": 0.19
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.42,
+        "variety": 0.19
+      }
+    ],
+    "timing": {
+      "perfectMs": 37,
+      "goodMs": 96
+    },
+    "timeScale": 1.65,
+    "speedFactor": 0.78,
+    "fieldSkill": 0.22,
+    "maxDeep": 2,
+    "adapt": 0.16,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.758,
+      "avg": 31.7,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 10,
+    "venue": "gully",
+    "boss": true,
+    "balls": 12,
+    "wickets": 3,
+    "target": 29,
+    "bowlers": [
+      {
+        "id": "boss_gully",
+        "type": "offspin",
+        "speedKmh": [
+          82,
+          96
+        ],
+        "accuracy": 0.53,
+        "variety": 0.41
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.49,
+        "variety": 0.31
+      }
+    ],
+    "timing": {
+      "perfectMs": 35,
+      "goodMs": 93
+    },
+    "timeScale": 1.64,
+    "speedFactor": 0.78,
+    "fieldSkill": 0.31,
+    "maxDeep": 2,
+    "adapt": 0.27,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.503,
+      "avg": 29.1,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 11,
+    "venue": "maidan",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 24,
+    "bowlers": [
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.44,
+        "variety": 0.22
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.44,
+        "variety": 0.22
+      }
+    ],
+    "timing": {
+      "perfectMs": 36,
+      "goodMs": 96
+    },
+    "timeScale": 1.63,
+    "speedFactor": 0.78,
+    "fieldSkill": 0.24,
+    "maxDeep": 2,
+    "adapt": 0.19,
+    "starBalls": 2,
+    "tutorial": "chakka.tut.swing",
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.765,
+      "avg": 30,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 12,
+    "venue": "maidan",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 20,
+    "bowlers": [
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.45,
+        "variety": 0.23
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.45,
+        "variety": 0.23
+      }
+    ],
+    "timing": {
+      "perfectMs": 36,
+      "goodMs": 95
+    },
+    "timeScale": 1.63,
+    "speedFactor": 0.79,
+    "fieldSkill": 0.25,
+    "maxDeep": 2,
+    "adapt": 0.2,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.745,
+      "avg": 24.9,
+      "upgrade": 0
+    }
+  },
+  {
+    "id": 13,
+    "venue": "maidan",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 22,
+    "bowlers": [
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.46,
+        "variety": 0.24
+      },
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.46,
+        "variety": 0.24
+      }
+    ],
+    "timing": {
+      "perfectMs": 36,
+      "goodMs": 95
+    },
+    "timeScale": 1.62,
+    "speedFactor": 0.79,
+    "fieldSkill": 0.26,
+    "maxDeep": 2,
+    "adapt": 0.21,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.762,
+      "avg": 26.7,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 14,
+    "venue": "maidan",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 26,
+    "bowlers": [
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.47,
+        "variety": 0.25
+      },
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.47,
+        "variety": 0.25
+      }
+    ],
+    "timing": {
+      "perfectMs": 36,
+      "goodMs": 94
+    },
+    "timeScale": 1.61,
+    "speedFactor": 0.8,
+    "fieldSkill": 0.27,
+    "maxDeep": 2,
+    "adapt": 0.23,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.773,
+      "avg": 31.5,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 15,
+    "venue": "maidan",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 26,
+    "bowlers": [
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.48,
+        "variety": 0.27
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.48,
+        "variety": 0.27
+      }
+    ],
+    "timing": {
+      "perfectMs": 36,
+      "goodMs": 94
+    },
+    "timeScale": 1.61,
+    "speedFactor": 0.8,
+    "fieldSkill": 0.28,
+    "maxDeep": 3,
+    "adapt": 0.24,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.687,
+      "avg": 30.4,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 16,
+    "venue": "maidan",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 21,
+    "bowlers": [
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.49,
+        "variety": 0.28
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.49,
+        "variety": 0.28
+      }
+    ],
+    "timing": {
+      "perfectMs": 35,
+      "goodMs": 93
+    },
+    "timeScale": 1.6,
+    "speedFactor": 0.81,
+    "fieldSkill": 0.29,
+    "maxDeep": 3,
+    "adapt": 0.25,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.765,
+      "avg": 25.7,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 17,
+    "venue": "maidan",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 21,
+    "bowlers": [
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.5,
+        "variety": 0.29
+      },
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.5,
+        "variety": 0.29
+      }
+    ],
+    "timing": {
+      "perfectMs": 35,
+      "goodMs": 93
+    },
+    "timeScale": 1.59,
+    "speedFactor": 0.81,
+    "fieldSkill": 0.3,
+    "maxDeep": 3,
+    "adapt": 0.27,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.793,
+      "avg": 25.8,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 18,
+    "venue": "maidan",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 27,
+    "bowlers": [
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.51,
+        "variety": 0.3
+      },
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.51,
+        "variety": 0.3
+      }
+    ],
+    "timing": {
+      "perfectMs": 35,
+      "goodMs": 93
+    },
+    "timeScale": 1.58,
+    "speedFactor": 0.81,
+    "fieldSkill": 0.31,
+    "maxDeep": 3,
+    "adapt": 0.28,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.715,
+      "avg": 30.4,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 19,
+    "venue": "maidan",
+    "boss": false,
+    "balls": 12,
+    "wickets": 3,
+    "target": 26,
+    "bowlers": [
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.52,
+        "variety": 0.31
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.52,
+        "variety": 0.31
+      }
+    ],
+    "timing": {
+      "perfectMs": 35,
+      "goodMs": 92
+    },
+    "timeScale": 1.58,
+    "speedFactor": 0.82,
+    "fieldSkill": 0.32,
+    "maxDeep": 3,
+    "adapt": 0.29,
+    "starBalls": 2,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.732,
+      "avg": 29.4,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 20,
+    "venue": "maidan",
+    "boss": true,
+    "balls": 18,
+    "wickets": 3,
+    "target": 37,
+    "bowlers": [
+      {
+        "id": "boss_maidan",
+        "type": "swing",
+        "speedKmh": [
+          122,
+          140
+        ],
+        "accuracy": 0.63,
+        "variety": 0.53
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.59,
+        "variety": 0.43
+      }
+    ],
+    "timing": {
+      "perfectMs": 34,
+      "goodMs": 89
+    },
+    "timeScale": 1.57,
+    "speedFactor": 0.82,
+    "fieldSkill": 0.41,
+    "maxDeep": 3,
+    "adapt": 0.41,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.482,
+      "avg": 35.9,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 21,
+    "venue": "rooftop",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 42,
+    "bowlers": [
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.54,
+        "variety": 0.34
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.54,
+        "variety": 0.34
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.54,
+        "variety": 0.34
+      }
+    ],
+    "timing": {
+      "perfectMs": 35,
+      "goodMs": 91
+    },
+    "timeScale": 1.56,
+    "speedFactor": 0.83,
+    "fieldSkill": 0.34,
+    "maxDeep": 3,
+    "adapt": 0.32,
+    "starBalls": 3,
+    "tutorial": "chakka.tut.spin",
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.688,
+      "avg": 46,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 22,
+    "venue": "rooftop",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 39,
+    "bowlers": [
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.55,
+        "variety": 0.35
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.55,
+        "variety": 0.35
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.55,
+        "variety": 0.35
+      }
+    ],
+    "timing": {
+      "perfectMs": 34,
+      "goodMs": 91
+    },
+    "timeScale": 1.56,
+    "speedFactor": 0.83,
+    "fieldSkill": 0.35,
+    "maxDeep": 3,
+    "adapt": 0.33,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.65,
+      "avg": 42.8,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 23,
+    "venue": "rooftop",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 42,
+    "bowlers": [
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.56,
+        "variety": 0.36
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.56,
+        "variety": 0.36
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.56,
+        "variety": 0.36
+      }
+    ],
+    "timing": {
+      "perfectMs": 34,
+      "goodMs": 90
+    },
+    "timeScale": 1.55,
+    "speedFactor": 0.84,
+    "fieldSkill": 0.36,
+    "maxDeep": 3,
+    "adapt": 0.35,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.708,
+      "avg": 45.4,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 24,
+    "venue": "rooftop",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 37,
+    "bowlers": [
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.56,
+        "variety": 0.37
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.56,
+        "variety": 0.37
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.56,
+        "variety": 0.37
+      }
+    ],
+    "timing": {
+      "perfectMs": 34,
+      "goodMs": 90
+    },
+    "timeScale": 1.54,
+    "speedFactor": 0.84,
+    "fieldSkill": 0.36,
+    "maxDeep": 3,
+    "adapt": 0.36,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.692,
+      "avg": 40.4,
+      "upgrade": 1
+    }
+  },
+  {
+    "id": 25,
+    "venue": "rooftop",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 43,
+    "bowlers": [
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.57,
+        "variety": 0.38
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.57,
+        "variety": 0.38
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.57,
+        "variety": 0.38
+      }
+    ],
+    "timing": {
+      "perfectMs": 34,
+      "goodMs": 89
+    },
+    "timeScale": 1.54,
+    "speedFactor": 0.85,
+    "fieldSkill": 0.37,
+    "maxDeep": 3,
+    "adapt": 0.38,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.643,
+      "avg": 46.6,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 26,
+    "venue": "rooftop",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 40,
+    "bowlers": [
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.58,
+        "variety": 0.4
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.58,
+        "variety": 0.4
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.58,
+        "variety": 0.4
+      }
+    ],
+    "timing": {
+      "perfectMs": 34,
+      "goodMs": 89
+    },
+    "timeScale": 1.53,
+    "speedFactor": 0.85,
+    "fieldSkill": 0.38,
+    "maxDeep": 3,
+    "adapt": 0.39,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.688,
+      "avg": 43.1,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 27,
+    "venue": "rooftop",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 43,
+    "bowlers": [
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.59,
+        "variety": 0.41
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.59,
+        "variety": 0.41
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.59,
+        "variety": 0.41
+      }
+    ],
+    "timing": {
+      "perfectMs": 34,
+      "goodMs": 89
+    },
+    "timeScale": 1.52,
+    "speedFactor": 0.85,
+    "fieldSkill": 0.39,
+    "maxDeep": 3,
+    "adapt": 0.4,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.702,
+      "avg": 46.9,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 28,
+    "venue": "rooftop",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 39,
+    "bowlers": [
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.6,
+        "variety": 0.42
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.6,
+        "variety": 0.42
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.6,
+        "variety": 0.42
+      }
+    ],
+    "timing": {
+      "perfectMs": 33,
+      "goodMs": 88
+    },
+    "timeScale": 1.52,
+    "speedFactor": 0.86,
+    "fieldSkill": 0.4,
+    "maxDeep": 3,
+    "adapt": 0.42,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.653,
+      "avg": 41.8,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 29,
+    "venue": "rooftop",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 42,
+    "bowlers": [
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.61,
+        "variety": 0.43
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.61,
+        "variety": 0.43
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.61,
+        "variety": 0.43
+      }
+    ],
+    "timing": {
+      "perfectMs": 33,
+      "goodMs": 88
+    },
+    "timeScale": 1.51,
+    "speedFactor": 0.86,
+    "fieldSkill": 0.41,
+    "maxDeep": 3,
+    "adapt": 0.43,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.685,
+      "avg": 45.2,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 30,
+    "venue": "rooftop",
+    "boss": true,
+    "balls": 24,
+    "wickets": 3,
+    "target": 52,
+    "bowlers": [
+      {
+        "id": "boss_rooftop",
+        "type": "legspin",
+        "speedKmh": [
+          80,
+          94
+        ],
+        "accuracy": 0.72,
+        "variety": 0.64
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.68,
+        "variety": 0.54
+      },
+      {
+        "id": "boss_rooftop",
+        "type": "legspin",
+        "speedKmh": [
+          80,
+          94
+        ],
+        "accuracy": 0.72,
+        "variety": 0.64
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.68,
+        "variety": 0.54
+      }
+    ],
+    "timing": {
+      "perfectMs": 32,
+      "goodMs": 84
+    },
+    "timeScale": 1.5,
+    "speedFactor": 0.87,
+    "fieldSkill": 0.5,
+    "maxDeep": 4,
+    "adapt": 0.54,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.458,
+      "avg": 50.1,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 31,
+    "venue": "coastal",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 30,
+    "bowlers": [
+      {
+        "id": "hawa",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.63,
+        "variety": 0.46
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.63,
+        "variety": 0.46
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.63,
+        "variety": 0.46
+      }
+    ],
+    "timing": {
+      "perfectMs": 33,
+      "goodMs": 87
+    },
+    "timeScale": 1.5,
+    "speedFactor": 0.87,
+    "fieldSkill": 0.43,
+    "maxDeep": 4,
+    "adapt": 0.46,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.627,
+      "avg": 32.5,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 32,
+    "venue": "coastal",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 31,
+    "bowlers": [
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.64,
+        "variety": 0.47
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.64,
+        "variety": 0.47
+      },
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.64,
+        "variety": 0.47
+      }
+    ],
+    "timing": {
+      "perfectMs": 33,
+      "goodMs": 86
+    },
+    "timeScale": 1.49,
+    "speedFactor": 0.88,
+    "fieldSkill": 0.44,
+    "maxDeep": 4,
+    "adapt": 0.47,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.627,
+      "avg": 33.9,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 33,
+    "venue": "coastal",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 30,
+    "bowlers": [
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.65,
+        "variety": 0.48
+      },
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.65,
+        "variety": 0.48
+      },
+      {
+        "id": "hawa",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.65,
+        "variety": 0.48
+      }
+    ],
+    "timing": {
+      "perfectMs": 33,
+      "goodMs": 86
+    },
+    "timeScale": 1.48,
+    "speedFactor": 0.88,
+    "fieldSkill": 0.45,
+    "maxDeep": 4,
+    "adapt": 0.48,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.618,
+      "avg": 31.9,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 34,
+    "venue": "coastal",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 33,
+    "bowlers": [
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.66,
+        "variety": 0.49
+      },
+      {
+        "id": "hawa",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.66,
+        "variety": 0.49
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.66,
+        "variety": 0.49
+      }
+    ],
+    "timing": {
+      "perfectMs": 32,
+      "goodMs": 85
+    },
+    "timeScale": 1.48,
+    "speedFactor": 0.89,
+    "fieldSkill": 0.46,
+    "maxDeep": 4,
+    "adapt": 0.5,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.62,
+      "avg": 35.3,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 35,
+    "venue": "coastal",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 30,
+    "bowlers": [
+      {
+        "id": "hawa",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.67,
+        "variety": 0.5
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.67,
+        "variety": 0.5
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.67,
+        "variety": 0.5
+      }
+    ],
+    "timing": {
+      "perfectMs": 32,
+      "goodMs": 85
+    },
+    "timeScale": 1.47,
+    "speedFactor": 0.89,
+    "fieldSkill": 0.47,
+    "maxDeep": 4,
+    "adapt": 0.51,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.613,
+      "avg": 31.9,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 36,
+    "venue": "coastal",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 31,
+    "bowlers": [
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.68,
+        "variety": 0.52
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.68,
+        "variety": 0.52
+      },
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.68,
+        "variety": 0.52
+      }
+    ],
+    "timing": {
+      "perfectMs": 32,
+      "goodMs": 85
+    },
+    "timeScale": 1.46,
+    "speedFactor": 0.89,
+    "fieldSkill": 0.48,
+    "maxDeep": 4,
+    "adapt": 0.52,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.573,
+      "avg": 33.1,
+      "upgrade": 2
+    }
+  },
+  {
+    "id": 37,
+    "venue": "coastal",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 31,
+    "bowlers": [
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.69,
+        "variety": 0.53
+      },
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.69,
+        "variety": 0.53
+      },
+      {
+        "id": "hawa",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.69,
+        "variety": 0.53
+      }
+    ],
+    "timing": {
+      "perfectMs": 32,
+      "goodMs": 84
+    },
+    "timeScale": 1.46,
+    "speedFactor": 0.9,
+    "fieldSkill": 0.49,
+    "maxDeep": 4,
+    "adapt": 0.54,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.612,
+      "avg": 32.5,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 38,
+    "venue": "coastal",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 35,
+    "bowlers": [
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.69,
+        "variety": 0.54
+      },
+      {
+        "id": "hawa",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.69,
+        "variety": 0.54
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.69,
+        "variety": 0.54
+      }
+    ],
+    "timing": {
+      "perfectMs": 32,
+      "goodMs": 84
+    },
+    "timeScale": 1.45,
+    "speedFactor": 0.9,
+    "fieldSkill": 0.49,
+    "maxDeep": 4,
+    "adapt": 0.55,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.625,
+      "avg": 37,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 39,
+    "venue": "coastal",
+    "boss": false,
+    "balls": 18,
+    "wickets": 3,
+    "target": 32,
+    "bowlers": [
+      {
+        "id": "hawa",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.7,
+        "variety": 0.55
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.7,
+        "variety": 0.55
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.7,
+        "variety": 0.55
+      }
+    ],
+    "timing": {
+      "perfectMs": 32,
+      "goodMs": 83
+    },
+    "timeScale": 1.44,
+    "speedFactor": 0.91,
+    "fieldSkill": 0.5,
+    "maxDeep": 4,
+    "adapt": 0.57,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.608,
+      "avg": 33.5,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 40,
+    "venue": "coastal",
+    "boss": true,
+    "balls": 24,
+    "wickets": 3,
+    "target": 45,
+    "bowlers": [
+      {
+        "id": "boss_coastal",
+        "type": "pace",
+        "speedKmh": [
+          130,
+          152
+        ],
+        "accuracy": 0.81,
+        "variety": 0.76
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.77,
+        "variety": 0.66
+      },
+      {
+        "id": "boss_coastal",
+        "type": "pace",
+        "speedKmh": [
+          130,
+          152
+        ],
+        "accuracy": 0.81,
+        "variety": 0.76
+      },
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.77,
+        "variety": 0.66
+      }
+    ],
+    "timing": {
+      "perfectMs": 30,
+      "goodMs": 80
+    },
+    "timeScale": 1.44,
+    "speedFactor": 0.91,
+    "fieldSkill": 0.59,
+    "maxDeep": 4,
+    "adapt": 0.68,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.442,
+      "avg": 43.1,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 41,
+    "venue": "hill",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 52,
+    "bowlers": [
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.72,
+        "variety": 0.57
+      },
+      {
+        "id": "hawa",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.72,
+        "variety": 0.57
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.72,
+        "variety": 0.57
+      }
+    ],
+    "timing": {
+      "perfectMs": 31,
+      "goodMs": 82
+    },
+    "timeScale": 1.43,
+    "speedFactor": 0.92,
+    "fieldSkill": 0.52,
+    "maxDeep": 4,
+    "adapt": 0.59,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.545,
+      "avg": 52.4,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 42,
+    "venue": "hill",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 45,
+    "bowlers": [
+      {
+        "id": "hawa",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.73,
+        "variety": 0.59
+      },
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.73,
+        "variety": 0.59
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.73,
+        "variety": 0.59
+      }
+    ],
+    "timing": {
+      "perfectMs": 31,
+      "goodMs": 82
+    },
+    "timeScale": 1.42,
+    "speedFactor": 0.92,
+    "fieldSkill": 0.53,
+    "maxDeep": 4,
+    "adapt": 0.61,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.557,
+      "avg": 46.7,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 43,
+    "venue": "hill",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 43,
+    "bowlers": [
+      {
+        "id": "toofan",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.74,
+        "variety": 0.6
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.74,
+        "variety": 0.6
+      },
+      {
+        "id": "chakri",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.74,
+        "variety": 0.6
+      }
+    ],
+    "timing": {
+      "perfectMs": 31,
+      "goodMs": 81
+    },
+    "timeScale": 1.42,
+    "speedFactor": 0.93,
+    "fieldSkill": 0.54,
+    "maxDeep": 4,
+    "adapt": 0.62,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.568,
+      "avg": 44,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 44,
+    "venue": "hill",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 40,
+    "bowlers": [
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.75,
+        "variety": 0.61
+      },
+      {
+        "id": "chakri",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.75,
+        "variety": 0.61
+      },
+      {
+        "id": "patthar",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.75,
+        "variety": 0.61
+      }
+    ],
+    "timing": {
+      "perfectMs": 31,
+      "goodMs": 81
+    },
+    "timeScale": 1.41,
+    "speedFactor": 0.93,
+    "fieldSkill": 0.55,
+    "maxDeep": 4,
+    "adapt": 0.63,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.545,
+      "avg": 40,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 45,
+    "venue": "hill",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 42,
+    "bowlers": [
+      {
+        "id": "chakri",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.76,
+        "variety": 0.62
+      },
+      {
+        "id": "patthar",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.76,
+        "variety": 0.62
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.76,
+        "variety": 0.62
+      }
+    ],
+    "timing": {
+      "perfectMs": 31,
+      "goodMs": 81
+    },
+    "timeScale": 1.4,
+    "speedFactor": 0.93,
+    "fieldSkill": 0.56,
+    "maxDeep": 5,
+    "adapt": 0.65,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.605,
+      "avg": 43.1,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 46,
+    "venue": "hill",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 51,
+    "bowlers": [
+      {
+        "id": "patthar",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.77,
+        "variety": 0.63
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.77,
+        "variety": 0.63
+      },
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.77,
+        "variety": 0.63
+      }
+    ],
+    "timing": {
+      "perfectMs": 30,
+      "goodMs": 80
+    },
+    "timeScale": 1.39,
+    "speedFactor": 0.94,
+    "fieldSkill": 0.57,
+    "maxDeep": 5,
+    "adapt": 0.66,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.523,
+      "avg": 50.9,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 47,
+    "venue": "hill",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 44,
+    "bowlers": [
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.78,
+        "variety": 0.65
+      },
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.78,
+        "variety": 0.65
+      },
+      {
+        "id": "firki",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.78,
+        "variety": 0.65
+      }
+    ],
+    "timing": {
+      "perfectMs": 30,
+      "goodMs": 80
+    },
+    "timeScale": 1.39,
+    "speedFactor": 0.94,
+    "fieldSkill": 0.58,
+    "maxDeep": 5,
+    "adapt": 0.67,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.537,
+      "avg": 43.6,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 48,
+    "venue": "hill",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 42,
+    "bowlers": [
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.79,
+        "variety": 0.66
+      },
+      {
+        "id": "firki",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.79,
+        "variety": 0.66
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.79,
+        "variety": 0.66
+      }
+    ],
+    "timing": {
+      "perfectMs": 30,
+      "goodMs": 79
+    },
+    "timeScale": 1.38,
+    "speedFactor": 0.95,
+    "fieldSkill": 0.59,
+    "maxDeep": 5,
+    "adapt": 0.69,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.538,
+      "avg": 41.5,
+      "upgrade": 3
+    }
+  },
+  {
+    "id": 49,
+    "venue": "hill",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 43,
+    "bowlers": [
+      {
+        "id": "firki",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.8,
+        "variety": 0.67
+      },
+      {
+        "id": "lattoo",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.8,
+        "variety": 0.67
+      },
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.8,
+        "variety": 0.67
+      }
+    ],
+    "timing": {
+      "perfectMs": 30,
+      "goodMs": 79
+    },
+    "timeScale": 1.37,
+    "speedFactor": 0.95,
+    "fieldSkill": 0.6,
+    "maxDeep": 5,
+    "adapt": 0.7,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.55,
+      "avg": 41.7,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 50,
+    "venue": "hill",
+    "boss": true,
+    "balls": 30,
+    "wickets": 3,
+    "target": 66,
+    "bowlers": [
+      {
+        "id": "boss_hill",
+        "type": "seam",
+        "speedKmh": [
+          126,
+          144
+        ],
+        "accuracy": 0.91,
+        "variety": 0.88
+      },
+      {
+        "id": "seedha",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.87,
+        "variety": 0.78
+      },
+      {
+        "id": "boss_hill",
+        "type": "seam",
+        "speedKmh": [
+          126,
+          144
+        ],
+        "accuracy": 0.91,
+        "variety": 0.88
+      },
+      {
+        "id": "hawa",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.87,
+        "variety": 0.78
+      }
+    ],
+    "timing": {
+      "perfectMs": 29,
+      "goodMs": 75
+    },
+    "timeScale": 1.37,
+    "speedFactor": 0.96,
+    "fieldSkill": 0.69,
+    "maxDeep": 5,
+    "adapt": 0.81,
+    "starBalls": 4,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.425,
+      "avg": 61.1,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 51,
+    "venue": "stadium",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 43,
+    "bowlers": [
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.82,
+        "variety": 0.69
+      },
+      {
+        "id": "jadoo",
+        "type": "mystery",
+        "speedKmh": [
+          86,
+          100
+        ],
+        "accuracy": 0.82,
+        "variety": 0.69
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.82,
+        "variety": 0.69
+      }
+    ],
+    "timing": {
+      "perfectMs": 30,
+      "goodMs": 78
+    },
+    "timeScale": 1.36,
+    "speedFactor": 0.96,
+    "fieldSkill": 0.62,
+    "maxDeep": 5,
+    "adapt": 0.73,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.472,
+      "avg": 41.3,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 52,
+    "venue": "stadium",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 37,
+    "bowlers": [
+      {
+        "id": "jadoo",
+        "type": "mystery",
+        "speedKmh": [
+          86,
+          100
+        ],
+        "accuracy": 0.83,
+        "variety": 0.71
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.83,
+        "variety": 0.71
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.83,
+        "variety": 0.71
+      }
+    ],
+    "timing": {
+      "perfectMs": 29,
+      "goodMs": 78
+    },
+    "timeScale": 1.35,
+    "speedFactor": 0.96,
+    "fieldSkill": 0.63,
+    "maxDeep": 5,
+    "adapt": 0.74,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.477,
+      "avg": 35.3,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 53,
+    "venue": "stadium",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 45,
+    "bowlers": [
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.83,
+        "variety": 0.72
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.83,
+        "variety": 0.72
+      },
+      {
+        "id": "patthar",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.83,
+        "variety": 0.72
+      }
+    ],
+    "timing": {
+      "perfectMs": 29,
+      "goodMs": 77
+    },
+    "timeScale": 1.35,
+    "speedFactor": 0.97,
+    "fieldSkill": 0.63,
+    "maxDeep": 5,
+    "adapt": 0.76,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.44,
+      "avg": 42.8,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 54,
+    "venue": "stadium",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 46,
+    "bowlers": [
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.84,
+        "variety": 0.73
+      },
+      {
+        "id": "patthar",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.84,
+        "variety": 0.73
+      },
+      {
+        "id": "chakri",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.84,
+        "variety": 0.73
+      }
+    ],
+    "timing": {
+      "perfectMs": 29,
+      "goodMs": 77
+    },
+    "timeScale": 1.34,
+    "speedFactor": 0.97,
+    "fieldSkill": 0.64,
+    "maxDeep": 5,
+    "adapt": 0.77,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.46,
+      "avg": 45.1,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 55,
+    "venue": "stadium",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 50,
+    "bowlers": [
+      {
+        "id": "patthar",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.85,
+        "variety": 0.74
+      },
+      {
+        "id": "chakri",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.85,
+        "variety": 0.74
+      },
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.85,
+        "variety": 0.74
+      }
+    ],
+    "timing": {
+      "perfectMs": 29,
+      "goodMs": 76
+    },
+    "timeScale": 1.33,
+    "speedFactor": 0.98,
+    "fieldSkill": 0.65,
+    "maxDeep": 5,
+    "adapt": 0.78,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.472,
+      "avg": 47,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 56,
+    "venue": "stadium",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 38,
+    "bowlers": [
+      {
+        "id": "chakri",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.86,
+        "variety": 0.75
+      },
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.86,
+        "variety": 0.75
+      },
+      {
+        "id": "jadoo",
+        "type": "mystery",
+        "speedKmh": [
+          86,
+          100
+        ],
+        "accuracy": 0.86,
+        "variety": 0.75
+      }
+    ],
+    "timing": {
+      "perfectMs": 29,
+      "goodMs": 76
+    },
+    "timeScale": 1.33,
+    "speedFactor": 0.98,
+    "fieldSkill": 0.66,
+    "maxDeep": 5,
+    "adapt": 0.8,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.535,
+      "avg": 36.2,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 57,
+    "venue": "stadium",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 42,
+    "bowlers": [
+      {
+        "id": "bijli",
+        "type": "pace",
+        "speedKmh": [
+          128,
+          148
+        ],
+        "accuracy": 0.87,
+        "variety": 0.76
+      },
+      {
+        "id": "jadoo",
+        "type": "mystery",
+        "speedKmh": [
+          86,
+          100
+        ],
+        "accuracy": 0.87,
+        "variety": 0.76
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.87,
+        "variety": 0.76
+      }
+    ],
+    "timing": {
+      "perfectMs": 29,
+      "goodMs": 75
+    },
+    "timeScale": 1.32,
+    "speedFactor": 0.99,
+    "fieldSkill": 0.67,
+    "maxDeep": 5,
+    "adapt": 0.81,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.467,
+      "avg": 39.2,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 58,
+    "venue": "stadium",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 36,
+    "bowlers": [
+      {
+        "id": "jadoo",
+        "type": "mystery",
+        "speedKmh": [
+          86,
+          100
+        ],
+        "accuracy": 0.88,
+        "variety": 0.78
+      },
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.88,
+        "variety": 0.78
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.88,
+        "variety": 0.78
+      }
+    ],
+    "timing": {
+      "perfectMs": 28,
+      "goodMs": 75
+    },
+    "timeScale": 1.31,
+    "speedFactor": 0.99,
+    "fieldSkill": 0.68,
+    "maxDeep": 5,
+    "adapt": 0.82,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.462,
+      "avg": 32.4,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 59,
+    "venue": "stadium",
+    "boss": false,
+    "balls": 24,
+    "wickets": 3,
+    "target": 44,
+    "bowlers": [
+      {
+        "id": "jalebi",
+        "type": "legspin",
+        "speedKmh": [
+          78,
+          90
+        ],
+        "accuracy": 0.89,
+        "variety": 0.79
+      },
+      {
+        "id": "lehar",
+        "type": "swing",
+        "speedKmh": [
+          120,
+          136
+        ],
+        "accuracy": 0.89,
+        "variety": 0.79
+      },
+      {
+        "id": "patthar",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.89,
+        "variety": 0.79
+      }
+    ],
+    "timing": {
+      "perfectMs": 28,
+      "goodMs": 74
+    },
+    "timeScale": 1.31,
+    "speedFactor": 1,
+    "fieldSkill": 0.69,
+    "maxDeep": 5,
+    "adapt": 0.84,
+    "starBalls": 3,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.433,
+      "avg": 40.2,
+      "upgrade": 4
+    }
+  },
+  {
+    "id": 60,
+    "venue": "stadium",
+    "boss": true,
+    "balls": 30,
+    "wickets": 3,
+    "target": 41,
+    "bowlers": [
+      {
+        "id": "boss_stadium",
+        "type": "mystery",
+        "speedKmh": [
+          88,
+          104
+        ],
+        "accuracy": 1,
+        "variety": 1
+      },
+      {
+        "id": "patthar",
+        "type": "seam",
+        "speedKmh": [
+          124,
+          140
+        ],
+        "accuracy": 0.96,
+        "variety": 0.9
+      },
+      {
+        "id": "boss_stadium",
+        "type": "mystery",
+        "speedKmh": [
+          88,
+          104
+        ],
+        "accuracy": 1,
+        "variety": 1
+      },
+      {
+        "id": "chakri",
+        "type": "offspin",
+        "speedKmh": [
+          80,
+          92
+        ],
+        "accuracy": 0.96,
+        "variety": 0.9
+      }
+    ],
+    "timing": {
+      "perfectMs": 27,
+      "goodMs": 71
+    },
+    "timeScale": 1.3,
+    "speedFactor": 1,
+    "fieldSkill": 0.78,
+    "maxDeep": 5,
+    "adapt": 0.95,
+    "starBalls": 4,
+    "sim": {
+      "bot": "mid",
+      "runs": 600,
+      "pass": 0.405,
+      "avg": 36.2,
+      "upgrade": 4
+    }
+  }
+]
