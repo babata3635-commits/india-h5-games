@@ -29,10 +29,20 @@ export function otpTestMode(env: Env) {
   return env.OTP_TEST_MODE === 'true';
 }
 
+/** 手机号验证码的送达方式：短信或 WhatsApp。验证的都是同一个手机号身份。 */
+export type PhoneVia = 'sms' | 'whatsapp';
+
+export function whatsappAvailable(env: Env): boolean {
+  return otpTestMode(env) || !!(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID);
+}
+export function smsAvailable(env: Env): boolean {
+  return otpTestMode(env) || !!(env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID);
+}
+
 export function channelAvailable(env: Env, channel: OtpChannel): boolean {
   if (otpTestMode(env)) return true;
   return channel === 'phone'
-    ? !!(env.MSG91_AUTH_KEY && env.MSG91_TEMPLATE_ID)
+    ? smsAvailable(env) || whatsappAvailable(env)
     : !!(env.RESEND_API_KEY && env.EMAIL_FROM);
 }
 
@@ -45,7 +55,46 @@ export function setOtpSender(fn: typeof deliver) {
   otpSender = fn;
 }
 
-async function deliver(env: Env, channel: OtpChannel, target: string, code: string) {
+async function deliver(
+  env: Env,
+  channel: OtpChannel,
+  target: string,
+  code: string,
+  via: PhoneVia = 'sms',
+) {
+  if (channel === 'phone' && via === 'whatsapp') {
+    // Meta WhatsApp Cloud API，Authentication 模板（正文 {{1}} 是验证码，带"复制验证码"按钮）
+    const res = await fetch(
+      `https://graph.facebook.com/v21.0/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${env.WHATSAPP_TOKEN}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          messaging_product: 'whatsapp',
+          to: target.slice(1),
+          type: 'template',
+          template: {
+            name: env.WHATSAPP_TEMPLATE || 'login_code',
+            language: { code: env.WHATSAPP_LANG || 'en' },
+            components: [
+              { type: 'body', parameters: [{ type: 'text', text: code }] },
+              {
+                type: 'button',
+                sub_type: 'url',
+                index: '0',
+                parameters: [{ type: 'text', text: code }],
+              },
+            ],
+          },
+        }),
+      },
+    );
+    if (!res.ok) throw new Error(`whatsapp ${res.status} ${await res.text().catch(() => '')}`);
+    return;
+  }
   if (channel === 'phone') {
     // MSG91 Flow API：模板里用 ##otp## 变量。模板需先在 DLT 平台备案。
     const res = await fetch('https://control.msg91.com/api/v5/flow', {
@@ -86,9 +135,15 @@ export async function sendOtp(
   target: string,
   ip: string,
   now: number,
+  via: PhoneVia = 'sms',
 ) {
-  if (!channelAvailable(env, channel))
-    throw new ApiError('OTP_UNAVAILABLE', `${channel} login is not configured`);
+  const ok =
+    channel === 'email'
+      ? channelAvailable(env, 'email')
+      : via === 'whatsapp'
+        ? whatsappAvailable(env)
+        : smsAvailable(env);
+  if (!ok) throw new ApiError('OTP_UNAVAILABLE', `${channel} (${via}) login is not configured`);
   const limits = getLimits(env);
   const db = env.DB;
   await enforce(db, `otp:ip:${ip}`, limits.otpPerIp, 600, now);
@@ -117,7 +172,7 @@ export async function sendOtp(
     .run();
   if (!otpTestMode(env)) {
     try {
-      await otpSender(env, channel, target, code);
+      await otpSender(env, channel, target, code, via);
     } catch (e) {
       console.error('otp delivery failed', e);
       throw new ApiError('OTP_UNAVAILABLE', 'could not send the code, try again later');

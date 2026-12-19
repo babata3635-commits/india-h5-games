@@ -35,14 +35,16 @@ export type Me = {
   phone: string | null;
   email: string | null;
   google: boolean;
+  /** ID + 密码登录用的 8 位 ID；没设过密码为 null */
+  loginId?: string | null;
   balance: number;
   stars: number;
   /** 被禁用/拉黑时有值：账号只读 */
   ban?: { kind: "suspended" | "blacklisted"; until: number | null; reason: string | null; since: number | null } | null;
 };
-export type AuthMethods = { phone: boolean; email: boolean; googleClientId: string | null; testMode: boolean };
+export type AuthMethods = { password?: boolean; phone: boolean; whatsapp?: boolean; email: boolean; googleClientId: string | null; testMode: boolean };
 export type ApiFail = { ok: false; code: string; message?: string; retryAfter?: number; attemptsLeft?: number };
-export type SignIn = { ok: true; isNew: boolean; upgraded: boolean; merged: number; linked: boolean };
+export type SignIn = { ok: true; isNew: boolean; upgraded: boolean; merged: number; linked: boolean; loginId?: string };
 
 const ME_CACHE = "k24_me_cache";
 const EVT = "k24:store";
@@ -132,22 +134,35 @@ export function authMethods(): Promise<AuthMethods | null> {
 }
 
 export type OtpChannel = "phone" | "email";
-export async function sendOtp(channel: OtpChannel, target: string) {
-  return api<{ otpId: string; expiresAt: number; resendAfter: number; devCode?: string }>("POST", "/auth/otp/send", { channel, target }, { auth: false });
+export async function sendOtp(channel: OtpChannel, target: string, via: "sms" | "whatsapp" = "sms") {
+  return api<{ otpId: string; expiresAt: number; resendAfter: number; devCode?: string }>("POST", "/auth/otp/send", channel === "phone" ? { channel, target, via } : { channel, target }, { auth: false });
 }
 
-type SignInData = { token?: string; userId: string; isNew: boolean; upgraded: boolean; merged: number; linked: boolean };
+type SignInData = { token?: string; userId: string; isNew: boolean; upgraded: boolean; merged: number; linked: boolean; loginId?: string };
 async function afterSignIn(r: { ok: true; data: SignInData } | ApiFail): Promise<SignIn | ApiFail> {
   if (!r.ok) return r;
   if (r.data.token) setSessionToken(r.data.token);
   favs = null;
   history = null;
   await Promise.all([refreshMe(), refreshWallet(), refreshLedger(), refreshFavorites(), refreshHistory()]);
-  return { ok: true, isNew: r.data.isNew, upgraded: r.data.upgraded, merged: r.data.merged, linked: r.data.linked };
+  return { ok: true, isNew: r.data.isNew, upgraded: r.data.upgraded, merged: r.data.merged, linked: r.data.linked, loginId: r.data.loginId };
 }
 
 export async function verifyOtp(otpId: string, code: string) {
   return afterSignIn(await api<SignInData>("POST", "/auth/otp/verify", { otpId, code }, { auth: false }));
+}
+
+/** 设密码注册：服务端分配 8 位 ID（结果里的 loginId，要让玩家记下来）。游客会被升级，注册账号是加一个 ID 登录方式。 */
+export async function passwordRegister(password: string) {
+  return afterSignIn(await api<SignInData>("POST", "/auth/password/register", { password }, { auth: false }));
+}
+
+export async function passwordLogin(loginId: string, password: string) {
+  return afterSignIn(await api<SignInData>("POST", "/auth/password/login", { loginId, password }, { auth: false }));
+}
+
+export async function changePassword(oldPassword: string, newPassword: string) {
+  return api<{ loginId: string }>("PUT", "/me/password", { oldPassword, newPassword });
 }
 
 export async function googleSignIn(idToken: string) {

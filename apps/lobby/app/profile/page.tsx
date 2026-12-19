@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { SERVER_WALLET, refreshLedger, refreshWallet, serverStars, type ServerTx, type ServerTxType } from "@/lib/server-wallet";
-import { deleteServerAccount, ledgerPage, refreshFavorites, refreshHistory, refreshMe, saveProfile, serverMe } from "@/lib/account";
+import { changePassword, deleteServerAccount, ledgerPage, refreshFavorites, refreshHistory, refreshMe, saveProfile, serverMe } from "@/lib/account";
 import { friendsText } from "@/lib/friends-text";
 import { allGames as games } from "@/data/games";
 import GameCard from "@/components/GameCard";
@@ -97,6 +97,49 @@ function DeleteDialog({ balance, onClose }: { balance: number; onClose: () => vo
   );
 }
 
+function PasswordDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
+  const { toast } = useUI();
+  const [oldPw, setOldPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setErr("");
+    if (newPw.length < 8 || newPw.length > 64) { setErr(t("pwLength")); return; }
+    if (/^\d+$/.test(newPw) || /^(.)\1+$/.test(newPw)) { setErr(t("pwSimple")); return; }
+    setBusy(true);
+    const r = await changePassword(oldPw, newPw);
+    setBusy(false);
+    if (!r.ok) {
+      setErr(r.code === "PASSWORD_WRONG" ? t("pwOldWrong") : r.code === "RATE_LIMITED" ? t("tooMany") : r.code === "BAD_REQUEST" ? (r.message?.includes("simple") ? t("pwSimple") : t("pwLength")) : t("netError"));
+      return;
+    }
+    toast(t("passwordChanged"));
+    onClose();
+  }
+  const input = "mt-1 w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none focus:border-[#e755a7]";
+  return (
+    <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={t("changePassword")}>
+      <form onSubmit={submit} className="w-full max-w-md rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#1f1730] to-[#120d19] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <h2 className="text-lg font-black text-white">🔑 {t("changePassword")}</h2>
+        <label className="mt-4 block text-xs font-bold text-[#aaa0bf]">{t("currentPassword")}
+          <input name="current-password" type="password" autoComplete="current-password" autoFocus maxLength={64} value={oldPw} onChange={(e) => setOldPw(e.target.value)} className={input} />
+        </label>
+        <label className="mt-3 block text-xs font-bold text-[#aaa0bf]">{t("newPassword")}
+          <input name="new-password" type="password" autoComplete="new-password" maxLength={64} value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder={t("passwordPh")} className={`${input} placeholder:text-[#756b88]`} />
+        </label>
+        {err && <p role="alert" className="mt-2 text-xs font-bold text-[#ff7a9a]">{err}</p>}
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          <button type="button" onClick={onClose} className="rounded-xl border border-[#3b2d60] py-3 text-sm font-black text-white">{t("cancel")}</button>
+          <button disabled={busy || !oldPw || !newPw} className="rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white disabled:opacity-50">{busy ? "…" : t("save")}</button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export default function ProfilePage() {
   const { t, lang, setLang } = useI18n();
   const { openAuth, openRedeem, toast } = useUI();
@@ -122,6 +165,7 @@ export default function ProfilePage() {
   const [bioErr, setBioErr] = useState("");
   const [picker, setPicker] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [changingPw, setChangingPw] = useState(false);
   const dateFmt = useDateFmt();
 
   if (!mounted || (SERVER_WALLET && !user)) return <main className="mx-auto max-w-5xl px-4 py-16"><div className="h-40 animate-pulse rounded-3xl bg-[#17131f]" /></main>;
@@ -175,7 +219,7 @@ export default function ProfilePage() {
   const tabs: [Tab, string, number | null][] = SERVER_WALLET
     ? [["favs", t("tabFavs"), favs.length], ["history", t("tabHistory"), history.length], ["tx", t("tabAllTx"), null], ["keys", t("tabKeys"), null], ["recharges", t("tabRecharges"), null]]
     : [["favs", t("tabFavs"), favs.length], ["history", t("tabHistory"), history.length], ["tx", t("tabTx"), txs.length]];
-  const methodLabel = user.method === "phone" ? t("viaPhone") : user.method === "email" ? t("viaEmail") : user.method === "google" ? t("viaGoogle") : t("guestBadge");
+  const methodLabel = user.method === "phone" ? t("viaPhone") : user.method === "email" ? t("viaEmail") : user.method === "google" ? t("viaGoogle") : user.method === "id" ? t("viaId") : t("guestBadge");
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6">
@@ -335,6 +379,13 @@ export default function ProfilePage() {
         <section className="mt-8">
           <h2 className="mb-3 text-sm font-black uppercase tracking-widest text-[#8f83a8]">🔐 {t("loginMethods")}</h2>
           <ul className={`divide-y divide-[#29233a] ${card}`} data-testid="login-methods">
+            <li className="flex items-center gap-3 px-4 py-3" data-testid="login-id-row">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#241d31] text-lg">🔑</span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{t("viaId")}</span><span className={`block truncate font-mono text-xs ${me.loginId ? "text-[#7ee2a8]" : "text-[#756b88]"}`}>{me.loginId ? `✓ ${me.loginId.slice(0, 4)} ${me.loginId.slice(4)}` : t("notLinked")}</span></span>
+              {me.loginId
+                ? <button onClick={() => setChangingPw(true)} className="rounded-lg border border-[#3b2d60] px-3 py-1.5 text-xs font-black text-[#ddd5eb] hover:border-[#f6c453]">{t("changePassword")}</button>
+                : <button onClick={() => openAuth({ mode: "bind", channel: "password" })} className="rounded-lg border border-[#3b2d60] px-3 py-1.5 text-xs font-black text-[#ddd5eb] hover:border-[#f6c453]">{t("setUp")}</button>}
+            </li>
             {([["phone", "📱", t("viaPhone"), me.phone], ["email", "✉️", t("viaEmail"), me.email], ["google", "🟢", t("viaGoogle"), me.google ? "Google" : null]] as const).map(([ch, icon, label, value]) => (
               <li key={ch} className="flex items-center gap-3 px-4 py-3">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#241d31] text-lg">{icon}</span>
@@ -363,6 +414,7 @@ export default function ProfilePage() {
           {SERVER_WALLET && registered && <button onClick={() => setDeleting(true)} className="block w-full px-4 py-3 text-left text-xs font-bold text-[#8f83a8] hover:bg-[#241d31] hover:text-[#ff7a9a]">🗑 {t("deleteAccount")}</button>}
         </div>
       </section>
+      {changingPw && <PasswordDialog onClose={() => setChangingPw(false)} />}
       {deleting && <DeleteDialog balance={balance} onClose={() => setDeleting(false)} />}
     </main>
   );

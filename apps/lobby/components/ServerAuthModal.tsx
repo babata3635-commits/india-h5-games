@@ -1,12 +1,12 @@
 "use client";
-// 注册 / 登录（sun-api）：手机号或邮箱验证码，可选 Google。
+// 注册 / 登录（sun-api）：随机 ID + 密码（不依赖服务商），手机号（短信 / WhatsApp）或邮箱验证码，可选 Google。
 // 游客打开它登录时，服务端会把游客账号升级成注册账号（余额不变），或把游客余额并入已有账号。
-// mode=bind：已登录账号绑定 / 更换手机号、邮箱、Google。
+// mode=bind：已登录账号绑定 / 更换手机号、邮箱、Google，或加一个 ID + 密码登录方式。
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useUI, type AuthOpen } from "@/lib/ui";
-import { authMethods, googleSignIn, sendOtp, verifyOtp, type ApiFail, type AuthMethods, type OtpChannel, type SignIn } from "@/lib/account";
+import { authMethods, googleSignIn, passwordLogin, passwordRegister, sendOtp, verifyOtp, type ApiFail, type AuthMethods, type OtpChannel, type SignIn } from "@/lib/account";
 import { celebrate } from "@/components/CoinBurst";
 import { SunMark } from "@/components/SunMark";
 
@@ -30,6 +30,21 @@ function loadGoogle(): Promise<GoogleId | null> {
   });
 }
 
+type Channel = OtpChannel | "password";
+type Via = "sms" | "whatsapp";
+const formatId = (id: string) => `${id.slice(0, 4)} ${id.slice(4)}`;
+const inputCls = "w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]";
+
+function PasswordInput({ value, onChange, placeholder, autoComplete, name, autoFocus, t }: { value: string; onChange: (v: string) => void; placeholder: string; autoComplete: string; name: string; autoFocus?: boolean; t: (k: "showPw" | "hidePw") => string }) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="flex overflow-hidden rounded-xl border border-[#3b2d60] bg-[#0f0b15] focus-within:border-[#e755a7]">
+      <input name={name} type={show ? "text" : "password"} autoComplete={autoComplete} autoFocus={autoFocus} value={value} maxLength={64} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full bg-transparent px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88]" />
+      <button type="button" onClick={() => setShow((v) => !v)} className="px-3 text-xs font-black text-[#aaa0bf] hover:text-white">{show ? t("hidePw") : t("showPw")}</button>
+    </div>
+  );
+}
+
 const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 
 export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onClose: () => void }) {
@@ -37,7 +52,14 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   const { toast } = useUI();
   const bind = open.mode === "bind";
   const [methods, setMethods] = useState<AuthMethods | null | undefined>(undefined);
-  const [channel, setChannel] = useState<OtpChannel>(open.channel === "email" ? "email" : "phone");
+  const [channel, setChannel] = useState<Channel>(open.channel === "email" ? "email" : open.channel === "password" ? "password" : "phone");
+  const [pwMode, setPwMode] = useState<"login" | "create">(bind ? "create" : "login");
+  const [loginId, setLoginId] = useState("");
+  const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
+  const [created, setCreated] = useState<{ id: string; pw: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [via, setVia] = useState<Via>("sms");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [step, setStep] = useState<"enter" | "code">("enter");
@@ -51,7 +73,11 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
 
   useEffect(() => { void authMethods().then((m) => {
     setMethods(m);
-    if (m && !m.phone && m.email) setChannel("email");
+    if (!m || open.channel) return;
+    // 默认：有手机 / 邮箱验证码就用它，否则用 ID + 密码（不依赖服务商，总是可用）
+    if (m.phone || m.whatsapp) setChannel("phone");
+    else if (m.email) setChannel("email");
+    else if (m.password) setChannel("password");
   }); }, []);
 
   useEffect(() => {
@@ -79,8 +105,15 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
       case "RATE_LIMITED": return f.retryAfter && f.retryAfter < 120 ? fmt(t("resendIn"), { s: f.retryAfter }) : t("tooMany");
       case "NETWORK": return t("netError");
       case "OTP_UNAVAILABLE": case "GOOGLE_UNAVAILABLE": return t("loginUnavailable");
-      case "IDENTITY_TAKEN": return t("identityTaken");
-      case "BAD_REQUEST": return channel === "phone" ? t("invalidPhone") : t("invalidEmail");
+      case "IDENTITY_TAKEN": return channel === "password" ? t("idAlreadySet") : t("identityTaken");
+      case "PASSWORD_WRONG": return t("pwWrong");
+      case "BAD_REQUEST":
+        if (channel === "password") {
+          if (f.message?.includes("simple")) return t("pwSimple");
+          if (f.message?.startsWith("id")) return t("idInvalid");
+          return t("pwLength");
+        }
+        return channel === "phone" ? t("invalidPhone") : t("invalidEmail");
       default: return f.message || t("netError");
     }
   }
@@ -96,6 +129,13 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
       else if (r.code === "OTP_INVALID") { setCode(""); codeRef.current?.focus(); }
       return;
     }
+    if (r.loginId && channel === "password") {
+      // 新建了 ID：先让玩家记下 ID 再关窗口
+      setCreated({ id: r.loginId, pw: password });
+      if (r.merged > 0) celebrate(r.merged);
+      toast(r.linked ? t("authLinked") : r.upgraded ? t("authUpgraded") : t("authCreated"));
+      return;
+    }
     if (r.linked) toast(t("authLinked"));
     else if (r.merged > 0) { celebrate(r.merged); toast(fmt(t("authMerged"), { n: r.merged.toLocaleString("en-IN") })); }
     else if (r.upgraded) toast(t("authUpgraded"));
@@ -104,8 +144,30 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     onClose();
   }
 
-  async function send(e?: FormEvent) {
+  function submitPassword(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (pwMode === "login") {
+      const id = loginId.replace(/\D/g, "");
+      if (!/^[1-9]\d{7}$/.test(id)) { setError(t("idInvalid")); return; }
+      if (!password) { setError(t("pwWrong")); return; }
+      void finish(passwordLogin(id, password));
+      return;
+    }
+    if (password.length < 8 || password.length > 64) { setError(t("pwLength")); return; }
+    if (/^\d+$/.test(password) || /^(.)\1+$/.test(password)) { setError(t("pwSimple")); return; }
+    if (password !== password2) { setError(t("pwMismatch")); return; }
+    void finish(passwordRegister(password));
+  }
+
+  async function copyId() {
+    if (!created) return;
+    try { await navigator.clipboard.writeText(created.id); setCopied(true); window.setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
+  }
+
+  async function send(e?: FormEvent, how: Via = via) {
     e?.preventDefault();
+    setVia(how);
     setError("");
     let target = "";
     if (channel === "phone") {
@@ -118,7 +180,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
       target = v;
     }
     setBusy(true);
-    const r = await sendOtp(channel, target);
+    const r = await sendOtp(channel as OtpChannel, target, how);
     setBusy(false);
     if (!r.ok) {
       setError(errorText(r));
@@ -139,8 +201,13 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     if (d.length === 6 && otp && !busy) void finish(verifyOtp(otp.id, d));
   }
 
-  const otpReady = methods && (methods.phone || methods.email);
-  const tabs = (["phone", "email"] as const).filter((m) => !methods || methods[m]);
+  const phoneReady = !!methods && (methods.phone || !!methods.whatsapp);
+  const otpReady = !!methods && (phoneReady || methods.email);
+  const formReady = otpReady || !!methods?.password;
+  // 绑定时：加 ID 单独一页；绑手机 / 邮箱时不显示 ID 页
+  const tabs = (["password", "phone", "email"] as const)
+    .filter((m) => methods && (m === "password" ? !!methods.password : m === "phone" ? phoneReady : methods.email))
+    .filter((m) => !bind || (open.channel === "password" ? m === "password" : m !== "password"));
   const primaryBtn = "mt-4 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white shadow-[0_6px_24px_rgba(231,85,167,.35)] disabled:opacity-60";
 
   return (
@@ -156,20 +223,54 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
           {!bind && <p className="mt-1 text-sm font-bold text-[#f6c453]"><SunMark /> {t("authSubServer")}</p>}
 
           {methods === undefined && <div className="mt-6 h-28 animate-pulse rounded-2xl bg-[#17131f]" />}
-          {methods !== undefined && !otpReady && !methods?.googleClientId && (
+          {methods !== undefined && !formReady && !methods?.googleClientId && (
             <p className="mt-6 rounded-xl border border-[#3b2d60] bg-[#0f0b15] p-4 text-sm text-[#aaa0bf]">{methods === null ? t("netError") : t("loginUnavailable")}</p>
           )}
 
-          {step === "enter" && otpReady && open.channel !== "google" && (
+          {created && (
+            <div className="mt-5" data-testid="id-created">
+              <p className="text-sm font-black text-white">🎉 {t("idCreatedTitle")}</p>
+              <div className="mt-3 rounded-2xl border border-[#f6c453]/50 bg-[#3a2408]/30 p-4 text-center">
+                <div className="text-[11px] font-bold uppercase tracking-widest text-[#aaa0bf]">{t("loginIdLabel")}</div>
+                <div data-testid="created-id" className="mt-1 font-mono text-3xl font-black tracking-[.2em] text-white">{formatId(created.id)}</div>
+                <button type="button" onClick={() => void copyId()} className="mt-3 rounded-full border border-[#f6c453]/60 px-4 py-1.5 text-xs font-black text-[#f6c453]">{copied ? `✓ ${t("copied")}` : t("copy")}</button>
+              </div>
+              <p className="mt-3 rounded-xl bg-[#2a1220] p-3 text-xs font-bold leading-5 text-[#ffb3c7]">⚠️ {t("idCreatedWarn")}</p>
+              <button onClick={onClose} className={primaryBtn}>{t("savedIt")}</button>
+            </div>
+          )}
+
+          {!created && step === "enter" && formReady && open.channel !== "google" && (
             <>
               {tabs.length > 1 && (
-                <div className="mt-5 grid grid-cols-2 rounded-xl bg-[#0f0b15] p-1" role="tablist">
+                <div className={`mt-5 grid rounded-xl bg-[#0f0b15] p-1 ${tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="tablist">
                   {tabs.map((m) => (
-                    <button key={m} role="tab" aria-selected={channel === m} onClick={() => { setChannel(m); setError(""); }} className={`rounded-lg py-2 text-sm font-black transition ${channel === m ? "bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white" : "text-[#aaa0bf]"}`}>{m === "phone" ? "📱 " : "✉️ "}{t(m)}</button>
+                    <button key={m} role="tab" aria-selected={channel === m} onClick={() => { setChannel(m); setError(""); }} className={`rounded-lg py-2 text-sm font-black transition ${channel === m ? "bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white" : "text-[#aaa0bf]"}`}>{m === "password" ? "🔑 " : m === "phone" ? "📱 " : "✉️ "}{m === "password" ? t("tabId") : t(m)}</button>
                   ))}
                 </div>
               )}
-              <form className="mt-4" onSubmit={send}>
+              {channel === "password" ? (
+                <form className="mt-4 space-y-3" onSubmit={submitPassword}>
+                  {pwMode === "login" ? (
+                    <>
+                      <input name="loginId" inputMode="numeric" autoComplete="username" autoFocus value={loginId} onChange={(e) => { setLoginId(e.target.value.replace(/[^\d\s]/g, "").slice(0, 9)); setError(""); }} placeholder={t("loginIdPh")} className={`${inputCls} font-mono tracking-[.15em]`} />
+                      <PasswordInput name="password" autoComplete="current-password" value={password} onChange={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordLabel")} t={t} />
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-xs leading-5 text-[#aaa0bf]">{bind ? t("addIdHint") : t("createIdHint")}</p>
+                      <PasswordInput name="new-password" autoComplete="new-password" autoFocus value={password} onChange={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordPh")} t={t} />
+                      <PasswordInput name="confirm-password" autoComplete="new-password" value={password2} onChange={(v) => { setPassword2(v); setError(""); }} placeholder={t("passwordConfirmPh")} t={t} />
+                    </>
+                  )}
+                  {error && <p role="alert" className="text-xs font-bold text-[#ff7a9a]">{error}</p>}
+                  <button disabled={busy} className={primaryBtn}>{busy ? "…" : pwMode === "login" ? t("logIn") : t("createIdBtn")}</button>
+                  {!bind && (
+                    <button type="button" onClick={() => { setPwMode(pwMode === "login" ? "create" : "login"); setError(""); setPassword(""); setPassword2(""); }} className="w-full text-center text-xs font-black text-[#ff6ec7]">{pwMode === "login" ? t("noIdYet") : t("haveId")}</button>
+                  )}
+                </form>
+              ) : (
+              <form className="mt-4" onSubmit={(e) => void send(e, channel === "phone" && !methods?.phone ? "whatsapp" : "sms")}>
                 {channel === "phone" ? (
                   <div className="flex overflow-hidden rounded-xl border border-[#3b2d60] bg-[#0f0b15] focus-within:border-[#e755a7]">
                     <span className="grid place-items-center border-r border-[#3b2d60] px-3 text-sm font-black text-white">🇮🇳 +91</span>
@@ -179,14 +280,22 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
                   <input name="email" type="email" autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("emailPh")} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
                 )}
                 {error && <p role="alert" className="mt-2 text-xs font-bold text-[#ff7a9a]">{error}</p>}
-                <button disabled={busy || cooldown > 0} className={primaryBtn}>{busy ? "…" : cooldown > 0 ? fmt(t("resendIn"), { s: cooldown }) : t("sendCode")}</button>
+                {channel === "phone" && methods?.phone && methods.whatsapp ? (
+                  <>
+                    <button disabled={busy || cooldown > 0} className={primaryBtn}>{busy ? "…" : cooldown > 0 ? fmt(t("resendIn"), { s: cooldown }) : t("sendSms")}</button>
+                    <button type="button" disabled={busy || cooldown > 0} onClick={() => void send(undefined, "whatsapp")} className="mt-3 w-full rounded-xl border border-[#25d366]/60 bg-[#0f2418] py-3 text-sm font-black text-[#5ef08f] disabled:opacity-60">🟢 {t("sendWhatsApp")}</button>
+                  </>
+                ) : (
+                  <button disabled={busy || cooldown > 0} className={primaryBtn}>{busy ? "…" : cooldown > 0 ? fmt(t("resendIn"), { s: cooldown }) : channel === "phone" && !methods?.phone ? t("sendWhatsApp") : t("sendCode")}</button>
+                )}
               </form>
+              )}
             </>
           )}
 
           {step === "code" && otp && (
             <div className="mt-5">
-              <p className="text-sm text-[#aaa0bf]">{t("otpSentTo")} <span className="font-black text-white">{otp.target}</span> <button onClick={() => { setStep("enter"); setError(""); }} className="ml-1 text-xs font-black text-[#ff6ec7]">{t("changeContact")}</button></p>
+              <p className="text-sm text-[#aaa0bf]">{channel === "phone" && via === "whatsapp" ? t("otpSentWa") : t("otpSentTo")} <span className="font-black text-white">{otp.target}</span> <button onClick={() => { setStep("enter"); setError(""); }} className="ml-1 text-xs font-black text-[#ff6ec7]">{t("changeContact")}</button></p>
               {otp.devCode && (
                 <button type="button" onClick={() => onCode(otp.devCode!)} className="mt-3 w-full rounded-lg border border-dashed border-[#f6c453]/60 bg-[#3a2408]/40 px-3 py-2 text-left text-xs font-bold text-[#f6c453]">🧪 {t("testModeCode")} <span className="font-mono text-sm tracking-[.3em] text-white">{otp.devCode}</span></button>
               )}
@@ -205,9 +314,9 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
             </div>
           )}
 
-          {step === "enter" && methods?.googleClientId && (open.channel === "google" || !bind || !open.channel) && (
+          {!created && step === "enter" && methods?.googleClientId && (open.channel === "google" || !bind || !open.channel) && (
             <>
-              {otpReady && open.channel !== "google" && <div className="my-4 flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-[#756b88]"><span className="h-px flex-1 bg-[#29233a]" />{t("or")}<span className="h-px flex-1 bg-[#29233a]" /></div>}
+              {formReady && open.channel !== "google" && <div className="my-4 flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-[#756b88]"><span className="h-px flex-1 bg-[#29233a]" />{t("or")}<span className="h-px flex-1 bg-[#29233a]" /></div>}
               <div ref={googleBox} className="flex min-h-11 w-full justify-center" aria-label={t("googleContinue")} />
             </>
           )}

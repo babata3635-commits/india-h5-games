@@ -15,7 +15,22 @@ import {
 } from './accounts';
 import { readToken, safeEqual, signToken, type TokenInfo } from './crypto';
 import { verifyGoogleIdToken } from './google';
-import { channelAvailable, checkOtp, normalizeTarget, otpTestMode, sendOtp } from './otp';
+import {
+  channelAvailable,
+  checkOtp,
+  normalizeTarget,
+  otpTestMode,
+  sendOtp,
+  smsAvailable,
+  whatsappAvailable,
+} from './otp';
+import {
+  changePassword,
+  checkLoginId,
+  checkPassword,
+  loginWithPassword,
+  registerWithPassword,
+} from './password';
 import { blockedCountries, configProblem, getLimits, type Env } from './env';
 import { ApiError, bad } from './errors';
 import {
@@ -249,7 +264,9 @@ export function createApp() {
   /** 大厅用来决定显示哪些登录方式。 */
   app.get('/v1/auth/methods', (c) =>
     c.json({
-      phone: channelAvailable(c.env, 'phone'),
+      password: true,
+      phone: smsAvailable(c.env),
+      whatsapp: whatsappAvailable(c.env),
       email: channelAvailable(c.env, 'email'),
       googleClientId: c.env.GOOGLE_CLIENT_ID || null,
       testMode: otpTestMode(c.env),
@@ -261,7 +278,40 @@ export function createApp() {
     const channel = b.channel;
     if (channel !== 'phone' && channel !== 'email') throw bad('channel must be phone or email');
     const target = normalizeTarget(channel, b.target);
-    return c.json(await sendOtp(c.env, channel, target, ip(c), Date.now()));
+    const via = b.via === undefined ? 'sms' : b.via;
+    if (via !== 'sms' && via !== 'whatsapp') throw bad('via must be sms or whatsapp');
+    if (channel === 'email' && via !== 'sms') throw bad('via is only for phone');
+    return c.json(await sendOtp(c.env, channel, target, ip(c), Date.now(), via));
+  });
+
+  /** 随机 ID + 密码注册：系统分配 8 位数字 ID（返回 loginId，玩家要记下来）。带游客 token 时游客升级。 */
+  app.post('/v1/auth/password/register', async (c) => {
+    const b = await body(c);
+    return c.json(
+      await registerWithPassword(
+        c.env,
+        checkPassword(b.password),
+        await readAuth(c),
+        ip(c),
+        Date.now(),
+      ),
+    );
+  });
+
+  app.post('/v1/auth/password/login', async (c) => {
+    const b = await body(c);
+    const pw = typeof b.password === 'string' && b.password.length <= 64 ? b.password : '';
+    if (!pw) throw bad('password is required');
+    return c.json(
+      await loginWithPassword(
+        c.env,
+        checkLoginId(b.loginId),
+        pw,
+        await readAuth(c),
+        ip(c),
+        Date.now(),
+      ),
+    );
   });
 
   /**
@@ -313,6 +363,24 @@ export function createApp() {
     if ((await body(c)).confirm !== 'DELETE') throw bad('confirm must be "DELETE"');
     await deleteAccount(c.env.DB, c.get('userId'), Date.now());
     return c.json({ ok: true });
+  });
+
+  /** 改密码（需要旧密码）。 */
+  app.put('/v1/me/password', async (c) => {
+    const b = await body(c);
+    const old =
+      typeof b.oldPassword === 'string' && b.oldPassword.length <= 64 ? b.oldPassword : '';
+    if (!old) throw bad('oldPassword is required');
+    return c.json(
+      await changePassword(
+        c.env,
+        c.get('userId'),
+        old,
+        checkPassword(b.newPassword),
+        Date.now(),
+        c.get('auth').sid,
+      ),
+    );
   });
 
   app.get('/v1/me/favorites', async (c) =>

@@ -20,6 +20,9 @@
     "ALLOWED_ORIGINS": "https://sunqq.app,https://www.sunqq.app,https://khelo24-733.pages.dev,https://khelo24.pages.dev,https://india-h5-games.pages.dev,https://*.india-h5-games.pages.dev,https://khelo24-admin.pages.dev",
     // 是否接受导入的旧 Key（KH100-XXXX / KH200-XXXX）。旧 Key 熵很低，默认关闭
     "LEGACY_KEYS_ENABLED": "false",
+    // 邮箱验证码发件人（Resend 里要先验证 sunqq.app 域名）。只有再设了密钥 RESEND_API_KEY 才会启用邮箱登录
+    "EMAIL_FROM": "KHELO24 <login@sunqq.app>",
   },
-  // 密钥用 `wrangler secret put` 设置：TOKEN_SECRET、KEY_PEPPER、ADMIN_TOKEN、PARTNERS_JSON
+  // 密钥用 `wrangler secret put` 或 Cloudflare 后台设置：TOKEN_SECRET、KEY_PEPPER、ADMIN_TOKEN、PARTNERS_JSON；
+  // 登录服务商（可选）：RESEND_API_KEY（邮箱）、MSG91_*（短信）、WHATSAPP_TOKEN + WHATSAPP_PHONE_NUMBER_ID（WhatsApp）、GOOGLE_CLIENT_ID
 }

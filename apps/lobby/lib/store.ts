@@ -6,7 +6,7 @@ import { vipRedeemBonus, vipStatus, vipTier, spentFromTotals, type VipStatus } f
 import { SERVER_WALLET, serverBalance, serverLedger, serverRedeem, serverVip } from "./server-wallet";
 import { recordServerPlay, serverFavorites, serverHistory, serverMe, signOutServer, toggleServerFavorite, type Me } from "./account";
 
-export type AuthMethod = "phone" | "email" | "google" | "guest";
+export type AuthMethod = "phone" | "email" | "google" | "id" | "guest";
 export type User = {
   uid: string;
   nickname: string;
@@ -56,13 +56,13 @@ export function getUser(): User | null {
 }
 
 function meToUser(m: Me): User {
-  const method: AuthMethod = !m.registered ? "guest" : m.phone ? "phone" : m.email ? "email" : m.google ? "google" : "guest";
+  const method: AuthMethod = !m.registered ? "guest" : m.phone ? "phone" : m.email ? "email" : m.google ? "google" : m.loginId ? "id" : "guest";
   return {
     uid: m.shortId,
     nickname: m.nickname || `${m.registered ? "Player" : "Guest"}${m.shortId.slice(-4)}`,
     avatar: m.avatar || "🏏",
     method,
-    contact: m.phone || m.email || (m.google ? "Google" : ""),
+    contact: m.phone || m.email || (m.google ? "Google" : m.loginId ? `ID ${m.loginId}` : ""),
     createdAt: m.createdAt,
     reviveCards: 0,
     vip: false,

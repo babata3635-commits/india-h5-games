@@ -58,7 +58,7 @@ export async function checkAuth(db: D1Database, t: TokenInfo, now: number): Prom
   return !p;
 }
 
-async function newSession(env: Env, userId: string, method: string, now: number) {
+export async function newSession(env: Env, userId: string, method: string, now: number) {
   const sid = `as_${uuid()}`;
   const ttl = getLimits(env).tokenTtlSec;
   const expSec = Math.floor(now / 1000) + ttl;
@@ -78,7 +78,7 @@ async function newSession(env: Env, userId: string, method: string, now: number)
  * 余额转移在一个事务里：两笔 adjust 流水（merge-out / merge-in），账本可对账。
  * 只并一次（ledger 的 UNIQUE(type, ref) 保证）。
  */
-async function mergeGuest(db: D1Database, guestId: string, targetId: string, now: number) {
+export async function mergeGuest(db: D1Database, guestId: string, targetId: string, now: number) {
   const g = await db
     .prepare('SELECT balance FROM users WHERE id = ?')
     .bind(guestId)
@@ -164,6 +164,30 @@ export interface SignInResult {
  * - 游客带 token、身份已注册 → 登录那个账号，游客余额并过去
  * - 不带 token → 登录或新建账号
  */
+/** 请求里带的 token 是游客、注册账号，还是都不是。 */
+export async function callerState(db: D1Database, caller: TokenInfo | null) {
+  const p = caller ? await profile(db, caller.userId) : null;
+  return {
+    registered: !!caller?.sid && !!p?.registered_at && !p.deleted_at,
+    guest: !!caller && !caller.sid && !p?.registered_at && !p?.deleted_at,
+  };
+}
+
+/** 标记为注册账号；设备不再指向它（登出后同一设备得到新的游客，而不是直接进这个账号）。 */
+export async function markRegistered(db: D1Database, userId: string, now: number) {
+  await db.batch([
+    db
+      .prepare(`UPDATE users SET device_hash = 'acct:' || id, last_seen_at = ?2 WHERE id = ?1`)
+      .bind(userId, now),
+    db
+      .prepare(
+        `INSERT INTO profiles (user_id, registered_at, updated_at) VALUES (?1, ?2, ?2)
+         ON CONFLICT (user_id) DO UPDATE SET registered_at = ?2, updated_at = ?2`,
+      )
+      .bind(userId, now),
+  ]);
+}
+
 export async function signInWithIdentity(
   env: Env,
   kind: IdentityKind,
@@ -284,6 +308,10 @@ export async function getMe(db: D1Database, userId: string) {
       .all<{ kind: IdentityKind; value: string }>(),
     banState(db, userId, Date.now()),
   ]);
+  const pw = await db
+    .prepare('SELECT login_id FROM password_logins WHERE user_id = ?')
+    .bind(userId)
+    .first<{ login_id: string }>();
   if (!u) throw new ApiError('UNAUTHORIZED', 'unknown user');
   if (p?.deleted_at) throw new ApiError('ACCOUNT_DELETED', 'account was deleted');
   const idOf = (k: IdentityKind) => ids.results.find((i) => i.kind === k);
@@ -305,6 +333,8 @@ export async function getMe(db: D1Database, userId: string) {
     phone: phone ? mask('phone', phone.value) : null,
     email: email ? mask('email', email.value) : null,
     google: !!idOf('google'),
+    /** ID + 密码登录用的 8 位 ID（自己的账号，不打码）；没设过密码为 null */
+    loginId: pw?.login_id ?? null,
     balance: u.balance,
     stars: u.stars,
     status: ban ? 'banned' : 'active',
@@ -366,6 +396,7 @@ export async function logout(db: D1Database, t: TokenInfo, now: number) {
 export async function deleteAccount(db: D1Database, userId: string, now: number) {
   await db.batch([
     db.prepare('DELETE FROM identities WHERE user_id = ?').bind(userId),
+    db.prepare('DELETE FROM password_logins WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM favorites WHERE user_id = ?').bind(userId),
     db.prepare('DELETE FROM play_history WHERE user_id = ?').bind(userId),
     db

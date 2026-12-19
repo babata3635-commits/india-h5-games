@@ -23,6 +23,14 @@ export interface Env {
   /** 邮件验证码（Resend）：API key 和发件人，例如 "KHELO24 <login@mail.khelo24.com>"。都设了才启用邮箱登录 */
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
+  /**
+   * WhatsApp 验证码（Meta WhatsApp Cloud API）：永久访问令牌、发件号码的 Phone number ID、
+   * 已审核通过的 Authentication 模板名（默认 login_code）和语言（默认 en）。前两项都设了才启用
+   */
+  WHATSAPP_TOKEN?: string;
+  WHATSAPP_PHONE_NUMBER_ID?: string;
+  WHATSAPP_TEMPLATE?: string;
+  WHATSAPP_LANG?: string;
   /** Google 登录：Google Cloud 里建的 Web OAuth 客户端 id。设了才启用 */
   GOOGLE_CLIENT_ID?: string;
   /** 可选：用 JSON 覆盖 DEFAULT_LIMITS 里的任意字段 */

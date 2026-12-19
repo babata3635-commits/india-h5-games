@@ -42,15 +42,16 @@ pnpm deploy
 - `TOKEN_SECRET` 可以换，换了之后所有玩家重新登录一次（自动），没用掉的 ticket 失效。
 - 三个密钥任何一个没配或太短，服务会拒绝所有请求（返回 `CONFIG`）。
 
-## 注册登录（手机号 / 邮箱 / Google）
+## 注册登录（ID + 密码 / 手机号 / WhatsApp / 邮箱 / Google）
 
-接口和规则见 `docs/contracts/account-api.md`。没配下面任何一项时，只有游客登录可用。
+接口和规则见 `docs/contracts/account-api.md`。"随机 ID + 密码"不需要任何配置；其他方式没配密钥时不显示。
 
 ```bash
 wrangler secret put MSG91_AUTH_KEY      # 手机号验证码（MSG91），另加 MSG91_TEMPLATE_ID（DLT 备案过的 OTP 模板）
 wrangler secret put MSG91_TEMPLATE_ID
-wrangler secret put RESEND_API_KEY      # 邮箱验证码（Resend），另加 EMAIL_FROM，例如 "KHELO24 <login@你的域名>"
-wrangler secret put EMAIL_FROM
+wrangler secret put RESEND_API_KEY      # 邮箱验证码（Resend）。发件人 EMAIL_FROM 在 wrangler.jsonc（login@sunqq.app），不要再设成 secret
+wrangler secret put WHATSAPP_TOKEN      # WhatsApp 验证码（Meta Cloud API 永久令牌），另加 WHATSAPP_PHONE_NUMBER_ID
+wrangler secret put WHATSAPP_PHONE_NUMBER_ID
 wrangler secret put GOOGLE_CLIENT_ID    # Google 登录（Web OAuth 客户端 id）
 ```
 

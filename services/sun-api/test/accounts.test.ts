@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setJwksSource } from '../src/google';
+import { otpSender, setOtpSender } from '../src/otp';
 import { setup, type T } from './helpers';
 
 let t: T;
@@ -34,7 +35,14 @@ describe('登录方式和验证码', () => {
   it('没配服务商、也没开测试模式时，手机号/邮箱登录不可用', async () => {
     const env = { OTP_TEST_MODE: undefined };
     const m = await t.call('GET', '/auth/methods', { env });
-    expect(m.json).toEqual({ phone: false, email: false, googleClientId: null, testMode: false });
+    expect(m.json).toEqual({
+      password: true,
+      phone: false,
+      whatsapp: false,
+      email: false,
+      googleClientId: null,
+      testMode: false,
+    });
     const r = await t.call('POST', '/auth/otp/send', {
       body: { channel: 'phone', target: phone() },
       env,
@@ -361,5 +369,193 @@ describe('Google 登录', () => {
     expect(
       (await t.call('POST', '/auth/google', { body: { idToken: tampered }, env })).status,
     ).toBe(401);
+  });
+});
+
+describe('WhatsApp 验证码', () => {
+  it('配了 WhatsApp 才可用；验证码经 WhatsApp 发到同一个手机号身份', async () => {
+    const env = {
+      OTP_TEST_MODE: undefined,
+      WHATSAPP_TOKEN: 'wa-token',
+      WHATSAPP_PHONE_NUMBER_ID: '123',
+      LIMITS_JSON: JSON.stringify({ otpResendSec: 0 }),
+    };
+    expect((await t.call('GET', '/auth/methods', { env })).json).toMatchObject({
+      whatsapp: true,
+      phone: false,
+    });
+    const sent: Array<{ via?: string; code: string; target: string }> = [];
+    const orig = otpSender;
+    setOtpSender(async (_e, _c, target, code, via) => {
+      sent.push({ target, code, via });
+    });
+    try {
+      const p = phone();
+      const sms = await t.call('POST', '/auth/otp/send', {
+        body: { channel: 'phone', target: p },
+        env,
+      });
+      expect(sms.json.error).toBe('OTP_UNAVAILABLE');
+      const s = await t.call('POST', '/auth/otp/send', {
+        body: { channel: 'phone', target: p, via: 'whatsapp' },
+        env,
+        ip: freshIp(),
+      });
+      expect(s.status).toBe(200);
+      expect(s.json.devCode).toBeUndefined();
+      expect(sent).toEqual([
+        { target: `+91${p}`, code: expect.stringMatching(/^\d{6}$/), via: 'whatsapp' },
+      ]);
+      const v = await t.call('POST', '/auth/otp/verify', {
+        body: { otpId: s.json.otpId, code: sent[0]!.code },
+        env,
+      });
+      expect(v.json.isNew).toBe(true);
+      expect((await t.call('GET', '/me', { token: v.json.token })).json.phone).toContain(
+        p.slice(-3),
+      );
+    } finally {
+      setOtpSender(orig);
+    }
+  });
+});
+
+describe('随机 ID + 密码', () => {
+  it('游客设密码 → 升级，分配 8 位 ID，余额不变；登出后用 ID + 密码登回', async () => {
+    const g = await t.fundedGuest(40_000);
+    const r = await t.call('POST', '/auth/password/register', {
+      token: g.token,
+      body: { password: 'chai-2026!' },
+    });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ userId: g.userId, upgraded: true, isNew: false });
+    expect(r.json.loginId).toMatch(/^[1-9]\d{7}$/);
+    expect(r.json.token).toMatch(/^v2\./);
+    const me = (await t.call('GET', '/me', { token: r.json.token })).json;
+    expect(me).toMatchObject({ registered: true, loginId: r.json.loginId, balance: 40_000 });
+    expect((await t.call('GET', '/wallet', { token: g.token })).status).toBe(401);
+    // 密码只存哈希
+    const dump = JSON.stringify(
+      (await t.db.prepare('SELECT * FROM password_logins').all()).results,
+    );
+    expect(dump).not.toContain('chai-2026!');
+
+    await t.call('POST', '/auth/logout', { token: r.json.token });
+    const again = await t.call('POST', '/auth/password/login', {
+      body: { loginId: r.json.loginId.replace(/(\d{4})/, '$1 '), password: 'chai-2026!' },
+    });
+    expect(again.json).toMatchObject({ userId: g.userId, merged: 0 });
+    expect((await t.call('GET', '/wallet', { token: again.json.token })).json.balance).toBe(40_000);
+  });
+
+  it('不带 token 直接注册是新账号；弱密码、格式不对被拒', async () => {
+    const r = await t.call('POST', '/auth/password/register', {
+      body: { password: 'goodpass-1' },
+      ip: freshIp(),
+    });
+    expect(r.json.isNew).toBe(true);
+    for (const password of ['short', '12345678901', 'aaaaaaaaa', 'x'.repeat(65)])
+      expect(
+        (await t.call('POST', '/auth/password/register', { body: { password }, ip: freshIp() }))
+          .status,
+      ).toBe(400);
+    expect(
+      (await t.call('POST', '/auth/password/login', { body: { loginId: '123', password: 'x' } }))
+        .status,
+    ).toBe(400);
+  });
+
+  it('错密码不是 401；同一个 ID 一小时内错 10 次后锁住', async () => {
+    const r = (
+      await t.call('POST', '/auth/password/register', {
+        body: { password: 'right-pass-1' },
+        ip: freshIp(),
+      })
+    ).json;
+    const wrong = await t.call('POST', '/auth/password/login', {
+      body: { loginId: r.loginId, password: 'wrong-pass' },
+      ip: freshIp(),
+    });
+    expect(wrong.status).toBe(400);
+    expect(wrong.json.error).toBe('PASSWORD_WRONG');
+    const none = await t.call('POST', '/auth/password/login', {
+      body: { loginId: '19999999', password: 'whatever1' },
+      ip: freshIp(),
+    });
+    expect(none.json.error).toBe('PASSWORD_WRONG'); // 不暴露 ID 是否存在
+    for (let i = 0; i < 9; i++)
+      await t.call('POST', '/auth/password/login', {
+        body: { loginId: r.loginId, password: 'wrong-pass' },
+        ip: freshIp(),
+      });
+    const locked = await t.call('POST', '/auth/password/login', {
+      body: { loginId: r.loginId, password: 'right-pass-1' },
+      ip: freshIp(),
+    });
+    expect(locked.json.error).toBe('RATE_LIMITED');
+  });
+
+  it('游客登录已有 ID：游客余额并过去', async () => {
+    const a = (
+      await t.call('POST', '/auth/password/register', {
+        body: { password: 'owner-pass-1' },
+        ip: freshIp(),
+      })
+    ).json;
+    const g = await t.fundedGuest(7_000);
+    const r = await t.call('POST', '/auth/password/login', {
+      token: g.token,
+      body: { loginId: a.loginId, password: 'owner-pass-1' },
+      ip: freshIp(),
+    });
+    expect(r.json).toMatchObject({ userId: a.userId, merged: 7_000 });
+  });
+
+  it('手机号注册的账号可以加一个 ID + 密码；改密码要旧密码；注销后 ID 失效', async () => {
+    const p = (await otpLogin('phone', phone())).json;
+    const add = await t.call('POST', '/auth/password/register', {
+      token: p.token,
+      body: { password: 'first-pass-1' },
+      ip: freshIp(),
+    });
+    expect(add.json).toMatchObject({ linked: true, userId: p.userId });
+    expect(add.json.token).toBeUndefined();
+    const twice = await t.call('POST', '/auth/password/register', {
+      token: p.token,
+      body: { password: 'first-pass-1' },
+      ip: freshIp(),
+    });
+    expect(twice.json.error).toBe('IDENTITY_TAKEN');
+    const other = await t.call('POST', '/auth/password/login', {
+      body: { loginId: add.json.loginId, password: 'first-pass-1' },
+      ip: freshIp(),
+    });
+    expect(other.status).toBe(200);
+
+    const bad = await t.call('PUT', '/me/password', {
+      token: p.token,
+      body: { oldPassword: 'nope-nope', newPassword: 'second-pass-2' },
+    });
+    expect(bad.json.error).toBe('PASSWORD_WRONG');
+    const ok = await t.call('PUT', '/me/password', {
+      token: p.token,
+      body: { oldPassword: 'first-pass-1', newPassword: 'second-pass-2' },
+    });
+    expect(ok.json.loginId).toBe(add.json.loginId);
+    // 改密码后其他设备下线，本机还在
+    expect((await t.call('GET', '/me', { token: other.json.token })).status).toBe(401);
+    expect((await t.call('GET', '/me', { token: p.token })).status).toBe(200);
+    const login = await t.call('POST', '/auth/password/login', {
+      body: { loginId: add.json.loginId, password: 'second-pass-2' },
+      ip: freshIp(),
+    });
+    expect(login.json.userId).toBe(p.userId);
+
+    await t.call('POST', '/me/delete', { token: login.json.token, body: { confirm: 'DELETE' } });
+    const gone = await t.call('POST', '/auth/password/login', {
+      body: { loginId: add.json.loginId, password: 'second-pass-2' },
+      ip: freshIp(),
+    });
+    expect(gone.json.error).toBe('PASSWORD_WRONG');
   });
 });
