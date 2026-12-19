@@ -22,7 +22,11 @@ const admin = async (method: string, path: string, body?: unknown) => {
 let saved: Record<string, number> | null = null;
 test.beforeAll(async () => {
   saved = (await admin('GET', '/admin/transfer-settings')).settings;
-  await admin('PUT', '/admin/transfer-settings', { friendMinHours: 0, accountMinHours: 0, enabled: 1 });
+  await admin('PUT', '/admin/transfer-settings', {
+    friendMinHours: 0,
+    accountMinHours: 0,
+    enabled: 1,
+  });
 });
 test.afterAll(async () => {
   if (saved) await admin('PUT', '/admin/transfer-settings', saved);
@@ -42,7 +46,11 @@ test('add a friend by code, accept, and gift Sun', async ({ browser }) => {
   const b = await guestPage(browser);
 
   // A 先兑一个 Key 拿到 Sun
-  const { keys } = await admin('POST', '/admin/keys/batch', { count: 1, amount: 100_000, source: 'friends-e2e' });
+  const { keys } = await admin('POST', '/admin/keys/batch', {
+    count: 1,
+    amount: 100_000,
+    source: 'friends-e2e',
+  });
   const token = await a.page.evaluate(() => localStorage.getItem('k24_sun_token'));
   const r = await fetch(`${API}/v1/keys/redeem`, {
     method: 'POST',
