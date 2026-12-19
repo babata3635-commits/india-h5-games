@@ -7,7 +7,8 @@ import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
 import { friendsText } from "@/lib/friends-text";
 import { SERVER_WALLET } from "@/lib/server-wallet";
-import { getBalance, getUser, useStore, type User } from "@/lib/store";
+import { getBalance, getUser, getVip, useStore, type User } from "@/lib/store";
+import { VipAvatar, VipTag } from "@/components/VipBadge";
 import { setMuted, useMuted } from "@/lib/music";
 import { SunMark } from "@/components/SunMark";
 
@@ -60,6 +61,7 @@ export default function PortalHeader() {
   const { openAuth, openRedeem } = useUI();
   const user = useStore<User | null>(getUser, null);
   const balance = useStore(getBalance, 0);
+  const vip = useStore(getVip, null);
   const muted = useMuted();
   const [menu, setMenu] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -102,14 +104,13 @@ export default function PortalHeader() {
           {user ? (
             <div ref={menuRef} className="relative">
               <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-1.5 rounded-full border border-[#3b2d60] bg-[#17131f] py-1 pl-1 pr-2">
-                <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7] text-sm">{user.avatar}</span>
-                {user.vip && <span className="rounded bg-gradient-to-r from-[#f6c453] to-[#ffdf8a] px-1.5 text-[9px] font-black text-[#3a2400]">{t("vip")}</span>}
+                {vip ? <VipAvatar level={vip.level} size={28}>{user.avatar}</VipAvatar> : <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7] text-sm">{user.avatar}</span>}
                 <span className="text-[10px] text-[#aaa0bf]">▾</span>
               </button>
               {menu && (
                 <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-[#3b2d60] bg-[#17131f] shadow-2xl">
                   <div className="border-b border-[#29233a] px-4 py-3">
-                    <div className="truncate text-sm font-black text-white">{user.nickname}</div>
+                    <div className="flex items-center gap-1.5"><span className="truncate text-sm font-black text-white">{user.nickname}</span>{vip && <VipTag level={vip.level} height={16} />}</div>
                     <div className="text-[10px] text-[#756b88]">{t("uid")} {user.uid}</div>
                   </div>
                   <Link href="/profile" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">👤 {t("profile")}</Link>
@@ -121,7 +122,7 @@ export default function PortalHeader() {
               )}
             </div>
           ) : (
-            <button onClick={openAuth} aria-label={t("login")} className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0f0b15] hover:bg-[#f6c453]">
+            <button onClick={() => openAuth()} aria-label={t("login")} className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0f0b15] hover:bg-[#f6c453]">
               <span className="hidden sm:inline">{t("login")}</span>
               <svg viewBox="0 0 24 24" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
             </button>

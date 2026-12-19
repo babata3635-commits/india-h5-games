@@ -66,6 +66,9 @@ importers:
       '@khelo/sun-sdk':
         specifier: workspace:*
         version: link:../../packages/sun-sdk
+      '@khelo/sun-vip':
+        specifier: workspace:*
+        version: link:../../packages/sun-vip
       next:
         specifier: ~15.5.31
         version: 15.5.31(@playwright/test@1.63.0)(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -296,11 +299,23 @@ importers:
         specifier: ^3.2.0
         version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
 
+  packages/sun-vip:
+    devDependencies:
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)
+
   services/sun-api:
     dependencies:
       '@khelo/sun-rounds':
         specifier: workspace:*
         version: link:../../packages/sun-rounds
+      '@khelo/sun-vip':
+        specifier: workspace:*
+        version: link:../../packages/sun-vip
       hono:
         specifier: ^4
         version: 4.13.27

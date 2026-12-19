@@ -4,7 +4,7 @@
 // 前端不再自己加减余额。接口见 docs/contracts/wallet-api.md。
 //
 // 这个文件不能 import lib/store.ts（store 要 import 它）。
-import { HttpWallet, WalletError, type WalletErrorCode } from "@khelo/sun-sdk";
+import { HttpWallet, WalletError, type WalletErrorCode, type WalletInfo } from "@khelo/sun-sdk";
 
 export const SUN_API = (process.env.NEXT_PUBLIC_SUN_API ?? "").replace(/\/$/, "");
 /** true：钱包走服务端；false：沿用浏览器本地钱包（仅供本地开发，没有后端时用） */
@@ -14,7 +14,8 @@ const DEVICE = "k24_device_id"; // 游客账号的"密码"：只发给 sun-api�
 const TOKEN = "k24_sun_token";
 const CACHE = "k24_sun_balance_cache"; // 只用于刷新页面时先显示上次的数字
 
-export type ServerTx = { id: string; type: "redeem" | "spend" | "adjust" | "bonus" | "bet" | "win" | "transfer_out" | "transfer_in"; sun: number; note: string; at: number };
+export type ServerTxType = "redeem" | "spend" | "adjust" | "bonus" | "purchase" | "bet" | "win" | "transfer_out" | "transfer_in";
+export type ServerTx = { id: string; type: ServerTxType; sun: number; note: string; at: number; ref?: string };
 
 const ls = {
   get(key: string): string | null {
@@ -34,18 +35,42 @@ function deviceId(): string {
   return id;
 }
 
+/** 当前 token 是注册账号（v2，可吊销）还是游客（v1）。 */
+export function hasAccountToken(): boolean {
+  return (ls.get(TOKEN) ?? "").startsWith("v2.");
+}
+export function currentToken(): string | null { return ls.get(TOKEN); }
+
+/** 注册账号的 token 被服务端拒绝（登出、注销、在别处被吊销）时广播，lib/account.ts 据此回到游客状态。 */
+export const ACCOUNT_LOST = "k24:account-lost";
+
 let wallet: HttpWallet | null = null;
 export function getHttpWallet(): HttpWallet {
   return (wallet ??= new HttpWallet({
     baseUrl: SUN_API,
     deviceId: deviceId(),
     tokenStore: { get: () => ls.get(TOKEN), set: (t) => ls.set(TOKEN, t) },
+    onUnauthorized: (t) => {
+      try { localStorage.removeItem(TOKEN); } catch { /* ignore */ }
+      if (t?.startsWith("v2.") && typeof window !== "undefined") window.dispatchEvent(new CustomEvent(ACCOUNT_LOST));
+    },
   }));
+}
+
+/** 换成注册账号的 token；传 null 回到游客（下次请求时自动游客登录）。 */
+export function setSessionToken(token: string | null) {
+  if (token) ls.set(TOKEN, token);
+  else { try { localStorage.removeItem(TOKEN); } catch { /* ignore */ } }
+  getHttpWallet().setToken(token);
+  ledger = [];
+  stars = 0;
 }
 
 let balance: number | null = null;
 let stars = 0;
 let ledger: ServerTx[] = [];
+let vip: NonNullable<WalletInfo["vip"]> | null = null;
+const VIP_CACHE = "k24_sun_vip_cache";
 
 function emit() {
   if (typeof window === "undefined") return;
@@ -59,6 +84,19 @@ export function serverBalance(): number {
   return balance ?? 0;
 }
 export function serverStars(): number { return stars; }
+/** 服务端算的 VIP 状态（按累计消耗）；还没拉到时用上次缓存。 */
+export function serverVip(): NonNullable<WalletInfo["vip"]> | null {
+  if (vip === null && typeof window !== "undefined") {
+    try { vip = JSON.parse(ls.get(VIP_CACHE) || "null"); } catch { vip = null; }
+  }
+  return vip;
+}
+function setServerVip(next: WalletInfo["vip"]) {
+  if (!next) return;
+  const changed = JSON.stringify(next) !== JSON.stringify(vip);
+  vip = next;
+  if (changed) { ls.set(VIP_CACHE, JSON.stringify(next)); emit(); }
+}
 export function serverLedger(): ServerTx[] { return ledger; }
 
 /** 服务端返回了新余额（兑换、扣费之后）时调用。 */
@@ -75,13 +113,25 @@ export function refreshWallet(): Promise<void> {
   if (!SERVER_WALLET) return Promise.resolve();
   inflight ??= getHttpWallet()
     .getWallet()
-    .then((w) => { stars = w.stars; setServerBalance(w.balance); })
+    .then((w) => { stars = w.stars; setServerVip(w.vip); setServerBalance(w.balance); })
     .catch((e) => console.warn("[khelo24] wallet refresh failed", e))
     .finally(() => { inflight = null; });
   return inflight;
 }
 
-const LEDGER_NOTE: Record<ServerTx["type"], string> = { redeem: "Game Key", spend: "Game item", adjust: "Adjustment", bonus: "Bonus", bet: "Game play", win: "Game reward", transfer_out: "Gift to friend", transfer_in: "Gift from friend" };
+export const LEDGER_NOTE: Record<ServerTxType, string> = { redeem: "Game Key", spend: "Game item", adjust: "Adjustment", bonus: "Bonus", purchase: "Recharge", bet: "Game play", win: "Game reward", transfer_out: "Gift to friend", transfer_in: "Gift from friend" };
+
+export type LedgerRow = { id: number; type: ServerTxType; amount: number; balanceAfter: number; ref: string; gameId: string | null; item: string | null; note: string | null; createdAt: number };
+export function toServerTx(it: LedgerRow): ServerTx {
+  let note = it.note || LEDGER_NOTE[it.type] || it.type;
+  if (it.type === "spend" && it.gameId) note = `${it.gameId}: ${it.item ?? "item"}`;
+  else if ((it.type === "bet" || it.type === "win") && it.gameId) note = `${it.gameId}: ${LEDGER_NOTE[it.type]}`;
+  if (it.type === "adjust" && it.ref.startsWith("merge-in:")) note = "Guest Sun moved to account";
+  // 好友互转：服务端 note 是对方好友码 → "Gift to ABCD-2345"
+  if ((it.type === "transfer_out" || it.type === "transfer_in") && it.note && /^[2-9A-HJKMNP-Z]{8}$/.test(it.note))
+    note = `${LEDGER_NOTE[it.type]} ${it.note.slice(0, 4)}-${it.note.slice(4)}`;
+  return { id: `L${it.id}`, type: it.type, sun: it.amount, note, at: it.createdAt, ref: it.ref };
+}
 
 /** 从服务端拉最近的流水（个人中心用）。 */
 export async function refreshLedger(): Promise<void> {
@@ -91,29 +141,21 @@ export async function refreshLedger(): Promise<void> {
     await w.getWallet(); // 确保已登录、token 有效（401 会自动重登）
     const res = await fetch(`${SUN_API}/v1/wallet/ledger?limit=50`, { headers: { authorization: `Bearer ${ls.get(TOKEN) ?? ""}` } });
     if (!res.ok) return;
-    const data = (await res.json()) as { items?: Array<{ id: number; type: ServerTx["type"]; amount: number; gameId: string | null; item: string | null; note: string | null; createdAt: number }> };
-    ledger = (data.items ?? []).map((it) => ({
-      id: `L${it.id}`,
-      type: it.type,
-      sun: it.amount,
-      note:
-        it.type === "spend" && it.gameId ? `${it.gameId}: ${it.item ?? "item"}`
-        : (it.type === "bet" || it.type === "win") && it.gameId ? `${it.gameId}: ${LEDGER_NOTE[it.type]}`
-        : it.note || LEDGER_NOTE[it.type] || it.type,
-      at: it.createdAt,
-    }));
+    const data = (await res.json()) as { items?: LedgerRow[] };
+    ledger = (data.items ?? []).map(toServerTx);
     emit();
   } catch (e) {
     console.warn("[khelo24] ledger refresh failed", e);
   }
 }
 
-export type ServerRedeem = { ok: true; amount: number } | { ok: false; code: WalletErrorCode };
+export type ServerRedeem = { ok: true; amount: number; vipBonus: number } | { ok: false; code: WalletErrorCode };
 export async function serverRedeem(code: string): Promise<ServerRedeem> {
   try {
     const r = await getHttpWallet().redeem(code.trim());
     setServerBalance(r.balance);
-    return { ok: true, amount: r.credited };
+    void refreshWallet();
+    return { ok: true, amount: r.credited, vipBonus: r.vipBonus ?? 0 };
   } catch (e) {
     return { ok: false, code: e instanceof WalletError ? e.code : "UNKNOWN" };
   }
