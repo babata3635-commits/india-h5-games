@@ -1,0 +1,28 @@
+{
+  "id": 1,
+  "rows": 3,
+  "cols": 3,
+  "start": [
+    "9e8",
+    "569",
+    "149"
+  ],
+  "solution": [
+    "6e8",
+    "53c",
+    "129"
+  ],
+  "source": [
+    0,
+    1
+  ],
+  "locked": [],
+  "links": [],
+  "taps": 26,
+  "par": 11,
+  "stars": [
+    14,
+    20
+  ],
+  "tutorial": "diya.tut.turn"
+}
