@@ -140,6 +140,58 @@ describe('Hi-Lo', () => {
   });
 });
 
+describe('Mithai Box 和 Gulal Drop', () => {
+  it('翻格子：辣椒位置不下发，翻到结束后公开；收手派奖进余额', async () => {
+    const g = await t.fundedGuest(100_000);
+    let r = (await start(g.token, 'mines', { stake: 1000, count: 3 })).json.round;
+    expect(r).toMatchObject({ status: 'open', stake: 1000, balance: 99_000 });
+    expect(r.state.mines).toBeNull();
+    const row = await t.db
+      .prepare('SELECT state FROM rounds WHERE id = ?')
+      .bind(r.roundId)
+      .first<{ state: string }>();
+    const mines: number[] = JSON.parse(row!.state).mines;
+    expect(mines).toHaveLength(3);
+    const safe = [...Array(25).keys()].filter((c) => !mines.includes(c));
+    r = (await act(g.token, r, { type: 'pick', cell: safe[0] })).json.round;
+    expect(r.state.pot).toBeGreaterThan(1000);
+    expect(r.state.mines).toBeNull();
+    const pot = r.state.pot;
+    r = (await act(g.token, r, { type: 'cashout' })).json.round;
+    expect(r).toMatchObject({ status: 'settled', payout: pot, balance: 99_000 + pot });
+    expect(r.state.mines).toEqual(mines);
+
+    let r2 = (await start(g.token, 'mines', { stake: 500, count: 12 })).json.round;
+    const row2 = await t.db
+      .prepare('SELECT state FROM rounds WHERE id = ?')
+      .bind(r2.roundId)
+      .first<{ state: string }>();
+    r2 = (await act(g.token, r2, { type: 'pick', cell: JSON.parse(row2!.state).mines[0] })).json
+      .round;
+    expect(r2).toMatchObject({ status: 'settled', payout: 0 });
+    await invariant();
+  });
+
+  it('弹珠：一次请求结算多颗球，重复请求不重复扣', async () => {
+    const g = await t.fundedGuest(100_000);
+    const id = rid();
+    const a = await start(g.token, 'drop', { stake: 1000, risk: 'mid', balls: 3 }, id);
+    expect(a.status).toBe(200);
+    const r = a.json.round;
+    expect(r.status).toBe('settled');
+    expect(r.stake).toBe(3000);
+    expect(r.state.balls).toHaveLength(3);
+    expect(r.balance).toBe(100_000 - 3000 + r.payout);
+    const b = await start(g.token, 'drop', { stake: 1000, risk: 'mid', balls: 3 }, id);
+    expect(b.json.round.roundId).toBe(r.roundId);
+    expect(b.json.round.balance).toBe(r.balance);
+    expect((await start(g.token, 'drop', { stake: 1000, risk: 'mid', balls: 9 })).status).toBe(400);
+    const cur = await t.call('GET', '/rounds/current?gameId=drop', { token: g.token });
+    expect(cur.json.round).toBeNull();
+    await invariant();
+  });
+});
+
 describe('Rally', () => {
   it('开局不扣钱；下注后当场出名次并结算；比赛结束后不能再下', async () => {
     const g = await t.fundedGuest(100_000);

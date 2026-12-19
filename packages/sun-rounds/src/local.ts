@@ -1,6 +1,8 @@
 import { mergeConfig } from './config';
 import { hiloRules } from './hilo';
 import { rallyRules } from './rally';
+import { minesRules } from './mines';
+import { dropRules } from './drop';
 import { cryptoRng } from './rng';
 import {
   RoundError,
@@ -36,6 +38,8 @@ export interface LocalRoundsOptions {
 const LOCAL_RULES: Record<string, Rules> = {
   hilo: hiloRules as Rules,
   rally: rallyRules as Rules,
+  mines: minesRules as Rules,
+  drop: dropRules as Rules,
 };
 
 /**

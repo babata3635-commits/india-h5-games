@@ -3,7 +3,7 @@
 //   banners/<slug>.webp  1600×800 首页轮播横幅，不带字，主体在右半边
 //   posters/<slug>.webp  720×1280 详情页竖版海报
 // 新游戏上架：把三张图放进去，再把 slug 加到 ART_SLUGS。没列在这里的游戏退回渐变加表情的占位样式。
-const ART_SLUGS = ["runner", "match3", "cricket", "diya", "sun-runner", "hilo", "rally"] as const;
+const ART_SLUGS = ["runner", "match3", "cricket", "diya", "sun-runner", "hilo", "rally", "mines", "drop"] as const;
 
 export type GameArt = { cover: string; banner: string; poster: string };
 

@@ -207,7 +207,7 @@
 - 同一局重复结算只有第一次生效，之后返回同样的结果。
 - 前端不需要因为 `ok: false` 做任何提示。
 
-## 2.5 竞猜对局（Patang Hi-Lo `hilo`、Rickshaw Rally `rally`）
+## 2.5 竞猜对局（Patang Hi-Lo `hilo`、Rickshaw Rally `rally`、Mithai Box `mines`、Gulal Drop `drop`）
 
 **结果只在服务端产生。** 规则是 `packages/sun-rounds` 里的纯函数（服务端和本地假钱包共用同一份），随机数用 Workers 的 `crypto.getRandomValues`。客户端只能说「押多少、猜什么」，拿到的是规则给出的公开视图。
 
@@ -219,7 +219,7 @@
 | `POST /v1/rounds/act`                   | `{gameId, roundId, actionId, seq, action}` → `{round}`。按 `actionId` 幂等；`seq` 必须等于当前步数，否则 `ROUND_CONFLICT`                                                                                                                                                              |
 | `GET/PUT /v1/admin/wager-games/:gameId` | 读/改单个游戏的覆盖项 `{enabled?, minStake?, maxStake?, stakes?, rtpBps?, maxPayout?, lucky?}`。`rtpBps` 只能在 5000–9900（返奖率不能 ≥ 100%）。`lucky` 是幸运加倍表 `[[倍数, 万分比概率], …]`（倍数 2–100，概率合计 ≤ 5000），基础赔率按加倍期望自动调低，总返奖率不变；`[]` 关掉加倍 |
 
-`round`：`{roundId, gameId, seq, status: "open"|"settled", stake, payout, state, balance, resumed?}`。`state` 的格式见 `packages/sun-rounds/src/hilo.ts`、`rally.ts`。
+`round`：`{roundId, gameId, seq, status: "open"|"settled", stake, payout, state, balance, resumed?}`。`state` 的格式见 `packages/sun-rounds/src/hilo.ts`、`rally.ts`、`mines.ts`、`drop.ts`。`mines` 的辣椒位置只在对局结束后随 `state.mines` 下发；`drop` 在 `start` 里一次结算（`status` 直接是 `settled`）。
 
 - **Hi-Lo**：`params {stake}`（开局扣）。`action` 是 `{type:"guess", guess:"hi"|"lo"}`、`{type:"skip"}`（每局一次）、`{type:"cashout"}`（至少猜对一次后）。倍数 = 返奖率 ÷ 猜中概率，向下取整，任何策略的期望回报都低于押注。
 - **Rally**：`params {}`（开局不扣钱，返回 4 辆车的权重和全部赔率）。`action` 是 `{type:"bet", bets:[{kind:"win"|"place"|"exacta", a, b?, stake}]}`，最多 4 注、合计不超过 `maxStake`；名次在这一步按权重抽出并立即结算。
