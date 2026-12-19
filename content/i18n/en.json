@@ -188,6 +188,16 @@
       "name": "Chakka Champs",
       "short": "Read the ball, find the gap, hit it out of the park!",
       "store": "Bat like a champ from behind the stumps. Swipe the way you want to hit and time it as the ring closes. Bowlers swing, spin and bounce it, and they change the field when you keep hitting one way. Chase targets across 60 levels from the gully to the night stadium, or survive the endless Super Over. Use Sun to read the ball, rebowl or revive."
+    },
+    "jod": {
+      "name": "Laddu Jod",
+      "short": "Swipe, match and cook up the royal sweet box!",
+      "store": "Swipe the board and every sweet slides together. Two of the same merge into the next, bigger treat: sugar crystals become peda, peda becomes laddu, all the way up to a jewelled Royal Box, 12 sweets in all. Each of the 999 stages has its own goal and move limit, with mortar stones in the way, ice to crack and rainbow star candy that lifts anything one level. Clear stage 10 to unlock Endless for a high score. Use Sun for a sweet box of +5 moves, a revive or to skip a stage."
+    },
+    "kancha": {
+      "name": "Kancha Blast",
+      "short": "Aim, fire a stream of marbles and smash the number wall!",
+      "store": "Drag to aim your slingshot and let a stream of glass marbles fly. They bounce off the walls and knock numbers off every brick they hit. After each shot the wall moves down a row: clear it before it reaches your line. Grab +1 rings for more marbles, set off cracker crates and fire lightning across whole rows. 999 stages where marbles, power and bricks keep growing, plus an Endless mode for high scores. Use Sun for a jar of +5 marbles, a revive or to skip a stage."
     }
   },
   "runner": {
@@ -754,5 +764,39 @@
       "boss_hill": "Mountain Express",
       "boss_stadium": "King of the Night"
     }
+  },
+  "jod": {
+    "tutorial": "Swipe to slide all the sweets. Two of the same merge into a bigger sweet!",
+    "iceHint": "Merge next to the ice to crack it.",
+    "moves": "Moves",
+    "endlessGoal": "Make the biggest sweet you can!",
+    "swipe": "Swipe ↔ ↕",
+    "newBest": "New sweet: {name}!",
+    "outOfMoves": "Out of moves!",
+    "outBody": "Open a sweet box for {n} more moves and keep going.",
+    "stuck": "No moves left!",
+    "reviveBody": "Clear the smallest sweets off the board and keep your big ones.",
+    "sweet": {
+      "1": "Mishri",
+      "2": "Peda",
+      "3": "Laddu",
+      "4": "Jalebi",
+      "5": "Barfi",
+      "6": "Gulab Jamun",
+      "7": "Rasgulla",
+      "8": "Kaju Katli",
+      "9": "Ghevar",
+      "10": "Kulfi",
+      "11": "Mithai Thali",
+      "12": "Royal Box"
+    }
+  },
+  "kancha": {
+    "tutorial": "Drag up to aim, let go to fire. Clear every brick before the wall reaches your line!",
+    "recall": "Recall",
+    "turn": "Turn",
+    "rowsLeft": "Rows left: {n}",
+    "lost": "The wall broke through!",
+    "reviveBody": "Blast away the bottom rows and keep playing."
   }
 }

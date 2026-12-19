@@ -1,0 +1,14 @@
+import { GAME_CONFIG } from '../game.config';
+import { startGame } from '../../_kit/src/boot';
+import { PauseScene } from '../../_kit/src/scenes';
+import { makeStageMenu } from '../../_kit/src/stageui';
+import { DEF } from './def';
+import { BootScene } from './scenes/BootScene';
+import { GameScene } from './scenes/GameScene';
+
+void startGame({
+  ...GAME_CONFIG,
+  backgroundColor: '#3e2550',
+  scenes: [BootScene, makeStageMenu(DEF), GameScene, PauseScene],
+  resizable: ['Menu'],
+});
