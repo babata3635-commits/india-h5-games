@@ -191,6 +191,12 @@ export class Party {
   }
 
   /** 对局场景用：先把本局已收到的对局消息按顺序交给 cb，之后的新消息也交给它 */
+  /** 本局比分的种子（还没开局 / 不是比分游戏时为 null） */
+  get raceSeed(): number | null {
+    const m = this.gameLog[0];
+    return m?.t === 'race:start' ? (m.seed as number) : null;
+  }
+
   follow(cb: Cb): () => void {
     for (const m of this.gameLog) cb(m);
     return this.on('*', (m) => {

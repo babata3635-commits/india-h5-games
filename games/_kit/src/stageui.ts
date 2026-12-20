@@ -3,6 +3,8 @@ import { Sfx } from './audio';
 import { confetti, fadeIn, goto, INK } from './fx';
 import { num, t } from './i18n';
 import { SunSDK, sdkReady, spend, type SunItem } from './sdk';
+import { roomFromUrl } from './party';
+import { autoJoin, openFriendsBattle, registerParty } from './partyui';
 import { loadJSON, saveJSON } from './storage';
 import { fmtBig } from './td';
 import { addBackground } from './tdui';
@@ -67,6 +69,8 @@ export interface StageGameDef {
   showcase: (scene: Phaser.Scene, y: number) => void;
   /** 主页底色上再盖一层的颜色。 */
   tint?: number;
+  /** 能开好友比分房间（主页多一个 Friends Battle 按钮；场景表里要有 PartyScene、RaceScene） */
+  party?: boolean;
 }
 
 export function makeStageMenu(def: StageGameDef) {
@@ -82,6 +86,16 @@ export function makeStageMenu(def: StageGameDef) {
 
     create() {
       const { width: W, height: H } = this.scale;
+      if (def.party) {
+        registerParty({
+          gameId: def.gameId,
+          menu: 'Menu',
+          play: 'Game',
+          background: (s) => addBackground(s, def.bg),
+        });
+        // 点邀请链接进来：直接进房间
+        if (autoJoin(this, roomFromUrl())) return;
+      }
       fadeIn(this);
       addBackground(this, def.bg);
       this.add.rectangle(0, 0, W, H, def.tint ?? 0x101a36, 0.4).setOrigin(0);
@@ -136,16 +150,27 @@ export function makeStageMenu(def: StageGameDef) {
         },
       );
       const locked = save.cleared < def.endlessFrom;
+      // 有好友对战时：无尽和好友对战并排
+      const half = def.party ? 135 : 0;
+      if (def.party)
+        makeButton(
+          this,
+          W / 2 + half,
+          H - 175,
+          `⚔ ${t('party.battle')}`,
+          () => openFriendsBattle(this),
+          { width: 260, height: 96, fontSize: 28 },
+        );
       const endless = makeButton(
         this,
-        W / 2,
+        W / 2 - half,
         H - 175,
         t('td.endless'),
         () => {
           if (locked) toast(this, t('td.endlessLocked', { n: def.endlessFrom }));
           else goto(this, 'Game', { endless: true });
         },
-        { width: 360, height: 96, style: 'secondary' },
+        { width: def.party ? 260 : 360, height: 96, style: 'secondary', fontSize: def.party ? 28 : undefined },
       );
       if (locked) endless.setAlpha(0.55);
       if (save.best > 0)

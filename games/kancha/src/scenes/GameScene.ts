@@ -10,6 +10,7 @@ import { addBackground } from '../../../_kit/src/tdui';
 import { iconButton, itemChip, label, sunPill, toast } from '../../../_kit/src/ui';
 import { COLS, DT, Field, ROWS, clampAngle, type Brick, type Ev } from '../logic/field';
 import { makeEndless, makeStage } from '../logic/stage';
+import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { DEF } from '../def';
 
 const MAX_REVIVES = 2;
@@ -55,13 +56,18 @@ export class GameScene extends Phaser.Scene {
   private danger!: Phaser.GameObjects.Rectangle;
   private dangerOn = false;
   private unit = 1;
+  /** 好友限时比分：大家打同一个种子的无尽模式 */
+  private party = false;
+  private race: RaceCtl | null = null;
 
   constructor() {
     super('Game');
   }
 
-  init(data: { stage?: number; endless?: boolean }) {
-    this.endless = !!data.endless;
+  init(data: { stage?: number; endless?: boolean; party?: boolean }) {
+    this.party = !!data.party;
+    this.race = null;
+    this.endless = !!data.endless || this.party;
     this.stageN = Math.max(1, Math.floor(data.stage ?? 1));
     this.views = new Map();
     this.marbles = [];
@@ -79,8 +85,10 @@ export class GameScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     addBackground(this, DEF.bg);
+    if (this.party) this.race = startRace(this, { onStop: () => (this.ended = true) });
     if (this.endless) {
-      this.f = new Field(null, makeEndless(mixSeed(Date.now() & 0xffffff, 7)));
+      const seed = this.race ? this.race.seed & 0xffffff : Date.now() & 0xffffff;
+      this.f = new Field(null, makeEndless(mixSeed(seed, 7)));
       this.unit = 1;
     } else {
       const st = makeStage(this.stageN);
@@ -248,23 +256,30 @@ export class GameScene extends Phaser.Scene {
 
   private buildHud() {
     const { width: W, height: H } = this.scale;
-    const open = bindPause(this, {
-      home: 'Menu',
-      restart: () => this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
-    });
-    iconButton(this, 56, 58, 'btn_pause', open, 72);
-    sunPill(this, W - 236, 58);
-    label(this, 110, 58, this.endless ? t('td.endless') : t('td.stage', { n: num(this.stageN) }), {
-      size: 32,
-      color: '#FFF4DC',
-    }).setOrigin(0, 0.5);
+    // 好友比分：顶部一行给比分条（计时、对手分数、离开），不能暂停、不用 Sun 道具
+    if (!this.race) {
+      const open = bindPause(this, {
+        home: 'Menu',
+        restart: () =>
+          this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
+      });
+      iconButton(this, 56, 58, 'btn_pause', open, 72);
+      sunPill(this, W - 236, 58);
+      label(
+        this,
+        110,
+        58,
+        this.endless ? t('td.endless') : t('td.stage', { n: num(this.stageN) }),
+        { size: 32, color: '#FFF4DC' },
+      ).setOrigin(0, 0.5);
+    }
     const y = 138;
     this.rowsText = label(this, 30, y, '', { size: 28, color: '#FFC93C' }).setOrigin(0, 0.5);
     this.scoreText = label(this, W - 30, y, '', { size: 28, color: '#FFFFFF' }).setOrigin(1, 0.5);
     this.ballsText = label(this, W / 2, y, '', { size: 28, color: '#7FD1F2' });
 
     const barY = Math.min(H - 70, this.py(ROWS) + 120);
-    if (sdkReady())
+    if (sdkReady() && !this.race)
       this.jarChip = itemChip(
         this,
         86,
@@ -299,6 +314,7 @@ export class GameScene extends Phaser.Scene {
         : t('kancha.rowsLeft', { n: this.f.rowsLeft() }),
     );
     this.scoreText.setText(`${t('common.score')}: ${fmtBig(this.f.score)}`);
+    this.race?.report(this.f.score);
     this.ballsText.setText(
       `● ${num(this.f.ballCount)}${this.f.power > 1 ? `  ⚡${num(this.f.power)}` : ''}`,
     );
@@ -544,6 +560,10 @@ export class GameScene extends Phaser.Scene {
     this.ended = true;
     this.cameras.main.shake(300, 0.01);
     vibrate([40, 60, 40]);
+    if (this.race) {
+      this.race.finish(this.f.finalScore());
+      return;
+    }
     this.time.delayedCall(600, () => {
       if (sdkReady() && this.revives < MAX_REVIVES)
         showRevive(this, {

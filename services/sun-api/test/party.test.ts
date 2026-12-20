@@ -1,3 +1,4 @@
+import { PARTY_GAMES } from '../src/party/games';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Game } from '../../../games/blocks/src/logic/blocks';
 import { legalMoves, current } from '../../../games/goti/src/logic/rules';
@@ -198,6 +199,44 @@ describe('Rangoli Blocks 限时比分', () => {
     const sync = out.find((o) => o.m.t === 'race:start' && o.to === A.pid)!.m;
     expect(sync.moves).toEqual([mv]);
     expect(sync.seed).toBe(st.race!.seed);
+  });
+});
+
+describe('动作类游戏：客户端报分', () => {
+  it('分数只增不减、不超过上限、限频；都结束就结算', () => {
+    const st = newRoom('ABCDEF', 'kancha', A, 0);
+    connect(st, A, 0);
+    connect(st, B, 0);
+    handle(st, A.pid, { t: 'start' }, 0);
+    const { startAt } = st.race!;
+    expect(err(() => handle(st, A.pid, { t: 'score', score: 5 }, 0))).toBe('TIME_UP');
+    const cap = PARTY_GAMES.kancha!.scoreCap!;
+    let out = handle(st, A.pid, { t: 'score', score: 500 }, startAt + 1000);
+    expect(msgs(out, 'race:score')[0]).toMatchObject({ pid: A.pid, score: 500, over: false });
+    // 太快：忽略
+    expect(handle(st, A.pid, { t: 'score', score: 600 }, startAt + 1100)).toEqual([]);
+    // 变小：不收
+    expect(handle(st, A.pid, { t: 'score', score: 100 }, startAt + 2000)).toEqual([]);
+    // 超过上限：按上限算
+    out = handle(st, A.pid, { t: 'score', score: 10_000_000 }, startAt + 3000);
+    expect(msgs(out, 'race:score')[0]!.score).toBe(cap.base + cap.perSec * 3);
+    expect(err(() => handle(st, A.pid, { t: 'score', score: -1 }, startAt + 4000))).toBe(
+      'BAD_MESSAGE',
+    );
+    // 结束后不再收；两人都结束 → 结算
+    handle(st, A.pid, { t: 'score', score: 0, over: true }, startAt + 5000);
+    expect(handle(st, A.pid, { t: 'score', score: 99_999 }, startAt + 6000)).toEqual([]);
+    out = handle(st, B.pid, { t: 'score', score: 20, over: true }, startAt + 6000);
+    const end = msgs(out, 'race:end')[0] as { results: Array<{ pid: string; place: number }> };
+    expect(end.results[0]).toMatchObject({ pid: A.pid, place: 1 });
+    // 按种子重放的游戏不收 score
+    const bl = newRoom('ABCDEG', 'blocks', A, 0);
+    connect(bl, A, 0);
+    connect(bl, B, 0);
+    handle(bl, A.pid, { t: 'start' }, 0);
+    expect(err(() => handle(bl, A.pid, { t: 'score', score: 1 }, bl.race!.startAt))).toBe(
+      'BAD_MESSAGE',
+    );
   });
 });
 

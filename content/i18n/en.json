@@ -988,6 +988,7 @@
     "codeHint": "ABC234",
     "join": "Join room",
     "autoMe": "Auto-play is on. Tap anywhere to play yourself.",
+    "yourScore": "Your score: {n}",
     "err": {
       "unsupported": "Friends Battle needs the online version. Open the game on sunqq.app.",
       "notFound": "This room has closed. Ask your friend for a new link.",
