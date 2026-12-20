@@ -58,6 +58,8 @@ const HUMAN = 0;
 const HOP_MS = 115;
 /** 人类掷完骰只有一种走法时，等这么久自动走（期间可以点重掷）。 */
 const AUTO_MS = 900;
+/** 消息到了这么久还没轮到处理，说明客户端落后了 */
+const LAG_MS = 1500;
 
 interface Seat {
   color: number;
@@ -105,6 +107,8 @@ export class GameScene extends Phaser.Scene {
   private netNames = new Map<number, string>();
   private netBots = new Set<number>();
   private netQueue: PartyMsg[] = [];
+  /** 每条消息到达的时间（和 netQueue 一一对应）：判断是不是落后了 */
+  private netAt: number[] = [];
   private netBusy = false;
   private netSeq = 0;
   private netRound = 0;
@@ -116,6 +120,9 @@ export class GameScene extends Phaser.Scene {
   private netGone = false;
   private netPids = new Map<number, string>();
   private turnBar?: Phaser.GameObjects.Graphics;
+  /** 自己被托管时的提示条（点屏幕拿回座位） */
+  private autoBanner?: Phaser.GameObjects.Container;
+  private backAt = 0;
   private offs: Array<() => void> = [];
 
   constructor() {
@@ -128,6 +135,7 @@ export class GameScene extends Phaser.Scene {
     this.netNames = new Map();
     this.netBots = new Set();
     this.netQueue = [];
+    this.netAt = [];
     this.netBusy = false;
     this.netSeq = 0;
     this.netAwait = null;
@@ -225,6 +233,7 @@ export class GameScene extends Phaser.Scene {
     // 先把本局已收到的对局消息都拿过来：第一条是快照
     this.offs.push(net.follow((m) => this.onNetMsg(m)));
     const sync = this.netQueue.shift();
+    this.netAt.shift();
     if (!sync || sync.t !== 'ludo:sync') {
       this.net = null;
       return;
@@ -247,6 +256,7 @@ export class GameScene extends Phaser.Scene {
 
   private onNetMsg(m: PartyMsg) {
     this.netQueue.push(m);
+    this.netAt.push(Date.now());
     void this.pump();
   }
 
@@ -260,6 +270,8 @@ export class GameScene extends Phaser.Scene {
           popEmote(this, this.cardX(color), this.cardY(color) - 40, m.e as number);
       }),
       net.on('offline', () => this.status.setText(t('party.reconnecting'))),
+      // 服务器没收我这一步（比如开局倒计时还没完）：如果还轮到我，重新让我点
+      net.on('error', () => this.time.delayedCall(400, () => this.reprompt())),
     );
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.netGone = true;
@@ -267,11 +279,21 @@ export class GameScene extends Phaser.Scene {
     });
     this.add.existing(emoteBar(this, net, W / 2, H - 92, 64).setDepth(500));
     this.turnBar = this.add.graphics().setDepth(310);
+    // 托管中点屏幕任意位置：告诉服务器我回来了
+    this.input.on('pointerdown', () => {
+      if (!this.netBots.has(this.me) || this.ended) return;
+      const now = Date.now();
+      if (now - this.backAt < 1000) return;
+      this.backAt = now;
+      net.send({ t: 'back' });
+    });
+    this.showAutoBanner(this.netBots.has(this.me));
     const go = () => {
       this.netReady = true;
       void this.pump();
     };
-    if (this.s.rollNo === 0) countdown(this, 2500, go);
+    // 和服务器的开局倒计时一样长（LIMITS.countdownMs），倒计时没完时点骰子服务器不收
+    if (this.s.rollNo === 0) countdown(this, 3500, go);
     else go();
   }
 
@@ -280,11 +302,14 @@ export class GameScene extends Phaser.Scene {
     this.netBusy = true;
     try {
       while (this.netQueue.length && !this.netGone) {
-        // 落后好几步（网络卡了一下、切到后台回来）：动画加速追上
-        const fast = this.netQueue.length > 3 ? 3 : 1;
-        this.tweens.timeScale = fast;
-        this.time.timeScale = fast;
-        await this.applyNet(this.netQueue.shift()!);
+        const m = this.netQueue.shift()!;
+        const at = this.netAt.shift() ?? Date.now();
+        // 落后了（切到别的窗口/后台回来、网络卡了一下，消息攒了一堆）：不播动画，直接跳到最新局面，
+        // 否则逐步补放动画时轮到自己的回合已经超时，点什么都没反应
+        const behind = Date.now() - at > LAG_MS || this.netQueue.length >= 3;
+        this.tweens.timeScale = 1;
+        this.time.timeScale = 1;
+        await this.applyNet(m, behind);
       }
     } finally {
       this.tweens.timeScale = 1;
@@ -293,7 +318,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private async applyNet(m: PartyMsg) {
+  private async applyNet(m: PartyMsg, instant = false) {
     switch (m.t) {
       case 'ludo:sync':
         // 重连或再来一局：按新快照重建
@@ -308,6 +333,7 @@ export class GameScene extends Phaser.Scene {
         this.showSelectable([]);
         this.hand.setVisible(false);
         const color = m.color as number;
+        if (instant && this.applyInstant(m)) return;
         if (m.a === 'roll') {
           await this.animateRoll(color, () => netRoll(this.s, m.die as number));
           if (color === this.me) this.promptMove();
@@ -335,6 +361,7 @@ export class GameScene extends Phaser.Scene {
         if (m.bot) this.netBots.add(color);
         else this.netBots.delete(color);
         this.seats.get(color)?.card.setAlpha(m.bot ? 0.6 : 1);
+        if (color === this.me) this.showAutoBanner(!!m.bot);
         if (m.bot && color !== this.me)
           toast(this, `${this.netNames.get(color) ?? ''}: ${t('party.auto')}`, 1400);
         return;
@@ -345,6 +372,56 @@ export class GameScene extends Phaser.Scene {
         this.finishNet(m);
         return;
     }
+  }
+
+  /** 不播动画，直接改局面、把棋子摆到位 */
+  private applyInstant(m: PartyMsg): boolean {
+    const color = m.color as number;
+    if (m.a === 'roll') {
+      const v = netRoll(this.s, m.die as number);
+      this.seats.get(color)?.die.setFrame(`die_${v}`).setAngle(0);
+    } else {
+      const evs = m.a === 'move' ? move(this.s, m.token as number) : passTurn(this.s);
+      for (const e of evs) {
+        if (e.t === 'shieldEnd') {
+          const k = key(e.color, e.token);
+          this.bubbles.get(k)?.destroy();
+          this.bubbles.delete(k);
+        }
+      }
+      this.refreshDots();
+      this.layout(false);
+    }
+    this.refreshChips();
+    return true;
+  }
+
+  private showAutoBanner(on: boolean) {
+    this.autoBanner?.destroy();
+    this.autoBanner = undefined;
+    if (!on || this.ended) return;
+    const { width: W } = this.scale;
+    // 盖在棋盘正中，托管时一眼能看到
+    const c = this.add.container(W / 2, this.by + (this.cs * 15) / 2).setDepth(600);
+    const tx = label(this, 0, 0, t('party.autoMe'), { size: 28, color: '#FFFFFF', wrap: W - 160 });
+    const bg = this.add.graphics();
+    const w = Math.min(W - 60, tx.width + 60);
+    const h = tx.height + 28;
+    bg.fillStyle(0x000000, 0.7).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    bg.lineStyle(3, 0xffe14d, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    c.add([bg, tx]);
+    this.tweens.add({ targets: c, scale: 1.04, duration: 520, yoyo: true, repeat: -1 });
+    this.autoBanner = c;
+  }
+
+  /** 服务器拒了我这一步后：如果还轮到我，恢复骰子/选子提示 */
+  private reprompt() {
+    if (!this.net || this.netBusy || this.ended || this.netAwait) return;
+    if (current(this.s).color !== this.me) return;
+    if (this.s.phase === 'roll') {
+      this.netAwait = 'roll';
+      this.status.setText(`${t('party.yourTurn')} ${t('goti.tapDice')}`);
+    } else this.promptMove();
   }
 
   private onTurn(m: PartyMsg) {
@@ -431,6 +508,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ended) return;
     this.ended = true;
     this.turnBar?.clear();
+    this.showAutoBanner(false);
     const net = this.net!;
     const { width: W, height: H } = this.scale;
     const rows = m.results as Array<{
@@ -1254,6 +1332,8 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'win':
           this.layout();
+          // 好友对战由服务器的 ludo:end 出结算（不写单机段位存档）
+          if (this.net) break;
           await this.wait(600);
           this.finish();
           break;

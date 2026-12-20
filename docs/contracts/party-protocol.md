@@ -28,7 +28,7 @@ sun-api 用 Cloudflare Durable Objects（类 `PartyRoom`，绑定 `PARTY`）实�
 ## WebSocket 消息（JSON）
 
 客户端 → 服务器：`ping`、`opts {duration|tokens}`（房主）、`start`（房主，也用于再来一局）、`leave`、`emote {e: 0..7}`、
-race：`place {n, mv}`；ludo：`roll`、`move {token}`。
+race：`place {n, mv}`；ludo：`roll`、`move {token}`、`back`（托管中的玩家点了屏幕，拿回座位）。
 
 服务器 → 客户端：`room`（成员、状态、选项、上局结果）、`pong {now}`、`emote {pid, e}`、`error {code}`，
 race：`race:start {seed, round, startIn, endIn, moves, scores}`（重连时 moves 是自己已走的步）、`race:score {pid, score, over}`、
@@ -37,7 +37,8 @@ ludo：`ludo:sync {round, seq, seats, state}`（state 不含随机数）、`ludo
 `ludo:turn {seq, color, phase, left}`、`ludo:seat {color, bot}`、`ludo:end {results}`。
 
 规则要点：骰子由服务器掷；没子可走 / 第三个 6 服务器直接 pass；超时（掷骰 15 秒、走子 12 秒）服务器代走，连续 2 次转托管；
-掉线马上托管，回来自动接回。好友对战不用 Sun 道具、不计段位。
+掉线马上托管，回来自动接回。托管中玩家点屏幕（`back`）或自己掷骰/走子即拿回座位；正轮到他时回合时间补回正常长度。
+客户端落后（切到别的窗口后回来，消息攒了一堆）时不补放动画，直接跳到最新局面。好友对战不用 Sun 道具、不计段位。
 
 ## 分享
 
