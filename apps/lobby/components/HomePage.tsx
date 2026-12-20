@@ -11,7 +11,6 @@ import { getHistory, recordPlay, useStore, type HistoryItem } from "@/lib/store"
 import { featuredFirst } from "@/lib/game-art";
 
 const categories = ["All", "Prediction", "Cricket", "Ludo & Board", "Action", "Racing", "Puzzle", "Shooting"] as const;
-const ROW_LIMIT = 12;
 
 const ICONS: Record<string, ReactNode> = {
   All: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
@@ -92,17 +91,11 @@ export default function Home() {
   }, [category, query]);
 
   const originals = useMemo(() => featuredFirst(games.filter((g) => g.exclusive)), []);
-  // Top 5：自研和第三方交替，榜单不至于全是同一类
-  const top = useMemo(() => {
-    const rest = games.filter((g) => !g.exclusive);
-    const mixed: GameDefinition[] = [];
-    for (let i = 0; mixed.length < 5 && (originals[i] || rest[i]); i++) {
-      if (originals[i]) mixed.push(originals[i]);
-      if (rest[i]) mixed.push(rest[i]);
-    }
-    return mixed.slice(0, 5);
-  }, [originals]);
-  const rows = useMemo(() => categories.slice(1).map((c) => ({ name: c, list: games.filter((g) => g.category === c) })).filter((r) => r.list.length >= 2), []);
+  // Top 5：只放自研游戏（主推排最前）
+  const top = useMemo(() => originals.slice(0, 5), [originals]);
+  // 外接（第三方）游戏默认收起，点"全部游戏"才显示
+  const external = useMemo(() => games.filter((g) => !g.exclusive), []);
+  const [showExternal, setShowExternal] = useState(false);
   const recent = useMemo(() => history.map((h) => games.find((g) => g.slug === h.slug)).filter((g): g is GameDefinition => !!g).slice(0, 10), [history]);
 
   const browsing = !query && category === "All";
@@ -145,16 +138,8 @@ export default function Home() {
 
       {browsing ? (
         <>
-          {originals.length > 0 && (
-            <section className="mt-4" data-testid="originals">
-              <SectionHead title={t("originals")} sub={t("originalsSub")} />
-              <Row className="lg:grid lg:grid-cols-4 lg:overflow-visible">
-                {originals.map((g) => <div key={g.slug} className={`shrink-0 snap-start lg:w-auto ${originals.length === 1 ? "w-full sm:w-[340px]" : "w-[78%] max-w-[330px] sm:w-[300px]"}`}><GameCard game={g} variant="feature" eager /></div>)}
-              </Row>
-            </section>
-          )}
 
-          <section className="mt-7" data-testid="top5">
+          <section className="mt-4" data-testid="top5">
             <SectionHead title={t("topToday")} action={<span className="flex items-center gap-1.5 rounded-full bg-[#ff6ec7]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#ff8fd3]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6ec7]" />Live</span>} />
             <Row className="gap-2 pt-1">{top.map((g, i) => <RankCard key={g.slug} game={g} rank={i + 1} />)}</Row>
           </section>
@@ -171,20 +156,27 @@ export default function Home() {
             </section>
           )}
 
-          {rows.map((r) => (
-            <section key={r.name} className="mt-7" data-row={r.name}>
-              <SectionHead
-                title={<><span className="text-[#ff8fd3]"><CatIcon name={r.name} /></span>{cat(r.name)}</>}
-                action={<button onClick={() => pick(r.name)} className="shrink-0 rounded-full bg-[#1b1527] px-3 py-1.5 text-[11px] font-extrabold text-[#d9cfee] ring-1 ring-[#2f2644] hover:text-white">{t("seeAll")} {r.list.length} ›</button>}
-              />
-              <Row>{r.list.slice(0, ROW_LIMIT).map((g) => <div key={g.slug} className="w-[150px] shrink-0 snap-start sm:w-[190px]"><GameCard game={g} /></div>)}</Row>
-            </section>
-          ))}
-
-          <section className="mt-8">
-            <SectionHead title={t("allGames")} action={<span className="text-xs text-[#8f83a8]">{games.length} {t("titles")}</span>} />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{games.map((g) => <GameCard key={g.slug} game={g} />)}</div>
+          {/* 自研游戏：一排两个往下排 */}
+          <section className="mt-7" data-testid="originals">
+            <SectionHead title={t("originals")} sub={t("originalsSub")} />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{originals.map((g, i) => <GameCard key={g.slug} game={g} eager={i < 6} />)}</div>
           </section>
+
+          {/* 外接游戏：默认收起 */}
+          {external.length > 0 && (
+            <section className="mt-8" data-testid="external">
+              {showExternal ? (
+                <>
+                  <SectionHead title={t("allGames")} action={<span className="text-xs text-[#8f83a8]">{external.length} {t("titles")}</span>} />
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{external.map((g) => <GameCard key={g.slug} game={g} />)}</div>
+                </>
+              ) : (
+                <button onClick={() => setShowExternal(true)} data-testid="show-external" className="mx-auto flex items-center gap-2 rounded-full bg-[#1b1527] px-6 py-3 text-sm font-extrabold text-[#e6dff2] ring-1 ring-[#f6c453]/50 hover:text-white">
+                  {t("allGames")} · {external.length} {t("titles")} <span aria-hidden>▾</span>
+                </button>
+              )}
+            </section>
+          )}
         </>
       ) : (
         <section className="mt-4 min-h-[60vh]">

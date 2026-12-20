@@ -6,7 +6,8 @@
 import { useEffect, useRef } from "react";
 import { SunHost, iframeChannel } from "@khelo/sun-sdk";
 import { useI18n } from "@/lib/i18n";
-import { getBalance } from "@/lib/store";
+import { getBalance, useStore } from "@/lib/store";
+import { saveScope } from "@/lib/save-scope";
 import { getWalletBackend } from "@/lib/sun-wallet";
 import { useUI } from "@/lib/ui";
 
@@ -25,10 +26,20 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad 
   langRef.current = lang;
   const onLoadRef = useRef(onLoad);
   onLoadRef.current = onLoad;
+  // 换了账号（登录、登出、注册别的号）就重新加载游戏，让游戏读新账号自己的存档
+  // 例外：第一次打开时还没登录（anon），随后自动游客登录拿到 id，这一步不重载
+  // （anon 下本来就是新存档，之后的保存会写进新 id 名下）
+  const account = useStore(saveScope, "");
+  const scopeRef = useRef({ acct: "", key: "" });
+  if (account !== scopeRef.current.acct) {
+    const prev = scopeRef.current;
+    scopeRef.current = { acct: account, key: prev.acct === "anon" && prev.key ? prev.key : account };
+  }
+  const reloadKey = scopeRef.current.key;
 
   useEffect(() => {
     const iframe = iframeRef.current;
-    if (!iframe) return;
+    if (!iframe || !reloadKey) return; // 账号还没读出来：等一下再加载，免得游戏加载两次
     const base = process.env.NODE_ENV === "development" && devUrl ? devUrl : new URL(iframeUrl, window.location.origin).toString();
     const url = new URL(base);
     url.searchParams.set("host", window.location.origin);
@@ -62,7 +73,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad 
       loadedRef.current = false;
       iframe.removeAttribute("src");
     };
-  }, [gameId, iframeUrl, devUrl]);
+  }, [gameId, iframeUrl, devUrl, reloadKey]);
 
   // 切换语言时通知游戏
   useEffect(() => {

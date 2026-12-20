@@ -88,7 +88,7 @@ export default function PortalHeader() {
       <style>{STYLES}</style>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <Link href={href("/")} className="flex shrink-0 items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-[#ff6ec7] via-[#7c5cff] to-[#38e1ff] text-base font-black text-white shadow-[0_0_18px_rgba(124,92,255,.6)]">S</span>
+          <img src="/icons/icon.svg" alt="" width={38} height={38} className="h-[38px] w-[38px] drop-shadow-[0_0_9px_rgba(155,92,255,.85)]" />
           <span className="k24-logo hidden text-xl font-black tracking-[-.04em] sm:block">SunQQ</span>
         </Link>
         <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
