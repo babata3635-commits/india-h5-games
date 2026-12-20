@@ -14,7 +14,7 @@ import { PAY_ENABLED } from "@/lib/pay-flag";
 import { SunMark } from "@/components/SunMark";
 
 const STYLES = `
-.k24-logo{background:linear-gradient(90deg,#ffd76a,#ffb13c,#c58bff,#9b5cff,#ffd76a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(155,92,255,.45))}
+.k24-logo{background:linear-gradient(90deg,#f6c453,#ff6ec7,#7c5cff,#38e1ff,#f6c453);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(255,110,199,.45))}
 @keyframes k24-flow{to{background-position:300% 0}}
 .k24-shimmer{position:relative;overflow:hidden}
 .k24-shimmer:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:k24-shine 2.6s ease-in-out infinite}
