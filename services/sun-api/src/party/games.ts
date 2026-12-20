@@ -5,7 +5,11 @@ import { Game as BlocksGame } from '../../../../games/blocks/src/logic/blocks';
  * - race：同一个种子、同一段时间里各打各的，比分数。服务端按种子重放每一步，分数以服务端为准。
  * - ludo：Goti Raja 2–4 人轮流下棋，服务端掷骰、判定、超时代走。
  *
- * 新接一款比分游戏：实现 RaceRules（纯逻辑、给定种子完全确定），加到 PARTY_GAMES。
+ * 新接一款比分游戏，二选一：
+ * - 实现 RaceRules（纯逻辑、给定种子完全确定），服务端重放每一步算分（blocks）；
+ * - 动作类游戏没法逐步重放：给 scoreCap，客户端自己报分（race:score 消息 {t:'score'}），
+ *   服务端只做合理性检查（分数只增不减、不超过 base + perSec × 已过秒数）。好友对战不发奖励，
+ *   这一档够用。
  */
 export interface RaceRules<G = unknown> {
   create(seed: number): G;
@@ -40,7 +44,18 @@ export interface PartyGameDef {
   race?: RaceRules<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   /** race：可选的时长（秒），第一个是默认 */
   durations?: number[];
+  /** race 且没有 RaceRules：客户端报分的上限 */
+  scoreCap?: { perSec: number; base: number };
 }
+
+/** 客户端报分的比分游戏：2–6 人，默认 2 分钟 */
+const scored = (perSec: number, base: number, durations = [120, 60, 180]): PartyGameDef => ({
+  kind: 'race',
+  minPlayers: 2,
+  maxPlayers: 6,
+  durations,
+  scoreCap: { perSec, base },
+});
 
 export const PARTY_GAMES: Record<string, PartyGameDef> = {
   blocks: {
@@ -51,4 +66,17 @@ export const PARTY_GAMES: Record<string, PartyGameDef> = {
     durations: [120, 60, 180],
   },
   goti: { kind: 'ludo', minPlayers: 2, maxPlayers: 4 },
+  // 客户端报分（上限按 game_limits 放宽一倍；好友对战不发奖励）
+  kancha: scored(80, 8000),
+  jod: scored(800, 40000),
+  jet: scored(200, 2000),
+  sadak: scored(80, 4000),
+  chakka: scored(4, 80),
+  runner: scored(180, 4000),
+  match3: scored(1200, 6000),
+  cricket: scored(8, 24),
+  diya: scored(400, 16000),
+  rang: scored(300, 10000),
+  qila: scored(60, 8000, [180, 120, 60]),
+  bagh: scored(60, 8000, [180, 120, 60]),
 };

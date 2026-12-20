@@ -3,6 +3,8 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, fadeIn, floatText, hitStop } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
+import { getParty } from '../../../_kit/src/party';
+import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { sdkReady, spend } from '../../../_kit/src/sdk';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import {
@@ -86,17 +88,25 @@ export class GameScene extends Phaser.Scene {
   private shovel = false;
   private fxCount = 0;
   private openPause!: () => void;
+  /** 好友比分：同一张图、同一串无尽波次，限时比击杀 */
+  private party = false;
+  private race: RaceCtl | null = null;
 
   constructor() {
     super('Game');
   }
 
-  init(data: { stage?: number; endless?: boolean }) {
+  init(data: { stage?: number; endless?: boolean; party?: boolean }) {
     const save = loadSave(DEF.gameId);
-    this.endless = !!data.endless;
-    this.stageN = this.endless
-      ? Math.max(ENDLESS_FROM, save.cleared)
-      : Phaser.Math.Clamp(data.stage ?? save.cleared + 1, 1, 999);
+    const raceSeed = data.party ? getParty()?.raceSeed : null;
+    this.party = raceSeed != null;
+    this.race = null;
+    this.endless = !!data.endless || this.party;
+    this.stageN = this.party
+      ? ENDLESS_FROM
+      : this.endless
+        ? Math.max(ENDLESS_FROM, save.cleared)
+        : Phaser.Math.Clamp(data.stage ?? save.cleared + 1, 1, 999);
     this.ended = false;
     this.revives = 0;
     this.plants = new Array(CELLS).fill(null);
@@ -109,10 +119,11 @@ export class GameScene extends Phaser.Scene {
     this.drag = null;
     this.shovel = false;
     this.fxCount = 0;
+    // 好友比分：所有人同一个种子、工坊等级都按 0 算，公平
     this.logic = new Battle(makeStage(this.stageN), {
-      levels: save.levels,
-      seed: mixSeed(this.stageN, Date.now() & 0xffff),
-      unlockStage: save.cleared + 1,
+      levels: this.party ? [] : save.levels,
+      seed: this.party ? raceSeed! >>> 0 : mixSeed(this.stageN, Date.now() & 0xffff),
+      unlockStage: this.party ? ENDLESS_FROM + 1 : save.cleared + 1,
       endlessAnchor: this.endless ? this.stageN : undefined,
     });
   }
@@ -149,14 +160,27 @@ export class GameScene extends Phaser.Scene {
     this.bars = this.add.graphics().setDepth(40);
 
     // HUD
-    this.openPause = bindPause(this, {
-      home: 'Menu',
-      restart: () => this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
-    });
-    iconButton(this, 56, 58, 'btn_pause', () => this.openPause(), 72);
-    audioButtons(this, 141, 58, 72, 'right');
-    this.water = coinPill(this, 104, 58, [DEF.atlas, 'drop'], this.logic.water);
-    sunPill(this, W - 236, 58);
+    if (this.party) {
+      // 顶部一行归比分条；不能暂停、不用 Sun 道具
+      this.openPause = () => undefined;
+      this.race = startRace(this, { onStop: () => (this.ended = true) });
+    } else {
+      this.openPause = bindPause(this, {
+        home: 'Menu',
+        restart: () =>
+          this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
+      });
+      iconButton(this, 56, 58, 'btn_pause', () => this.openPause(), 72);
+      audioButtons(this, 141, 58, 72, 'right');
+    }
+    this.water = coinPill(
+      this,
+      this.party ? W - 250 : 104,
+      this.party ? 132 : 58,
+      [DEF.atlas, 'drop'],
+      this.logic.water,
+    );
+    if (!this.party) sunPill(this, W - 236, 58);
     for (let i = 0; i < HEARTS; i++)
       this.hearts.push(this.add.image(46 + i * 48, 132, DEF.atlas, 'heart').setDepth(500));
     this.waveText = label(this, W / 2 + 60, 132, '', { size: 32, color: '#FFFFFF' }).setDepth(500);
@@ -164,7 +188,7 @@ export class GameScene extends Phaser.Scene {
       this,
       W - 20,
       132,
-      this.endless ? t('td.endless') : t('td.stage', { n: num(this.stageN) }),
+      this.party ? '' : this.endless ? t('td.endless') : t('td.stage', { n: num(this.stageN) }),
       {
         size: 30,
         color: '#FFC93C',
@@ -189,7 +213,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.shovelBtn = this.makeShovel(W / 2 + 160, by);
     speedButton(this, W - 62, by, (k) => (this.speed = k));
-    if (sdkReady())
+    if (sdkReady() && !this.party)
       this.crateChip = itemChip(
         this,
         72,
@@ -880,6 +904,7 @@ export class GameScene extends Phaser.Scene {
   // ───────────────────────── HUD / 结束
 
   private refreshHud() {
+    this.race?.report(this.logic.kills * 10 + this.logic.wavesCleared * 200);
     this.water.set(this.logic.water);
     this.rerollBtn.label.setText(`${t('bagh.reroll')} ${REROLL_COST}`);
     this.rerollBtn.setEnabled(this.logic.water >= REROLL_COST);
@@ -914,6 +939,10 @@ export class GameScene extends Phaser.Scene {
   private finish(won: boolean) {
     if (this.ended) return;
     this.ended = true;
+    if (this.race) {
+      this.race.finish(this.logic.kills * 10 + this.logic.wavesCleared * 200);
+      return;
+    }
     this.drag = null;
     this.ghost?.destroy();
     this.tiles.forEach((tl) => tl.setVisible(false));

@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, confetti, fadeIn, floatText, goto, hitStop } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
+import { getParty } from '../../../_kit/src/party';
+import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
 import { SunSDK, sdkReady, spend } from '../../../_kit/src/sdk';
 import {
@@ -34,6 +36,8 @@ type State = 'idle' | 'runup' | 'flight' | 'pass' | 'hit' | 'choice' | 'result' 
 export interface GameData {
   mode?: MatchMode;
   level?: number;
+  /** 好友限时比分：同一个种子的 Super Over */
+  party?: boolean;
 }
 
 /** 自动化测试 / 调试用：传给 autoPlay 的击球 */
@@ -95,6 +99,8 @@ export class GameScene extends Phaser.Scene {
   private choiceLeft = 0;
   private nextTimer?: Phaser.Time.TimerEvent;
   private busy = false;
+  private party = false;
+  private race: RaceCtl | null = null;
 
   /** 调试钩子：自动击球、倍速 */
   private auto: AutoShot | null = null;
@@ -107,14 +113,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data: GameData) {
-    this.mode = data.mode ?? 'career';
+    this.party = !!data.party;
+    this.race = null;
+    this.mode = this.party ? 'super' : (data.mode ?? 'career');
+    const raceSeed = this.party ? getParty()?.raceSeed : null;
     const save = loadSave();
     const level = this.mode === 'career' ? levelById(data.level ?? save.unlocked) : undefined;
     this.match = new Match({
       mode: this.mode,
       level,
       batter: currentBatter(save).stats,
-      seed: (Date.now() ^ ((level?.id ?? 0) * 7919)) >>> 0,
+      seed: raceSeed != null ? raceSeed >>> 0 : (Date.now() ^ ((level?.id ?? 0) * 7919)) >>> 0,
     });
     this.state = 'idle';
     this.delivery = null;
@@ -188,9 +197,15 @@ export class GameScene extends Phaser.Scene {
     pill.fillStyle(0x0b1b33, 0.7).fillRoundedRect(W / 2 - 300, 252, 600, 44, 22);
     this.bowlerTx = label(this, W / 2, 274, '', { size: 26, maxWidth: 580 }).setDepth(410);
     this.hotTx = label(this, W / 2, H - 104, '', { size: 26, color: '#FFC93C' }).setDepth(410);
-    sunPill(this, 20, 56);
-    this.openPause = bindPause(this, { home: 'Menu', restart: () => this.scene.restart() });
-    iconButton(this, W - 56, 56, 'btn_pause', () => this.openPause(), 72).setDepth(420);
+    if (this.party) {
+      // 好友比分：顶部一行给比分条，不能暂停、不用 Sun 道具
+      this.openPause = () => undefined;
+      this.race = startRace(this, { barY: 52, onStop: () => (this.state = 'ended') });
+    } else {
+      sunPill(this, 20, 56);
+      this.openPause = bindPause(this, { home: 'Menu', restart: () => this.scene.restart() });
+      iconButton(this, W - 56, 56, 'btn_pause', () => this.openPause(), 72).setDepth(420);
+    }
 
     if (m.level.tutorial && this.mode === 'career') {
       this.tutTx = label(this, W / 2, H - 330, t(m.level.tutorial), {
@@ -200,7 +215,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     // ── Sun 道具 ──
-    if (sdkReady()) {
+    if (sdkReady() && !this.race) {
       this.hintChip = itemChip(
         this,
         W - 196,
@@ -667,6 +682,7 @@ export class GameScene extends Phaser.Scene {
 
   private refreshHud() {
     const m = this.match;
+    this.race?.report(m.runs);
     if (this.mode === 'career') {
       this.scoreTx.setText(`${num(m.runs)} / ${num(m.target)}`);
       this.subTx.setText(
@@ -803,6 +819,7 @@ export class GameScene extends Phaser.Scene {
     const m = this.match;
     this.state = 'ended';
     this.rebowlChip?.setEnabled(false);
+    if (this.race) return this.race.finish(m.runs);
     if (m.status === 'won') return this.showWin();
     if (sdkReady() && (m.canRevive() || m.canRebowl())) return this.showLastChance();
     this.showFail();

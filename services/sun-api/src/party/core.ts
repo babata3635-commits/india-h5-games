@@ -34,6 +34,8 @@ export const LIMITS = {
   /** 房间最长寿命 */
   maxAgeMs: 6 * 3600_000,
   emoteGapMs: 800,
+  /** 客户端报分的比分游戏：两次报分至少隔这么久 */
+  scoreGapMs: 250,
 };
 
 export const EMOTES = 8;
@@ -47,6 +49,8 @@ export interface RaceSeat {
   moves: number[][];
   score: number;
   over: boolean;
+  /** 客户端报分的游戏：上次收分的时间（限频） */
+  at?: number;
 }
 
 export interface LudoSeat {
@@ -235,15 +239,32 @@ export function connect(st: RoomState, p: PartyPlayer, now: number): Out[] {
   st.aliveAt = now;
   if (!st.members.some((x) => x.pid === st.host && x.online)) st.host = p.pid;
   const out: Out[] = [{ m: roomView(st) }];
-  // 回来的人重新接管自己的座位
-  const seat = st.ludo?.seats.find((s) => s.pid === p.pid);
-  if (seat && st.status === 'playing') {
-    seat.bot = false;
-    seat.strikes = 0;
-    out.push({ m: { t: 'ludo:seat', color: seat.color, bot: false } });
-  }
+  // 回来的人重新接管自己的座位（快照里带着新的回合时间，不用另发 ludo:turn）
+  takeBack(st, p.pid, now, out, false);
   out.push(...syncFor(st, p.pid, now));
   return out;
+}
+
+/**
+ * 玩家从托管手里拿回自己的座位：清掉超时次数；正轮到他时，把只剩托管那 1 秒多的回合时间
+ * 补回正常长度，让他来得及自己点。
+ */
+function takeBack(st: RoomState, pid: string, now: number, out: Out[], announce = true) {
+  const L = st.ludo;
+  const seat = L?.seats.find((s) => s.pid === pid);
+  if (!L || !seat || st.status !== 'playing') return;
+  const wasBot = seat.bot;
+  seat.strikes = 0;
+  if (!wasBot) return;
+  seat.bot = false;
+  out.push({ m: { t: 'ludo:seat', color: seat.color, bot: false } });
+  if (current(L.s).color === seat.color && L.s.phase !== 'over') {
+    const full = L.s.phase === 'roll' ? LIMITS.ludoRollMs : LIMITS.ludoMoveMs;
+    if (L.deadline < now + full) {
+      L.deadline = now + full;
+      if (announce) out.push({ m: turnMsg(st, now) });
+    }
+  }
 }
 
 export function disconnect(st: RoomState, pid: string, now: number): Out[] {
@@ -303,9 +324,18 @@ export function handle(st: RoomState, pid: string, msg: unknown, now: number): O
     }
     case 'place':
       return racePlace(st, pid, m, now);
+    case 'score':
+      return raceScore(st, pid, m, now);
     case 'roll':
     case 'move':
       return ludoIntent(st, pid, m, now);
+    case 'back': {
+      // 托管中的玩家点了屏幕：把座位还给他
+      if (st.status !== 'playing' || !st.ludo) return [];
+      const out: Out[] = [];
+      takeBack(st, pid, now, out);
+      return out;
+    }
     default:
       throw new PartyError('BAD_MESSAGE');
   }
@@ -408,6 +438,31 @@ function racePlace(st: RoomState, pid: string, m: Record<string, unknown>, now: 
   c.n = seat.moves.length;
   seat.score = rules.score(c.g);
   seat.over = rules.over(c.g);
+  const out: Out[] = [{ m: { t: 'race:score', pid, score: seat.score, over: seat.over } }];
+  if (Object.values(r.seats).every((s) => s.over)) out.push(...finishRace(st));
+  return out;
+}
+
+/** 动作类游戏：客户端报分。只增不减、不超过上限、限频；over 之后不再收。 */
+function raceScore(st: RoomState, pid: string, m: Record<string, unknown>, now: number): Out[] {
+  const r = st.race;
+  if (st.status !== 'playing' || !r) throw new PartyError('NOT_PLAYING');
+  const cap = gameDef(st.gameId).scoreCap;
+  if (!cap) throw new PartyError('BAD_MESSAGE');
+  const seat = r.seats[pid];
+  if (!seat) throw new PartyError('NOT_PLAYING');
+  if (now < r.startAt - 500 || now > r.endAt + LIMITS.graceMs) throw new PartyError('TIME_UP');
+  const score = m.score;
+  if (!Number.isInteger(score) || (score as number) < 0) throw new PartyError('BAD_MESSAGE');
+  if (seat.over) return [];
+  const over = m.over === true;
+  if (!over && seat.at !== undefined && now - seat.at < LIMITS.scoreGapMs) return [];
+  seat.at = now;
+  const limit = cap.base + Math.ceil((cap.perSec * Math.max(0, now - r.startAt)) / 1000);
+  const next = Math.min(Math.max(seat.score, score as number), limit);
+  if (next === seat.score && !over) return [];
+  seat.score = next;
+  seat.over = over;
   const out: Out[] = [{ m: { t: 'race:score', pid, score: seat.score, over: seat.over } }];
   if (Object.values(r.seats).every((s) => s.over)) out.push(...finishRace(st));
   return out;

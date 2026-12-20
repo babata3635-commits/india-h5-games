@@ -3,6 +3,8 @@ import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { label, makeButton, makePanel, audioButtons, sunPill, toast } from '../../../_kit/src/ui';
+import { roomFromUrl } from '../../../_kit/src/party';
+import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import { LEVELS } from '../levels';
 import { BATTERS, MAX_UPGRADE, batterStats, upgradeCost } from '../logic/batters';
 import { VENUES, VENUE_ORDER } from '../logic/field';
@@ -22,6 +24,8 @@ export class MenuScene extends Phaser.Scene {
 
   create(data: MenuData) {
     const { width: W, height: H } = this.scale;
+    // 点邀请链接进来：直接进房间
+    if (autoJoin(this, roomFromUrl())) return;
     fadeIn(this);
     const save = loadSave();
     const vIdx = Phaser.Math.Clamp(
@@ -175,12 +179,18 @@ export class MenuScene extends Phaser.Scene {
     // ── Super Over ──
     makeButton(
       this,
-      W / 2,
+      W / 2 - 120,
       640,
       `${t('chakka.menu.superOver')} · ${t('chakka.menu.best', { n: num(save.bestSuper) })}`,
       () => goto(this, 'Game', { mode: 'super' }),
-      { width: 600, height: 92, style: 'secondary', fontSize: 32 },
+      { width: 420, height: 92, style: 'secondary', fontSize: 26 },
     );
+    // 好友对战：大家打同一个种子的 Super Over，限时比得分
+    makeButton(this, W / 2 + 215, 640, `⚔ ${t('party.battle')}`, () => openFriendsBattle(this), {
+      width: 230,
+      height: 92,
+      fontSize: 24,
+    });
     label(this, W / 2, 706, t('chakka.menu.superDesc'), { size: 24, maxWidth: W - 60 });
 
     // ── 生涯：当前场地的 10 关 ──

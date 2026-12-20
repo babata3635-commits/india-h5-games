@@ -1,3 +1,4 @@
+import { PARTY_GAMES } from '../src/party/games';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Game } from '../../../games/blocks/src/logic/blocks';
 import { legalMoves, current } from '../../../games/goti/src/logic/rules';
@@ -201,6 +202,44 @@ describe('Rangoli Blocks 限时比分', () => {
   });
 });
 
+describe('动作类游戏：客户端报分', () => {
+  it('分数只增不减、不超过上限、限频；都结束就结算', () => {
+    const st = newRoom('ABCDEF', 'kancha', A, 0);
+    connect(st, A, 0);
+    connect(st, B, 0);
+    handle(st, A.pid, { t: 'start' }, 0);
+    const { startAt } = st.race!;
+    expect(err(() => handle(st, A.pid, { t: 'score', score: 5 }, 0))).toBe('TIME_UP');
+    const cap = PARTY_GAMES.kancha!.scoreCap!;
+    let out = handle(st, A.pid, { t: 'score', score: 500 }, startAt + 1000);
+    expect(msgs(out, 'race:score')[0]).toMatchObject({ pid: A.pid, score: 500, over: false });
+    // 太快：忽略
+    expect(handle(st, A.pid, { t: 'score', score: 600 }, startAt + 1100)).toEqual([]);
+    // 变小：不收
+    expect(handle(st, A.pid, { t: 'score', score: 100 }, startAt + 2000)).toEqual([]);
+    // 超过上限：按上限算
+    out = handle(st, A.pid, { t: 'score', score: 10_000_000 }, startAt + 3000);
+    expect(msgs(out, 'race:score')[0]!.score).toBe(cap.base + cap.perSec * 3);
+    expect(err(() => handle(st, A.pid, { t: 'score', score: -1 }, startAt + 4000))).toBe(
+      'BAD_MESSAGE',
+    );
+    // 结束后不再收；两人都结束 → 结算
+    handle(st, A.pid, { t: 'score', score: 0, over: true }, startAt + 5000);
+    expect(handle(st, A.pid, { t: 'score', score: 99_999 }, startAt + 6000)).toEqual([]);
+    out = handle(st, B.pid, { t: 'score', score: 20, over: true }, startAt + 6000);
+    const end = msgs(out, 'race:end')[0] as { results: Array<{ pid: string; place: number }> };
+    expect(end.results[0]).toMatchObject({ pid: A.pid, place: 1 });
+    // 按种子重放的游戏不收 score
+    const bl = newRoom('ABCDEG', 'blocks', A, 0);
+    connect(bl, A, 0);
+    connect(bl, B, 0);
+    handle(bl, A.pid, { t: 'start' }, 0);
+    expect(err(() => handle(bl, A.pid, { t: 'score', score: 1 }, bl.race!.startAt))).toBe(
+      'BAD_MESSAGE',
+    );
+  });
+});
+
 describe('Goti Raja 好友对战', () => {
   function ludo(players: PartyPlayer[], tokens: 2 | 4 = 2): RoomState {
     const now = 0;
@@ -283,6 +322,33 @@ describe('Goti Raja 好友对战', () => {
       now,
     );
     expect(msgs(out, 'ludo:seat')[0]).toMatchObject({ bot: false });
+  });
+
+  it('托管中点屏幕（back）就拿回座位；正轮到他时回合时间补回正常长度', () => {
+    const st = ludo([A, B]);
+    const who = curPid(st);
+    const seat = st.ludo!.seats.find((s) => s.pid === who)!;
+    let now = 0;
+    let guard = 0;
+    while (!seat.bot && guard++ < 200) {
+      now = st.ludo!.deadline;
+      tick(st, now);
+    }
+    guard = 0;
+    while (!(curPid(st) === who && st.ludo!.s.phase === 'roll') && guard++ < 400) {
+      now = st.ludo!.deadline;
+      tick(st, now);
+    }
+    expect(seat.bot).toBe(true);
+    expect(st.ludo!.deadline - now).toBeLessThanOrEqual(LIMITS.ludoBotMs);
+    const out = handle(st, who, { t: 'back' }, now + 100);
+    expect(seat.bot).toBe(false);
+    expect(seat.strikes).toBe(0);
+    expect(msgs(out, 'ludo:seat')[0]).toMatchObject({ bot: false });
+    expect(msgs(out, 'ludo:turn')[0]).toMatchObject({ left: LIMITS.ludoRollMs });
+    expect(st.ludo!.deadline).toBe(now + 100 + LIMITS.ludoRollMs);
+    // 没在托管时 back 什么都不发
+    expect(handle(st, who, { t: 'back' }, now + 200)).toEqual([]);
   });
 
   it('掉线的人马上托管，对局继续；重连拿到完整快照', () => {

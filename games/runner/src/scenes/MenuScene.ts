@@ -4,6 +4,8 @@ import { fadeIn, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { priceOf, sdkReady, spend } from '../../../_kit/src/sdk';
 import { loadJSON } from '../../../_kit/src/storage';
+import { roomFromUrl } from '../../../_kit/src/party';
+import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import { label, makeButton, audioButtons, spendButton, sunPill, toast } from '../../../_kit/src/ui';
 import { Backdrop, layout } from '../world';
 
@@ -15,6 +17,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create() {
+    // 点邀请链接进来：直接进房间
+    if (autoJoin(this, roomFromUrl())) return;
     const { W, H, portrait, groundY } = layout(this);
     fadeIn(this);
     this.backdrop = new Backdrop(this);
@@ -92,13 +96,20 @@ export class MenuScene extends Phaser.Scene {
       ease: 'Sine.InOut',
     });
 
+    // 好友对战：同一条赛道限时比分
+    makeButton(this, btnX, btnY + 118, `⚔ ${t('party.battle')}`, () => openFriendsBattle(this), {
+      width: 400,
+      height: 84,
+      fontSize: 30,
+    });
+
     // 开局护盾（花 Sun）
     if (sdkReady() && priceOf('shield') !== undefined) {
       let busy = false;
       spendButton(
         this,
         btnX,
-        btnY + 124,
+        btnY + 214,
         'shield',
         undefined,
         () => {

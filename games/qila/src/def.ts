@@ -14,4 +14,5 @@ export const DEF: TdGameDef = {
   maxLevel: MAX_LEVEL,
   frame: (unit, level) => `w_${unit}_${level}`,
   endlessFrom: ENDLESS_FROM,
+  party: true,
 };

@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, confetti, fadeIn, floatText, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
+import { getParty } from '../../../_kit/src/party';
+import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
 import { SunSDK, sdkReady, spend, type SunItem } from '../../../_kit/src/sdk';
 import {
@@ -77,17 +79,30 @@ export class GameScene extends Phaser.Scene {
   private goalViews: GoalView[] = [];
   private chips: Array<ReturnType<typeof itemChip>> = [];
   private openPause!: () => void;
+  /** 好友限时比分：同一关、同一个种子，比分数 */
+  private race: RaceCtl | null = null;
 
   constructor() {
     super('Game');
   }
 
-  create(data: { level?: number }) {
+  create(data: { level?: number; party?: boolean }) {
     const { width: W, height: H } = this.scale;
     fadeIn(this);
-    this.levelId = Phaser.Math.Clamp(data?.level ?? 1, 1, LEVELS.length);
+    this.race = null;
+    const raceSeed = data?.party ? getParty()?.raceSeed : null;
+    // 比分：从第 4 关往后按种子挑一关（步数多、目标清楚），大家同一关同一盘
+    this.levelId =
+      raceSeed != null
+        ? Math.min(LEVELS.length, 4 + ((raceSeed >>> 0) % Math.max(1, LEVELS.length - 4)))
+        : Phaser.Math.Clamp(data?.level ?? 1, 1, LEVELS.length);
     const level = LEVELS[this.levelId - 1]!;
-    this.board = new Board(level, makeRng((Date.now() ^ (this.levelId * 7919)) >>> 0));
+    this.board = new Board(
+      level,
+      makeRng(raceSeed != null ? raceSeed >>> 0 : (Date.now() ^ (this.levelId * 7919)) >>> 0),
+    );
+    if (raceSeed != null)
+      this.race = startRace(this, { barY: 56, onStop: () => (this.ended = true) });
     this.views.clear();
     this.jellyViews.clear();
     this.crateViews.clear();
@@ -216,9 +231,12 @@ export class GameScene extends Phaser.Scene {
   private buildHud(levelId: number) {
     const { width: W } = this.scale;
     const b = this.board;
-    sunPill(this, 20, 56);
-    label(this, W / 2, 56, t('common.level', { level: levelId, n: levelId }), { size: 40 });
-    iconButton(this, W - 58, 56, 'btn_pause', () => this.openPause(), 72);
+    // 好友比分：顶部一行给比分条，不能暂停、不用 Sun 道具
+    if (!this.race) {
+      sunPill(this, 20, 56);
+      label(this, W / 2, 56, t('common.level', { level: levelId, n: levelId }), { size: 40 });
+      iconButton(this, W - 58, 56, 'btn_pause', () => this.openPause(), 72);
+    }
 
     const card = this.add.container(W / 2, 208);
     card.add(makePanel(this, 680, 212));
@@ -288,6 +306,7 @@ export class GameScene extends Phaser.Scene {
     }
     const from = this.shownScore;
     const to = b.score;
+    this.race?.report(to);
     this.shownScore = to;
     const max = b.level.stars[2] * 1.08;
     const apply = (v: number) => {
@@ -317,7 +336,7 @@ export class GameScene extends Phaser.Scene {
 
   private buildChips() {
     const { width: W, height: H } = this.scale;
-    if (!sdkReady()) return;
+    if (!sdkReady() || this.race) return;
     const y = H - 128;
     const mk = (i: number, item: SunItem, fn: () => void) => {
       const chip = itemChip(this, W / 2 + (i - 1) * 190, y, item, this.levelId, () => {
@@ -552,6 +571,17 @@ export class GameScene extends Phaser.Scene {
 
   private async afterTurn() {
     const b = this.board;
+    if (this.race && (b.isWon() || b.movesLeft <= 0)) {
+      // 比分：过关时剩下的步数照样换成分数，然后交卷等别人
+      this.ended = true;
+      if (b.isWon() && b.movesLeft > 0) {
+        const res = b.finale();
+        this.refreshHud();
+        await this.play(res);
+      }
+      this.race.finish(b.score);
+      return;
+    }
     if (b.isWon()) {
       await this.win();
       return;

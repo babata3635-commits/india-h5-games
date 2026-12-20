@@ -7,6 +7,7 @@ export const DEF: StageGameDef = {
   atlas: 'jet',
   bg: 'bg_jet_1',
   title: ['Jugaad', 'Jet'],
+  party: true,
   endlessFrom: ENDLESS_FROM,
   tint: 0x0e2a5a,
   showcase(scene: Phaser.Scene, y: number) {

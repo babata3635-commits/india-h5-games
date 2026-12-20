@@ -3,6 +3,8 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, confetti, fadeIn, floatText, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
+import { getParty } from '../../../_kit/src/party';
+import { continueRace, raceLevelAt, startRace, type RaceCtl } from '../../../_kit/src/race';
 import { SunSDK, sdkReady, spend } from '../../../_kit/src/sdk';
 import {
   dim,
@@ -51,13 +53,26 @@ export class GameScene extends Phaser.Scene {
   private hintMarks: Array<() => void> = [];
   private shelves: Phaser.GameObjects.Image[] = [];
   private openPause!: () => void;
+  /** 好友比分：连闯关，第几关、累计分 */
+  private party = false;
+  private race: RaceCtl | null = null;
+  private raceStep = 0;
+  private raceScore = 0;
 
   constructor() {
     super('Game');
   }
 
-  init(data: { level?: number }) {
-    this.levelId = Phaser.Math.Clamp(data.level ?? 1, 1, LEVELS.length);
+  init(data: { level?: number; party?: boolean; raceStep?: number; raceScore?: number }) {
+    const seed = data.party ? getParty()?.raceSeed : null;
+    this.party = seed != null;
+    this.race = null;
+    this.raceStep = data.raceStep ?? 0;
+    this.raceScore = data.raceScore ?? 0;
+    this.levelId =
+      seed != null
+        ? raceLevelAt(seed >>> 0, this.raceStep, Math.min(6, LEVELS.length), LEVELS.length)
+        : Phaser.Math.Clamp(data.level ?? 1, 1, LEVELS.length);
     this.tubes = [];
     this.selected = -1;
     this.busy = false;
@@ -73,16 +88,23 @@ export class GameScene extends Phaser.Scene {
     addBackground(this, 'bg_holi');
     this.board = new Board(LEVELS[this.levelId - 1]!);
 
-    this.openPause = bindPause(this, {
-      home: 'Menu',
-      restart: () => this.scene.restart({ level: this.levelId }),
-    });
-    iconButton(this, 62, 62, 'btn_pause', () => this.openPause(), 76);
-    label(this, W / 2, 62, t('common.level', { level: this.levelId, n: this.levelId }), {
-      size: 46,
-      color: '#FFFFFF',
-    });
-    sunPill(this, W - 236, 62);
+    if (this.party) {
+      // 好友比分：同一串关卡，限时内排好得越多分越高；不能暂停、不用 Sun 道具
+      this.openPause = () => undefined;
+      const hooks = { barY: 62, onStop: () => (this.ended = true) };
+      this.race = (this.raceStep > 0 && continueRace(this, hooks)) || startRace(this, hooks);
+    } else {
+      this.openPause = bindPause(this, {
+        home: 'Menu',
+        restart: () => this.scene.restart({ level: this.levelId }),
+      });
+      iconButton(this, 62, 62, 'btn_pause', () => this.openPause(), 76);
+      label(this, W / 2, 62, t('common.level', { level: this.levelId, n: this.levelId }), {
+        size: 46,
+        color: '#FFFFFF',
+      });
+      sunPill(this, W - 236, 62);
+    }
 
     // 第二行：步数 + 撤销 + 重来
     label(this, 110, 158, t('rang.moves'), {
@@ -103,17 +125,16 @@ export class GameScene extends Phaser.Scene {
       stroke: '#FFF4DC',
       strokeThickness: 5,
     });
-    iconButton(
-      this,
-      W - 62,
-      176,
-      'btn_retry',
-      () => this.scene.restart({ level: this.levelId }),
-      76,
-    );
+    iconButton(this, W - 62, 176, 'btn_retry', () => this.restartLevel(), 76);
 
+    // 好友比分：累计分（几关加起来）
+    if (this.party)
+      label(this, W / 2, 176, t('party.yourScore', { n: num(this.raceScore) }), {
+        size: 28,
+        color: '#FFFFFF',
+      });
     this.layout();
-    if (sdkReady()) {
+    if (sdkReady() && !this.party) {
       const y = H - 128;
       this.chips = [
         itemChip(this, W / 2 - 200, y, 'hint', this.levelId, () => void this.buyHint(), 100),
@@ -122,7 +143,7 @@ export class GameScene extends Phaser.Scene {
       ];
     }
     const tut = this.board.level.tutorial;
-    if (tut) {
+    if (tut && !this.party) {
       const y = sdkReady() ? H - 250 : H - 110;
       const tx = label(this, W / 2, y, t(tut), {
         size: 30,
@@ -377,6 +398,24 @@ export class GameScene extends Phaser.Scene {
     else if (this.board.stuck) toast(this, t('rang.noMoves'), 2200);
   }
 
+  /** 重来这一关（好友比分时保留关卡序号和累计分） */
+  private restartLevel() {
+    if (this.party) {
+      if (this.race?.live)
+        this.scene.restart({ party: true, raceStep: this.raceStep, raceScore: this.raceScore });
+    } else this.scene.restart({ level: this.levelId });
+  }
+
+  /** 好友比分：这一关排好了，加分，马上进下一关 */
+  private async nextRaceLevel(score: number) {
+    this.raceScore += score;
+    this.race?.report(this.raceScore);
+    Sfx.play('win');
+    await this.wait(900);
+    if (!this.race?.live) return;
+    this.scene.restart({ party: true, raceStep: this.raceStep + 1, raceScore: this.raceScore });
+  }
+
   private doUndo() {
     if (this.busy || this.ended) return;
     this.clearHintMarks();
@@ -502,6 +541,7 @@ export class GameScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     const stars = this.board.stars();
     const score = this.board.score();
+    if (this.party) return this.nextRaceLevel(score);
     recordWin(this.levelId, stars);
     SunSDK.reportProgress({ level: this.levelId, score });
     SunSDK.gameOver({ level: this.levelId, score });

@@ -6,6 +6,8 @@ import { t } from '../../../_kit/src/i18n';
 import { label, makeButton, audioButtons, sunPill } from '../../../_kit/src/ui';
 import { TILE_NAMES } from '../logic/board';
 import { LEVELS, loadProgress } from '../levels';
+import { roomFromUrl } from '../../../_kit/src/party';
+import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 
 /** 主页 = 关卡选择。 */
 export class MenuScene extends Phaser.Scene {
@@ -14,6 +16,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create() {
+    // 点邀请链接进来：直接进房间
+    if (autoJoin(this, roomFromUrl())) return;
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     this.add.image(W / 2, H / 2, 'bg_board').setDisplaySize(W, H);
@@ -102,16 +106,22 @@ export class MenuScene extends Phaser.Scene {
     const next = Math.min(prog.unlocked, LEVELS.length);
     makeButton(
       this,
-      W / 2,
+      W / 2 - 110,
       H - 92,
       t('common.level', { level: next, n: next }),
       () => goto(this, 'Game', { level: next }),
       {
-        width: 420,
+        width: 380,
         height: 116,
         icon: 'btn_play',
       },
     );
+    // 好友对战：同一盘面限时比分
+    makeButton(this, W / 2 + 205, H - 92, `⚔ ${t('party.battle')}`, () => openFriendsBattle(this), {
+      width: 230,
+      height: 116,
+      fontSize: 26,
+    });
 
     sunPill(this, 20, 62);
     audioButtons(this, W - 62, 62, 76);

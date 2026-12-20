@@ -10,6 +10,7 @@ export const DEF: StageGameDef = {
   title: ['Kancha', 'Blast'],
   endlessFrom: ENDLESS_FROM,
   tint: 0x10081c,
+  party: true,
   showcase(scene: Phaser.Scene, y: number) {
     // 一面小砖墙 + 一串弹珠从弹弓飞出去
     const W = scene.scale.width;

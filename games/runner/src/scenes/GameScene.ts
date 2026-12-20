@@ -5,6 +5,8 @@ import { GAME_CONFIG } from '../../game.config';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, confetti, fadeIn, floatText, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
+import { getParty } from '../../../_kit/src/party';
+import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
 import { SunSDK, priceOf, sdkReady, spend } from '../../../_kit/src/sdk';
 import { loadJSON, saveJSON } from '../../../_kit/src/storage';
@@ -97,6 +99,8 @@ const DOOR_AHEAD_PX = 340;
 
 export interface GameData {
   startShield?: boolean;
+  /** 好友限时比分 */
+  party?: boolean;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -139,6 +143,8 @@ export class GameScene extends Phaser.Scene {
   private coinIcon!: Phaser.GameObjects.Image;
   private magnetIcon!: Phaser.GameObjects.Image;
   private openPause!: () => void;
+  /** 好友限时比分：同一个种子的赛道，比谁跑得分高 */
+  private race: RaceCtl | null = null;
   private swipe: { x: number; y: number; t: number; done: boolean } | null = null;
 
   constructor() {
@@ -173,8 +179,16 @@ export class GameScene extends Phaser.Scene {
     this.speed = STAGES.stages[0]!.speed * 0.6;
     this.shield = !!data?.startShield;
 
-    this.course = new Course(STAGES.stages, PATTERNS, makeRng(Date.now() & 0xffffffff), 14);
-    if (!loadJSON<boolean>(`${GAME_CONFIG.gameId}:tutDone`, false)) this.setupTutorial();
+    this.race = null;
+    const raceSeed = data?.party ? getParty()?.raceSeed : null;
+    this.course = new Course(
+      STAGES.stages,
+      PATTERNS,
+      makeRng(raceSeed != null ? raceSeed >>> 0 : Date.now() & 0xffffffff),
+      14,
+    );
+    if (raceSeed == null && !loadJSON<boolean>(`${GAME_CONFIG.gameId}:tutDone`, false))
+      this.setupTutorial();
 
     this.shadow = this.add.ellipse(heroX, groundY + 2, 96, 20, 0x1d2b53, 0.22).setDepth(9);
     this.hero = this.add
@@ -206,6 +220,13 @@ export class GameScene extends Phaser.Scene {
     this.dust.setDepth(15);
     this.dust.setPosition(heroX - 40, groundY - 4);
 
+    if (raceSeed != null)
+      this.race = startRace(this, {
+        barY: 170,
+        onStop: () => {
+          this.running = false;
+        },
+      });
     this.buildHud();
     this.bindInput();
     this.openPause = bindPause(this, {
@@ -233,7 +254,9 @@ export class GameScene extends Phaser.Scene {
       .setScale(0.6)
       .setDepth(500)
       .setVisible(false);
-    iconButton(this, W - 64, 70, 'btn_pause', () => this.openPause(), 80).setDepth(500);
+    // 好友比分不能暂停（离开键在比分条上）
+    if (!this.race)
+      iconButton(this, W - 64, 70, 'btn_pause', () => this.openPause(), 80).setDepth(500);
   }
 
   private bindInput() {
@@ -586,6 +609,7 @@ export class GameScene extends Phaser.Scene {
     this.updateCustomers();
 
     this.distText.setText(t('runner.distance', { meters: num(Math.floor(this.dist)) }));
+    this.race?.report(this.score());
   }
 
   // ───────────────────────── 收件顾客
@@ -855,6 +879,11 @@ export class GameScene extends Phaser.Scene {
   }
 
   private afterHit() {
+    if (this.race) {
+      this.running = false;
+      this.race.finish(this.score());
+      return;
+    }
     if (sdkReady() && this.revives < MAX_REVIVES && this.dist > 30) this.showRevivePanel();
     else this.finish();
   }
