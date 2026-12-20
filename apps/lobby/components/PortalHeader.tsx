@@ -14,7 +14,7 @@ import { PAY_ENABLED } from "@/lib/pay-flag";
 import { SunMark } from "@/components/SunMark";
 
 const STYLES = `
-.k24-logo{background:linear-gradient(90deg,#ffd76a,#ff9f1c,#ffc93c,#ff9f1c,#ffd76a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(255,170,60,.4))}
+.k24-logo{background:linear-gradient(90deg,#ffd76a,#ffb13c,#c58bff,#9b5cff,#ffd76a);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(155,92,255,.45))}
 @keyframes k24-flow{to{background-position:300% 0}}
 .k24-shimmer{position:relative;overflow:hidden}
 .k24-shimmer:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:k24-shine 2.6s ease-in-out infinite}
@@ -88,7 +88,7 @@ export default function PortalHeader() {
       <style>{STYLES}</style>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <Link href={href("/")} className="flex shrink-0 items-center gap-2">
-          <img src="/icons/icon.svg" alt="" width={38} height={38} className="h-[38px] w-[38px] drop-shadow-[0_0_10px_rgba(255,190,60,.55)]" />
+          <img src="/icons/icon.svg" alt="" width={38} height={38} className="h-[38px] w-[38px] drop-shadow-[0_0_9px_rgba(155,92,255,.85)]" />
           <span className="k24-logo hidden text-xl font-black tracking-[-.04em] sm:block">SunQQ</span>
         </Link>
         <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
