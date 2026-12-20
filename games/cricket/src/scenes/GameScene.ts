@@ -4,6 +4,8 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, confetti, fadeIn, floatText, goto } from '../../../_kit/src/fx';
 import { t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
+import { getParty } from '../../../_kit/src/party';
+import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { SunSDK, priceOf, sdkReady, spend } from '../../../_kit/src/sdk';
 import { loadJSON, saveJSON } from '../../../_kit/src/storage';
 import {
@@ -78,18 +80,31 @@ export class GameScene extends Phaser.Scene {
   private wicketIcons: Phaser.GameObjects.Image[] = [];
   private overDots!: Phaser.GameObjects.Container;
   private openPause!: () => void;
+  private race: RaceCtl | null = null;
+  private racing = false;
 
   constructor() {
     super('Game');
   }
 
-  create(data: { level?: number }) {
+  create(data: { level?: number; party?: boolean }) {
     const { width: W } = this.scale;
     fadeIn(this);
-    const id = Phaser.Math.Clamp(data?.level ?? 1, 1, LEVELS.length);
-    this.level = LEVELS[id - 1]!;
+    this.race = null;
+    const raceSeed = data?.party ? getParty()?.raceSeed : null;
+    this.racing = raceSeed != null;
+    if (raceSeed != null) {
+      // 好友比分：同一个种子 → 同一个场地、同一串来球；不设目标，打到 3 个门出局或时间到
+      const seed = raceSeed >>> 0;
+      const base = LEVELS[3 + (seed % (LEVELS.length - 3))]!;
+      this.level = { ...base, balls: 999, wickets: 3, target: 99999, tutorial: undefined };
+      this.rng = makeRng(seed);
+    } else {
+      const id = Phaser.Math.Clamp(data?.level ?? 1, 1, LEVELS.length);
+      this.level = LEVELS[id - 1]!;
+      this.rng = makeRng((Date.now() ^ (id * 104729)) >>> 0);
+    }
     this.inn = new Innings(this.level);
-    this.rng = makeRng((Date.now() ^ (id * 104729)) >>> 0);
     this.phase = 'intro';
     this.delivery = null;
     this.fielders = [];
@@ -169,10 +184,15 @@ export class GameScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', (e: KeyboardEvent) => this.onTap(e.timeStamp));
     this.input.keyboard?.on('keydown-ESC', () => this.openPause());
 
-    this.openPause = bindPause(this, {
-      home: 'Menu',
-      restart: () => this.scene.start('Game', { level: this.level.id }),
-    });
+    if (raceSeed != null) {
+      this.openPause = () => undefined;
+      this.race = startRace(this, { barY: 56, onStop: () => (this.phase = 'ended') });
+    } else {
+      this.openPause = bindPause(this, {
+        home: 'Menu',
+        restart: () => this.scene.start('Game', { level: this.level.id }),
+      });
+    }
     // 暂停回来时球已经飞过了：这一球重投
     this.events.on(Phaser.Scenes.Events.RESUME, () => {
       if (this.phase === 'flight' || this.phase === 'runup') this.rebowl();
@@ -181,7 +201,11 @@ export class GameScene extends Phaser.Scene {
       this.events.off(Phaser.Scenes.Events.RESUME),
     );
 
-    this.showIntro();
+    if (this.race) {
+      // 倒计时期间场景暂停，结束后直接开始投球
+      this.phase = 'wait';
+      this.time.delayedCall(500, () => this.startBall());
+    } else this.showIntro();
   }
 
   // ───────────────────────── HUD
@@ -189,9 +213,11 @@ export class GameScene extends Phaser.Scene {
   private buildHud() {
     const { width: W } = this.scale;
     const lv = this.level;
-    sunPill(this, 20, 56);
-    iconButton(this, W - 58, 56, 'btn_pause', () => this.openPause(), 72).setDepth(500);
-    label(
+    if (!this.racing) {
+      sunPill(this, 20, 56);
+      iconButton(this, W - 58, 56, 'btn_pause', () => this.openPause(), 72).setDepth(500);
+    }
+    const lvTx = label(
       this,
       W / 2 + 40,
       56,
@@ -201,6 +227,8 @@ export class GameScene extends Phaser.Scene {
         maxWidth: 330,
       },
     ).setDepth(500);
+    // 好友比分时顶部一行归比分条
+    lvTx.setVisible(!this.racing);
 
     const card = this.add.container(W / 2, 196).setDepth(500);
     card.add(makePanel(this, 680, 190));
@@ -209,12 +237,14 @@ export class GameScene extends Phaser.Scene {
     );
     this.runsText = label(this, -230, 0, '0', { size: 84, color: '#F2542D', stroke: false });
     card.add(this.runsText);
-    card.add(
-      label(this, -230, 58, t('cricket.target', { runs: lv.target }), {
-        size: 28,
-        color: '#1D2B53',
-      }),
-    );
+    if (!this.racing) {
+      card.add(
+        label(this, -230, 58, t('cricket.target', { runs: lv.target }), {
+          size: 28,
+          color: '#1D2B53',
+        }),
+      );
+    }
     this.needText = label(this, 100, -46, '', { size: 34, color: '#1D2B53', maxWidth: 400 });
     card.add(this.needText);
     // 剩余的门
@@ -233,10 +263,13 @@ export class GameScene extends Phaser.Scene {
   private refreshHud() {
     const inn = this.inn;
     this.runsText.setText(String(inn.runs));
+    this.race?.report(inn.runs);
     this.needText.setText(
-      inn.need > 0
-        ? t('cricket.need', { runs: inn.need, balls: inn.ballsLeft })
-        : t('cricket.result.won'),
+      this.racing
+        ? ''
+        : inn.need > 0
+          ? t('cricket.need', { runs: inn.need, balls: inn.ballsLeft })
+          : t('cricket.result.won'),
     );
     this.needText.setScale(1);
     if (this.needText.width > 400) this.needText.setScale(400 / this.needText.width);
@@ -504,7 +537,7 @@ export class GameScene extends Phaser.Scene {
     this.shrink.setVisible(false);
     this.showOutcome(o);
     this.refreshHud();
-    SunSDK.reportProgress({ level: this.level.id, score: this.inn.runs });
+    if (!this.racing) SunSDK.reportProgress({ level: this.level.id, score: this.inn.runs });
     this.time.delayedCall(o.out ? 1500 : o.runs >= 4 ? 1500 : 950, () => this.afterBall(o));
   }
 
@@ -706,6 +739,7 @@ export class GameScene extends Phaser.Scene {
     this.trail.stop();
     if (
       o.out &&
+      !this.racing &&
       sdkReady() &&
       priceOf('reroll', this.level.id) !== undefined &&
       this.inn.status !== 'won'
@@ -789,6 +823,10 @@ export class GameScene extends Phaser.Scene {
     }
     this.phase = 'ended';
     this.ball.setVisible(false);
+    if (this.race) {
+      this.race.finish(this.inn.runs);
+      return;
+    }
     if (st === 'won') this.showWin();
     else this.showLose();
   }

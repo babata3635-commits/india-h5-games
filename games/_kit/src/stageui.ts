@@ -170,7 +170,12 @@ export function makeStageMenu(def: StageGameDef) {
           if (locked) toast(this, t('td.endlessLocked', { n: def.endlessFrom }));
           else goto(this, 'Game', { endless: true });
         },
-        { width: def.party ? 260 : 360, height: 96, style: 'secondary', fontSize: def.party ? 28 : undefined },
+        {
+          width: def.party ? 260 : 360,
+          height: 96,
+          style: 'secondary',
+          fontSize: def.party ? 28 : undefined,
+        },
       );
       if (locked) endless.setAlpha(0.55);
       if (save.best > 0)

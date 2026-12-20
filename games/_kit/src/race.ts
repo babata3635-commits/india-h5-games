@@ -5,6 +5,7 @@ import { num, t } from './i18n';
 import { getParty, type Party, type PartyMsg } from './party';
 import { avatar, countdown, emoteBar, memberColor, popEmote } from './partyui';
 import { SunSDK } from './sdk';
+export { raceLevelAt } from './racelevel';
 import { dim, iconButton, label, makeButton, makePanel, popIn, toast } from './ui';
 
 /**
@@ -50,6 +51,7 @@ class Ctl implements RaceCtl {
   going = false;
   timeUp = false;
   seed: number;
+  hooks: RaceHooks = {};
   private pending: ReturnType<typeof setTimeout> | null = null;
 
   constructor(party: Party) {
@@ -104,7 +106,25 @@ export function startRace(scene: Phaser.Scene, hooks: RaceHooks = {}): RaceCtl |
   const party = getParty();
   if (!party) return null;
   const ctl = new Ctl(party);
+  ctl.hooks = hooks;
+  active = ctl;
   scene.scene.launch('Race', { game: scene.scene.key, hooks, ctl } satisfies RaceData);
+  scene.scene.bringToTop('Race');
+  return ctl;
+}
+
+let active: Ctl | null = null;
+
+/**
+ * 同一局里游戏场景重启（益智类连闯关：解完一关重启场景进下一关）时接着用原来的比分层，
+ * 不重新倒计时。这一局已经结束 / 比分层不在了就返回 null（调用方再 startRace）。
+ */
+export function continueRace(scene: Phaser.Scene, hooks: RaceHooks = {}): RaceCtl | null {
+  const ctl = active;
+  const party = getParty();
+  if (!ctl || !party || ctl.party !== party || ctl.seed !== party.raceSeed) return null;
+  if (!ctl.overlay || !scene.scene.isActive('Race')) return null;
+  ctl.hooks.onStop = hooks.onStop;
   scene.scene.bringToTop('Race');
   return ctl;
 }
@@ -272,7 +292,11 @@ export class RaceScene extends Phaser.Scene {
       /* 游戏自己的停止逻辑出错也不能挡住结算 */
     }
     const g = this.gameScene;
-    if (g && this.scene.isActive(this.d.game)) this.scene.pause(this.d.game);
+    if (g && this.scene.isActive(this.d.game)) {
+      // 停在闪屏 / 震屏中间会一直卡着那一帧
+      g.cameras.main.resetFX();
+      this.scene.pause(this.d.game);
+    }
     if (text === null || this.box || this.ended) return;
     const { width: W, height: H } = this.scale;
     const box = this.add.container(W / 2, H / 2).setDepth(280);

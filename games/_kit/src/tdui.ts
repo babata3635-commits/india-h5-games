@@ -4,6 +4,8 @@ import { burst, confetti, fadeIn, floatText, goto, INK } from './fx';
 import { num, t } from './i18n';
 import { SunSDK, sdkReady, spend } from './sdk';
 import { loadJSON, saveJSON } from './storage';
+import { roomFromUrl } from './party';
+import { autoJoin, openFriendsBattle } from './partyui';
 import {
   MAX_STAGE,
   UP_MAX,
@@ -51,6 +53,8 @@ export interface TdGameDef {
   endlessFrom: number;
   /** 主页背景上的装饰（可选）。 */
   decorate?: (scene: Phaser.Scene) => void;
+  /** 有好友对战（限时无尽比分）：主页加按钮、邀请链接直接进房间。main.ts 里要 registerParty。 */
+  party?: boolean;
 }
 
 const saveKey = (id: string) => `${id}:save`;
@@ -120,6 +124,8 @@ export function makeMenuScene(def: TdGameDef) {
     }
 
     create() {
+      // 点邀请链接进来：直接进房间
+      if (def.party && autoJoin(this, roomFromUrl())) return;
       const { width: W, height: H } = this.scale;
       fadeIn(this);
       addBackground(this, def.bg);
@@ -191,16 +197,31 @@ export function makeMenuScene(def: TdGameDef) {
 
       makeButton(
         this,
-        W / 2,
+        def.party ? W / 2 - 110 : W / 2,
         H - 330,
         t('common.play'),
         () => goto(this, 'Game', { stage: this.pick }),
         {
-          width: 420,
+          width: def.party ? 380 : 420,
           height: 118,
           icon: 'btn_play',
         },
       );
+      if (def.party) {
+        // 好友对战：同一张图、同一串无尽波次，限时比击杀
+        makeButton(
+          this,
+          W / 2 + 205,
+          H - 330,
+          `⚔ ${t('party.battle')}`,
+          () => openFriendsBattle(this),
+          {
+            width: 230,
+            height: 118,
+            fontSize: 26,
+          },
+        );
+      }
       makeButton(this, W / 2 - 160, H - 190, t('td.workshop'), () => goto(this, 'Workshop'), {
         width: 300,
         height: 96,
