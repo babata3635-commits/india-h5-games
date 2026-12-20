@@ -115,6 +115,23 @@ export default function Home() {
     <main className="mx-auto max-w-7xl px-3 pb-16 pt-3 sm:px-6 sm:pt-6">
       {!query && <HeroBanner />}
 
+      {/* Key 兑换 + 游玩奖励：紧跟轮播 */}
+      {!query && (
+        <section className="mt-3 grid gap-3 lg:grid-cols-2" data-testid="sun-strip">
+          <button onClick={openRedeem} className="k24-shimmer flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#3a2408] via-[#2a1030] to-[#1b1527] p-3 text-left ring-1 ring-[#f6c453]/60">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#ffd76a] to-[#ff9a3d] text-[#4a2500]">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="8" cy="15" r="4.5" /><path d="m11.5 11.5 8-8M16 7l3 3M13.5 9.5l2 2" /></svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-black text-[#ffd76a]">{t("redeemTitle")}</span>
+              <span className="block truncate text-[11px] text-[#cbbfe0]">{t("redeemSub")}</span>
+            </span>
+            <span className="shrink-0 rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-4 py-2 text-xs font-black text-white">{t("redeemBtn")}</span>
+          </button>
+          <PlayProgress />
+        </section>
+      )}
+
       {/* 分类：吸顶，随时切换 */}
       <nav id="games" aria-label="Categories" style={{ top: headerH, scrollMarginTop: headerH }} className="sticky z-30 -mx-3 mt-3 bg-[#120d1a]/80 px-3 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
         <div className="hide-scrollbar flex gap-2 overflow-x-auto">
@@ -136,20 +153,6 @@ export default function Home() {
               </Row>
             </section>
           )}
-
-          <section className="mt-6 grid gap-3 lg:grid-cols-2">
-            <button onClick={openRedeem} className="k24-shimmer flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#3a2408] via-[#2a1030] to-[#1b1527] p-3 text-left ring-1 ring-[#f6c453]/60">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#ffd76a] to-[#ff9a3d] text-[#4a2500]">
-                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="8" cy="15" r="4.5" /><path d="m11.5 11.5 8-8M16 7l3 3M13.5 9.5l2 2" /></svg>
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-black text-[#ffd76a]">{t("redeemTitle")}</span>
-                <span className="block truncate text-[11px] text-[#cbbfe0]">{t("redeemSub")}</span>
-              </span>
-              <span className="shrink-0 rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-4 py-2 text-xs font-black text-white">{t("redeemBtn")}</span>
-            </button>
-            <PlayProgress />
-          </section>
 
           <section className="mt-7" data-testid="top5">
             <SectionHead title={t("topToday")} action={<span className="flex items-center gap-1.5 rounded-full bg-[#ff6ec7]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#ff8fd3]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6ec7]" />Live</span>} />

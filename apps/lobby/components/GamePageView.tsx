@@ -37,9 +37,9 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
         <Link href={hi ? "/hi" : "/"} className="mb-4 inline-flex items-center gap-2 text-sm font-bold text-[#8f83a8] hover:text-white">← {hi ? "सभी गेम" : "All games"}</Link>
         {cp && <Link href={`${hi ? "/hi" : ""}/${cp.slug}`} className="mb-4 ml-4 inline-flex items-center text-sm font-bold text-[#8f83a8] hover:text-white">{cp[lang].h1} →</Link>}
       </nav>
+      {/* Sun 奖励进度紧跟在 All games 这行下面 */}
+      <div className="mx-auto mb-5 max-w-6xl"><PlayProgress /></div>
       <GameInfoBlock game={game} />
-
-      <div className="mx-auto mt-5 max-w-6xl"><PlayProgress /></div>
 
       {more.length > 0 && (
         <section className="mx-auto mt-8 max-w-6xl" aria-labelledby="more-games">
