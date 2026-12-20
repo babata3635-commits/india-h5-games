@@ -119,6 +119,9 @@ describe('Rangoli Blocks 限时比分', () => {
     handle(st, A.pid, { t: 'opts', duration: 60 }, now);
     const out = handle(st, A.pid, { t: 'start' }, now);
     expect(msgs(out, 'race:start')).toHaveLength(2);
+    // 固定种子：服务端每局随机种子，约 3% 的种子用 firstPlace 贪心放不满 12 步，测试会时好时坏。
+    // 种子 2 能连放 13 步。没有落子前换种子不影响服务端（它在第一步时才按种子建棋盘）。
+    st.race!.seed = 2;
     return st;
   }
 
