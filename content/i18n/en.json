@@ -982,6 +982,11 @@
     "auto": "Auto",
     "yourTurn": "Your turn!",
     "theirTurn": "{name}'s turn",
+    "create": "Create a room",
+    "or": "— or —",
+    "joinTitle": "Got a room code from a friend?",
+    "codeHint": "ABC234",
+    "join": "Join room",
     "err": {
       "unsupported": "Friends Battle needs the online version. Open the game on sunqq.app.",
       "notFound": "This room has closed. Ask your friend for a new link.",
@@ -989,7 +994,9 @@
       "inProgress": "This battle has already started. Ask your friend to invite you to the next round.",
       "unavailable": "Friends Battle is not switched on yet. Please try again later.",
       "replaced": "You opened this room in another window.",
-      "network": "Can't connect. Check your internet and try again."
+      "network": "Can't connect. Check your internet and try again.",
+      "badCode": "Enter the 6-character room code.",
+      "otherGame": "This room code is for a different game."
     }
   }
 }

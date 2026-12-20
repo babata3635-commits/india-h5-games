@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
 import { Sfx } from './audio';
-import { CREAM, GOLD, INK, fadeIn, floatText, goto } from './fx';
+import { CREAM, FONT, GOLD, INK, fadeIn, floatText, goto } from './fx';
 import { t } from './i18n';
 import {
   clearRoomFromUrl,
   createRoom,
   getParty,
   joinRoom,
+  parseRoomCode,
   type Member,
   type Party,
   type PartyFail,
@@ -71,14 +72,18 @@ export function failText(reason: PartyFail | 'replaced' | string) {
       return t('party.err.unavailable');
     case 'replaced':
       return t('party.err.replaced');
+    case 'WRONG_GAME':
+      return t('party.err.otherGame');
+    case 'badCode':
+      return t('party.err.badCode');
     default:
       return t('party.err.network');
   }
 }
 
-/** 菜单里的“好友对战”按钮：建房并进等待房间 */
+/** 菜单里的“好友对战”按钮：进入选择页（建房 / 输入房间码加入） */
 export function openFriendsBattle(scene: Phaser.Scene) {
-  goto(scene, 'Party', { create: true });
+  goto(scene, 'Party', {});
 }
 
 /** 开局时地址上带 ?room=（点邀请链接进来）：直接进房间。返回 true 表示已跳转 */
@@ -148,6 +153,8 @@ export class PartyScene extends Phaser.Scene {
     this.party = null;
   }
 
+  private codeInput: HTMLInputElement | null = null;
+
   create(data: { create?: boolean; code?: string; back?: boolean }) {
     const { width: W, height: H } = this.scale;
     fadeIn(this);
@@ -157,16 +164,131 @@ export class PartyScene extends Phaser.Scene {
     label(this, W / 2, 140, t('party.title'), { size: 64, color: GOLD, strokeThickness: 10 });
     this.status = label(this, W / 2, H / 2, t('party.connecting'), { size: 36, color: CREAM });
     this.body = this.add.container(0, 0);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.offs.forEach((f) => f()));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.offs.forEach((f) => f());
+      this.dropInput();
+    });
 
     const cur = getParty();
     if (data.back && cur) this.attach(cur);
-    else void this.open(data);
+    else if (data.create || data.code) void this.open(data);
+    else this.choose();
+  }
+
+  /** 选择页：创建房间，或输入好友给的房间码加入 */
+  private choose() {
+    const { width: W, height: H } = this.scale;
+    this.status.setVisible(false);
+    this.body.removeAll(true);
+    const cy = H / 2 - 40;
+
+    this.body.add(
+      makeButton(
+        this,
+        W / 2,
+        cy - 250,
+        `＋ ${t('party.create')}`,
+        () => this.go({ create: true }),
+        {
+          width: 520,
+          height: 118,
+        },
+      ),
+    );
+    this.body.add(label(this, W / 2, cy - 130, t('party.or'), { size: 30, color: CREAM }));
+
+    const card = this.add.container(W / 2, cy + 90);
+    card.add(makePanel(this, W - 80, 340));
+    card.add(label(this, 0, -118, t('party.joinTitle'), { size: 34, color: INK, stroke: false }));
+    const box = this.add.graphics();
+    box.fillStyle(0xffffff, 1).fillRoundedRect(-230, -70, 460, 104, 22);
+    box.lineStyle(4, 0x5a6690, 0.5).strokeRoundedRect(-230, -70, 460, 104, 22);
+    card.add(box);
+    const submit = () => {
+      const code = parseRoomCode(this.codeInput?.value ?? '');
+      if (!code) {
+        toast(this, failText('badCode'));
+        this.codeInput?.focus();
+        return;
+      }
+      this.go({ code });
+    };
+    card.add(makeButton(this, 0, 104, t('party.join'), submit, { width: 320, height: 96 }));
+    this.body.add(card);
+    this.makeInput(W / 2, cy + 90 - 18, 460, 104, submit);
+  }
+
+  private go(data: { create?: boolean; code?: string }) {
+    Sfx.play('ui_click');
+    this.dropInput();
+    this.body.removeAll(true);
+    this.status.setText(t('party.connecting')).setVisible(true);
+    void this.open(data);
+  }
+
+  /** 画布上叠一个真正的输入框（手机能弹键盘、能粘贴） */
+  private makeInput(x: number, y: number, w: number, h: number, onEnter: () => void) {
+    this.dropInput();
+    const el = document.createElement('input');
+    el.type = 'text';
+    el.inputMode = 'text';
+    el.autocomplete = 'off';
+    el.spellcheck = false;
+    el.setAttribute('autocapitalize', 'characters');
+    el.setAttribute('aria-label', t('party.code'));
+    el.placeholder = t('party.codeHint');
+    Object.assign(el.style, {
+      position: 'fixed',
+      zIndex: '10',
+      border: '0',
+      outline: 'none',
+      background: 'transparent',
+      color: '#1b1f3b',
+      textAlign: 'center',
+      fontWeight: '800',
+      letterSpacing: '0.25em',
+      textTransform: 'uppercase',
+      fontFamily: FONT,
+      padding: '0',
+    } as Partial<CSSStyleDeclaration>);
+    el.addEventListener('input', () => {
+      // 粘贴整条邀请消息时直接取出房间码
+      const code = parseRoomCode(el.value);
+      if (code && el.value.length > 6) el.value = code;
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') onEnter();
+    });
+    document.body.appendChild(el);
+    this.codeInput = el;
+    const place = () => {
+      const r = this.game.canvas.getBoundingClientRect();
+      const k = r.width / this.scale.width;
+      Object.assign(el.style, {
+        left: `${r.left + (x - w / 2) * k}px`,
+        top: `${r.top + (y - h / 2) * k}px`,
+        width: `${w * k}px`,
+        height: `${h * k}px`,
+        fontSize: `${Math.round(48 * k)}px`,
+      });
+    };
+    place();
+    window.addEventListener('resize', place);
+    this.scale.on(Phaser.Scale.Events.RESIZE, place);
+    this.offs.push(() => {
+      window.removeEventListener('resize', place);
+      this.scale.off(Phaser.Scale.Events.RESIZE, place);
+    });
+  }
+
+  private dropInput() {
+    this.codeInput?.remove();
+    this.codeInput = null;
   }
 
   private async open(data: { create?: boolean; code?: string }) {
     if (!game) return;
-    const r = data.code ? await joinRoom(data.code) : await createRoom(game.gameId);
+    const r = data.code ? await joinRoom(data.code, game.gameId) : await createRoom(game.gameId);
     if (!this.scene.isActive()) return r.ok ? r.party.close() : undefined;
     if (!r.ok) return this.showFail(r.reason);
     this.attach(r.party);
@@ -297,7 +419,8 @@ export class PartyScene extends Phaser.Scene {
 
     // 玩家
     const top = optY + 140;
-    const rowH = Math.min(96, (H - top - 330) / room.max);
+    // 行要停在“至少邀请 1 位好友”提示和开始按钮上方
+    const rowH = Math.min(96, (H - top - 380) / room.max);
     this.body.add(
       label(this, W / 2, top, t('party.players', { n: room.members.length, max: room.max }), {
         size: 28,
@@ -373,7 +496,7 @@ export class PartyScene extends Phaser.Scene {
       if (!ready) b.setInteractive();
       this.body.add(b);
       if (!ready)
-        this.body.add(label(this, W / 2, by - 92, t('party.needMore'), { size: 26, color: CREAM }));
+        this.body.add(label(this, W / 2, by - 84, t('party.needMore'), { size: 26, color: CREAM }));
     } else {
       this.body.add(
         label(this, W / 2, by, t('party.waitHost'), { size: 32, color: CREAM, wrap: W - 120 }),
