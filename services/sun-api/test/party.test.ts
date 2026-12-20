@@ -285,6 +285,33 @@ describe('Goti Raja 好友对战', () => {
     expect(msgs(out, 'ludo:seat')[0]).toMatchObject({ bot: false });
   });
 
+  it('托管中点屏幕（back）就拿回座位；正轮到他时回合时间补回正常长度', () => {
+    const st = ludo([A, B]);
+    const who = curPid(st);
+    const seat = st.ludo!.seats.find((s) => s.pid === who)!;
+    let now = 0;
+    let guard = 0;
+    while (!seat.bot && guard++ < 200) {
+      now = st.ludo!.deadline;
+      tick(st, now);
+    }
+    guard = 0;
+    while (!(curPid(st) === who && st.ludo!.s.phase === 'roll') && guard++ < 400) {
+      now = st.ludo!.deadline;
+      tick(st, now);
+    }
+    expect(seat.bot).toBe(true);
+    expect(st.ludo!.deadline - now).toBeLessThanOrEqual(LIMITS.ludoBotMs);
+    const out = handle(st, who, { t: 'back' }, now + 100);
+    expect(seat.bot).toBe(false);
+    expect(seat.strikes).toBe(0);
+    expect(msgs(out, 'ludo:seat')[0]).toMatchObject({ bot: false });
+    expect(msgs(out, 'ludo:turn')[0]).toMatchObject({ left: LIMITS.ludoRollMs });
+    expect(st.ludo!.deadline).toBe(now + 100 + LIMITS.ludoRollMs);
+    // 没在托管时 back 什么都不发
+    expect(handle(st, who, { t: 'back' }, now + 200)).toEqual([]);
+  });
+
   it('掉线的人马上托管，对局继续；重连拿到完整快照', () => {
     const st = ludo([A, B]);
     const out = disconnect(st, B.pid, 10);

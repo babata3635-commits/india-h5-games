@@ -235,15 +235,32 @@ export function connect(st: RoomState, p: PartyPlayer, now: number): Out[] {
   st.aliveAt = now;
   if (!st.members.some((x) => x.pid === st.host && x.online)) st.host = p.pid;
   const out: Out[] = [{ m: roomView(st) }];
-  // 回来的人重新接管自己的座位
-  const seat = st.ludo?.seats.find((s) => s.pid === p.pid);
-  if (seat && st.status === 'playing') {
-    seat.bot = false;
-    seat.strikes = 0;
-    out.push({ m: { t: 'ludo:seat', color: seat.color, bot: false } });
-  }
+  // 回来的人重新接管自己的座位（快照里带着新的回合时间，不用另发 ludo:turn）
+  takeBack(st, p.pid, now, out, false);
   out.push(...syncFor(st, p.pid, now));
   return out;
+}
+
+/**
+ * 玩家从托管手里拿回自己的座位：清掉超时次数；正轮到他时，把只剩托管那 1 秒多的回合时间
+ * 补回正常长度，让他来得及自己点。
+ */
+function takeBack(st: RoomState, pid: string, now: number, out: Out[], announce = true) {
+  const L = st.ludo;
+  const seat = L?.seats.find((s) => s.pid === pid);
+  if (!L || !seat || st.status !== 'playing') return;
+  const wasBot = seat.bot;
+  seat.strikes = 0;
+  if (!wasBot) return;
+  seat.bot = false;
+  out.push({ m: { t: 'ludo:seat', color: seat.color, bot: false } });
+  if (current(L.s).color === seat.color && L.s.phase !== 'over') {
+    const full = L.s.phase === 'roll' ? LIMITS.ludoRollMs : LIMITS.ludoMoveMs;
+    if (L.deadline < now + full) {
+      L.deadline = now + full;
+      if (announce) out.push({ m: turnMsg(st, now) });
+    }
+  }
 }
 
 export function disconnect(st: RoomState, pid: string, now: number): Out[] {
@@ -306,6 +323,13 @@ export function handle(st: RoomState, pid: string, msg: unknown, now: number): O
     case 'roll':
     case 'move':
       return ludoIntent(st, pid, m, now);
+    case 'back': {
+      // 托管中的玩家点了屏幕：把座位还给他
+      if (st.status !== 'playing' || !st.ludo) return [];
+      const out: Out[] = [];
+      takeBack(st, pid, now, out);
+      return out;
+    }
     default:
       throw new PartyError('BAD_MESSAGE');
   }
