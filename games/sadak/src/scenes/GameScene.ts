@@ -10,6 +10,7 @@ import { iconButton, itemChip, label, sunPill, toast } from '../../../_kit/src/u
 import { DT, KINDS, MAX_CHARGES, Race, type Ev, type Rider, type Vehicle } from '../logic/race';
 import { makeEndless, makeStage } from '../logic/stage';
 import { CURVE_DX, SEG_LEN, type SpriteKind, type Zone } from '../logic/track';
+import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { DEF } from '../def';
 
 const A = DEF.atlas;
@@ -127,6 +128,9 @@ export class GameScene extends Phaser.Scene {
   private r!: Race;
   private stageN = 1;
   private endless = false;
+  /** 好友限时比分：大家打同一个种子的无尽模式 */
+  private party = false;
+  private race: RaceCtl | null = null;
   private acc = 0;
   private ended = false;
   private frozen = false;
@@ -165,8 +169,10 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  init(data: { stage?: number; endless?: boolean }) {
-    this.endless = !!data.endless;
+  init(data: { stage?: number; endless?: boolean; party?: boolean }) {
+    this.party = !!data.party;
+    this.race = null;
+    this.endless = !!data.endless || this.party;
     this.stageN = Math.max(1, Math.floor(data.stage ?? 1));
     this.acc = 0;
     this.ended = false;
@@ -186,9 +192,9 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     fadeIn(this);
-    this.r = new Race(
-      this.endless ? makeEndless(mixSeed(Date.now() & 0xffffff, 23)) : makeStage(this.stageN),
-    );
+    if (this.party) this.race = startRace(this, { barY: 40, onStop: () => (this.ended = true) });
+    const seed = this.race ? this.race.seed & 0xffffff : Date.now() & 0xffffff;
+    this.r = new Race(this.endless ? makeEndless(mixSeed(seed, 23)) : makeStage(this.stageN));
     this.skyZone = this.r.track.segmentAt(this.r.player.z).zone;
     this.add.rectangle(0, 0, W, H, PAL[this.skyZone].fog).setOrigin(0).setDepth(-3);
     this.sky = this.add
@@ -238,18 +244,25 @@ export class GameScene extends Phaser.Scene {
   // ───────────────────────── HUD
 
   private buildHud() {
-    const open = bindPause(this, {
-      home: 'Menu',
-      restart: () => this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
-    });
-    iconButton(this, 56, 58, 'btn_pause', open, 72).setDepth(6000);
-    sunPill(this, W - 236, 58);
-    label(this, 110, 44, this.endless ? t('td.endless') : t('td.stage', { n: num(this.stageN) }), {
-      size: 28,
-      color: '#FFF4DC',
-    })
-      .setOrigin(0, 0.5)
-      .setDepth(6000);
+    // 好友比分：顶部一行给比分条，不能暂停、不用 Sun 道具
+    if (!this.race) {
+      const open = bindPause(this, {
+        home: 'Menu',
+        restart: () =>
+          this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
+      });
+      iconButton(this, 56, 58, 'btn_pause', open, 72).setDepth(6000);
+      sunPill(this, W - 236, 58);
+      label(
+        this,
+        110,
+        44,
+        this.endless ? t('td.endless') : t('td.stage', { n: num(this.stageN) }),
+        { size: 28, color: '#FFF4DC' },
+      )
+        .setOrigin(0, 0.5)
+        .setDepth(6000);
+    }
     // 名次（无尽模式显示剩余时间）
     this.rankText = label(this, 30, 140, '', { size: 92, color: '#FFC93C', strokeThickness: 14 })
       .setOrigin(0, 0.5)
@@ -297,7 +310,7 @@ export class GameScene extends Phaser.Scene {
     this.nitroBtn.setInteractive({ useHandCursor: true });
     this.nitroBtn.on('pointerdown', () => this.tapNitro());
 
-    if (sdkReady()) {
+    if (sdkReady() && !this.race) {
       this.shieldChip = itemChip(
         this,
         70,
@@ -332,6 +345,7 @@ export class GameScene extends Phaser.Scene {
 
   private refreshHud() {
     const r = this.r;
+    this.race?.report(r.score);
     if (this.endless) {
       const s = Math.ceil(r.timeLeft);
       this.rankText.setText(`${s}`).setColor(s <= 10 ? '#FF4E6A' : '#FFC93C');
@@ -421,7 +435,7 @@ export class GameScene extends Phaser.Scene {
     if (this.r.charges > 0 && !this.r.nitroOn) {
       this.nitroTap = true;
       this.tweens.add({ targets: this.nitroBtn, scale: 0.88, duration: 80, yoyo: true });
-    } else if (this.r.charges === 0 && sdkReady()) void this.buyNitro();
+    } else if (this.r.charges === 0 && sdkReady() && !this.race) void this.buyNitro();
   }
 
   // ───────────────────────── 每帧
@@ -906,6 +920,10 @@ export class GameScene extends Phaser.Scene {
   private onTimeUp() {
     this.ended = true;
     this.bigText(t('sadak.timeUp'), '#FF4E6A');
+    if (this.race) {
+      this.race.finish(this.r.result?.score ?? this.r.score);
+      return;
+    }
     this.time.delayedCall(900, () => {
       if (sdkReady() && this.revives < MAX_REVIVES)
         this.onTop(() =>

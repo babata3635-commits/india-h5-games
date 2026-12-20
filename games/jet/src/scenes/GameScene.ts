@@ -20,6 +20,7 @@ import {
   type PickupKind,
 } from '../logic/world';
 import { makeEndless, makeStage } from '../logic/stage';
+import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { DEF } from '../def';
 
 const A = DEF.atlas;
@@ -95,6 +96,9 @@ export class GameScene extends Phaser.Scene {
   private w!: World;
   private stageN = 1;
   private endless = false;
+  /** 好友限时比分：大家打同一个种子的无尽模式 */
+  private party = false;
+  private race: RaceCtl | null = null;
   private acc = 0;
   private ended = false;
   private frozen = false;
@@ -135,8 +139,10 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  init(data: { stage?: number; endless?: boolean }) {
-    this.endless = !!data.endless;
+  init(data: { stage?: number; endless?: boolean; party?: boolean }) {
+    this.party = !!data.party;
+    this.race = null;
+    this.endless = !!data.endless || this.party;
     this.stageN = Math.max(1, Math.floor(data.stage ?? 1));
     this.acc = 0;
     this.ended = false;
@@ -157,8 +163,18 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     fadeIn(this);
+    if (this.party)
+      this.race = startRace(this, {
+        barY: 40,
+        onStop: () => {
+          this.ended = true;
+          this.drag = null;
+          this.target = null;
+        },
+      });
+    const seed = this.race ? this.race.seed & 0xffffff : Date.now() & 0xffffff;
     this.w = this.endless
-      ? new World(null, makeEndless(mixSeed(Date.now() & 0xffffff, 41)))
+      ? new World(null, makeEndless(mixSeed(seed, 41)))
       : new World(makeStage(this.stageN));
 
     // 天空：每关换一个时段；两层云往下滚，营造往前飞的感觉
@@ -236,18 +252,25 @@ export class GameScene extends Phaser.Scene {
   // ───────────────────────── HUD
 
   private buildHud() {
-    const open = bindPause(this, {
-      home: 'Menu',
-      restart: () => this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
-    });
-    iconButton(this, 56, 58, 'btn_pause', open, 72).setDepth(600);
-    sunPill(this, W - 236, 58);
-    label(this, 110, 44, this.endless ? t('td.endless') : t('td.stage', { n: num(this.stageN) }), {
-      size: 30,
-      color: '#FFF4DC',
-    })
-      .setOrigin(0, 0.5)
-      .setDepth(600);
+    // 好友比分：顶部一行给比分条，不能暂停、不用 Sun 道具
+    if (!this.race) {
+      const open = bindPause(this, {
+        home: 'Menu',
+        restart: () =>
+          this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
+      });
+      iconButton(this, 56, 58, 'btn_pause', open, 72).setDepth(600);
+      sunPill(this, W - 236, 58);
+      label(
+        this,
+        110,
+        44,
+        this.endless ? t('td.endless') : t('td.stage', { n: num(this.stageN) }),
+        { size: 30, color: '#FFF4DC' },
+      )
+        .setOrigin(0, 0.5)
+        .setDepth(600);
+    }
     for (let i = 0; i < MAX_HP; i++)
       this.hearts.push(
         this.add
@@ -275,7 +298,7 @@ export class GameScene extends Phaser.Scene {
     this.bombBtn.setInteractive({ useHandCursor: true });
     this.bombBtn.on('pointerdown', () => this.tapBomb());
 
-    if (sdkReady())
+    if (sdkReady() && !this.race)
       this.crateChip = itemChip(
         this,
         W - 78,
@@ -292,6 +315,7 @@ export class GameScene extends Phaser.Scene {
     const w = this.w;
     this.hearts.forEach((h, i) => h.setFrame(i < w.player.hp ? 'heart_ui' : 'heart_empty'));
     this.scoreText.setText(`${t('common.score')}: ${fmtBig(w.score)}`);
+    this.race?.report(w.score);
     this.weaponText.setText(
       `${t(`jet.w.${w.weapon.type}`)} ${w.weapon.level >= 8 ? 'MAX' : `Lv ${w.weapon.level}`}`,
     );
@@ -797,7 +821,7 @@ export class GameScene extends Phaser.Scene {
     if (this.w.bombs > 0) {
       this.w.useBomb();
       this.tweens.add({ targets: this.bombBtn, scale: 0.85, duration: 80, yoyo: true });
-    } else if (sdkReady()) void this.buyCrate();
+    } else if (sdkReady() && !this.race) void this.buyCrate();
     else toast(this, t('jet.noBombs'));
   }
 
@@ -853,6 +877,10 @@ export class GameScene extends Phaser.Scene {
     this.explode(this.w.player.x, this.w.player.y, 60, 'tank');
     this.ship.setVisible(false);
     vibrate([40, 60, 40]);
+    if (this.race) {
+      this.race.finish(this.w.finalScore());
+      return;
+    }
     this.time.delayedCall(700, () => {
       if (sdkReady() && this.revives < MAX_REVIVES)
         showRevive(this, {

@@ -68,4 +68,7 @@ export const PARTY_GAMES: Record<string, PartyGameDef> = {
   goti: { kind: 'ludo', minPlayers: 2, maxPlayers: 4 },
   // 客户端报分（上限按 game_limits 放宽一倍；好友对战不发奖励）
   kancha: scored(80, 8000),
+  jod: scored(800, 40000),
+  jet: scored(200, 2000),
+  sadak: scored(80, 4000),
 };

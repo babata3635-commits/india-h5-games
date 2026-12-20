@@ -19,6 +19,7 @@ import {
   type MoveResult,
 } from '../logic/board';
 import { ENDLESS_SIZE, makeStage, stageSeed } from '../logic/stage';
+import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { DEF } from '../def';
 
 const MAX_REVIVES = 2;
@@ -58,12 +59,18 @@ export class GameScene extends Phaser.Scene {
   private seen = new Set<number>();
   private down: { x: number; y: number } | null = null;
 
+  /** 好友限时比分：大家打同一个种子的无尽模式 */
+  private party = false;
+  private race: RaceCtl | null = null;
+
   constructor() {
     super('Game');
   }
 
-  init(data: { stage?: number; endless?: boolean }) {
-    this.endless = !!data.endless;
+  init(data: { stage?: number; endless?: boolean; party?: boolean }) {
+    this.party = !!data.party;
+    this.race = null;
+    this.endless = !!data.endless || this.party;
     this.stageN = Math.max(1, Math.floor(data.stage ?? 1));
     // 同一关每次重来换一副新甜点（可复现）
     const k = `jod:try:${this.endless ? 'e' : this.stageN}`;
@@ -84,8 +91,15 @@ export class GameScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     addBackground(this, DEF.bg).setY(Math.min(0, (H - 1280 * (W / 720)) / 2));
+    if (this.party) this.race = startRace(this, { onStop: () => (this.ended = true) });
     this.g = this.endless
-      ? new Jod(null, mixSeed(Date.now() & 0xffffff, this.attempt), ENDLESS_SIZE)
+      ? new Jod(
+          null,
+          this.race
+            ? mixSeed(this.race.seed & 0xffffff, 1)
+            : mixSeed(Date.now() & 0xffffff, this.attempt),
+          ENDLESS_SIZE,
+        )
       : new Jod(makeStage(this.stageN), stageSeed(this.stageN, this.attempt));
     for (const v of this.g.cells) if (v > 0) this.seen.add(v);
 
@@ -183,16 +197,23 @@ export class GameScene extends Phaser.Scene {
 
   private buildHud() {
     const { width: W } = this.scale;
-    const open = bindPause(this, {
-      home: 'Menu',
-      restart: () => this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
-    });
-    iconButton(this, 56, 58, 'btn_pause', open, 72);
-    sunPill(this, W - 236, 58);
-    label(this, 110, 58, this.endless ? t('td.endless') : t('td.stage', { n: num(this.stageN) }), {
-      size: 32,
-      color: '#FFF4DC',
-    }).setOrigin(0, 0.5);
+    // 好友比分：顶部一行给比分条，不能暂停、不用 Sun 道具
+    if (!this.race) {
+      const open = bindPause(this, {
+        home: 'Menu',
+        restart: () =>
+          this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
+      });
+      iconButton(this, 56, 58, 'btn_pause', open, 72);
+      sunPill(this, W - 236, 58);
+      label(
+        this,
+        110,
+        58,
+        this.endless ? t('td.endless') : t('td.stage', { n: num(this.stageN) }),
+        { size: 32, color: '#FFF4DC' },
+      ).setOrigin(0, 0.5);
+    }
 
     // 目标板
     const py = 200;
@@ -267,8 +288,9 @@ export class GameScene extends Phaser.Scene {
     );
     if (this.endless) this.movesText.setFontSize(this.g.score >= 10000 ? 34 : 44);
     else this.movesText.setColor(this.g.movesLeft <= 5 ? '#FFE14D' : '#FFFFFF');
+    this.race?.report(this.g.score);
     this.scoreText.setText(
-      this.endless
+      this.endless && !this.race
         ? `${t('common.best')}: ${fmtBig(Math.max(loadProgress('jod').best, this.g.score))}`
         : `${t('common.score')}: ${fmtBig(this.g.score)}`,
     );
@@ -488,6 +510,11 @@ export class GameScene extends Phaser.Scene {
     this.queued = null;
     if (s === 'won') {
       this.celebrate();
+      return;
+    }
+    if (this.race) {
+      if (s === 'stuck') Sfx.play('stuck');
+      this.race.finish(this.g.finalScore());
       return;
     }
     this.time.delayedCall(450, () => {
