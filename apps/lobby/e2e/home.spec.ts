@@ -41,3 +41,18 @@ test('category chips filter the catalog and search hides the hero', async ({ pag
   await expect(page.locator('.k24-hero')).toHaveCount(0);
   await expect(page.locator('main a[href="/game/sun-runner"]').first()).toBeVisible();
 });
+
+test('top 5 and the main grid show only originals; third-party games open from All games', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const top = page.getByTestId('top5').locator('a[href^="/game/"]');
+  await expect(top).toHaveCount(5);
+  for (const href of await top.evaluateAll((els) => els.map((e) => e.getAttribute('href')))) {
+    expect(href).not.toMatch(/\/game\/gm-/);
+  }
+  await expect(page.getByTestId('originals').locator('a[href^="/game/gm-"]')).toHaveCount(0);
+  await expect(page.getByTestId('external').locator('.game-card')).toHaveCount(0);
+  await page.getByTestId('show-external').click();
+  await expect(page.getByTestId('external').locator('a[href^="/game/gm-"]').first()).toBeVisible();
+});
