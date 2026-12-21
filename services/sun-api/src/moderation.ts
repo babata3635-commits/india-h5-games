@@ -4,6 +4,7 @@
 // 但兑换 Key、游戏消耗、竞猜、对局、改资料、好友互转等所有写操作都返回 403 ACCOUNT_BANNED。
 // 钱包里的 SQL 也各自检查 status = 'active'，作为第二道保险。
 import { isPlayerId, normalizePlayerId } from './player-id';
+import { USERNAME } from './password';
 import { ApiError, bad } from './errors';
 
 export type BanKind = 'suspended' | 'blacklisted';
@@ -266,7 +267,7 @@ export async function listUsers(
       or.push(
         `EXISTS (SELECT 1 FROM friend_codes f WHERE f.user_id = u.id AND f.code = ${arg(pid)})`,
       );
-    if (/^[a-zA-Z][a-zA-Z0-9_]{3,15}$/.test(q))
+    if (USERNAME.test(q))
       or.push(
         `EXISTS (SELECT 1 FROM password_logins pl WHERE pl.user_id = u.id AND lower(pl.username) = ${arg(q.toLowerCase())})`,
       );
