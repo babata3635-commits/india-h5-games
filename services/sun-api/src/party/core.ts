@@ -36,6 +36,12 @@ export const LIMITS = {
   emoteGapMs: 800,
   /** 客户端报分的比分游戏：两次报分至少隔这么久 */
   scoreGapMs: 250,
+  /** turns（carrom）：每杆瞄准时间、托管出手前的停顿、转托管的连续超时次数 */
+  turnAimMs: 25_000,
+  turnBotMs: 1500,
+  turnStrikes: 2,
+  /** 瞄准同步（给对手看母子和瞄准线）至少隔这么久一条 */
+  aimGapMs: 80,
 };
 
 export const EMOTES = 8;
@@ -58,6 +64,14 @@ export interface LudoSeat {
   pid: string;
   name: string;
   /** 托管中（掉线、离开、连续超时） */
+  bot: boolean;
+  strikes: number;
+}
+
+export interface TurnSeat {
+  seat: number;
+  pid: string;
+  name: string;
   bot: boolean;
   strikes: number;
 }
@@ -93,6 +107,14 @@ export interface RoomState {
     seats: LudoSeat[];
     seq: number;
     deadline: number;
+  } | null;
+  /** turns（carrom）：服务器上的对局；s 由该游戏的 TurnRules 定义 */
+  turns?: {
+    s: unknown;
+    seats: TurnSeat[];
+    seq: number;
+    deadline: number;
+    aimAt?: number;
   } | null;
   results: Result[] | null;
   emoteAt: Record<string, number>;
@@ -132,6 +154,7 @@ export function newRoom(code: string, gameId: string, host: PartyPlayer, now: nu
     round: 0,
     race: null,
     ludo: null,
+    turns: null,
     results: null,
     emoteAt: {},
   };
@@ -212,6 +235,20 @@ function syncFor(st: RoomState, pid: string, now: number): Out[] {
     });
     out.push({ to: pid, m: turnMsg(st, now) });
   }
+  if (st.turns && st.status === 'playing') {
+    const T = st.turns;
+    out.push({
+      to: pid,
+      m: {
+        t: 'turn:sync',
+        round: st.round,
+        seq: T.seq,
+        seats: T.seats.map(({ seat, pid: p, name, bot }) => ({ seat, pid: p, name, bot })),
+        state: T.s,
+      },
+    });
+    out.push({ to: pid, m: tTurnMsg(st, now) });
+  }
   return out;
 }
 
@@ -250,6 +287,7 @@ export function connect(st: RoomState, p: PartyPlayer, now: number): Out[] {
  * 补回正常长度，让他来得及自己点。
  */
 function takeBack(st: RoomState, pid: string, now: number, out: Out[], announce = true) {
+  if (st.turns) return tTakeBack(st, pid, now, out, announce);
   const L = st.ludo;
   const seat = L?.seats.find((s) => s.pid === pid);
   if (!L || !seat || st.status !== 'playing') return;
@@ -274,6 +312,14 @@ export function disconnect(st: RoomState, pid: string, now: number): Out[] {
   st.aliveAt = now;
   const out: Out[] = [];
   passHost(st);
+  const ts = st.turns?.seats.find((s) => s.pid === pid);
+  if (ts && st.status === 'playing' && !ts.bot) {
+    ts.bot = true;
+    out.push({ m: { t: 'turn:seat', seat: ts.seat, bot: true } });
+    const T = st.turns!;
+    if (turnRules(st).turn(T.s) === ts.seat)
+      T.deadline = Math.min(T.deadline, now + LIMITS.turnBotMs);
+  }
   const seat = st.ludo?.seats.find((s) => s.pid === pid);
   if (seat && st.status === 'playing' && !seat.bot) {
     seat.bot = true;
@@ -329,9 +375,13 @@ export function handle(st: RoomState, pid: string, msg: unknown, now: number): O
     case 'roll':
     case 'move':
       return ludoIntent(st, pid, m, now);
+    case 'turn':
+      return turnIntent(st, pid, m, now);
+    case 'aim':
+      return turnAim(st, pid, m, now);
     case 'back': {
       // 托管中的玩家点了屏幕：把座位还给他
-      if (st.status !== 'playing' || !st.ludo) return [];
+      if (st.status !== 'playing' || (!st.ludo && !st.turns)) return [];
       const out: Out[] = [];
       takeBack(st, pid, now, out);
       return out;
@@ -374,6 +424,21 @@ function start(st: RoomState, pid: string, now: number): Out[] {
       ),
     };
     st.ludo = null;
+    st.turns = null;
+    for (const x of st.members) out.push(...syncFor(st, x.pid, now));
+  } else if (st.kind === 'turns') {
+    const rules = turnRules(st);
+    const seats: TurnSeat[] = st.members.map((x, i) => ({
+      seat: i,
+      pid: x.pid,
+      name: x.name,
+      bot: false,
+      strikes: 0,
+    }));
+    const s = rules.create(rand32() | 0, { tokens: st.opts.tokens, first: rand32() % 2 });
+    st.turns = { s, seats, seq: 0, deadline: now + LIMITS.countdownMs + LIMITS.turnAimMs };
+    st.race = null;
+    st.ludo = null;
     for (const x of st.members) out.push(...syncFor(st, x.pid, now));
   } else {
     const n = st.members.length;
@@ -394,6 +459,7 @@ function start(st: RoomState, pid: string, now: number): Out[] {
     });
     st.ludo = { s, seats, seq: 0, deadline: now + LIMITS.countdownMs + LIMITS.ludoRollMs };
     st.race = null;
+    st.turns = null;
     for (const x of st.members) out.push(...syncFor(st, x.pid, now));
   }
   return out;
@@ -601,6 +667,7 @@ export function nextWake(st: RoomState): number {
   let t = expire;
   if (st.status === 'playing' && st.race) t = Math.min(t, st.race.endAt + LIMITS.graceMs);
   if (st.status === 'playing' && st.ludo) t = Math.min(t, st.ludo.deadline);
+  if (st.status === 'playing' && st.turns) t = Math.min(t, st.turns.deadline);
   return t;
 }
 
@@ -635,5 +702,127 @@ export function tick(st: RoomState, now: number): Out[] {
     // 人在线、只是掷骰超时：替他掷完后给短一点的时间自己选子
     ludoAdvance(st, now, out, 5000);
   }
+  if (st.status === 'playing' && st.turns && now >= st.turns.deadline) {
+    const T = st.turns;
+    const rules = turnRules(st);
+    const seat = T.seats[rules.turn(T.s)]!;
+    const online = st.members.find((x) => x.pid === seat.pid)?.online ?? false;
+    if (!seat.bot && online) {
+      seat.strikes++;
+      if (seat.strikes >= LIMITS.turnStrikes) {
+        seat.bot = true;
+        out.push({ m: { t: 'turn:seat', seat: seat.seat, bot: true } });
+      }
+    }
+    tPlay(st, rules.bot(T.s), now, out);
+  }
   return out;
+}
+
+// ─────────────────────────── turns：两人轮流出手（Carrom Adda）
+
+function turnRules(st: RoomState) {
+  const r = gameDef(st.gameId).turns;
+  if (!r) throw new PartyError('GAME_UNSUPPORTED');
+  return r;
+}
+
+function tTurnMsg(st: RoomState, now: number) {
+  const T = st.turns!;
+  return {
+    t: 'turn:turn',
+    seq: T.seq,
+    seat: turnRules(st).turn(T.s),
+    left: Math.max(0, T.deadline - now),
+  };
+}
+
+function tTakeBack(st: RoomState, pid: string, now: number, out: Out[], announce: boolean) {
+  const T = st.turns!;
+  const seat = T.seats.find((s) => s.pid === pid);
+  if (!seat || st.status !== 'playing') return;
+  seat.strikes = 0;
+  if (!seat.bot) return;
+  seat.bot = false;
+  out.push({ m: { t: 'turn:seat', seat: seat.seat, bot: false } });
+  // 正轮到他：托管那 1.5 秒不够自己瞄，补回正常的瞄准时间（动画还没播完的部分照算）
+  if (turnRules(st).turn(T.s) === seat.seat && T.deadline < now + LIMITS.turnAimMs) {
+    T.deadline = Math.max(T.deadline, now) + LIMITS.turnAimMs - LIMITS.turnBotMs;
+    if (announce) out.push({ m: tTurnMsg(st, now) });
+  }
+}
+
+/** 下一杆：在服务器上打完，广播这一杆和打完后的局面，排好下一位的截止时间或结束 */
+function tPlay(st: RoomState, mv: unknown, now: number, out: Out[]): boolean {
+  const T = st.turns!;
+  const rules = turnRules(st);
+  const seat = rules.turn(T.s);
+  const r = rules.play(T.s, mv);
+  if (!r) return false;
+  T.seq++;
+  out.push({ m: { t: 'turn:move', seq: T.seq, seat, mv: r.mv, state: T.s } });
+  if (rules.over(T.s)) {
+    out.push(...finishTurns(st));
+    return true;
+  }
+  const next = T.seats[rules.turn(T.s)]!;
+  const online = st.members.find((x) => x.pid === next.pid)?.online ?? false;
+  T.deadline = now + r.ms + (next.bot || !online ? LIMITS.turnBotMs : LIMITS.turnAimMs);
+  out.push({ m: tTurnMsg(st, now) });
+  return true;
+}
+
+function turnIntent(st: RoomState, pid: string, m: Record<string, unknown>, now: number): Out[] {
+  const T = st.turns;
+  if (st.status !== 'playing' || !T) throw new PartyError('NOT_PLAYING');
+  const rules = turnRules(st);
+  const seat = T.seats[rules.turn(T.s)]!;
+  if (seat.pid !== pid) throw new PartyError('NOT_YOUR_TURN');
+  if (m.seq !== T.seq) throw new PartyError('NOT_YOUR_TURN');
+  // 上一杆的动画还没播完 / 开局倒计时还没完
+  if (now < T.deadline - LIMITS.turnAimMs - 300 && !seat.bot) throw new PartyError('NOT_YET');
+  const out: Out[] = [];
+  if (seat.bot || seat.strikes) {
+    seat.strikes = 0;
+    if (seat.bot) {
+      seat.bot = false;
+      out.push({ m: { t: 'turn:seat', seat: seat.seat, bot: false } });
+    }
+  }
+  if (!tPlay(st, m.mv, now, out)) throw new PartyError('ILLEGAL_MOVE');
+  return out;
+}
+
+/** 瞄准同步：只转给别人，不改局面 */
+function turnAim(st: RoomState, pid: string, m: Record<string, unknown>, now: number): Out[] {
+  const T = st.turns;
+  if (st.status !== 'playing' || !T) return [];
+  const seat = T.seats[turnRules(st).turn(T.s)]!;
+  if (seat.pid !== pid || m.seq !== T.seq) return [];
+  if (T.aimAt !== undefined && now - T.aimAt < LIMITS.aimGapMs) return [];
+  const a = m.a;
+  if (
+    !Array.isArray(a) ||
+    a.length > 4 ||
+    !a.every((v) => typeof v === 'number' && Number.isFinite(v))
+  )
+    return [];
+  T.aimAt = now;
+  return st.members
+    .filter((x) => x.pid !== pid && x.online)
+    .map((x) => ({ to: x.pid, m: { t: 'turn:aim', seat: seat.seat, a } }));
+}
+
+function finishTurns(st: RoomState): Out[] {
+  const T = st.turns!;
+  const rows = turnRules(st)
+    .results(T.s)
+    .map((p) => {
+      const seat = T.seats[p.seat]!;
+      return { pid: seat.pid, name: seat.name, score: p.score, place: p.place, seat: p.seat };
+    })
+    .sort((a, b) => a.place - b.place);
+  st.results = rows;
+  st.status = 'ended';
+  return [{ m: { t: 'turn:end', round: st.round, results: rows } }, { m: roomView(st) }];
 }

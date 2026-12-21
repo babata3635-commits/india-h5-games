@@ -978,6 +978,7 @@
     "leave": "Leave",
     "leaveAsk": "Leave this battle? Your score so far will count.",
     "leaveAskLudo": "Leave this game? A bot will play your gotis.",
+    "leaveAskTurns": "Leave this game? A bot will take your shots.",
     "room": "Back to room",
     "auto": "Auto",
     "yourTurn": "Your turn!",

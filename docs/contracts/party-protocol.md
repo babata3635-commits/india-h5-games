@@ -14,7 +14,9 @@ sun-api 用 Cloudflare Durable Objects（类 `PartyRoom`，绑定 `PARTY`）实�
   连闯关（解完一关重启场景进下一关）用 `continueRace` 接着用原来的比分层、`raceLevelAt(seed, step, from, to)` 挑关。
   关卡菜单游戏（stageui）在 DEF 里加 `party: true`，塔防（tdui）同样。参考 `games/kancha`（无尽）、`games/diya`（连闯关）、`games/qila`（塔防）。
   已接：kancha、jod、jet、sadak（无尽）、chakka（Super Over）、runner、match3、cricket、diya、rang、qila、bagh。
-- 不接：竞猜游戏（不主动推广）；carrom（1 对 1 回合制物理，要单独做回合同步）。
+- 轮流出手类（服务器跑规则，`turns`）：在 `games.ts` 实现 `TurnRules`（create / turn / over / play / bot / results），
+  例：`services/sun-api/src/party/carrom.ts`（Carrom Adda，2 人，服务器跑物理和判定，超时 / 掉线用 AI 代打）。
+- 不接：竞猜游戏（不主动推广）。
 
 ## 入场券
 
@@ -34,11 +36,14 @@ sun-api 用 Cloudflare Durable Objects（类 `PartyRoom`，绑定 `PARTY`）实�
 ## WebSocket 消息（JSON）
 
 客户端 → 服务器：`ping`、`opts {duration|tokens}`（房主）、`start`（房主，也用于再来一局）、`leave`、`emote {e: 0..7}`、
+turns：`turn {seq, mv}`（轮到自己时出手）、`aim {seq, a}`（瞄准同步，只转给对手，限频）；
 race：`place {n, mv}`（服务器重放的游戏）或 `score {score, over?}`（报分类，至少隔 250ms，over 表示自己结束）；ludo：`roll`、`move {token}`、`back`（托管中的玩家点了屏幕，拿回座位）。
 
 服务器 → 客户端：`room`（成员、状态、选项、上局结果）、`pong {now}`、`emote {pid, e}`、`error {code}`，
 race：`race:start {seed, round, startIn, endIn, moves, scores}`（重连时 moves 是自己已走的步）、`race:score {pid, score, over}`、
 `race:reject {n, moves}`（步不合法：按 moves 重建棋盘）、`race:end {results}`；
+turns：`turn:sync {round, seq, seats, state}`、`turn:move {seq, seat, mv, state}`（state = 这一步之后的局面，客户端播完动画后以它为准）、
+`turn:turn {seq, seat, left}`、`turn:aim {seat, a}`、`turn:seat {seat, bot}`、`turn:end {results}`；
 ludo：`ludo:sync {round, seq, seats, state}`（state 不含随机数）、`ludo:act {seq, a: roll|move|pass, color, die?, token?}`、
 `ludo:turn {seq, color, phase, left}`、`ludo:seat {color, bot}`、`ludo:end {results}`。
 

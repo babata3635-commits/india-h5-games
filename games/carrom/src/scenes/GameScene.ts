@@ -3,6 +3,8 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, confetti, fadeIn, floatText, goto, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
+import { getParty, type Party, type PartyMsg } from '../../../_kit/src/party';
+import { countdown, emoteBar, popEmote } from '../../../_kit/src/partyui';
 import { SunSDK, sdkReady, spend } from '../../../_kit/src/sdk';
 import { saveJSON } from '../../../_kit/src/storage';
 import { showRevive } from '../../../_kit/src/stageui';
@@ -40,8 +42,6 @@ import {
 import { ATLAS, HUMAN_AV, MAX_HINT, MAX_REVIVE, MAX_UNDO, RIVALS, SAVE_KEY } from '../def';
 import { loadSave, showRules } from './MenuScene';
 
-const HUMAN = 0;
-const AI = 1;
 const W = 720;
 const H = 1280;
 /** 棋盘中心和台面（1000 逻辑单位）在屏幕上的边长。 */
@@ -51,8 +51,8 @@ const PLAY = 600;
 const K = PLAY / 1000;
 const SLIDER_Y = 984;
 /** 往后拉多远（像素）算满力。 */
-const PULL_MIN = 36;
-const PULL_MAX = 250;
+const PULL_MIN = 28;
+const PULL_MAX = 160;
 const D_SHADOW = 1;
 const D_DISC = 2;
 const D_AIM = 4;
@@ -68,6 +68,29 @@ interface Card {
 /** 对局：画面 = MatchState 的投影；物理每帧推进若干步，事件驱动音效和特效。 */
 export class GameScene extends Phaser.Scene {
   private s!: MatchState;
+  /** 我坐哪边（0 = 白子先在下方）。单机永远是 0；好友对战坐 1 的人把棋盘倒过来看，自己总在下面 */
+  private me: 0 | 1 = 0;
+  private opp: 0 | 1 = 1;
+  private flip = false;
+  // ── 好友对战（服务器跑物理和判定；这里只发出杆、按同一杆播动画）
+  private net: Party | null = null;
+  private netSeq = 0;
+  private netRound = 0;
+  private netNames: string[] = ['', ''];
+  private netPids: string[] = ['', ''];
+  private netBots = new Set<number>();
+  private netQueue: PartyMsg[] = [];
+  private netAt: number[] = [];
+  private netBusy = false;
+  private netReady = false;
+  private netGone = false;
+  /** 轮到我且服务器在等我出杆 */
+  private netAwait = false;
+  private aimSentAt = 0;
+  private backAt = 0;
+  private offs: Array<() => void> = [];
+  private turnBar?: Phaser.GameObjects.Graphics;
+  private autoBanner?: Phaser.GameObjects.Container;
   private discs: Phaser.GameObjects.Image[] = [];
   private shadows: Phaser.GameObjects.Image[] = [];
   private aim!: Phaser.GameObjects.Graphics;
@@ -86,7 +109,7 @@ export class GameScene extends Phaser.Scene {
   /** 正在买道具 / 播放结算等：不接受输入。 */
   private busy = false;
   private aiRunning = false;
-  /** 买“重打”期间让 AI 停手。 */
+  /** 买“重打”期间让 this.opp 停手。 */
   private holdAi = false;
   private aiToken = 0;
   private drag: 'none' | 'slider' | 'aim' = 'none';
@@ -100,17 +123,33 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  init(data: { mode?: Mode; resume?: boolean }) {
+  init(data: { mode?: Mode; resume?: boolean; party?: boolean }) {
     const save = loadSave();
     this.rankId = rankOf(save.trophies).id;
     this.rival = RIVALS[this.rankId % RIVALS.length]!;
-    if (data.resume && save.resume && save.resume.phase !== 'over') this.s = save.resume;
+    this.me = 0;
+    this.opp = 1;
+    this.flip = false;
+    this.net = data.party ? getParty() : null;
+    this.netQueue = [];
+    this.netAt = [];
+    this.netBusy = false;
+    this.netReady = false;
+    this.netGone = false;
+    this.netAwait = false;
+    this.offs = [];
+    this.turnBar = undefined;
+    this.autoBanner = undefined;
+    if (this.net) this.initNet(this.net);
+    if (this.net) {
+      // 对局状态已经由 turn:sync 给了
+    } else if (data.resume && save.resume && save.resume.phase !== 'over') this.s = save.resume;
     else
       this.s = createMatch({
         mode: data.mode ?? 'classic',
         seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0,
         level: rivalForRank(this.rankId),
-        first: HUMAN,
+        first: this.me,
       });
     this.ended = false;
     this.busy = false;
@@ -129,6 +168,11 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     fadeIn(this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.netGone = true;
+      this.offs.forEach((f) => f());
+      this.offs = [];
+    });
     addBackground(this, 'bg_carrom');
     Sfx.music();
     this.add
@@ -170,8 +214,9 @@ export class GameScene extends Phaser.Scene {
 
     // 母子滑轨
     const g = this.add.graphics().setDepth(D_HUD - 1);
-    const x0 = this.sx(BASE_X_MIN);
-    const x1 = this.sx(BASE_X_MAX);
+    // 倒过来看时 sx(BASE_X_MIN) 在右边：按左右排好
+    const x0 = Math.min(this.sx(BASE_X_MIN), this.sx(BASE_X_MAX));
+    const x1 = Math.max(this.sx(BASE_X_MIN), this.sx(BASE_X_MAX));
     g.fillStyle(0x0d1b2a, 0.55).fillRoundedRect(x0 - 50, SLIDER_Y - 24, x1 - x0 + 100, 48, 24);
     g.lineStyle(4, 0xffc93c, 0.8).lineBetween(x0, SLIDER_Y, x1, SLIDER_Y);
     this.knob = this.add.image(this.sx(500), SLIDER_Y, ATLAS, 'knob').setScale(0.7).setDepth(D_HUD);
@@ -181,7 +226,8 @@ export class GameScene extends Phaser.Scene {
     this.bindInput();
     this.syncAll();
     this.refresh();
-    if (this.s.shotNo === 0 && loadSave().matches === 0)
+    if (this.net) this.startNet();
+    else if (this.s.shotNo === 0 && loadSave().matches === 0)
       this.time.delayedCall(400, () => {
         this.busy = true;
         showRules(this, () => (this.busy = false));
@@ -191,20 +237,24 @@ export class GameScene extends Phaser.Scene {
   // ───────────────────────── 坐标
 
   private sx(x: number) {
-    return BX + (x - 500) * K;
+    return BX + (this.flip ? 500 - x : x - 500) * K;
   }
   private sy(y: number) {
-    return BY + (y - 500) * K;
+    return BY + (this.flip ? 500 - y : y - 500) * K;
+  }
+  /** 棋盘方向 → 屏幕方向（倒过来看时取反） */
+  private get fs() {
+    return this.flip ? -1 : 1;
   }
   private lx(px: number) {
-    return (px - BX) / K + 500;
+    return this.flip ? 500 - (px - BX) / K : (px - BX) / K + 500;
   }
 
   // ───────────────────────── HUD
 
   private buildCards() {
     const mk = (player: number, y: number) => {
-      const human = player === HUMAN;
+      const human = player === this.me;
       const box = this.add.container(W / 2, y).setDepth(D_HUD);
       const glow = this.add.graphics();
       glow.lineStyle(8, 0xffc93c, 1).strokeRoundedRect(-322, -50, 644, 100, 30);
@@ -212,8 +262,13 @@ export class GameScene extends Phaser.Scene {
       bg.fillStyle(0x0d1b2a, 0.72).fillRoundedRect(-318, -46, 636, 92, 26);
       box.add([glow, bg]);
       box.add(this.add.image(-270, 0, ATLAS, human ? HUMAN_AV : this.rival.av).setScale(0.66));
+      const name = human
+        ? t('carrom.you')
+        : this.net
+          ? this.netNames[player] || '?'
+          : this.rival.name;
       box.add(
-        label(this, -210, -18, human ? t('carrom.you') : this.rival.name, {
+        label(this, -210, -18, name, {
           size: 30,
           color: '#FFFFFF',
           align: 'left',
@@ -224,9 +279,11 @@ export class GameScene extends Phaser.Scene {
           this,
           -210,
           20,
-          human
-            ? rankOf(loadSave().trophies).name
-            : t(`carrom.ai.${this.s.players[AI].level ?? 'normal'}`),
+          this.net
+            ? `⚔ ${t('party.battle')}`
+            : human
+              ? rankOf(loadSave().trophies).name
+              : t(`carrom.ai.${this.s.players[this.opp].level ?? 'normal'}`),
           {
             size: 20,
             color: '#9FB4D8',
@@ -259,17 +316,22 @@ export class GameScene extends Phaser.Scene {
       box.add(queen);
       this.cards[player] = { box, glow, coins, queen };
     };
-    mk(AI, 186);
-    mk(HUMAN, 1076);
+    mk(this.opp, 186);
+    mk(this.me, 1076);
   }
 
   private buildHud() {
-    const open = bindPause(this, { home: 'Menu' });
-    iconButton(this, 56, 58, 'btn_pause', open, 72).setDepth(D_HUD);
-    sunPill(this, W - 236, 58).setDepth(D_HUD);
     this.status = label(this, W / 2, 1176, '', { size: 30, color: '#FFF4DC', wrap: 640 }).setDepth(
       D_HUD,
     );
+    if (this.net) {
+      // 好友对战：不能暂停、不用 Sun 道具；左上角是离开
+      iconButton(this, 56, 58, 'btn_home', () => this.confirmLeave(), 72).setDepth(D_HUD);
+      return;
+    }
+    const open = bindPause(this, { home: 'Menu' });
+    iconButton(this, 56, 58, 'btn_pause', open, 72).setDepth(D_HUD);
+    sunPill(this, W - 236, 58).setDepth(D_HUD);
     if (!sdkReady()) return;
     // 两个道具放在底部两角，不挡状态文字
     this.hintChip = itemChip(
@@ -293,7 +355,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private refresh() {
-    for (const p of [HUMAN, AI]) {
+    for (const p of [this.me, this.opp]) {
       const c = this.cards[p]!;
       const pl = this.s.players[p as 0 | 1];
       const n = pl.bag.length;
@@ -314,16 +376,23 @@ export class GameScene extends Phaser.Scene {
     this.knob.setAlpha(humanAim ? 1 : 0.4);
     if (this.ended) return;
     if (this.s.phase !== 'aim') this.status.setText('');
-    else if (this.s.turn === HUMAN)
+    else if (this.net)
+      this.status.setText(
+        this.s.turn === this.me
+          ? t('party.yourTurn')
+          : t('party.theirTurn', { name: this.netNames[this.opp] ?? '' }),
+      );
+    else if (this.s.turn === this.me)
       this.status.setText(t(this.s.shotNo === 0 ? 'carrom.tutorial' : 'carrom.yourTurn'));
     else this.status.setText(t('carrom.aiTurn', { name: this.rival.name }));
   }
 
   private humanAim() {
-    return !this.busy && !this.ended && this.s.phase === 'aim' && this.s.turn === HUMAN;
+    if (this.net && (!this.netAwait || this.netBusy || this.netBots.has(this.me))) return false;
+    return !this.busy && !this.ended && this.s.phase === 'aim' && this.s.turn === this.me;
   }
 
-  /** AI 已经开始挪母子 / 出手：这时不能再撤。 */
+  /** this.opp 已经开始挪母子 / 出手：这时不能再撤。 */
   private aiSliding = false;
   private aiShooting() {
     return this.aiSliding;
@@ -348,10 +417,10 @@ export class GameScene extends Phaser.Scene {
     }
     const st = this.s.board.discs[STRIKER_ID]!;
     if (st.on) {
-      this.discs[STRIKER_ID]!.setFrame(this.s.turn === HUMAN ? 'striker' : 'striker_ai');
+      this.discs[STRIKER_ID]!.setFrame(this.s.turn === this.me ? 'striker' : 'striker_ai');
       if (this.s.phase === 'aim') this.knob.setX(this.sx(st.x));
     }
-    this.knob.setVisible(this.s.phase === 'aim' && this.s.turn === HUMAN);
+    this.knob.setVisible(this.s.phase === 'aim' && this.s.turn === this.me);
   }
 
   // ───────────────────────── 输入
@@ -363,8 +432,8 @@ export class GameScene extends Phaser.Scene {
         if (over.length || !this.humanAim()) return;
         if (
           Math.abs(p.y - SLIDER_Y) < 44 &&
-          p.x > this.sx(BASE_X_MIN) - 70 &&
-          p.x < this.sx(BASE_X_MAX) + 70
+          p.x > Math.min(this.sx(BASE_X_MIN), this.sx(BASE_X_MAX)) - 70 &&
+          p.x < Math.max(this.sx(BASE_X_MIN), this.sx(BASE_X_MAX)) + 70
         ) {
           this.drag = 'slider';
           this.slideTo(p.x);
@@ -400,6 +469,20 @@ export class GameScene extends Phaser.Scene {
     }
     this.knob.setX(this.sx(x));
     this.drawAim(this.hint ? { ...this.hint, x } : null);
+    this.sendAim(x, 0, 0);
+  }
+
+  /** 好友对战：把母子位置和瞄准线同步给对手看（限频） */
+  private sendAim(x: number, angle: number, power: number, force = false) {
+    if (!this.net) return;
+    const now = Date.now();
+    if (!force && now - this.aimSentAt < 90) return;
+    this.aimSentAt = now;
+    this.net.send({
+      t: 'aim',
+      seq: this.netSeq,
+      a: [Math.round(x * 10) / 10, Math.round(angle * 1e4) / 1e4, Math.round(power * 1e3) / 1e3],
+    });
   }
 
   /** 往后拉：方向 = 指针 → 母子，力度 = 拉开的距离。 */
@@ -413,11 +496,18 @@ export class GameScene extends Phaser.Scene {
     if (dist < PULL_MIN) {
       this.shot = null;
       this.drawAim(null);
+      this.sendAim(st.x, 0, 0);
       return;
     }
     const power = Phaser.Math.Clamp((dist - PULL_MIN) / (PULL_MAX - PULL_MIN), MIN_POWER, 1);
-    this.shot = fixShot(this.s, { x: st.x, angle: Math.atan2(dy, dx), power });
+    // 屏幕方向 → 棋盘方向（倒着看时反过来）
+    this.shot = fixShot(this.s, {
+      x: st.x,
+      angle: Math.atan2(dy * this.fs, dx * this.fs),
+      power,
+    });
     this.drawAim(this.shot, { px, py });
+    this.sendAim(this.shot.x, this.shot.angle, this.shot.power);
   }
 
   private drawAim(shot: Shot | null, pull?: { px: number; py: number }) {
@@ -431,7 +521,7 @@ export class GameScene extends Phaser.Scene {
     const sx = this.sx(st.x);
     const sy = this.sy(st.y);
     // 提示：金色虚线是建议的一杆
-    if (this.hint && this.s.turn === HUMAN) {
+    if (this.hint && this.s.turn === this.me) {
       const hp = previewOf(this.s, { ...this.hint, x: st.x }, 3);
       g.lineStyle(6, 0xffc93c, 0.55);
       for (let i = 1; i < hp.path.length; i++)
@@ -447,13 +537,14 @@ export class GameScene extends Phaser.Scene {
         g.lineStyle(5, 0xffc93c, 0.8).lineBetween(
           cx,
           cy,
-          cx + hp.hit.dirX * 160,
-          cy + hp.hit.dirY * 160,
+          cx + hp.hit.dirX * this.fs * 160,
+          cy + hp.hit.dirY * this.fs * 160,
         );
       }
     }
     if (!shot) return;
-    const pv = previewOf(this.s, shot, this.hint ? 3 : 0);
+    // 免费线也画到第一次反弹，付费提示时画 3 次
+    const pv = previewOf(this.s, shot, this.hint ? 3 : 1);
     // 力度条：母子周围一圈
     const col = Phaser.Display.Color.Interpolate.ColorWithColor(
       Phaser.Display.Color.ValueToColor(0x5bba47),
@@ -462,29 +553,43 @@ export class GameScene extends Phaser.Scene {
       shot.power * 100,
     );
     const pc = Phaser.Display.Color.GetColor(col.r, col.g, col.b);
-    g.lineStyle(8, 0x0d1b2a, 0.5).strokeCircle(sx, sy, 34 * K + 12);
-    g.lineStyle(8, pc, 1).beginPath();
-    g.arc(sx, sy, 34 * K + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shot.power).strokePath();
+    const ring = 34 * K + 13;
+    g.lineStyle(11, 0x0d1b2a, 0.55).strokeCircle(sx, sy, ring);
+    g.lineStyle(9, pc, 1).beginPath();
+    g.arc(sx, sy, ring, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * shot.power).strokePath();
     if (pull) {
-      g.lineStyle(5, 0xffffff, 0.35).lineBetween(sx, sy, pull.px, pull.py);
+      g.lineStyle(7, 0x0d1b2a, 0.35).lineBetween(sx, sy, pull.px, pull.py);
+      g.lineStyle(4, 0xffffff, 0.55).lineBetween(sx, sy, pull.px, pull.py);
     }
-    // 瞄准点线
+    // 瞄准线：深色描边 + 亮白实线（反弹后变淡），线上再走一串亮点
+    const pts = pv.path.map((p) => ({ x: this.sx(p.x), y: this.sy(p.y) }));
+    for (let i = 1; i < pts.length; i++) {
+      const p0 = pts[i - 1]!;
+      const p1 = pts[i]!;
+      let ax = p0.x;
+      let ay = p0.y;
+      if (i === 1) {
+        const len0 = Math.hypot(p1.x - ax, p1.y - ay) || 1;
+        const k0 = Math.min(1, ring / len0);
+        ax += (p1.x - ax) * k0;
+        ay += (p1.y - ay) * k0;
+      }
+      const alpha = i === 1 ? 0.95 : 0.55;
+      g.lineStyle(13, 0x0d1b2a, 0.35 * alpha).lineBetween(ax, ay, p1.x, p1.y);
+      g.lineStyle(6, i === 1 ? 0xffffff : 0xfff3c4, alpha).lineBetween(ax, ay, p1.x, p1.y);
+    }
     let n = 0;
-    const gap = 22;
-    for (let i = 1; i < pv.path.length && n < this.aimDots.length; i++) {
-      const a = pv.path[i - 1]!;
-      const b = pv.path[i]!;
-      const ax = this.sx(a.x);
-      const ay = this.sy(a.y);
-      const bx = this.sx(b.x);
-      const by = this.sy(b.y);
-      const len = Math.hypot(bx - ax, by - ay);
-      for (let d = i === 1 ? 34 * K + 14 : 0; d < len && n < this.aimDots.length; d += gap) {
+    const gap = 26;
+    for (let i = 1; i < pts.length && n < this.aimDots.length; i++) {
+      const a = pts[i - 1]!;
+      const b = pts[i]!;
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      for (let d = i === 1 ? ring + 10 : 0; d < len && n < this.aimDots.length; d += gap) {
         const k = d / len;
-        this.aimDots[n++]!.setPosition(ax + (bx - ax) * k, ay + (by - ay) * k)
+        this.aimDots[n++]!.setPosition(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k)
           .setVisible(true)
-          .setScale(0.7)
-          .setAlpha(1 - n / (this.aimDots.length + 6));
+          .setScale(0.85)
+          .setAlpha(i === 1 ? 1 : 0.6);
       }
     }
     const end = pv.path[pv.path.length - 1]!;
@@ -493,24 +598,29 @@ export class GameScene extends Phaser.Scene {
     if (pv.hit) {
       this.ghost
         .setPosition(ex, ey)
-        .setScale((34 * K * 2.2) / 120)
+        .setScale((34 * K * 2.3) / 120)
+        .setAlpha(1)
         .setVisible(true);
+      g.fillStyle(0xffffff, 0.18).fillCircle(ex, ey, 34 * K);
       const cx = this.sx(pv.hit.cx);
       const cy = this.sy(pv.hit.cy);
-      const L = 50 + 110 * Math.min(1, pv.hit.speed / 1400);
-      g.lineStyle(5, 0xffffff, 0.9).lineBetween(cx, cy, cx + pv.hit.dirX * L, cy + pv.hit.dirY * L);
+      const L = 70 + 140 * Math.min(1, pv.hit.speed / 1400);
+      const dx = pv.hit.dirX * this.fs;
+      const dy = pv.hit.dirY * this.fs;
+      g.lineStyle(13, 0x0d1b2a, 0.35).lineBetween(cx, cy, cx + dx * L, cy + dy * L);
+      g.lineStyle(7, 0xffc93c, 1).lineBetween(cx, cy, cx + dx * L, cy + dy * L);
       this.head
-        .setPosition(cx + pv.hit.dirX * L, cy + pv.hit.dirY * L)
-        .setRotation(Math.atan2(pv.hit.dirY, pv.hit.dirX))
+        .setPosition(cx + dx * L, cy + dy * L)
+        .setRotation(Math.atan2(dy, dx))
         .setVisible(true)
-        .setScale(0.5);
-    } else if (pv.path.length > 1) {
-      const a = pv.path[pv.path.length - 2]!;
+        .setScale(0.62);
+    } else if (pts.length > 1) {
+      const a = pts[pts.length - 2]!;
       this.head
         .setPosition(ex, ey)
-        .setRotation(Math.atan2(end.y - a.y, end.x - a.x))
+        .setRotation(Math.atan2(ey - a.y, ex - a.x))
         .setVisible(true)
-        .setScale(0.6);
+        .setScale(0.7);
     }
   }
 
@@ -519,6 +629,18 @@ export class GameScene extends Phaser.Scene {
   private fire(shot: Shot) {
     this.hint = null;
     this.drawAim(null);
+    if (this.net) {
+      // 好友对战：出杆交给服务器算，收到 turn:move 再和对手同时播
+      this.sendAim(shot.x, shot.angle, shot.power, true);
+      if (!this.net.send({ t: 'turn', seq: this.netSeq, mv: shot })) {
+        toast(this, t('party.reconnecting'));
+        return;
+      }
+      this.netAwait = false;
+      vibrate(15);
+      this.refresh();
+      return;
+    }
     this.play(shoot(this.s, shot));
     vibrate(15);
     this.refresh();
@@ -537,9 +659,10 @@ export class GameScene extends Phaser.Scene {
     } else {
       this.acc = 0;
       if (
+        !this.net &&
         !this.ended &&
         this.s.phase === 'aim' &&
-        this.s.turn === AI &&
+        this.s.turn === this.opp &&
         !this.aiRunning &&
         !this.busy
       )
@@ -587,14 +710,14 @@ export class GameScene extends Phaser.Scene {
           if (e.kind !== 'striker') vibrate(20);
           break;
         case 'scored': {
-          const human = e.player === HUMAN;
+          const human = e.player === this.me;
           const c = this.cards[e.player]!;
           const im = c.coins[Math.min(c.coins.length - 1, e.total - 1)];
           if (im) {
             im.setVisible(true).setScale(0.6);
             this.tweens.add({ targets: im, scale: 0.34, duration: 300, ease: 'Back.Out' });
           }
-          if (human && e.by === HUMAN)
+          if (human && e.by === this.me)
             floatText(this, W / 2, BY + 60, '+1', { size: 54, color: '#5BBA47', depth: D_HUD });
           break;
         }
@@ -603,7 +726,7 @@ export class GameScene extends Phaser.Scene {
             this,
             W / 2,
             BY - 40,
-            t(e.player === HUMAN ? 'carrom.queenCover' : 'carrom.queenAi'),
+            t(e.player === this.me ? 'carrom.queenCover' : 'carrom.queenAi'),
             {
               size: 40,
               color: '#FF8A8A',
@@ -620,7 +743,7 @@ export class GameScene extends Phaser.Scene {
             depth: D_HUD,
             hold: 700,
           });
-          if (e.player === HUMAN) confetti(this, 50);
+          if (e.player === this.me) confetti(this, 50);
           break;
         case 'queenReturned':
           this.popBack(1);
@@ -641,7 +764,7 @@ export class GameScene extends Phaser.Scene {
           });
           break;
         case 'due':
-          if (e.player === HUMAN) toast(this, t('carrom.due', { n: e.count }));
+          if (e.player === this.me) toast(this, t('carrom.due', { n: e.count }));
           break;
         case 'coinReturned':
           this.popBack(e.id);
@@ -649,7 +772,7 @@ export class GameScene extends Phaser.Scene {
         case 'turn':
           settled = true;
           if (e.extra) {
-            if (e.player === HUMAN)
+            if (e.player === this.me)
               floatText(this, W / 2, BY + 200, t('carrom.again'), {
                 size: 40,
                 color: '#5BBA47',
@@ -659,7 +782,8 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'matchEnd':
           settled = true;
-          this.time.delayedCall(600, () => this.onMatchEnd(e.winner));
+          // 好友对战由服务器的 turn:end 出结算
+          if (!this.net) this.time.delayedCall(600, () => this.onMatchEnd(e.winner));
           break;
         default:
           break;
@@ -716,12 +840,380 @@ export class GameScene extends Phaser.Scene {
   }
 
   private persist() {
+    if (this.net) return; // 好友对战不进单机续玩存档
     const save = loadSave();
     save.resume = this.s.phase === 'over' ? null : this.s;
     saveJSON(SAVE_KEY, save);
   }
 
-  // ───────────────────────── AI
+  // ───────────────────────── this.opp
+
+  // ───────────────────────── 好友对战
+
+  /** 用 turn:sync 快照建对局状态（create 之前） */
+  private initNet(net: Party) {
+    this.offs.push(
+      net.follow((m) => {
+        this.netQueue.push(m);
+        this.netAt.push(Date.now());
+        void this.pump();
+      }),
+    );
+    const sync = this.netQueue.shift();
+    this.netAt.shift();
+    if (!sync || sync.t !== 'turn:sync') {
+      this.offs.forEach((f) => f());
+      this.offs = [];
+      this.net = null;
+      return;
+    }
+    this.applySync(sync);
+  }
+
+  private applySync(m: PartyMsg) {
+    const seats = m.seats as Array<{ seat: number; pid: string; name: string; bot: boolean }>;
+    this.s = m.state as MatchState;
+    this.netSeq = m.seq as number;
+    this.netRound = m.round as number;
+    this.netNames = ['', ''];
+    this.netPids = ['', ''];
+    for (const x of seats) {
+      this.netNames[x.seat] = x.name;
+      this.netPids[x.seat] = x.pid;
+    }
+    this.netBots = new Set(seats.filter((x) => x.bot).map((x) => x.seat));
+    this.me = (seats.find((x) => x.pid === this.net!.me)?.seat ?? 0) === 1 ? 1 : 0;
+    this.opp = this.me === 1 ? 0 : 1;
+    this.flip = this.me === 1;
+  }
+
+  private startNet() {
+    const net = this.net!;
+    this.offs.push(
+      net.on('emote', (m) => {
+        const seat = this.netPids.indexOf(m.pid as string);
+        if (seat >= 0) popEmote(this, W / 2 + 200, seat === this.me ? 1040 : 150, m.e as number);
+      }),
+      net.on('offline', () => this.status.setText(t('party.reconnecting'))),
+      // 服务器没收我这一杆（比如上一杆动画还没完）：还轮到我就让我重打
+      net.on('error', () =>
+        this.time.delayedCall(300, () => {
+          if (!this.ended && this.s.turn === this.me && this.s.phase === 'aim')
+            this.netAwait = true;
+          this.refresh();
+        }),
+      ),
+    );
+    this.add.existing(emoteBar(this, net, W / 2, 1240, 50).setDepth(D_HUD));
+    this.turnBar = this.add.graphics().setDepth(D_HUD + 1);
+    // 托管中点屏幕任意位置：告诉服务器我回来了
+    this.input.on('pointerdown', () => {
+      if (!this.netBots.has(this.me) || this.ended) return;
+      const now = Date.now();
+      if (now - this.backAt < 1000) return;
+      this.backAt = now;
+      net.send({ t: 'back' });
+    });
+    this.showAutoBanner(this.netBots.has(this.me));
+    const go = () => {
+      this.netReady = true;
+      void this.pump();
+    };
+    // 和服务器的开局倒计时一样长（LIMITS.countdownMs）
+    if (this.s.shotNo === 0) countdown(this, 3500, go);
+    else go();
+  }
+
+  private async pump() {
+    if (this.netBusy || !this.netReady) return;
+    this.netBusy = true;
+    try {
+      while (this.netQueue.length && !this.netGone) {
+        const m = this.netQueue.shift()!;
+        const at = this.netAt.shift() ?? Date.now();
+        // 落后了（切到后台回来、消息攒了一堆）：不播动画，直接跳到最新局面
+        const behind = Date.now() - at > 2500 || this.netQueue.length >= 3;
+        await this.applyNet(m, behind);
+      }
+    } finally {
+      this.netBusy = false;
+      this.refresh();
+    }
+  }
+
+  private async applyNet(m: PartyMsg, instant: boolean) {
+    switch (m.t) {
+      case 'turn:sync':
+        // 重连或再来一局：按新快照重建
+        if (m.round !== this.netRound || m.seq !== this.netSeq) this.scene.restart({ party: true });
+        return;
+      case 'turn:aim': {
+        if (m.seat !== this.opp || this.s.phase !== 'aim' || this.s.turn !== this.opp) return;
+        const [x, angle, power] = m.a as number[];
+        placeStriker(this.s, x!);
+        this.syncAll();
+        this.drawAim(power! > 0 ? { x: x!, angle: angle!, power: power! } : null);
+        return;
+      }
+      case 'turn:move': {
+        const seq = m.seq as number;
+        if (seq <= this.netSeq) return;
+        if (seq !== this.netSeq + 1) return this.scene.restart({ party: true });
+        this.netSeq = seq;
+        this.netAwait = false;
+        this.turnBar?.clear();
+        const final = m.state as MatchState;
+        const shot = m.mv as Shot;
+        if (!instant && this.s.phase === 'aim') {
+          // 对手的母子先滑到出杆的位置，亮一下瞄准线
+          if (m.seat === this.opp) {
+            placeStriker(this.s, shot.x);
+            this.syncAll();
+            this.drawAim(shot);
+            await this.wait(350);
+          }
+          this.drawAim(null);
+          placeStriker(this.s, shot.x);
+          this.play(shoot(this.s, shot, false));
+          vibrate(10);
+          this.refresh();
+          // update() 每帧推进物理；停稳后以服务器的局面为准
+          for (let i = 0; i < 400 && (this.s.phase as string) === 'moving' && !this.netGone; i++)
+            await this.wait(50);
+        }
+        if (!instant) {
+          // 本地重放和服务器算的应该一模一样；对不上（不同浏览器的 sin/cos 有极小差别）就以服务器为准
+          const off = final.board.discs.some((d, i) => {
+            const l = this.s.board.discs[i];
+            return !l || l.on !== d.on || Math.abs(l.x - d.x) > 0.5 || Math.abs(l.y - d.y) > 0.5;
+          });
+          if (off) console.warn('carrom: local replay differs from server, snapping');
+        }
+        this.s = final;
+        this.drawAim(null);
+        this.syncAll();
+        this.refresh();
+        return;
+      }
+      case 'turn:turn':
+        this.onNetTurn(m);
+        return;
+      case 'turn:seat': {
+        const seat = m.seat as number;
+        if (m.bot) this.netBots.add(seat);
+        else this.netBots.delete(seat);
+        this.cards[seat]?.box.setAlpha(m.bot ? 0.6 : 1);
+        if (seat === this.me) this.showAutoBanner(!!m.bot);
+        else if (m.bot) toast(this, `${this.netNames[seat] ?? ''}: ${t('party.auto')}`, 1400);
+        this.refresh();
+        return;
+      }
+      case 'turn:end':
+        await this.wait(400);
+        this.finishNet(m);
+        return;
+    }
+  }
+
+  private onNetTurn(m: PartyMsg) {
+    if (this.ended || this.s.phase === 'over' || m.seq !== this.netSeq) return;
+    const seat = m.seat as number;
+    const left = m.left as number;
+    const bar = this.turnBar!;
+    this.tweens.killTweensOf(bar);
+    bar.clear();
+    // 计时条：在当前出手方的卡片下沿慢慢缩短
+    const y = seat === this.me ? 1076 + 52 : 186 + 52;
+    const o = { k: 1 };
+    this.tweens.add({
+      targets: o,
+      k: 0,
+      duration: Math.max(1, left),
+      onUpdate: () => {
+        bar.clear();
+        bar.fillStyle(0x000000, 0.35).fillRoundedRect(W / 2 - 300, y, 600, 8, 4);
+        bar
+          .fillStyle(o.k < 0.25 ? 0xff6b5b : 0xffe14d, 1)
+          .fillRoundedRect(W / 2 - 300, y, Math.max(8, 600 * o.k), 8, 4);
+      },
+    });
+    if (seat === this.me && !this.netBots.has(this.me)) {
+      this.netAwait = true;
+      Sfx.play('turn');
+      vibrate(30);
+    }
+    this.refresh();
+  }
+
+  private showAutoBanner(on: boolean) {
+    this.autoBanner?.destroy();
+    this.autoBanner = undefined;
+    if (!on || this.ended) return;
+    const c = this.add.container(W / 2, BY).setDepth(D_HUD + 5);
+    const tx = label(this, 0, 0, t('party.autoMe'), { size: 28, color: '#FFFFFF', wrap: W - 160 });
+    const bg = this.add.graphics();
+    const w = Math.min(W - 60, tx.width + 60);
+    const h = tx.height + 28;
+    bg.fillStyle(0x000000, 0.7).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    bg.lineStyle(3, 0xffe14d, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    c.add([bg, tx]);
+    this.tweens.add({ targets: c, scale: 1.04, duration: 520, yoyo: true, repeat: -1 });
+    this.autoBanner = c;
+  }
+
+  private finishNet(m: PartyMsg) {
+    if (this.ended) return;
+    this.ended = true;
+    this.turnBar?.clear();
+    this.showAutoBanner(false);
+    this.refresh();
+    this.status.setText('');
+    const net = this.net!;
+    const rows = m.results as Array<{
+      pid: string;
+      name: string;
+      place: number;
+      seat: number;
+      score: number;
+    }>;
+    const mine = rows.find((r) => r.pid === net.me);
+    const won = mine?.place === 1;
+    if (won) {
+      Sfx.play('win');
+      confetti(this, 120);
+    } else Sfx.play('lose', { volume: 0.7 });
+    dim(this, 0.6).setDepth(800);
+    const ph = 600;
+    const panel = this.add.container(W / 2, H / 2).setDepth(801);
+    panel.add(makePanel(this, 620, ph));
+    let y = -ph / 2 + 80;
+    if (won) panel.add(this.add.image(0, y - 80, ATLAS, 'crown').setScale(1.1));
+    panel.add(
+      label(this, 0, y, won ? t('carrom.win') : t('carrom.wonBy', { name: rows[0]?.name ?? '' }), {
+        size: 46,
+        color: INK,
+        stroke: false,
+        maxWidth: 540,
+      }),
+    );
+    y += 90;
+    for (const r of rows) {
+      const pl = this.s.players[r.seat as 0 | 1];
+      const row = this.add.container(0, y);
+      const bg = this.add.graphics();
+      bg.fillStyle(r.pid === net.me ? 0x5bba47 : 0x1d2b53, r.pid === net.me ? 0.25 : 0.1);
+      bg.fillRoundedRect(-270, -38, 540, 76, 20);
+      row.add(bg);
+      row.add(
+        this.add
+          .image(-226, 0, ATLAS, r.seat === this.me ? HUMAN_AV : this.rival.av)
+          .setScale(0.52),
+      );
+      row.add(
+        label(this, -180, 0, r.pid === net.me ? t('carrom.you') : r.name, {
+          size: 30,
+          color: INK,
+          stroke: false,
+          align: 'left',
+          maxWidth: 230,
+        }).setOrigin(0, 0.5),
+      );
+      row.add(
+        this.add.image(80, 0, ATLAS, pl?.color === 'white' ? 'c_white' : 'c_black').setScale(0.45),
+      );
+      row.add(
+        label(this, 140, 0, `${r.score}/${this.s.coins}`, { size: 30, color: INK, stroke: false }),
+      );
+      if (pl?.queen) row.add(this.add.image(220, 0, ATLAS, 'c_queen').setScale(0.45));
+      panel.add(row);
+      y += 90;
+    }
+    const by = ph / 2 - 170;
+    panel.add(
+      net.isHost
+        ? makeButton(this, 0, by, t('party.rematch'), () => net.send({ t: 'start' }), {
+            width: 420,
+            height: 92,
+            fontSize: 34,
+          })
+        : label(this, 0, by, t('party.waitRematch'), {
+            size: 26,
+            color: '#5a6690',
+            stroke: false,
+            wrap: 540,
+          }),
+    );
+    panel.add(
+      makeButton(
+        this,
+        -150,
+        by + 100,
+        t('party.share'),
+        () =>
+          SunSDK.share({
+            kind: 'score',
+            score: mine?.score ?? 0,
+            detail: t('party.shareDetail', { place: mine?.place ?? '-', n: rows.length }),
+          }),
+        { width: 260, height: 84, fontSize: 28, style: 'secondary' },
+      ),
+    );
+    panel.add(
+      makeButton(this, 150, by + 100, t('party.room'), () => goto(this, 'Party', { back: true }), {
+        width: 260,
+        height: 84,
+        fontSize: 26,
+        style: 'plain',
+      }),
+    );
+    popIn(this, panel);
+  }
+
+  private confirmLeave() {
+    if (this.ended) {
+      this.net?.leave();
+      goto(this, 'Menu');
+      return;
+    }
+    const shade = dim(this, 0.55).setDepth(900);
+    const panel = this.add.container(W / 2, H / 2).setDepth(901);
+    panel.add(makePanel(this, 560, 360));
+    panel.add(
+      label(this, 0, -90, t('party.leaveAskTurns'), {
+        size: 34,
+        color: INK,
+        stroke: false,
+        wrap: 480,
+      }),
+    );
+    panel.add(
+      makeButton(
+        this,
+        -130,
+        80,
+        t('party.leave'),
+        () => {
+          this.net?.leave();
+          goto(this, 'Menu');
+        },
+        { width: 230, height: 88, style: 'plain' },
+      ),
+    );
+    panel.add(
+      makeButton(
+        this,
+        130,
+        80,
+        t('common.back'),
+        () => {
+          shade.destroy();
+          panel.destroy();
+        },
+        { width: 230, height: 88 },
+      ),
+    );
+    popIn(this, panel);
+  }
 
   private wait(ms: number) {
     return new Promise<void>((res) => this.time.delayedCall(ms, res));
@@ -735,13 +1227,18 @@ export class GameScene extends Phaser.Scene {
     const undoable = !!this.undoChip && canUndo(this.s) && this.s.undos < MAX_UNDO;
     await this.wait(undoable ? 1800 : 700);
     while (this.holdAi) await this.wait(100);
-    if (token !== this.aiToken || this.ended || this.s.turn !== AI || this.s.phase !== 'aim') {
+    if (
+      token !== this.aiToken ||
+      this.ended ||
+      this.s.turn !== this.opp ||
+      this.s.phase !== 'aim'
+    ) {
       this.aiRunning = false;
       return;
     }
     this.aiSliding = true;
     this.refresh();
-    const choice = chooseShot(this.s, this.s.players[AI].level ?? 'normal', {
+    const choice = chooseShot(this.s, this.s.players[this.opp].level ?? 'normal', {
       seed: this.s.shotNo,
       maxMs: 300,
     });
@@ -770,7 +1267,7 @@ export class GameScene extends Phaser.Scene {
     }
     await this.wait(250);
     this.drawAim(null);
-    if (!this.ended && this.s.phase === 'aim' && this.s.turn === AI)
+    if (!this.ended && this.s.phase === 'aim' && this.s.turn === this.opp)
       this.play(shoot(this.s, choice.shot));
     this.aiSliding = false;
     this.aiRunning = false;
@@ -831,7 +1328,12 @@ export class GameScene extends Phaser.Scene {
 
   private onMatchEnd(winner: number) {
     if (this.ended) return;
-    if (winner === AI && sdkReady() && canContinue(this.s, HUMAN) && this.s.revives < MAX_REVIVE) {
+    if (
+      winner === this.opp &&
+      sdkReady() &&
+      canContinue(this.s, this.me) &&
+      this.s.revives < MAX_REVIVE
+    ) {
       this.busy = true;
       showRevive(this, {
         title: t('carrom.reviveTitle'),
@@ -839,7 +1341,7 @@ export class GameScene extends Phaser.Scene {
         level: this.s.revives + 1,
         onRevive: () => {
           this.busy = false;
-          this.play(continueMatch(this.s, HUMAN));
+          this.play(continueMatch(this.s, this.me));
           Sfx.play('shield');
           this.syncAll();
           this.refresh();
@@ -860,7 +1362,7 @@ export class GameScene extends Phaser.Scene {
     this.ended = true;
     this.refresh();
     this.status.setText('');
-    const r = resultOf(this.s, HUMAN);
+    const r = resultOf(this.s, this.me);
     const sum = applyResult(loadSave(), r, true);
     saveJSON(SAVE_KEY, sum.save);
     const level = sum.rankAfter.id + 1;
@@ -886,11 +1388,11 @@ export class GameScene extends Phaser.Scene {
       }),
     );
     y += 90;
-    for (const p of [HUMAN, AI]) {
+    for (const p of [this.me, this.opp]) {
       const pl = this.s.players[p as 0 | 1];
       const row = this.add.container(0, y);
       const bg = this.add.graphics();
-      bg.fillStyle(p === HUMAN ? 0x5bba47 : 0x1d2b53, p === HUMAN ? 0.25 : 0.1).fillRoundedRect(
+      bg.fillStyle(p === this.me ? 0x5bba47 : 0x1d2b53, p === this.me ? 0.25 : 0.1).fillRoundedRect(
         -270,
         -38,
         540,
@@ -899,10 +1401,10 @@ export class GameScene extends Phaser.Scene {
       );
       row.add(bg);
       row.add(
-        this.add.image(-226, 0, ATLAS, p === HUMAN ? HUMAN_AV : this.rival.av).setScale(0.52),
+        this.add.image(-226, 0, ATLAS, p === this.me ? HUMAN_AV : this.rival.av).setScale(0.52),
       );
       row.add(
-        label(this, -180, 0, p === HUMAN ? t('carrom.you') : this.rival.name, {
+        label(this, -180, 0, p === this.me ? t('carrom.you') : this.rival.name, {
           size: 30,
           color: INK,
           stroke: false,

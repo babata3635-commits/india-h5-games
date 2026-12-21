@@ -23,7 +23,7 @@ export interface Member {
 export interface RoomView {
   code: string;
   gameId: string;
-  kind: 'race' | 'ludo';
+  kind: 'race' | 'ludo' | 'turns';
   host: string;
   status: 'lobby' | 'playing' | 'ended';
   round: number;
@@ -107,6 +107,10 @@ export function clearRoomFromUrl() {
 
 let currentParty: Party | null = null;
 export const getParty = () => currentParty;
+
+/** 对局消息（对局场景用 follow 收）：race:* / ludo:* / turn:* */
+const isGameMsg = (t: string) =>
+  t.startsWith('race:') || t.startsWith('ludo:') || t.startsWith('turn:');
 
 export async function createRoom(
   gameId: string,
@@ -200,7 +204,7 @@ export class Party {
   follow(cb: Cb): () => void {
     for (const m of this.gameLog) cb(m);
     return this.on('*', (m) => {
-      if (m.t.startsWith('race:') || m.t.startsWith('ludo:')) cb(m);
+      if (isGameMsg(m.t)) cb(m);
     });
   }
 
@@ -246,8 +250,8 @@ export class Party {
         return;
       }
       if (m.t === 'room') this.room = m as unknown as RoomView;
-      if (m.t === 'race:start' || m.t === 'ludo:sync') this.gameLog = [m];
-      else if (m.t.startsWith('race:') || m.t.startsWith('ludo:')) this.gameLog.push(m);
+      if (m.t === 'race:start' || m.t === 'ludo:sync' || m.t === 'turn:sync') this.gameLog = [m];
+      else if (isGameMsg(m.t) && m.t !== 'turn:aim') this.gameLog.push(m);
       if (m.t === 'pong' && typeof m.now === 'number') this.skew = m.now - Date.now();
       this.emit(m);
     };

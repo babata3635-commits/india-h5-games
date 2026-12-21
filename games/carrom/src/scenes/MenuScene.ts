@@ -4,6 +4,8 @@ import { fadeIn, goto, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { loadJSON } from '../../../_kit/src/storage';
 import { addBackground } from '../../../_kit/src/tdui';
+import { roomFromUrl } from '../../../_kit/src/party';
+import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import {
   audioButtons,
   dim,
@@ -29,6 +31,8 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create() {
+    // 点邀请链接进来：直接进房间
+    if (autoJoin(this, roomFromUrl())) return;
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     addBackground(this, 'bg_carrom');
@@ -203,10 +207,16 @@ export class MenuScene extends Phaser.Scene {
 
     sunPill(this, 20, 62);
     audioButtons(this, W - 56, 62, 72);
-    makeButton(this, W / 2, H - 62, t('carrom.rulesBtn'), () => showRules(this), {
-      width: 260,
+    makeButton(this, W / 2 - 145, H - 62, t('carrom.rulesBtn'), () => showRules(this), {
+      width: 250,
       height: 70,
       style: 'secondary',
+      fontSize: 28,
+    });
+    // 好友对战：两人轮流出杆，服务器判定
+    makeButton(this, W / 2 + 140, H - 62, `⚔ ${t('party.battle')}`, () => openFriendsBattle(this), {
+      width: 290,
+      height: 70,
       fontSize: 28,
     });
   }

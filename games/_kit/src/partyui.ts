@@ -24,7 +24,7 @@ export interface PartyGame {
   gameId: string;
   /** 菜单场景 key（离开房间回到这里） */
   menu: string;
-  /** 对局场景 key：收到 race:start / ludo:sync 时启动，data = { party: true } */
+  /** 对局场景 key：收到 race:start / ludo:sync / turn:sync 时启动，data = { party: true } */
   play: string;
   /** 画背景 */
   background(scene: Phaser.Scene): void;
@@ -309,6 +309,7 @@ export class PartyScene extends Phaser.Scene {
       p.on('error', (m) => toast(this, failText(m.code as string))),
       p.on('race:start', () => this.toGame()),
       p.on('ludo:sync', () => this.toGame()),
+      p.on('turn:sync', () => this.toGame()),
     );
     if (p.room) this.render();
   }
