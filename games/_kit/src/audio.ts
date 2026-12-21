@@ -27,13 +27,16 @@ const commonUrls = import.meta.glob<string>('../../../content/art/audio/*.{ogg,m
   import: 'default',
 });
 
-/** 体积大又不影响开局的音频（背景音乐约 200KB）：不放进加载条，进菜单后在后台下载。 */
-const DEFERRED_KEYS = new Set(['music']);
+/**
+ * 体积大又不影响开局的音频（背景音乐约 200KB）：不放进加载条，进菜单后在后台下载。
+ * music 和 music_<场景>（比如 music_venue）都算。
+ */
+const isDeferred = (key: string) => key === MUSIC || key.startsWith('music_');
 const deferred: Record<string, string[]> = {};
 
 export function queueAudio(scene: Phaser.Scene, urls: Record<string, string>) {
   for (const [key, list] of Object.entries(audioSources(urls))) {
-    if (DEFERRED_KEYS.has(key)) deferred[key] = list;
+    if (isDeferred(key)) deferred[key] = list;
     else scene.load.audio(key, list);
   }
 }
@@ -86,6 +89,8 @@ class SfxPlayer {
    * 文件在后台下载解码；静音或关了音乐时不播放，打开后自动接上。浏览器音频未解锁时等解锁后再开始。
    */
   music(key = MUSIC, volume = 0.35) {
+    // 换曲：先停掉上一首（同一首不打断）
+    if (key !== this.musicKey) this.game?.sound.get(this.musicKey)?.stop();
     this.musicKey = key;
     this.musicVolume = volume;
     this.wantMusic = true;
