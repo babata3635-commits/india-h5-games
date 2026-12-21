@@ -156,7 +156,7 @@ describe('弹窗广告配置', () => {
       401,
     );
     const all = await t.call('GET', '/admin/settings', { token: ADMIN });
-    expect(Object.keys(all.json)).toEqual(['bonus', 'ads', 'tracking']);
+    expect(Object.keys(all.json)).toEqual(['bonus', 'ads', 'hype', 'tracking']);
   });
 
   it('第三方广告代码模式', async () => {
@@ -171,5 +171,33 @@ describe('弹窗广告配置', () => {
     const ads = (await t.call('GET', '/promo')).json.ads;
     expect(ads.creatives).toEqual([]);
     expect(ads.code).toContain('ads.example.com');
+  });
+});
+
+describe('人气展示设置', () => {
+  it('默认关；打开后大厅能读到范围；下限不能大于上限；不影响排行榜', async () => {
+    await t.db.prepare(`DELETE FROM app_settings WHERE key = 'hype'`).run();
+    expect((await t.call('GET', '/promo')).json.hype).toEqual({ enabled: false });
+    const bad = await t.call('PUT', '/admin/settings/hype', {
+      token: ADMIN,
+      body: { enabled: true, onlineMin: 500, onlineMax: 100 },
+    });
+    expect(bad.status).toBe(400);
+    const put = await t.call('PUT', '/admin/settings/hype', {
+      token: ADMIN,
+      body: { enabled: true, onlineMin: 1200, onlineMax: 4800, ticker: false },
+    });
+    expect(put.status).toBe(200);
+    expect((await t.call('GET', '/promo')).json.hype).toEqual({
+      enabled: true,
+      onlineMin: 1200,
+      onlineMax: 4800,
+      perGame: true,
+      ticker: false,
+    });
+    expect((await t.call('PUT', '/admin/settings/hype', { body: { enabled: true } })).status).toBe(
+      401,
+    );
+    await t.db.prepare(`DELETE FROM app_settings WHERE key = 'hype'`).run();
   });
 });

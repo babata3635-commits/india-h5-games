@@ -38,3 +38,8 @@ button,input { font:inherit; }
 @keyframes vip-spin-rev { to { transform: rotate(-360deg); } }
 .vip-spin-rev { animation: vip-spin-rev 20s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .vip-spin-rev { animation: none !important; } }
+
+/* 人气展示：动态滚动条每条从下往上滑入 */
+@keyframes hype-in { from { transform: translateY(70%); opacity: 0; } to { transform: none; opacity: 1; } }
+.hype-in { animation: hype-in .45s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .hype-in { animation: none; } }

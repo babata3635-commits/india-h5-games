@@ -41,6 +41,28 @@ export interface AdSettings {
   code: string;
 }
 
+/**
+ * 人气展示（用户 12-21 要求「让站点看起来热闹」）：大厅按这里的范围显示在线人数、
+ * 每款自研游戏「正在玩」人数和首页动态滚动条。数字在大厅按印度时间和分钟算出来（不写库），
+ * 不碰账本、余额、排行榜（排行榜按名次发奖励 Key，必须是真实数据）。默认关。
+ */
+export interface HypeSettings {
+  enabled: boolean;
+  /** 全站在线人数：凌晨接近下限，晚上 9 点左右接近上限 */
+  onlineMin: number;
+  onlineMax: number;
+  /** 自研游戏卡片上显示「N 人在玩」（按在线人数分到各游戏） */
+  perGame: boolean;
+  /** 首页动态滚动条（某某刚通过第几关、升到 VIP 几），不含竞猜输赢 */
+  ticker: boolean;
+  /** 排行榜人气（单独开关，不受 enabled 影响）：在消耗榜前八里混入虚拟玩家，只展示，不领奖 */
+  leaderboard: boolean;
+  /** 虚拟玩家人数（1–8） */
+  leaderboardBots: number;
+  /** 日榜第一名的虚拟消耗（周期结束时大约到这个数），周榜 ×4 */
+  leaderboardTopDay: number;
+}
+
 /** 广告像素和服务端回传（埋点见 tracking.ts）。ID 都是公开的；回传用的密钥放在 Worker secret 里，不在这里。 */
 export interface TrackingSettings {
   /** 总开关：关掉时大厅不加载任何像素，也不回传（自己的埋点统计照常） */
@@ -79,6 +101,16 @@ export const DEFAULTS = {
     creatives: [],
     code: '',
   } as AdSettings,
+  hype: {
+    enabled: false,
+    onlineMin: 800,
+    onlineMax: 3_000,
+    perGame: true,
+    ticker: true,
+    leaderboard: false,
+    leaderboardBots: 5,
+    leaderboardTopDay: 800_000,
+  } as HypeSettings,
   tracking: {
     enabled: false,
     metaPixelId: '',
@@ -142,6 +174,21 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       guestStart: intIn(o.guestStart, 'guestStart', 0, 10_000_000),
       register: intIn(o.register, 'register', 0, 10_000_000),
       perIpPerDay: intIn(o.perIpPerDay, 'perIpPerDay', 0, 10_000),
+    };
+  }
+  if (key === 'hype') {
+    const onlineMin = intIn(o.onlineMin, 'onlineMin', 0, 10_000_000);
+    const onlineMax = intIn(o.onlineMax, 'onlineMax', 0, 10_000_000);
+    if (onlineMax < onlineMin) throw bad('onlineMax must be ≥ onlineMin');
+    return {
+      enabled: boolOf(o.enabled, 'enabled'),
+      onlineMin,
+      onlineMax,
+      perGame: boolOf(o.perGame, 'perGame'),
+      ticker: boolOf(o.ticker, 'ticker'),
+      leaderboard: boolOf(o.leaderboard, 'leaderboard'),
+      leaderboardBots: intIn(o.leaderboardBots, 'leaderboardBots', 1, 8),
+      leaderboardTopDay: intIn(o.leaderboardTopDay, 'leaderboardTopDay', 1000, 1_000_000_000),
     };
   }
   if (key === 'tracking') {
@@ -221,6 +268,19 @@ export async function publicAds(db: D1Database) {
     ...a,
     creatives: a.source === 'images' ? a.creatives.filter((c) => c.enabled) : [],
     code: a.source === 'code' ? a.code : '',
+  };
+}
+
+/** 给大厅的人气展示配置：关掉时只回 enabled:false。 */
+export async function publicHype(db: D1Database) {
+  const h = await getSetting(db, 'hype');
+  if (!h.enabled) return { enabled: false };
+  return {
+    enabled: true,
+    onlineMin: h.onlineMin,
+    onlineMax: h.onlineMax,
+    perGame: h.perGame,
+    ticker: h.ticker,
   };
 }
 
