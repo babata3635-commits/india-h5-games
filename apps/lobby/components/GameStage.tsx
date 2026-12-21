@@ -7,10 +7,19 @@ import GameRenderer from "@/components/GameRenderer";
 import FullscreenButton from "@/components/FullscreenButton";
 import ItemBar from "@/components/ItemBar";
 import { POSTERS } from "@/lib/posters";
-import { getBalance, useStore } from "@/lib/store";
+import { getBalance, getUser, useStore } from "@/lib/store";
+import { useI18n } from "@/lib/i18n";
+import { useUI } from "@/lib/ui";
+import GuestGate from "@/components/GuestGate";
+import { GUEST_GATE_ON, GUEST_SECONDS, addGuestSeconds, checkLevelProgress, gateMode, guestLimitReached, guestSeconds, type GateMode } from "@/lib/guest-gate";
+import type { ProgressPayload, SpendPrompt } from "@khelo/sun-sdk";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import { SunMark } from "@/components/SunMark";
 import HowToPlay, { HowToButton, hasHowTo, hasSeenHowTo, markHowToSeen } from "@/components/HowToPlay";
+import PopupAd from "@/components/PopupAd";
+import { claimGuestStartBonus } from "@/lib/guest-bonus";
+import { usePromo } from "@/lib/promo";
+import { recordAdShown, shouldShowAd, type AdTrigger } from "@/lib/ads";
 
 function useTheater() {
   const [theater, setTheater] = useState(false);
@@ -62,6 +71,100 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   useEffect(() => { if (guided && !hasSeenHowTo(game.slug)) setHowto(true); }, [guided, game.slug]);
   const closeHowto = useCallback(() => { markHowToSeen(game.slug); setHowto(false); }, [game.slug]);
 
+  // 游客试玩限制（见 lib/guest-gate.ts）
+  const { t } = useI18n();
+  const { modalOpen, openRedeem } = useUI();
+  const isGuest = useStore(() => { const u = getUser(); return !u || u.method === "guest"; }, false);
+  const guest = GUEST_GATE_ON && isGuest;
+  const guestRef = useRef(guest);
+  guestRef.current = guest;
+  const sdk = !!game.sdkGameId;
+  const mode = gateMode(game.slug, sdk);
+  const [blockedAtStart, setBlockedAtStart] = useState(false); // 打开页面时额度就已经用完：不加载游戏
+  const [hit, setHit] = useState<GateMode | null>(null); // 这次玩着玩着用完了（关卡/时长/Sun 花完）
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    setHit(null);
+    setBlockedAtStart(GUEST_GATE_ON && guestLimitReached(game.slug, sdk));
+    setLeft(GUEST_SECONDS - guestSeconds(game.slug));
+  }, [game.slug, sdk]);
+  const gated = guest && (hit !== null || blockedAtStart);
+  const gateShown: GateMode = hit ?? mode;
+
+  // 弹窗广告（后台「运营设置」）：进游戏时、一局结束时，按频率限制弹出
+  const promo = usePromo();
+  const [ad, setAd] = useState(false);
+  const adRef = useRef(false);
+  adRef.current = ad;
+  const promoRef = useRef(promo);
+  promoRef.current = promo;
+  const isGuestRef = useRef(isGuest);
+  isGuestRef.current = isGuest;
+  const tryAd = useCallback((trigger: AdTrigger) => {
+    if (adRef.current || !shouldShowAd(promoRef.current?.ads, trigger, !isGuestRef.current)) return;
+    recordAdShown();
+    setAd(true);
+  }, []);
+  const closeAd = useCallback(() => setAd(false), []);
+
+  const modalRef = useRef(modalOpen);
+  modalRef.current = modalOpen;
+  useEffect(() => {
+    if (!guest || gated || mode !== "time" || !loaded) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible" || modalRef.current || adRef.current) return;
+      const n = addGuestSeconds(game.slug, 1);
+      setLeft(GUEST_SECONDS - n);
+      if (n >= GUEST_SECONDS) setHit("time");
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [guest, gated, mode, loaded, game.slug]);
+  const onProgress = useCallback((p: ProgressPayload) => {
+    if (guestRef.current && checkLevelProgress(game.slug, p)) setHit("levels");
+  }, [game.slug]);
+  // 游客要花 Sun 时余额不够（送的 Sun 花完了）：挡住要求注册，不直接弹兑换窗口。
+  // 游戏那边的扣费先挂着：注册/登录后（拿到注册奖励）当作"可能够了"让游戏再试一次；
+  // 点"我有 Key"就打开兑换窗口，兑换结果交回游戏。
+  const { promptRedeem } = useUI();
+  const pending = useRef<{ resolve: (ok: boolean) => void; prompt: SpendPrompt | null } | null>(null);
+  const settle = useCallback((ok: boolean) => {
+    const p = pending.current;
+    pending.current = null;
+    p?.resolve(ok);
+  }, []);
+  const onOutOfSun = useCallback((prompt: SpendPrompt | null) => {
+    if (!guestRef.current) return null;
+    settle(false);
+    setHit("sun");
+    return new Promise<boolean>((resolve) => { pending.current = { resolve, prompt }; });
+  }, [settle]);
+  const gateRedeem = useCallback(() => {
+    setHit(null);
+    const p = pending.current;
+    pending.current = null;
+    if (p?.prompt) void promptRedeem(p.prompt).then(p.resolve);
+    else { p?.resolve(false); openRedeem(); }
+  }, [openRedeem, promptRedeem]);
+  useEffect(() => { if (!guest) settle(true); }, [guest, settle]); // 登录了：让游戏重新查余额
+  useEffect(() => () => settle(false), [game.slug, settle]);
+  const onGameOver = useCallback(() => {
+    window.setTimeout(() => tryAd("over"), 1200); // 让结算画面先出来
+  }, [tryAd]);
+
+  // 游客第一次启动游戏：领见面礼（服务端按 IP 限制），领到先放动画；然后看要不要弹进场广告
+  const enteredRef = useRef("");
+  useEffect(() => {
+    if (!loaded || howto || enteredRef.current === game.slug) return; // 等首次指引关掉再说
+    enteredRef.current = game.slug;
+    let timer = 0;
+    void (isGuest ? claimGuestStartBonus() : Promise.resolve(false)).then((granted) => {
+      timer = window.setTimeout(() => tryAd("enter"), granted ? 3300 : 800);
+    });
+    return () => window.clearTimeout(timer);
+  }, [loaded, howto, isGuest, game.slug, tryAd]);
+  // 外部游戏没法暂停，额度用完就卸掉；自研游戏只暂停，登录后接着玩
+  const showGame = !gated || (!blockedAtStart && sdk);
+
   useEffect(() => {
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFs);
@@ -87,6 +190,11 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
           <div className={`mb-3 flex items-center justify-between gap-2 ${fullscreen ? "px-1" : ""}`}>
             <span className="text-xs font-black uppercase tracking-widest text-[#8f83a8]">Live stage</span>
             <div className="flex items-center gap-2">
+              {guest && mode === "time" && !gated && left !== null && left <= 120 && (() => {
+                const clock = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, "0")}`;
+                const label = t("gateLeft").replace("{m}:{s}", clock);
+                return <span title={label} aria-label={label} className="whitespace-nowrap rounded-full bg-[#3a2408] px-3 py-1.5 text-xs font-black tabular-nums text-[#f6c453]" data-testid="guest-timer">⏳ {clock}</span>;
+              })()}
               {guided && <HowToButton onClick={() => setHowto(true)} />}
               <button onClick={toggleTheater} className={`rounded-full px-4 py-2 text-xs font-black transition-colors ${theater ? "bg-[#f6c453] text-[#1a1024]" : "bg-[#241d31] text-[#f6c453] hover:bg-[#2a2037]"}`}> Theater {theater ? "✕" : "▭"}</button>
               <FullscreenButton />
@@ -103,12 +211,14 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
                 </div>
               </div>
             )}
-            {howto && <HowToPlay game={game} onClose={closeHowto} />}
-            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} />
+            {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
+            {gated && <GuestGate mode={gateShown} onRedeem={gateShown === "sun" ? gateRedeem : undefined} />}
+            {showGame && <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onOutOfSun={onOutOfSun} paused={gated || ad} />}
           </div>
         </div>
       </div>
       {fullscreen && <FloatBall />}
+      {ad && promo?.ads.enabled && <PopupAd cfg={promo.ads} onClose={closeAd} />}
     </>
   );
 }

@@ -56,7 +56,7 @@ interface Envelope {
 | ---------- | --------------------------------- | -------- | ---------------------------- |
 | `init`     | `{ gameId, sdkVersion }`          | 是       | 5 秒                         |
 | `spend`    | `{ item, level?, clientOrderId }` | 是       | 120 秒（含玩家看弹窗的时间） |
-| `progress` | `{ level, score }`                | 否       | —                            |
+| `progress` | `{ level, score, cleared? }`      | 否       | —                            |
 | `gameOver` | `{ level, score }`                | 否       | —                            |
 
 ### 大厅 → 游戏
@@ -133,3 +133,5 @@ SDK 把 `spend` 的结果转换成 `{ ok:true, ticket, balance }` / `{ ok:false,
 - `v` 是协议主版本号。不兼容改动才升级，并在本文件写迁移说明。
 - 兼容改动（新增可选字段、新增消息类型）不升级 `v`；收到不认识的 `type` 一律忽略。
 - 大厅收到 `v` 不等于自己支持的版本时，对请求返回 `error.code = 'error'`、`message = 'unsupported_version'`。
+
+`progress` / `gameOver` 的 `cleared`（可选）：玩家累计已通过的关卡数。有关卡的游戏应该报，大厅的游客试玩限制（apps/lobby/lib/guest-gate.ts）据此在通关第 2 关后要求登录；不报时按 `level > 2` 判断。

@@ -9,6 +9,7 @@ import {
   recordPlay,
   setFavorite,
   signInWithIdentity,
+  callerState,
   slug,
   updateProfile,
   checkAuth,
@@ -86,6 +87,8 @@ import {
   type UserFilter,
 } from './moderation';
 import { authPartner, issueKey, issueStatus, type PartnerConfig } from './partner';
+import { grantBonus } from './bonus';
+import { SETTING_KEYS, getSetting, publicAds, putSetting, type SettingKey } from './settings';
 import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
 import { enforce, hit, peek } from './ratelimit';
 import {
@@ -174,6 +177,18 @@ export function originAllowed(allowed: string | undefined, origin: string): bool
     }
   }
   return false;
+}
+
+/** 注册成功（新账号或游客升级）后发注册奖励，结果放进返回值的 bonus 字段。 */
+async function withRegisterBonus<R extends { userId: string; isNew: boolean; upgraded: boolean }>(
+  c: C,
+  r: R,
+) {
+  const bonus =
+    r.isNew || r.upgraded
+      ? await grantBonus(c.env.DB, r.userId, 'register', ip(c), Date.now())
+      : null;
+  return c.json({ ...r, bonus });
 }
 
 export function createApp() {
@@ -279,6 +294,7 @@ export function createApp() {
     '/v1/transfers',
     '/v1/players/*',
     '/v1/party/ticket',
+    '/v1/bonus/*',
   ])
     app.use(p, auth);
 
@@ -312,7 +328,8 @@ export function createApp() {
    */
   app.post('/v1/auth/password/register', async (c) => {
     const b = await body(c);
-    return c.json(
+    return withRegisterBonus(
+      c,
       await registerWithPassword(
         c.env,
         checkPassword(b.password),
@@ -356,7 +373,10 @@ export function createApp() {
       str(b.code, 'code', 12),
       now,
     );
-    return c.json(await signInWithIdentity(c.env, channel, target, await readAuth(c), now));
+    return withRegisterBonus(
+      c,
+      await signInWithIdentity(c.env, channel, target, await readAuth(c), now),
+    );
   });
 
   app.post('/v1/auth/google', async (c) => {
@@ -369,7 +389,29 @@ export function createApp() {
       c.env.GOOGLE_CLIENT_ID,
       now,
     );
-    return c.json(await signInWithIdentity(c.env, 'google', claims.sub, await readAuth(c), now));
+    return withRegisterBonus(
+      c,
+      await signInWithIdentity(c.env, 'google', claims.sub, await readAuth(c), now),
+    );
+  });
+
+  // ---------- 新人奖励、广告配置 ----------
+
+  /** 游客第一次启动游戏：送新人奖励（每个账号一次，同 IP 每天有上限）。注册账号不发。 */
+  app.post('/v1/bonus/guest-start', async (c) => {
+    const st = await callerState(c.env.DB, c.get('auth'));
+    if (!st.guest) return c.json({ granted: false, reason: 'not_guest' });
+    return c.json(await grantBonus(c.env.DB, c.get('userId'), 'guest-start', ip(c), Date.now()));
+  });
+
+  /** 大厅要的公开运营配置：新人奖励金额（文案里显示）和弹窗广告设置。不用登录。 */
+  app.get('/v1/promo', async (c) => {
+    c.header('cache-control', 'public, max-age=60');
+    const b = await getSetting(c.env.DB, 'bonus');
+    return c.json({
+      bonus: { guestStart: b.guestStart, register: b.register },
+      ads: await publicAds(c.env.DB),
+    });
   });
 
   app.post('/v1/auth/logout', async (c) => {
@@ -1001,6 +1043,22 @@ export function createApp() {
     else await unbanUser(c.env.DB, id, null, Date.now());
     await audit(c, 'user.status', { userId: id, status });
     return c.json({ ok: true });
+  });
+
+  // ---------- 运营设置（新人奖励、弹窗广告） ----------
+
+  app.get('/v1/admin/settings', async (c) => {
+    const out: Record<string, unknown> = {};
+    for (const k of SETTING_KEYS) out[k] = await getSetting(c.env.DB, k);
+    return c.json(out);
+  });
+
+  app.put('/v1/admin/settings/:key', async (c) => {
+    const key = c.req.param('key') as SettingKey;
+    if (!SETTING_KEYS.includes(key)) throw new ApiError('NOT_FOUND', 'unknown setting');
+    const v = await putSetting(c.env.DB, key, await body(c), Date.now());
+    await audit(c, `settings.${key}`, v);
+    return c.json(v);
   });
 
   // ---------- 用户管理 ----------

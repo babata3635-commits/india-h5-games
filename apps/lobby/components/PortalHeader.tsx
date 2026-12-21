@@ -1,4 +1,5 @@
 "use client";
+import { useCountUp } from "@/lib/count-up";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -62,7 +63,7 @@ export default function PortalHeader() {
   const { t, lang, switchLang, href } = useI18n();
   const { openAuth, openRedeem } = useUI();
   const user = useStore<User | null>(getUser, null);
-  const balance = useStore(getBalance, 0);
+  const balance = useCountUp(useStore(getBalance, 0));
   const vip = useStore(getVip, null);
   const musicOff = useMusicOff();
   const [menu, setMenu] = useState(false);

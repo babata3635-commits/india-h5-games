@@ -30,7 +30,7 @@ import {
   type Tile,
   type TurnResult,
 } from '../logic/board';
-import { LEVELS, recordWin } from '../levels';
+import { LEVELS, clearedCount, recordWin } from '../levels';
 
 const CELL = 92;
 const TILE_SCALE = 0.68;
@@ -881,7 +881,11 @@ export class GameScene extends Phaser.Scene {
       Sfx.play('sun_spend');
       this.ended = true;
       recordWin(this.levelId, 1);
-      SunSDK.reportProgress({ level: this.levelId, score: this.board.score });
+      SunSDK.reportProgress({
+        level: this.levelId,
+        score: this.board.score,
+        cleared: clearedCount(),
+      });
       goto(this, this.levelId < LEVELS.length ? 'Game' : 'Menu', { level: this.levelId + 1 });
       return;
     }
@@ -910,8 +914,12 @@ export class GameScene extends Phaser.Scene {
     }
     const stars = this.board.stars();
     recordWin(this.levelId, stars);
-    SunSDK.reportProgress({ level: this.levelId, score: this.board.score });
-    SunSDK.gameOver({ level: this.levelId, score: this.board.score });
+    SunSDK.reportProgress({
+      level: this.levelId,
+      score: this.board.score,
+      cleared: clearedCount(),
+    });
+    SunSDK.gameOver({ level: this.levelId, score: this.board.score, cleared: clearedCount() });
     await this.wait(250);
 
     dim(this, 0.55).setDepth(300);
@@ -985,7 +993,7 @@ export class GameScene extends Phaser.Scene {
     };
     // 真正放弃这一局时才上报结束（买了 +5 步还会继续玩）
     const leave = (key: string) => {
-      SunSDK.gameOver({ level: this.levelId, score: this.board.score });
+      SunSDK.gameOver({ level: this.levelId, score: this.board.score, cleared: clearedCount() });
       goto(this, key, { level: this.levelId });
     };
     if (canSpend && this.movesBought < MAX_EXTRA_MOVES) {

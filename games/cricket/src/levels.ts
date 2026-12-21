@@ -30,3 +30,8 @@ export function recordWin(level: number, stars: number): Progress {
   saveJSON(KEY, p);
   return p;
 }
+
+/** 已经通过的关卡数（游客试玩限制用，随进度一起报给大厅）。 */
+export function clearedCount(): number {
+  return Object.keys(loadProgress().stars).length;
+}

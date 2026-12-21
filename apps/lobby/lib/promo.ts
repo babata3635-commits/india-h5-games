@@ -1,0 +1,52 @@
+"use client";
+// 后台「运营设置」里的公开部分：新人奖励金额（弹窗文案里显示）和弹窗广告配置。
+// 来自 sun-api GET /v1/promo，每次打开页面拉一次；没有服务端（本地钱包）时奖励为 0、没有广告。
+import { useEffect, useState } from "react";
+import { SUN_API } from "@/lib/server-wallet";
+
+export type AdCreative = { id: string; image: string; link: string; weight: number; enabled: boolean };
+export type AdsConfig =
+  | { enabled: false }
+  | {
+      enabled: true;
+      onEnterGame: boolean;
+      onGameOver: boolean;
+      showToRegistered: boolean;
+      minIntervalSec: number;
+      maxPerDay: number;
+      closeAfterSec: number;
+      source: "images" | "code";
+      creatives: AdCreative[];
+      code: string;
+    };
+export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig };
+
+const EMPTY: Promo = { bonus: { guestStart: 0, register: 0 }, ads: { enabled: false } };
+let cached: Promo | null = null;
+let loading: Promise<Promo> | null = null;
+
+export function loadPromo(): Promise<Promo> {
+  if (cached) return Promise.resolve(cached);
+  if (!SUN_API) return Promise.resolve(EMPTY);
+  loading ??= fetch(`${SUN_API}/v1/promo`)
+    .then((r) => (r.ok ? (r.json() as Promise<Promo>) : EMPTY))
+    .catch(() => EMPTY)
+    .then((p) => (cached = p?.bonus && p?.ads ? p : EMPTY))
+    .finally(() => { loading = null; });
+  return loading;
+}
+
+export function usePromo(): Promo | null {
+  const [p, setP] = useState<Promo | null>(cached);
+  useEffect(() => {
+    let live = true;
+    void loadPromo().then((x) => { if (live) setP(x); });
+    return () => { live = false; };
+  }, []);
+  return p;
+}
+
+/** 注册送多少 Sun（0 = 没有注册奖励或还没拉到）。 */
+export function useSignupBonus(): number {
+  return usePromo()?.bonus.register ?? 0;
+}

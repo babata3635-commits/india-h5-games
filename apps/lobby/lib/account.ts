@@ -4,6 +4,7 @@
 // 接口见 docs/contracts/account-api.md。
 //
 // 这个文件不能 import lib/store.ts（store 要 import 它）。
+import { announceBonus, type BonusReply } from "./guest-bonus";
 import {
   ACCOUNT_LOST,
   SERVER_WALLET,
@@ -142,13 +143,14 @@ export async function sendOtp(channel: OtpChannel, target: string, via: "sms" | 
   return api<{ otpId: string; expiresAt: number; resendAfter: number; devCode?: string }>("POST", "/auth/otp/send", channel === "phone" ? { channel, target, via } : { channel, target }, { auth: false });
 }
 
-type SignInData = { token?: string; userId: string; isNew: boolean; upgraded: boolean; merged: number; linked: boolean; loginId?: string };
+type SignInData = { token?: string; userId: string; isNew: boolean; upgraded: boolean; merged: number; linked: boolean; loginId?: string; bonus?: BonusReply | null };
 async function afterSignIn(r: { ok: true; data: SignInData } | ApiFail): Promise<SignIn | ApiFail> {
   if (!r.ok) return r;
   if (r.data.token) setSessionToken(r.data.token);
   favs = null;
   history = null;
   await Promise.all([refreshMe(), refreshWallet(), refreshLedger(), refreshFavorites(), refreshHistory()]);
+  announceBonus(r.data.bonus, "register"); // 注册奖励：动画 + 余额
   return { ok: true, isNew: r.data.isNew, upgraded: r.data.upgraded, merged: r.data.merged, linked: r.data.linked, loginId: r.data.loginId };
 }
 

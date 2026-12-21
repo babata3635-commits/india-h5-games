@@ -32,12 +32,14 @@ test('server wallet: redeem, spend in game, and the browser cannot change the ba
 
   await page.goto('/game/sun-runner');
   const frame = await gameFrame(page);
-  await expect(shown(page)).toHaveText('0'); // 服务端默认不发注册奖励
+  await expect(shown(page)).toHaveText('0'); // CI 里把新人奖励设成了 0
 
   await playUntilRevivePanel(page, frame);
   await tapRevive(page, frame);
 
-  // 余额不足 → 兑换窗口
+  // 游客余额不足 → 先挡住要求注册（lib/guest-gate.ts）；点"我有 Key" → 兑换窗口
+  await expect(page.getByTestId('guest-gate')).toHaveAttribute('data-mode', 'sun');
+  await page.getByTestId('guest-gate-redeem').click();
   await expect(page.getByTestId('redeem-need')).toBeVisible();
   await expect(page.getByTestId('redeem-input')).toHaveAttribute('placeholder', 'XXXX-XXXX-XXXX');
 
