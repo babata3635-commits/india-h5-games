@@ -78,6 +78,14 @@ export const HOWTO: Record<string, HowTo> = {
       sunTip("Keep pests out of the garden. Use Sun for a water bucket, a revive or a skip.", "कीड़ों को बग़ीचे से दूर रखें। Sun से पानी की बाल्टी, रिवाइव या स्किप लें।"),
     ],
   },
+  bhoot: {
+    steps: [
+      { gesture: "drag", icon: "👻", en: "Slide left and right to move the cannon. It fires by itself at the ghosts.", hi: "तोप चलाने के लिए बाएँ-दाएँ खिसकाएँ। गोली भूतों पर अपने-आप चलती है।" },
+      { gesture: "tap", icon: "🃏", en: "Chase ghosts to level up, then pick 1 of 3 skills. Don't let them break your wall!", hi: "भूत भगाकर लेवल बढ़ाएँ, फिर 3 में से 1 स्किल चुनें। दीवार टूटने न दें!" },
+      { gesture: "watch", icon: "✨", en: "Max a skill to merge it with another. Merge two evolutions for a giant Maha skill.", hi: "स्किल फ़ुल करके दूसरी से मर्ज करें। दो मर्ज मिलाकर विशाल महा स्किल बनाएँ।" },
+      sunTip("Golden elites drop chests. Use Sun for supplies, a wall shield, new cards or a revive.", "सुनहरे एलीट संदूक गिराते हैं। Sun से सामान, दीवार कवच, नए पत्ते या रिवाइव लें।"),
+    ],
+  },
   jet: {
     steps: [
       { gesture: "drag", icon: "✈️", en: "Drag anywhere to fly. Your jet fires fireworks by itself.", hi: "उड़ने के लिए कहीं भी खींचें। जेट अपने-आप आतिशबाज़ी चलाता है।" },

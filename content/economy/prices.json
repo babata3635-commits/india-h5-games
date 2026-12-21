@@ -2235,6 +2235,56 @@
           "price": 10000
         }
       ]
+    },
+    "bhoot": {
+      "gameId": "bhoot",
+      "items": [
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "shield",
+          "price": 2000
+        },
+        {
+          "item": "reroll",
+          "price": 6000
+        },
+        {
+          "item": "reroll",
+          "level": 1,
+          "price": 1500
+        },
+        {
+          "item": "reroll",
+          "level": 2,
+          "price": 3000
+        },
+        {
+          "item": "reroll",
+          "level": 3,
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "price": 8000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "price": 10000
+        }
+      ]
     }
   },
   "limits": {
@@ -2270,7 +2320,11 @@
       "bazaar.hint": 5,
       "bazaar.reroll": 3,
       "bazaar.extra_moves": 3,
-      "bazaar.revive": 2
+      "bazaar.revive": 2,
+      "bhoot.extra_moves": 3,
+      "bhoot.shield": 3,
+      "bhoot.reroll": 3,
+      "bhoot.revive": 2
     },
     "dailySpendCapSun": 60000,
     "gameLimits": [
@@ -2369,6 +2423,12 @@
         "maxScorePerSec": 120,
         "maxScoreBase": 4000,
         "maxLevel": 999
+      },
+      {
+        "gameId": "bhoot",
+        "maxScorePerSec": 60,
+        "maxScoreBase": 3500,
+        "maxLevel": 30
       }
     ]
   }
