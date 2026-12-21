@@ -508,6 +508,14 @@ function now(): number {
 }
 
 /**
+ * 单人对局（主页低 / 中 / 高）在 AI_PARAMS 之上的微调，目标：普通玩家对中档约 40%、高档约 30%。
+ * 只在单人对局传进 chooseShot（opts.params）；好友对战代打不用，仍是原来的 normal。
+ */
+export const SOLO_PARAMS: Readonly<Partial<Record<AiLevel, Partial<AiParams>>>> = {
+  normal: { maxSims: 27, angleNoise: 0.022, powerNoise: 0.115, xNoise: 2.8, blunder: 0.14 },
+};
+
+/**
  * 给当前出手方选一杆。level 默认取该座位的等级（人类座位按 normal）。
  * 不改动 s。返回的 shot 可以直接传给 shoot / playShot。
  */

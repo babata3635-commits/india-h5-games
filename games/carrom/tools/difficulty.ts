@@ -5,7 +5,7 @@
  * beginner（第一次玩手机克朗棋：力度和角度都更抖、常看走眼）。
  * 时长估算：玩家每杆瞄准 4 秒 + 机器人每杆约 2.1 秒的动作 + 物理滚动的真实时间。
  */
-import { type AiParams, chooseShot } from '../src/logic/ai';
+import { type AiParams, SOLO_PARAMS, chooseShot } from '../src/logic/ai';
 import { RANKS } from '../src/logic/career';
 import { type AiLevel, type Mode, createMatch, placeStriker, playShot } from '../src/logic/rules';
 
@@ -58,7 +58,7 @@ function match(player: Partial<AiParams>, rival: AiLevel, seed: number, first: 0
       me
         ? { params: player, seed: s.shotNo }
         : ADAPT
-          ? { seed: s.shotNo, lead }
+          ? { seed: s.shotNo, lead, params: SOLO_PARAMS[rival] }
           : { seed: s.shotNo },
     );
     placeStriker(s, c.shot.x);
@@ -89,7 +89,9 @@ function run(name: string, player: Partial<AiParams>, rival: AiLevel) {
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const t0 = Date.now();
-const rivals = [...new Set(RANKS.map((r) => r.rival))];
+const rivals = (process.argv[5]?.split(',') as AiLevel[] | undefined) ?? [
+  ...new Set(RANKS.map((r) => r.rival)),
+];
 console.log(
   `mode ${MODE}, ${ADAPT ? 'adaptive' : 'fixed'} rival aim, ${N} matches each (player shoots first in half of them)`,
 );

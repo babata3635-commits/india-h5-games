@@ -20,7 +20,7 @@ import {
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
-import { chooseShot, hintShot } from '../logic/ai';
+import { SOLO_PARAMS, chooseShot, hintShot } from '../logic/ai';
 import { applyResult, rankOf, resultOf, rivalFor } from '../logic/career';
 import { BASE_X_MAX, BASE_X_MIN, MIN_POWER, POCKETS, STRIKER_ID } from '../logic/physics';
 import {
@@ -1243,6 +1243,7 @@ export class GameScene extends Phaser.Scene {
       seed: this.s.shotNo,
       maxMs: 300,
       lead,
+      params: SOLO_PARAMS[this.s.players[this.opp].level ?? 'normal'],
     });
     const st = this.s.board.discs[STRIKER_ID]!;
     const from = st.x;

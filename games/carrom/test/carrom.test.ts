@@ -933,12 +933,13 @@ describe('ai', () => {
 
 describe('difficulty picker', () => {
   it('defaults follow the rank ladder and low/mid/high map to rival levels', () => {
-    for (let r = 0; r < RANKS.length; r++) expect(rivalFor(r)).toBe(rivalForRank(r));
+    for (let r = 0; r < RANKS.length; r++)
+      expect(rivalFor(r)).toBe(rivalForRank(r) === 'ustad' ? 'hard' : rivalForRank(r));
     expect(rivalFor(0, 'low')).toBe('easy');
     expect(rivalFor(11, 'low')).toBe('easy');
     expect(rivalFor(0, 'mid')).toBe('normal');
     expect(rivalFor(0, 'high')).toBe('hard');
-    expect(rivalFor(11, 'high')).toBe('ustad');
+    expect(rivalFor(11, 'high')).toBe('hard');
     expect(defaultDifficulty(0)).toBe('low');
     expect(defaultDifficulty(4)).toBe('mid');
     expect(defaultDifficulty(8)).toBe('high');
