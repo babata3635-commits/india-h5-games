@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api, loadConn, saveConn, type Conn } from './api';
 import { Dashboard } from './pages/Dashboard';
+import { HypeSettings } from './pages/Hype';
 import { Keys } from './pages/Keys';
 import { Leaderboard } from './pages/Leaderboard';
 import { Ledger } from './pages/Ledger';
@@ -19,6 +20,7 @@ const TABS = [
   { id: 'transfers', name: '好友互转', el: Transfers },
   { id: 'leaderboard', name: '排行榜奖励', el: Leaderboard },
   { id: 'settings', name: '运营设置', el: Settings },
+  { id: 'hype', name: '人气展示', el: HypeSettings },
   { id: 'tracking', name: '投放数据', el: Tracking },
 ] as const;
 

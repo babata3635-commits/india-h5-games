@@ -24,7 +24,8 @@ export function checkPlayerId(input: unknown): string {
 
 function randomPlayerId(): string {
   const b = crypto.getRandomValues(new Uint32Array(1))[0]!;
-  return String(10_000_000 + (b % 90_000_000));
+  // 999xxxxx 留给人气展示的虚拟玩家（src/hype.ts），真实玩家不分这一段
+  return String(10_000_000 + (b % 89_900_000));
 }
 
 /** 拿到用户的玩家 ID；还没有（或还是旧的字母好友码）就分配一个。分配后永不改变。 */
