@@ -57,14 +57,14 @@ export const BASE_X_MAX = 800;
 export const DT = 1 / 120;
 /** 一杆最多模拟这么多步（15 秒），到点强制停下；正常 4 秒内就停了。 */
 export const MAX_STEPS = 15 * 120;
-export const MAX_SPEED = 2500;
+export const MAX_SPEED = 2300;
 export const MIN_POWER = 0.1;
 /** 出手方向与底线的最小夹角。 */
 export const MIN_ANGLE = (6 * Math.PI) / 180;
-/** 滑动摩擦减速度（单位/秒²）。满力母子不碰任何东西能滑 MAX_SPEED²/(2·FRICTION)≈6000（台面撒了粉，滑得远）。 */
-export const FRICTION = 520;
-export const REST_DISC = 0.9;
-export const REST_CUSHION = 0.78;
+/** 滑动摩擦减速度（单位/秒²）。满力母子不碰任何东西能滑 MAX_SPEED²/(2·FRICTION)≈8000（台面撒了粉，滑得远）。 */
+export const FRICTION = 330;
+export const REST_DISC = 0.94;
+export const REST_CUSHION = 0.85;
 /** 一个子步里任何圆盘最多移动的距离；远小于最小半径，保证不穿透。 */
 export const MAX_TRAVEL = 9;
 const MAX_SUB = 8;

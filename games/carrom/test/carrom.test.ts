@@ -245,7 +245,8 @@ describe('physics', () => {
     expect(r.board.moving).toBe(false);
     expect(r.board.discs[0]!.vx).toBe(0);
     expect(r.board.discs[0]!.vy).toBe(0);
-    expect(r.steps).toBeLessThan(120 * 2);
+    // 匀减速：停下的时间 = v / a
+    expect(r.steps).toBeLessThan(120 * ((power * MAX_SPEED) / FRICTION) + 10);
   });
 
   it('no tunnelling at max power: striker hits a coin right in front and nothing leaves the board', () => {
