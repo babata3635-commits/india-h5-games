@@ -65,7 +65,13 @@ describe('Key 兑换', () => {
     const { keys } = await t.mintKeys(1, 100_000);
     const r = await t.call('POST', '/keys/redeem', { token: g.token, body: { code: keys[0] } });
     expect(r.status).toBe(200);
-    expect(r.json).toEqual({ credited: 100_000, vipBonus: 0, vipLevel: null, balance: 100_000 });
+    expect(r.json).toEqual({
+      redemptionId: expect.any(String),
+      credited: 100_000,
+      vipBonus: 0,
+      vipLevel: null,
+      balance: 100_000,
+    });
 
     for (const who of [g, other]) {
       const again = await t.call('POST', '/keys/redeem', {

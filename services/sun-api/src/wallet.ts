@@ -71,7 +71,14 @@ export async function redeemKey(
   code: string,
   now: number,
 ): Promise<
-  | { ok: true; credited: number; vipBonus: number; vipLevel: number | null; balance: number }
+  | {
+      ok: true;
+      redemptionId: string;
+      credited: number;
+      vipBonus: number;
+      vipLevel: number | null;
+      balance: number;
+    }
   | { ok: false; reason: RedeemFailure }
 > {
   const normalized = normalizeKeyCode(code);
@@ -136,7 +143,7 @@ export async function redeemKey(
   const balance = afterBonus ?? credit?.results[0]?.balance;
   if (credited !== undefined && balance !== undefined) {
     const vipBonus = afterBonus !== undefined && vip ? vipRedeemBonus(vip.level, credited) : 0;
-    return { ok: true, credited, vipBonus, vipLevel: vip?.level ?? null, balance };
+    return { ok: true, redemptionId, credited, vipBonus, vipLevel: vip?.level ?? null, balance };
   }
 
   const existing = await db

@@ -68,6 +68,8 @@ export interface WalletInfo {
 }
 
 export interface RedeemInfo {
+  /** 这次兑换的编号（埋点去重用）；旧服务端没有这个字段 */
+  redemptionId?: string;
   credited: number;
   /** VIP 加赠（已算进 balance）；旧服务端没有这个字段 */
   vipBonus?: number;

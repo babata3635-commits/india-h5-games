@@ -47,7 +47,7 @@ const privacy: LegalDoc = {
             "to comply with law and lawful requests from authorities.",
           ],
         },
-        "We do not sell your personal data. We do not use your personal data for targeted advertising in SunQQ Original games.",
+        "We do not sell your personal data. We do not show targeted ads inside SunQQ Original games. When our own ads on other websites and apps bring you to SunQQ, we measure which ads work (see sections 5 and 10).",
       ],
     },
     {
@@ -68,6 +68,7 @@ const privacy: LegalDoc = {
             "**Cloudflare, Inc.** — hosting, content delivery, security, server functions and databases for the Platform and Sun wallet.",
             "**Payment providers** — {{CARD_PROVIDER}}, PayPal, Google (Google Pay), Apple (Apple Pay) and {{CRYPTO_PROVIDER}} — to process payments and refunds. They handle your payment details under their own privacy policies.",
             "**{{OTP_PROVIDER}}** — to send login codes by SMS or email.",
+            "**Advertising measurement partners** — Meta (Facebook/Instagram), Google (Google Analytics and Google Ads) and TikTok, only when we run ads with them. When you arrive from one of our ads, sign up or redeem a Key, we send them a pseudonymous ID (a scrambled form of your account ID), your IP address, browser details and the ad click ID so they can tell us which ads work. We do not send your name, phone number, email or wallet balance.",
             "**GameMonetize and its advertising partners** — when you open a third-party game, it is loaded from GameMonetize, which may collect device data, IP address and cookies and show ads under its own privacy policy. We do not send them your account, contact or wallet data.",
             "**Government and law enforcement** — where required by law or a valid legal order, or to protect the rights and safety of users and the Platform.",
             "**A buyer or successor** — if our business is merged, sold or restructured, subject to this policy.",
@@ -129,6 +130,7 @@ const privacy: LegalDoc = {
       body: [
         "SunQQ uses your browser's local storage (not advertising cookies) to keep you logged in, remember your language, device ID, favourites, recently played games and game progress, and to cache your Sun balance. You can clear these in your browser settings, but you will be logged out and a guest account may be lost.",
         "Third-party games from GameMonetize may set their own cookies and similar technologies for ads and analytics. You can limit these through your browser or device settings.",
+        "When we run ads, the Platform also loads measurement tags (pixels) from Meta, Google and TikTok. They set cookies (such as _fbp, _ga and _ttp) and we remember which link or ad brought you here for up to 90 days, so we can count sign-ups and visits per ad. You can block these cookies in your browser settings; the games keep working.",
       ],
     },
     {

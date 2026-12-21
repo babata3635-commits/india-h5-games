@@ -3,6 +3,7 @@
 // 来自 sun-api GET /v1/promo，每次打开页面拉一次；没有服务端（本地钱包）时奖励为 0、没有广告。
 import { useEffect, useState } from "react";
 import { SUN_API } from "@/lib/server-wallet";
+import type { TrackingConfig } from "@/lib/track";
 
 export type AdCreative = { id: string; image: string; link: string; weight: number; enabled: boolean };
 export type AdsConfig =
@@ -19,7 +20,7 @@ export type AdsConfig =
       creatives: AdCreative[];
       code: string;
     };
-export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig };
+export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; tracking?: TrackingConfig };
 
 const EMPTY: Promo = { bonus: { guestStart: 0, register: 0 }, ads: { enabled: false } };
 let cached: Promo | null = null;

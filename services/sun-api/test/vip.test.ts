@@ -45,7 +45,13 @@ describe('VIP 等级', () => {
     expect((await t.call('GET', '/wallet', { token: g.token })).json.vip).toBeNull();
     const { keys } = await t.mintKeys(1, 50_000);
     const r = await t.call('POST', '/keys/redeem', { token: g.token, body: { code: keys[0] } });
-    expect(r.json).toEqual({ credited: 50_000, vipBonus: 0, vipLevel: null, balance: 50_000 });
+    expect(r.json).toEqual({
+      redemptionId: expect.any(String),
+      credited: 50_000,
+      vipBonus: 0,
+      vipLevel: null,
+      balance: 50_000,
+    });
   });
 
   it('注册账号按道具消耗 + 竞猜下注定级（赢回的不抵扣）；兑换 Key 按等级加赠并单独记流水', async () => {
@@ -67,7 +73,13 @@ describe('VIP 等级', () => {
 
     const { keys } = await t.mintKeys(1, 50_000);
     const r = await t.call('POST', '/keys/redeem', { token: u.token, body: { code: keys[0] } });
-    expect(r.json).toEqual({ credited: 50_000, vipBonus: 2_000, vipLevel: 3, balance: 52_000 });
+    expect(r.json).toEqual({
+      redemptionId: expect.any(String),
+      credited: 50_000,
+      vipBonus: 2_000,
+      vipLevel: 3,
+      balance: 52_000,
+    });
     const led = await t.call('GET', `/admin/ledger?userId=${u.userId}`, { token: ADMIN });
     expect(led.json.items[0]).toMatchObject({ type: 'bonus', amount: 2_000, balanceAfter: 52_000 });
     expect(led.json.items[1]).toMatchObject({
