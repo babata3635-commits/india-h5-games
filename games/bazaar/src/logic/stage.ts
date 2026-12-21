@@ -80,11 +80,11 @@ export const THEME_ITEMS: Record<Theme, readonly string[]> = {
   toys: [
     'spinning top', 'wooden horse', 'kite spool', 'clay whistle bird', 'rag doll', 'toy auto',
     'pinwheel', 'marbles pouch', 'yo-yo', 'toy drum', 'paper boat', 'stacking rings',
-    'wooden elephant', 'rattle', 'toy train', 'ball',
+    'kathputli puppet', 'rattle', 'toy train', 'ball',
   ],
   flowers: [
     'marigold', 'lotus', 'jasmine string', 'rose', 'hibiscus', 'sunflower', 'tuberose',
-    'champa', 'orchid', 'dahlia', 'lily', 'bougainvillea', 'chrysanthemum', 'tulsi sprig',
+    'champa', 'orchid', 'dahlia', 'lily', 'bougainvillea', 'chrysanthemum', 'neem sprig',
     'flower garland', 'flower basket',
   ],
   fruits: [
@@ -94,8 +94,8 @@ export const THEME_ITEMS: Record<Theme, readonly string[]> = {
   ],
   festival: [
     'diya', 'firecracker', 'rangoli plate', 'paper lantern', 'gulal heap', 'pichkari', 'rakhi',
-    'kite', 'dandiya sticks', 'pooja thali', 'kalash', 'sparkler', 'toran', 'gift box',
-    'incense sticks', 'festive drum',
+    'kite', 'dandiya sticks', 'balloons', 'mehndi cone', 'sparkler', 'toran', 'gift box',
+    'fairy lights', 'festive drum',
   ],
   textiles: [
     'silk saree roll', 'turban', 'bandhani dupatta', 'thread spool', 'embroidered cushion',
@@ -109,13 +109,13 @@ export const THEME_ITEMS: Record<Theme, readonly string[]> = {
   ],
   music: [
     'tabla', 'sitar', 'bansuri flute', 'harmonium', 'dholak', 'shehnai', 'ghungroo bells',
-    'veena', 'manjira cymbals', 'ektara', 'conch shell', 'mridangam', 'sarangi', 'damru',
+    'veena', 'manjira cymbals', 'ektara', 'tambourine', 'mridangam', 'sarangi', 'khartal',
     'tanpura', 'brass bell',
   ],
   pottery: [
     'clay pot', 'painted vase', 'terracotta horse', 'clay lamp', 'piggy bank gullak', 'kulhad cup',
     'flower planter', 'blue pottery plate', 'water surahi', 'clay bell', 'tile coaster',
-    'clay bowl', 'jar with lid', 'wind chime', 'incense holder', 'clay elephant',
+    'clay bowl', 'jar with lid', 'wind chime', 'incense holder', 'clay teapot',
   ],
   chai: [
     'chai glass', 'samosa', 'biscuit', 'kettle', 'pakora plate', 'bun maska', 'tea leaves tin',
@@ -152,7 +152,7 @@ export const TEMPLATES: readonly { name: string; rows: readonly string[] }[] = [
   { name: 'star', rows: ['...#...', '...#...', '#######', '.#####.', '..###..', '.#####.', '##...##', '#.....#'] },
   { name: 'butterfly', rows: ['##...##', '###.###', '#######', '.#####.', '.#####.', '#######', '###.###', '##...##'] },
   { name: 'temple', rows: ['...#...', '..###..', '.#####.', '.#.#.#.', '.#.#.#.', '.#.#.#.', '#######', '#######'] },
-  { name: 'damru', rows: ['#######', '.#####.', '..###..', '...#...', '...#...', '..###..', '.#####.', '#######'] },
+  { name: 'khartal', rows: ['#######', '.#####.', '..###..', '...#...', '...#...', '..###..', '.#####.', '#######'] },
   { name: 'crown', rows: ['#..#..#', '#.###.#', '#######', '#######', '#######', '.#####.', '.......', '.......'] },
   { name: 'chhatri', rows: ['..###..', '.#####.', '#######', '#######', '...#...', '...#...', '...#...', '..###..'] },
   { name: 'ghanti', rows: ['...#...', '..###..', '..###..', '.#####.', '.#####.', '#######', '#######', '...#...'] },

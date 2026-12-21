@@ -22,11 +22,12 @@
 | `games/bagh`    | Bagh Bachao（合成守菜园）          | 5192     | `revive`（递增价）、`extra_moves`（水桶）、`skip_level`                                             |
 | `games/jod`     | Laddu Jod（滑动合成）              | 5194     | `revive`（递增价）、`extra_moves`（+5 步）、`skip_level`                                            |
 | `games/kancha`  | Kancha Blast（弹珠打砖）           | 5195     | `revive`（递增价）、`extra_moves`（+5 弹珠）、`skip_level`                                          |
+| `games/bazaar`  | Bazaar Jodi（叠牌三消）            | 5200     | `hint`（吸铁石）、`reroll`（洗牌）、`extra_moves`（移出到推车）、`revive`（递增价）、`skip_level`   |
+| `games/shaadi`  | Shaadi Sajao（合成 + 订单 + 装修） | 5203     | `extra_moves`（+100 体力）、`hint`（魔法棒）、`reroll`（换订单）、`skip_level`（直接完成装修）      |
 | `games/jet`     | Jugaad Jet（竖版飞机射击）         | 5197     | `revive`（递增价）、`extra_moves`（+2 烟花筒炸弹）、`skip_level`                                    |
 | `games/sadak`   | Sadak Rush（伪 3D 摩托竞速）       | 5198     | `shield`（防撞一次）、`extra_moves`（氮气加满）、`revive`（无尽模式加 20 秒，递增价）、`skip_level` |
 | `games/carrom`  | Carrom Adda（克朗棋 1 对 1）       | 5199     | `hint`（高手瞄准线）、`reroll`（重打上一杆）、`revive`（输了把对方最后一子摆回，递增价）            |
 | `games/goti`    | Goti Raja（Ludo 棋盘）             | 5196     | `reroll`、`shield`、`revive`（递增价）                                                              |
-| `games/shaadi`  | Shaadi Sajao（合成 + 订单 + 装修） | 5203     | `extra_moves`（+100 体力）、`hint`（魔法棒）、`reroll`（换订单）、`skip_level`（直接完成装修）      |
 | `games/_kit`    | 三款游戏共用的代码                 | —        | —                                                                                                   |
 
 - 独立开发：`pnpm --filter @khelo/game-runner dev`（开发模式自动用假钱包；`?lang=hi` 切印地语，`?balance=0` 测余额不足）。

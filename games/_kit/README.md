@@ -6,7 +6,7 @@
 ## 特效库 v2（`src/fx2.ts`）
 
 新游戏的精品特效统一从这里拿（规范见 `content/art/style-guide-v2.md`）：`ring / glowPulse / flyTo / punch / shake / flash / streak / sparkleTrail / impact / comboBanner / comboEdge / vignette / ambient / pressFx / bigWin / loseFx`。
-贴图由 `makeFxTextures` 顺带生成，老游戏不用改 Boot。演示页：
+贴图不由 `makeFxTextures` 生成（免得老游戏的包带上 fx2）：用 fx2 的游戏在 Boot 的 `create` 里调 `ensureFx2Textures(scene)`；fx2 的每个函数也会兜底生成。演示页：
 
 ```
 pnpm --filter @khelo/game-kit exec vite --config demo/vite.config.ts
