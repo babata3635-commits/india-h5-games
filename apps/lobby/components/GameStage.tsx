@@ -18,7 +18,11 @@ import { SunMark } from "@/components/SunMark";
 import HowToPlay, { HowToButton, hasHowTo, hasSeenHowTo, markHowToSeen } from "@/components/HowToPlay";
 import PopupAd from "@/components/PopupAd";
 import { claimGuestStartBonus } from "@/lib/guest-bonus";
-import { usePromo } from "@/lib/promo";
+import { useBanner, usePromo } from "@/lib/promo";
+import ScreenAd from "@/components/ScreenAd";
+import { houseSlides, rotate, slidesFor } from "@/lib/screen-ads";
+import { allGames } from "@/data/games";
+import Link from "next/link";
 import { recordAdShown, shouldShowAd, type AdTrigger } from "@/lib/ads";
 import { track } from "@/lib/track";
 
@@ -94,6 +98,15 @@ export default function GameStage({ game }: { game: GameDefinition }) {
 
   // 弹窗广告（后台「运营设置」）：进游戏时、一局结束时，按频率限制弹出
   const promo = usePromo();
+  // 游戏界面挂屏广告：手机端游戏上方横幅、电脑端竖屏游戏两侧竖幅。竞猜游戏不放；只给游客看时注册用户不显示；全屏时不显示
+  const banner = useBanner();
+  const bannerOn = banner.enabled && game.category !== "Prediction" && (isGuest || banner.showToRegistered) && !fullscreen;
+  const { lang, href } = useI18n();
+  const [start, setStart] = useState(0); // 每次从随机一张开始（只在浏览器里定，避免和服务端渲染对不上）
+  useEffect(() => { setStart(Math.floor(Math.random() * 1000)); }, [game.slug]);
+  const barSlides = rotate(slidesFor(banner.enabled ? banner.creatives : [], houseSlides(allGames, game.slug, "banner", lang === "hi")), start);
+  const sideSlides = rotate(slidesFor(banner.enabled ? banner.side : [], houseSlides(allGames, game.slug, "poster", lang === "hi")), start);
+  const sideOn = bannerOn && portrait; // 横屏游戏占满宽度，两侧没地方：电脑端也用顶部横幅
   const [ad, setAd] = useState(false);
   const adRef = useRef(false);
   adRef.current = ad;
@@ -192,26 +205,32 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
 .k24-theater .k24-stage-wrap{max-width:100%!important;padding-left:0!important;padding-right:0!important}
 .k24-theater .k24-stage-box{border-radius:0!important;border-left:none!important;border-right:none!important}
 `}</style>
-      <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-3 pb-4 sm:px-6">
+      <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-0 pb-4 sm:px-6">
         {/* 自研游戏在游戏里通过阳光 SDK 花 Sun，不显示站外道具栏。
             接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
         {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
-        <div id="k24-stage" className={`k24-stage-box mt-3 rounded-3xl border border-[#29233a] bg-[#120d19] p-2 sm:p-4 ${fullscreen ? "flex h-[100dvh] flex-col justify-center" : ""}`}>
-          <div className={`mb-3 flex items-center justify-between gap-2 ${fullscreen ? "px-1" : ""}`}>
-            <span className="text-xs font-black uppercase tracking-widest text-[#8f83a8]">Live stage</span>
-            <div className="flex items-center gap-2">
+        <div id="k24-stage" className={`k24-stage-box mt-1 rounded-3xl border border-[#29233a] bg-[#120d19] p-2 sm:mt-3 sm:p-4 ${fullscreen ? "flex h-[100dvh] flex-col justify-center" : ""}`}>
+          <div className={`mb-2 flex items-center justify-between gap-2 sm:mb-3 ${fullscreen ? "px-1" : ""}`}>
+            {/* 返回主页；手机端这一行是：返回 · 挂屏广告 · 玩法说明（搜索、Theater、全屏只在电脑端） */}
+            <Link href={href("/")} aria-label={t("backHome")} data-testid="stage-home" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#241d31] text-base font-black text-[#f6c453] hover:bg-[#2a2037] md:flex md:w-auto md:gap-1 md:px-3 md:text-xs">←<span className="hidden md:inline">{t("backHome")}</span></Link>
+            <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8f83a8] ${bannerOn ? "hidden md:inline" : "mr-auto"}`}>Live stage</span>
+            {bannerOn && <ScreenAd slides={barSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="bar" testId="ad-banner" className={`min-w-0 flex-1 md:max-w-[440px] ${sideOn ? "lg:hidden" : ""}`} />}
+            <div className="flex shrink-0 items-center gap-2">
               {guest && mode === "time" && !gated && left !== null && left <= 120 && (() => {
                 const clock = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, "0")}`;
                 const label = t("gateLeft").replace("{m}:{s}", clock);
                 return <span title={label} aria-label={label} className="whitespace-nowrap rounded-full bg-[#3a2408] px-3 py-1.5 text-xs font-black tabular-nums text-[#f6c453]" data-testid="guest-timer">⏳ {clock}</span>;
               })()}
               {guided && <HowToButton onClick={() => setHowto(true)} />}
-              <button onClick={toggleTheater} className={`rounded-full px-4 py-2 text-xs font-black transition-colors ${theater ? "bg-[#f6c453] text-[#1a1024]" : "bg-[#241d31] text-[#f6c453] hover:bg-[#2a2037]"}`}> Theater {theater ? "✕" : "▭"}</button>
-              <FullscreenButton />
+              <button onClick={toggleTheater} className={`hidden rounded-full px-4 py-2 md:inline-block text-xs font-black transition-colors ${theater ? "bg-[#f6c453] text-[#1a1024]" : "bg-[#241d31] text-[#f6c453] hover:bg-[#2a2037]"}`}> Theater {theater ? "✕" : "▭"}</button>
+              <span className="hidden md:inline"><FullscreenButton /></span>
             </div>
           </div>
 
-          <div className={`relative w-full overflow-hidden bg-black touch-none overscroll-none ${fullscreen ? (portrait ? "h-[100dvh]" : "h-[100dvh]") : portrait ? "mx-auto aspect-[9/16] max-h-[82dvh] w-auto max-w-[420px] rounded-2xl" : "aspect-video rounded-2xl"}`}>
+          <div className="flex items-stretch justify-center gap-6">
+          {sideOn && <ScreenAd slides={sideSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="side" testId="ad-side-left" className="hidden w-[200px] shrink-0 lg:block xl:w-[240px]" />}
+          {/* 手机端竖屏游戏：高度 = 屏幕高度减去页头和广告栏那一行，进游戏不用滑动 */}
+          <div className={`relative w-full overflow-hidden bg-black touch-none overscroll-none ${fullscreen ? "h-[100dvh]" : portrait ? "h-[calc(100dvh-150px)] rounded-2xl md:aspect-[9/16] md:h-auto md:max-h-[82dvh] md:w-auto md:max-w-[420px]" : "aspect-video rounded-2xl"}`}>
             {!loaded && (
               <div className="absolute inset-0 z-10 grid place-items-center" style={{ background: `linear-gradient(rgba(10,7,15,.92),rgba(10,7,15,.96)), url("${poster}") center/cover` }}>
                 <div className="w-56 text-center">
@@ -224,6 +243,8 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
             {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
             {gated && <GuestGate mode={gateShown} onRedeem={gateShown === "sun" ? gateRedeem : undefined} />}
             {showGame && <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onOutOfSun={onOutOfSun} paused={gated || ad} />}
+          </div>
+          {sideOn && <ScreenAd slides={rotate(sideSlides, Math.ceil(sideSlides.length / 2))} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="side" testId="ad-side-right" className="hidden w-[200px] shrink-0 lg:block xl:w-[240px]" />}
           </div>
         </div>
       </div>

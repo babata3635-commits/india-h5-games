@@ -87,6 +87,22 @@ export interface TrackingSettings {
   tiktokTestCode: string;
 }
 
+/**
+ * 游戏界面挂屏广告：手机端游戏上方一条横幅，电脑端竖屏游戏左右两侧各一个竖幅。
+ * 两组图都没配时大厅放自家游戏的图（推荐其他游戏），所以默认就是开的。竞猜游戏页不放。
+ */
+export interface BannerSettings {
+  enabled: boolean;
+  /** 注册用户也显示 */
+  showToRegistered: boolean;
+  /** 多张图时轮播间隔（秒） */
+  rotateSec: number;
+  /** 手机端顶部横幅（640×100） */
+  creatives: AdCreative[];
+  /** 电脑端两侧竖幅（300×600） */
+  side: AdCreative[];
+}
+
 export const DEFAULTS = {
   bonus: { guestStart: 10_000, register: 20_000, perIpPerDay: 3 } as BonusSettings,
   ads: {
@@ -124,6 +140,13 @@ export const DEFAULTS = {
     metaTestCode: '',
     tiktokTestCode: '',
   } as TrackingSettings,
+  banner: {
+    enabled: true,
+    showToRegistered: true,
+    rotateSec: 5,
+    creatives: [],
+    side: [],
+  } as BannerSettings,
 };
 export type SettingKey = keyof typeof DEFAULTS;
 export const SETTING_KEYS = Object.keys(DEFAULTS) as SettingKey[];
@@ -164,6 +187,20 @@ const httpsUrl = (v: unknown, name: string, optional = false) => {
   }
   throw bad(`${name} must be an https URL`);
 };
+
+function parseCreatives(list: unknown): AdCreative[] {
+  if (!Array.isArray(list) || list.length > 50) throw bad('creatives must be a list (max 50)');
+  return list.map((c, i) => {
+    const x = (c ?? {}) as Record<string, unknown>;
+    return {
+      id: typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) ? x.id : `ad${i + 1}`,
+      image: httpsUrl(x.image, `creatives[${i}].image`),
+      link: httpsUrl(x.link, `creatives[${i}].link`, true),
+      weight: intIn(x.weight ?? 1, `creatives[${i}].weight`, 1, 100),
+      enabled: x.enabled === undefined ? true : boolOf(x.enabled, `creatives[${i}].enabled`),
+    };
+  });
+}
 
 /** 校验后台提交的设置，返回要存的完整对象。 */
 export function parseSetting(key: SettingKey, v: unknown): Record<string, unknown> {
@@ -220,9 +257,16 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       tiktokTestCode: id('tiktokTestCode', /^[A-Za-z0-9]{3,30}$/, 'like TEST12345'),
     };
   }
-  const creatives = o.creatives;
-  if (!Array.isArray(creatives) || creatives.length > 50)
-    throw bad('creatives must be a list (max 50)');
+  const creatives = parseCreatives(o.creatives);
+  if (key === 'banner') {
+    return {
+      enabled: boolOf(o.enabled, 'enabled'),
+      showToRegistered: boolOf(o.showToRegistered, 'showToRegistered'),
+      rotateSec: intIn(o.rotateSec, 'rotateSec', 2, 120),
+      creatives,
+      side: parseCreatives(o.side),
+    };
+  }
   if (o.source !== 'images' && o.source !== 'code') throw bad('source must be images or code');
   if (typeof o.code !== 'string' || o.code.length > 20_000) throw bad('code is too long');
   return {
@@ -235,16 +279,7 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
     closeAfterSec: intIn(o.closeAfterSec, 'closeAfterSec', 0, 60),
     source: o.source,
     code: o.code,
-    creatives: creatives.map((c, i) => {
-      const x = (c ?? {}) as Record<string, unknown>;
-      return {
-        id: typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) ? x.id : `ad${i + 1}`,
-        image: httpsUrl(x.image, `creatives[${i}].image`),
-        link: httpsUrl(x.link, `creatives[${i}].link`, true),
-        weight: intIn(x.weight ?? 1, `creatives[${i}].weight`, 1, 100),
-        enabled: x.enabled === undefined ? true : boolOf(x.enabled, `creatives[${i}].enabled`),
-      };
-    }),
+    creatives,
   };
 }
 
@@ -297,5 +332,16 @@ export async function publicTracking(db: D1Database) {
     googleAdsRedeemLabel: t.googleAdsRedeemLabel,
     googleAdsEngagedLabel: t.googleAdsEngagedLabel,
     tiktokPixelId: t.tiktokPixelId,
+  };
+}
+
+/** 给大厅的挂屏广告配置：关掉时只回 enabled:false；只带启用的图（空列表 = 大厅放自家游戏图）。 */
+export async function publicBanner(db: D1Database) {
+  const b = await getSetting(db, 'banner');
+  if (!b.enabled) return { enabled: false };
+  return {
+    ...b,
+    creatives: b.creatives.filter((c) => c.enabled),
+    side: (b.side ?? []).filter((c) => c.enabled),
   };
 }

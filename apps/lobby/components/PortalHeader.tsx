@@ -71,6 +71,8 @@ export default function PortalHeader() {
   const menuRef = useOutsideClose(menu, () => setMenu(false));
   const langRef = useOutsideClose(langOpen, () => setLangOpen(false));
   const current = LANGS.find((l) => l.id === lang) || LANGS[0];
+  // 游戏页手机端不要搜索那一行（游戏框上方放广告栏），把位置让给游戏
+  const onGamePage = /^(\/hi)?\/game\//.test(usePathname() || "");
 
   // 手机上页头已经很挤，音乐按钮放到搜索框那一行
   const muteBtn = (
@@ -141,7 +143,7 @@ export default function PortalHeader() {
           )}
         </div>
       </div>
-      <div className="flex items-center gap-2 px-3 pb-3 md:hidden"><SearchBox className="flex-1" />{muteBtn}</div>
+      {!onGamePage && <div className="flex items-center gap-2 px-3 pb-3 md:hidden"><SearchBox className="flex-1" />{muteBtn}</div>}
     </header>
   );
 }
