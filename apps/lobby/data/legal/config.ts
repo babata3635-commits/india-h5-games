@@ -12,9 +12,9 @@ export const LEGAL_VALUES = {
   /** 公司注册号（CIN）或其他登记号 */
   CIN: "[CIN / REGISTRATION NUMBER]",
   /** 客服邮箱 */
-  SUPPORT_EMAIL: "[support@yourdomain.com]",
+  SUPPORT_EMAIL: "support@sunqq.app",
   /** 隐私 / 数据请求邮箱 */
-  PRIVACY_EMAIL: "[privacy@yourdomain.com]",
+  PRIVACY_EMAIL: "privacy@sunqq.app",
   /** 申诉官（Grievance Officer）姓名 */
   GRIEVANCE_NAME: "[GRIEVANCE OFFICER NAME]",
   /** 申诉官邮箱 */
