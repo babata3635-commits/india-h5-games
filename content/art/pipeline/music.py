@@ -1,4 +1,4 @@
-"""Original procedural background music for the lobby and every khelo24 game (v2).
+"""[Superseded by music_sf.py (v3, 12-21)] Original procedural background music (v2).
 
 Every note, instrument and drum here is synthesised from scratch (additive / modal synthesis,
 filtered noise), so the output is our own original work with no third-party samples.
