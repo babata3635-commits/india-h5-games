@@ -87,3 +87,33 @@ Sun 道具（与钱包 item 对应）：
 卡片图标：`sk_<skillId>`（每张卡一个圆形徽章图标）+ `card_common` `card_rare` `card_epic` `card_evo`（卡框）
 UI：`btn_pause` `heart_ui` 等沿用 kit；`ladi`（鞭炮串按钮图标）`reroll_ui` `wall_bar`
 背景：`bg_bhoot_0..3`（四种夜色：黄昏、满月、雾夜、灯会夜），720×1280
+
+---
+# v2 改动（用户 12-21 要求：少数关卡、一局更久、合成更强、道具更多）——与上文冲突时以这里为准
+
+## 关卡
+- **30 关**，5 章 × 6 关，每章一个场景：`gali` 小巷黄昏、`imli` 罗望子林月夜、`talab` 雾中池塘、`haveli` 废弃老宅、`mela` 灯会夜。第 6/12/18/24/30 关是大 Boss（imli nani pehelwan raja dhundh），每章第 3 关是小 Boss。
+- 一局 4–7 分钟（第 1 关约 2.5 分钟，前 3 关短些），一局选卡 15–20 次（第 1 关约 8 次）。中段要有节奏变化：精英鬼、鬼潮、喘息。
+- 通第 3 关后开无尽。好友对战（1/2/3 分钟）用无尽，但要有"快节奏"参数：升级更快，60 秒内至少能选 5 次。
+
+## 合成（核心成就感）三层：技能 → 进化 → 终极
+- 12 个主动技能**每个都有进化**（前者满级 + 后者 ≥1 级）：
+  anaar=agni+rai 火花喷泉；toofan=kulfi+bijli 冰碎；garaj=bijli+mirchi 天雷劈下；chutney=lahsun+mirchi 沸腾辣蒜酱大毒潭；
+  tadka=rai+teekha 爆芥子（命中炸出一圈小弹）；chaunali=donali+tez 四管炮；barchhi=nimbu+teekha 柠檬光矛（贯穿整列）；gilli=tappa+nimbu 大弹球（弹很多次、越弹越疼）；
+  jhund=jugnu+lahsun；baazi=patang+donali；nagada=dhol+namak；sendha=namak+deewar 盐晶（从墙根周期性冒出一排晶刺）
+- 两个进化再合成一个**终极**（金紫色卡，条件满足后下一次升级必出；一局一般能合成 1 个，运气和规划好能 2 个）：
+  aatish=anaar+tadka 漫天烟花轰炸；barfani=toofan+garaj 冰雹雷暴；jungle=jhund+chutney 萤火虫风暴扫过全场；topkhana=chaunali+barchhi 周期性巨型光炮；mela=baazi+gilli 风筝弹球嘉年华；kila=nagada+sendha 要塞震波（全宽晶墙推着鬼往上走）
+- 终极必须有明显独立的攻击（自己的事件给渲染层），不是只加数值。合成后两种材料效果都保留。
+- 合成进度要能查：导出"现在离哪些合成最近"的函数，给选卡界面标"再拿 X 就能合成 Y"。
+
+## 局内道具（精英鬼死后掉宝箱 / 小鬼低概率掉，落地后自动吸向炮车）
+- 可存着点按使用（各有数量）：`ladi` 鞭炮串、`barf` 全场冰冻 4 秒、`kavach` 护墙 6 秒、`josh` 双倍火力 8 秒
+- 立刻生效：`chumbak` 吸走全场经验、`chai` 墙回血、`tohfa` 礼盒（立刻免费选一次卡）、`patti` 免费换卡 +1
+- 精英 `elite`：任意普通鬼的放大强化版（带金边），每关 3–6 只，必掉 `chest`（开出 1–3 个道具）
+- Sun：`extra_moves` = 补给箱（ladi+2 barf+1 josh+1），每局 3 次；`shield` = kavach+2，每局 3 次；`reroll` 每局 3 次；`revive` 每局 2 次；`skip_level`
+
+## 新增帧名
+图标 `sk_<id>` 覆盖全部 18 技能 + 12 进化 + 6 终极；卡框另加 `card_maha`；道具 `it_ladi it_barf it_kavach it_josh it_chumbak it_chai it_tohfa it_patti chest chest_open`；
+敌弹 `sp_bubble sp_pod sp_pin sp_bolt`；`fog` `aegis`（护盾罩）`elite_ring`；工坊 `kk_tope kk_tez kk_deewar kk_taleem`；
+终极/进化专用：`lance`（光矛/光炮竖条）`gilli_ball` `crystal`（盐晶刺）`hail` `rocket`（烟花火箭）`chutney`（毒潭）
+背景：`bg_bhoot_<gali|imli|talab|haveli|mela>` 各一张 720×1280，前景遮挡层 `fg_<章>`（可选）
