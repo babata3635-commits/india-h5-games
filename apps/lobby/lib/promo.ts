@@ -21,7 +21,11 @@ export type AdsConfig =
       creatives: AdCreative[];
       code: string;
     };
-export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig; tracking?: TrackingConfig };
+/** 游戏界面挂屏广告（后台「运营设置 → 游戏界面挂屏广告」）：手机端顶部横幅 creatives、电脑端两侧竖幅 side；空 = 放自家游戏图 */
+export type BannerConfig = { enabled: false } | { enabled: true; showToRegistered: boolean; rotateSec: number; creatives: AdCreative[]; side: AdCreative[] };
+/** 还没拉到配置（或本地钱包没有服务端）时：开着、放自家游戏图 */
+export const DEFAULT_BANNER: BannerConfig = { enabled: true, showToRegistered: true, rotateSec: 5, creatives: [], side: [] };
+export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig; tracking?: TrackingConfig; banner?: BannerConfig };
 
 const EMPTY: Promo = { bonus: { guestStart: 0, register: 0 }, ads: { enabled: false }, hype: { enabled: false } };
 let cached: Promo | null = null;
@@ -56,4 +60,10 @@ export function useSignupBonus(): number {
 /** 人气展示配置（没开或还没拉到时 enabled:false） */
 export function useHype(): HypeConfig {
   return usePromo()?.hype ?? { enabled: false };
+}
+
+/** 游戏界面挂屏广告配置 */
+export function useBanner(): BannerConfig {
+  const b = usePromo()?.banner;
+  return b ? (b.enabled ? { ...b, creatives: b.creatives ?? [], side: b.side ?? [] } : b) : DEFAULT_BANNER;
 }

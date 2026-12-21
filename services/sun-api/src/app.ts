@@ -92,6 +92,7 @@ import {
   SETTING_KEYS,
   getSetting,
   publicAds,
+  publicBanner,
   publicHype,
   publicTracking,
   putSetting,
@@ -461,6 +462,7 @@ export function createApp() {
       ads: await publicAds(c.env.DB),
       hype: await publicHype(c.env.DB),
       tracking: await publicTracking(c.env.DB),
+      banner: await publicBanner(c.env.DB),
     });
   });
 

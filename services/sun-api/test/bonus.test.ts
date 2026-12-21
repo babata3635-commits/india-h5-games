@@ -156,7 +156,7 @@ describe('弹窗广告配置', () => {
       401,
     );
     const all = await t.call('GET', '/admin/settings', { token: ADMIN });
-    expect(Object.keys(all.json)).toEqual(['bonus', 'ads', 'hype', 'tracking']);
+    expect(Object.keys(all.json)).toEqual(['bonus', 'ads', 'hype', 'tracking', 'banner']);
   });
 
   it('第三方广告代码模式', async () => {
@@ -199,5 +199,46 @@ describe('人气展示设置', () => {
       401,
     );
     await t.db.prepare(`DELETE FROM app_settings WHERE key = 'hype'`).run();
+  });
+});
+
+describe('游戏界面挂屏广告配置', () => {
+  it('默认开、没配图（大厅放自家游戏图）；配图后只给启用的；关掉只回 enabled:false', async () => {
+    expect((await t.call('GET', '/promo')).json.banner).toEqual({
+      enabled: true,
+      showToRegistered: true,
+      rotateSec: 5,
+      creatives: [],
+      side: [],
+    });
+    const img = (id: string, enabled = true) => ({
+      id,
+      image: `https://cdn.example.com/${id}.gif`,
+      link: 'https://example.com/go',
+      enabled,
+    });
+    const put = await t.call('PUT', '/admin/settings/banner', {
+      token: ADMIN,
+      body: { rotateSec: 4, creatives: [img('b1'), img('b2', false)], side: [img('s1')] },
+    });
+    expect(put.status).toBe(200);
+    const banner = (await t.call('GET', '/promo')).json.banner;
+    expect(banner).toMatchObject({ enabled: true, rotateSec: 4 });
+    expect(banner.creatives.map((c: { id: string }) => c.id)).toEqual(['b1']);
+    expect(banner.side.map((c: { id: string }) => c.id)).toEqual(['s1']);
+    expect(
+      (await t.call('PUT', '/admin/settings/banner', { token: ADMIN, body: { rotateSec: 1 } }))
+        .status,
+    ).toBe(400);
+    expect(
+      (
+        await t.call('PUT', '/admin/settings/banner', {
+          token: ADMIN,
+          body: { side: [{ image: 'http://x/a.png' }] },
+        })
+      ).status,
+    ).toBe(400);
+    await t.call('PUT', '/admin/settings/banner', { token: ADMIN, body: { enabled: false } });
+    expect((await t.call('GET', '/promo')).json.banner).toEqual({ enabled: false });
   });
 });
