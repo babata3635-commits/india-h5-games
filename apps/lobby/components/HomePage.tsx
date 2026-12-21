@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { allGames as games, type GameDefinition } from "@/data/games";
 import GameCard, { GameCover, OriginalBadge } from "@/components/GameCard";
 import HeroBanner from "@/components/HeroBanner";
+import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
 import PlayProgress from "@/components/PlayProgress";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
@@ -51,6 +52,7 @@ function RankCard({ game, rank }: { game: GameDefinition; rank: number }) {
       <span className="relative block overflow-hidden rounded-2xl ring-1 ring-white/10 shadow-[0_10px_30px_rgba(0,0,0,.45)]">
         <GameCover game={game} className="aspect-[4/3]" eager />
         {game.exclusive && <OriginalBadge className="absolute right-2 top-2" />}
+        <PlayingBadge game={game} className="absolute bottom-2 right-2" />
       </span>
       {/* 名次压在封面左下角，不挡标题 */}
       <span className={`k24-rank ${rank === 1 ? "k24-rank-1" : ""} pointer-events-none absolute bottom-[46px] left-0 w-[58px] text-center text-[84px]`}>{rank}</span>
@@ -124,6 +126,7 @@ export default function Home() {
           <PlayProgress />
         </section>
       )}
+      {!query && <HypeTicker />}
 
       {/* 分类：吸顶，随时切换 */}
       <nav id="games" aria-label="Categories" style={{ top: headerH, scrollMarginTop: headerH }} className="sticky z-30 -mx-3 mt-3 bg-[#120d1a]/80 px-3 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
@@ -140,7 +143,7 @@ export default function Home() {
         <>
 
           <section className="mt-4" data-testid="top5">
-            <SectionHead title={t("topToday")} action={<span className="flex items-center gap-1.5 rounded-full bg-[#ff6ec7]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#ff8fd3]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6ec7]" />Live</span>} />
+            <SectionHead title={t("topToday")} action={<OnlineBadge />} />
             <Row className="gap-2 pt-1">{top.map((g, i) => <RankCard key={g.slug} game={g} rank={i + 1} />)}</Row>
           </section>
 

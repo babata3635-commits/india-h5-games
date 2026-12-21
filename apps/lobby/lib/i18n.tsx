@@ -283,6 +283,11 @@ const en = {
   sendSms: "Send code by SMS",
   sendWhatsApp: "Send code on WhatsApp",
   otpSentWa: "Enter the 6-digit code we sent on WhatsApp to",
+  hypeOnline: "{n} online",
+  hypePlaying: "{n} playing",
+  hypeLevel: "{name} cleared level {level} in {game}",
+  hypeVip: "{name} reached VIP {level}",
+  hypeJoined: "{name} started playing {game}",
 };
 export type TKey = keyof typeof en;
 type Dict = Record<TKey, string>;
@@ -561,6 +566,11 @@ const hi: Dict = {
   sendSms: "SMS से कोड भेजें",
   sendWhatsApp: "WhatsApp पर कोड भेजें",
   otpSentWa: "WhatsApp पर भेजा गया 6 अंकों का कोड डालें —",
+  hypeOnline: "{n} ऑनलाइन",
+  hypePlaying: "{n} खेल रहे हैं",
+  hypeLevel: "{name} ने {game} में लेवल {level} पार किया",
+  hypeVip: "{name} VIP {level} पर पहुँचे",
+  hypeJoined: "{name} ने {game} खेलना शुरू किया",
 };
 
 const DICTS: Record<Lang, Dict> = { en, hi };

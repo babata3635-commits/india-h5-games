@@ -213,3 +213,47 @@ describe('消耗排行榜', () => {
     expect(d.json.top[2]?.reward ?? 0).toBe(0);
   });
 });
+
+describe('排行榜人气（虚拟玩家）', () => {
+  it('打开后混进前八显示、自己的名次跟着变；不参加结算；关掉就没了', async () => {
+    const me = await registered('RealOne');
+    await add(me.userId, 'spend', -50_000_000);
+    const before = (await t.call('GET', '/leaderboard/spend?period=day', { token: me.token })).json;
+    const put = await t.call('PUT', '/admin/settings/hype', {
+      token: ADMIN,
+      body: { leaderboard: true, leaderboardBots: 8, leaderboardTopDay: 1_000_000_000 },
+    });
+    expect(put.status).toBe(200);
+    // 大厅公开配置里不带榜单参数
+    expect((await t.call('GET', '/promo')).json.hype).toEqual({ enabled: false });
+    const on = (await t.call('GET', '/leaderboard/spend?period=day', { token: me.token })).json;
+    const bots = on.top.filter((e: { playerId: string | null }) => e.playerId === null);
+    expect(bots.length).toBeGreaterThan(0);
+    expect(on.top).toHaveLength(8);
+    expect(on.top.map((e: { rank: number }) => e.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    const spends = on.top.map((e: { spent: number }) => e.spent);
+    expect([...spends].sort((a, b) => b - a)).toEqual(spends);
+    expect(on.me.rank).toBeGreaterThan(before.me.rank);
+    // 结算只看真实账本：结算出来的名单里没有虚拟玩家
+    const now = Date.now() + 86_400_000;
+    await t.db.prepare(`DELETE FROM leaderboard_rewards`).run();
+    await t.db.prepare(`DELETE FROM leaderboard_settlements`).run();
+    await settleDue(t.env, now);
+    const won = await t.db
+      .prepare(
+        `SELECT rank, user_id FROM leaderboard_rewards WHERE period = 'day' AND period_start = ? ORDER BY rank`,
+      )
+      .bind(dayStart(Date.now()))
+      .all<{ rank: number; user_id: string }>();
+    // 真实玩家按真实名次领奖（第一名是真实第一，不会被虚拟玩家挤掉）
+    expect(won.results.length).toBeGreaterThan(0);
+    expect(won.results[0]!.rank).toBe(1);
+    expect(won.results[0]!.user_id).toBe(me.userId);
+    expect(before.me.rank).toBe(1);
+
+    await t.call('PUT', '/admin/settings/hype', { token: ADMIN, body: { leaderboard: false } });
+    const off = (await t.call('GET', '/leaderboard/spend?period=day', { token: me.token })).json;
+    expect(off.top.every((e: { playerId: string | null }) => e.playerId !== null)).toBe(true);
+    await t.db.prepare(`DELETE FROM app_settings WHERE key = 'hype'`).run();
+  });
+});

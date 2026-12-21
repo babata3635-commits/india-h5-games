@@ -88,7 +88,14 @@ import {
 } from './moderation';
 import { authPartner, issueKey, issueStatus, type PartnerConfig } from './partner';
 import { grantBonus } from './bonus';
-import { SETTING_KEYS, getSetting, publicAds, putSetting, type SettingKey } from './settings';
+import {
+  SETTING_KEYS,
+  getSetting,
+  publicAds,
+  publicHype,
+  putSetting,
+  type SettingKey,
+} from './settings';
 import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
 import { enforce, hit, peek } from './ratelimit';
 import {
@@ -404,13 +411,14 @@ export function createApp() {
     return c.json(await grantBonus(c.env.DB, c.get('userId'), 'guest-start', ip(c), Date.now()));
   });
 
-  /** 大厅要的公开运营配置：新人奖励金额（文案里显示）和弹窗广告设置。不用登录。 */
+  /** 大厅要的公开运营配置：新人奖励金额（文案里显示）、弹窗广告、人气展示。不用登录。 */
   app.get('/v1/promo', async (c) => {
     c.header('cache-control', 'public, max-age=60');
     const b = await getSetting(c.env.DB, 'bonus');
     return c.json({
       bonus: { guestStart: b.guestStart, register: b.register },
       ads: await publicAds(c.env.DB),
+      hype: await publicHype(c.env.DB),
     });
   });
 

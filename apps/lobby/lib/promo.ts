@@ -1,8 +1,9 @@
 "use client";
-// 后台「运营设置」里的公开部分：新人奖励金额（弹窗文案里显示）和弹窗广告配置。
+// 后台「运营设置」里的公开部分：新人奖励金额（弹窗文案里显示）、弹窗广告配置、人气展示。
 // 来自 sun-api GET /v1/promo，每次打开页面拉一次；没有服务端（本地钱包）时奖励为 0、没有广告。
 import { useEffect, useState } from "react";
 import { SUN_API } from "@/lib/server-wallet";
+import type { HypeConfig } from "@/lib/hype";
 
 export type AdCreative = { id: string; image: string; link: string; weight: number; enabled: boolean };
 export type AdsConfig =
@@ -19,9 +20,9 @@ export type AdsConfig =
       creatives: AdCreative[];
       code: string;
     };
-export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig };
+export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig };
 
-const EMPTY: Promo = { bonus: { guestStart: 0, register: 0 }, ads: { enabled: false } };
+const EMPTY: Promo = { bonus: { guestStart: 0, register: 0 }, ads: { enabled: false }, hype: { enabled: false } };
 let cached: Promo | null = null;
 let loading: Promise<Promo> | null = null;
 
@@ -31,7 +32,7 @@ export function loadPromo(): Promise<Promo> {
   loading ??= fetch(`${SUN_API}/v1/promo`)
     .then((r) => (r.ok ? (r.json() as Promise<Promo>) : EMPTY))
     .catch(() => EMPTY)
-    .then((p) => (cached = p?.bonus && p?.ads ? p : EMPTY))
+    .then((p) => (cached = p?.bonus && p?.ads ? { ...p, hype: p.hype ?? { enabled: false } } : EMPTY))
     .finally(() => { loading = null; });
   return loading;
 }
@@ -49,4 +50,9 @@ export function usePromo(): Promo | null {
 /** 注册送多少 Sun（0 = 没有注册奖励或还没拉到）。 */
 export function useSignupBonus(): number {
   return usePromo()?.bonus.register ?? 0;
+}
+
+/** 人气展示配置（没开或还没拉到时 enabled:false） */
+export function useHype(): HypeConfig {
+  return usePromo()?.hype ?? { enabled: false };
 }

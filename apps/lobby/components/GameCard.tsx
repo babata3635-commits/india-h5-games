@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { getFavorites, recordPlay, toggleFavorite, useStore } from "@/lib/store";
 import { SunMark } from "@/components/SunMark";
+import { PlayingBadge } from "@/components/HypeBits";
 
 /** 封面：有图用图，图缺失或加载失败时退回渐变加表情。 */
 export function GameCover({ game, className = "", eager = false }: { game: GameDefinition; className?: string; eager?: boolean }) {
@@ -91,7 +92,10 @@ export default function GameCard({ game, variant = "grid", eager }: Props) {
   return (
     <div className="game-card group relative overflow-hidden rounded-2xl bg-[#17131f] ring-1 ring-[#29233a] hover:ring-[#e755a7]/70">
       <Link href={href} onClick={onPlay} className="block">
-        <GameCover game={game} eager={eager} className="aspect-[4/3]" />
+        <span className="relative block">
+          <GameCover game={game} eager={eager} className="aspect-[4/3]" />
+          <PlayingBadge game={game} className="absolute bottom-1.5 left-1.5" />
+        </span>
         <div className="px-2.5 pb-2.5 pt-2">
           <h3 className="truncate text-[13px] font-extrabold text-white sm:text-sm">{title}</h3>
           <div className="mt-1 flex items-center justify-between gap-2">
