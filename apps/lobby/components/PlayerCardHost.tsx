@@ -74,6 +74,7 @@ function PlayerCardModal({ playerId, onClose }: { playerId: string; onClose: () 
             </div>
             <div className="relative mt-5 flex justify-center gap-2">
               {card.relation === "self" && <span className="text-xs font-bold text-[#8f83a8]">{tx.cardYou}</span>}
+              {card.relation === "closed" && <span className="text-xs font-bold text-[#8f83a8]">{tx.cardClosed}</span>}
               {card.relation === "none" && (
                 <button data-testid="player-card-add" disabled={busy} onClick={() => act(() => requestFriend(card.playerId))} className={`${btnMain} flex items-center gap-1.5`}>
                   <span aria-hidden className="text-base leading-none">+</span>👤 {tx.cardAdd}

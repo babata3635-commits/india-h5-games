@@ -227,8 +227,20 @@ describe('排行榜人气（虚拟玩家）', () => {
     // 大厅公开配置里不带榜单参数
     expect((await t.call('GET', '/promo')).json.hype).toEqual({ enabled: false });
     const on = (await t.call('GET', '/leaderboard/spend?period=day', { token: me.token })).json;
-    const bots = on.top.filter((e: { playerId: string | null }) => e.playerId === null);
+    const bots = on.top.filter((e: { playerId: string }) => e.playerId.startsWith('999'));
     expect(bots.length).toBeGreaterThan(0);
+    // 虚拟玩家能点开资料卡，但不收好友申请
+    const card = await t.call('GET', `/players/${bots[0].playerId}`, { token: me.token });
+    expect(card.status).toBe(200);
+    expect(card.json).toMatchObject({ name: bots[0].name, relation: 'closed', registered: true });
+    expect(
+      (
+        await t.call('POST', '/friends/request', {
+          token: me.token,
+          body: { code: bots[0].playerId },
+        })
+      ).status,
+    ).toBe(404);
     expect(on.top).toHaveLength(8);
     expect(on.top.map((e: { rank: number }) => e.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const spends = on.top.map((e: { spent: number }) => e.spent);
@@ -253,7 +265,39 @@ describe('排行榜人气（虚拟玩家）', () => {
 
     await t.call('PUT', '/admin/settings/hype', { token: ADMIN, body: { leaderboard: false } });
     const off = (await t.call('GET', '/leaderboard/spend?period=day', { token: me.token })).json;
-    expect(off.top.every((e: { playerId: string | null }) => e.playerId !== null)).toBe(true);
+    expect(off.top.every((e: { playerId: string }) => !e.playerId.startsWith('999'))).toBe(true);
+    expect((await t.call('GET', `/players/${bots[0].playerId}`, { token: me.token })).status).toBe(
+      404,
+    );
     await t.db.prepare(`DELETE FROM app_settings WHERE key = 'hype'`).run();
+  });
+});
+
+describe('虚拟玩家等级', () => {
+  it('等级不低于本周期消耗对应的 VIP 等级', async () => {
+    const { hypeBots } = await import('../src/hype');
+    const { vipLevelFor } = await import('@khelo/sun-vip');
+    for (const top of [50_000, 800_000, 10_000_000]) {
+      const since = Date.UTC(2026, 11, 20, 18, 30);
+      for (const p of [0, 0.5, 1]) {
+        const bots = hypeBots(
+          { leaderboardBots: 8, leaderboardTopDay: top },
+          'day',
+          since,
+          86_400_000,
+          since + p * 86_400_000,
+        );
+        for (const b of bots) expect(b.level).toBeGreaterThanOrEqual(vipLevelFor(b.spent));
+        // 同一周期内等级不变
+        const later = hypeBots(
+          { leaderboardBots: 8, leaderboardTopDay: top },
+          'day',
+          since,
+          86_400_000,
+          since + 86_400_000,
+        );
+        expect(later.map((b) => b.level)).toEqual(bots.map((b) => b.level));
+      }
+    }
   });
 });

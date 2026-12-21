@@ -99,7 +99,7 @@ export type PlayerCard = {
   level: number | null;
   registered: boolean;
   balance: number;
-  relation: "self" | "friend" | "requested" | "incoming" | "none";
+  relation: "self" | "friend" | "requested" | "incoming" | "none" | "closed";
   canSendAt: number | null;
 };
 export const getPlayer = (playerId: string) => call<PlayerCard>("GET", `/players/${encodeURIComponent(playerId)}`);

@@ -1,4 +1,4 @@
-import { hypeBots } from './hype';
+import { BOT_ID_PREFIX, hypeBots, type HypeBot } from './hype';
 import { fixPlayerIds } from './player-id';
 import { getSetting, type HypeSettings } from './settings';
 import { generateKeyCode, hashKeyCode, normalizeKeyCode, uuid } from './crypto';
@@ -211,7 +211,7 @@ export async function getLeaderboard(
   const hype = t.hype;
   const bots = hype.leaderboard
     ? hypeBots(hype, period, t.since, periodLength(period), now).map((b) => ({
-        playerId: null,
+        playerId: b.playerId,
         name: b.name,
         avatar: b.avatar,
         level: b.level,
@@ -254,6 +254,25 @@ export async function getLeaderboard(
     top,
     me,
   };
+}
+
+/** 资料卡用：按 ID 找当前日榜/周榜里的虚拟玩家（排行榜人气关着时找不到）。 */
+export async function findHypeBot(
+  db: D1Database,
+  playerId: string,
+  now: number,
+): Promise<HypeBot | null> {
+  if (!playerId.startsWith(BOT_ID_PREFIX)) return null;
+  const hype = await getSetting(db, 'hype');
+  if (!hype.leaderboard) return null;
+  for (const period of PERIODS) {
+    const since = periodStart(period, now);
+    const bot = hypeBots(hype, period, since, periodLength(period), now).find(
+      (b) => b.playerId === playerId,
+    );
+    if (bot) return bot;
+  }
+  return null;
 }
 
 // ---------- 结算发奖 ----------

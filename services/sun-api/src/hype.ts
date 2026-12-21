@@ -1,3 +1,4 @@
+import { vipLevelFor } from '@khelo/sun-vip';
 import { AVATARS } from './accounts';
 import type { HypeSettings } from './settings';
 
@@ -62,7 +63,34 @@ function rng(seed: number) {
   };
 }
 
-export type HypeBot = { name: string; avatar: string; level: number; spent: number };
+export type HypeBot = {
+  /** 999 开头的 8 位 ID：真实玩家的 ID 不会分到这一段（见 player-id.ts） */
+  playerId: string;
+  name: string;
+  avatar: string;
+  level: number;
+  spent: number;
+  bio: string;
+  balance: number;
+};
+
+/** 虚拟玩家专用的玩家 ID 段 */
+export const BOT_ID_PREFIX = '999';
+
+const BIOS = [
+  'Cricket lover 🏏 | Chakka every evening',
+  'Top 3 or nothing 😎',
+  'Mumbai ✨ playing after office',
+  'Ludo king of my gully 👑',
+  'Sun collector ☀️',
+  'Weekend warrior 🎮',
+  'Delhi | VIP grind',
+  'Bas ek game aur…',
+  'Jaipur ❤️ Rangoli Blocks addict',
+  'Play hard, sleep less',
+  '',
+  '',
+];
 
 /**
  * 某个周期此刻的虚拟玩家。period = day | week；since/length = 周期起点和长度（毫秒）。
@@ -94,12 +122,19 @@ export function hypeBots(
     // 每人涨的节奏略不同，名次在周期内会有交替
     const wobble = 1 + (r() - 0.5) * 0.16 * Math.sin(p * Math.PI * (2 + i));
     const spent = Math.round((top * share * progress * wobble) / 100) * 100;
+    // 等级按 VIP 门槛从累计消耗推出来：累计 = 本周期最终消耗 × 1.5–12 倍（整个周期内不变，
+    // 而且总比本周期已消耗多），所以等级和榜上的消耗对得上
+    const lifetime = top * share * 1.1 * (1.5 + r() * 10.5);
     bots.push({
+      playerId: BOT_ID_PREFIX + String(Math.floor(r() * 100_000)).padStart(5, '0'),
+      bio: BIOS[Math.floor(r() * BIOS.length)]!,
+      balance: Math.round((20_000 + r() * 2_500_000) / 100) * 100,
       name,
       avatar: AVATARS[Math.floor(r() * AVATARS.length)]!,
-      level: Math.min(9, 2 + Math.floor(r() * 4) + (i < 2 ? 2 : 0)),
+      level: vipLevelFor(lifetime),
       spent: Math.max(100, spent),
     });
+    if (bots.slice(0, -1).some((b) => b.playerId === bots[bots.length - 1]!.playerId)) bots.pop();
   }
   return bots;
 }
