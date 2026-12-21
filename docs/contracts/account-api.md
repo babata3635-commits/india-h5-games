@@ -50,13 +50,13 @@
 ## 玩家 ID 和用户名
 
 - **玩家 ID**：每个用户（游客也有）一个 8 位数字（首位非 0），分配后不变，游客升级后保留。个人中心显示、加好友、转阳光、密码登录都用它。存在 `friend_codes.code`（迁移 0011）。`/v1/me` 返回 `playerId`（`shortId` 同值，旧字段）。
-- **用户名**：设密码时可自定义，4–16 位，字母开头，只能字母 / 数字 / `_`，不区分大小写唯一，保留词（admin、khelo24 等）不能用。设了就不能改；没设的可用 `PUT /v1/me/username {username}` 补一次。没起昵称时昵称默认用用户名。占用返回 `USERNAME_TAKEN`（409）。
+- **用户名**：设密码时可自定义，2–30 个字符，任何语言的文字（含印地语）、数字、符号都行，空白会去掉，不能像 8 位玩家 ID，不区分大小写唯一，保留词（admin、khelo24 等）不能用。设了就不能改；没设的可用 `PUT /v1/me/username {username}` 补一次。没起昵称时昵称默认用用户名（像手机号或邮箱的除外，昵称是公开的）。占用返回 `USERNAME_TAKEN`（409）。
 
 ## 用户名 / ID + 密码
 
 `POST /v1/auth/password/register` `{ password, username? }`（可带当前 token）→ 同 otp/verify 的返回，另加 `loginId`（= 玩家 ID）。
 
-- 密码 8–64 字符，不能全是数字或同一个字符。PBKDF2-SHA256 10 万次 + 随机盐。
+- 密码 6–64 字符，内容不限（用户定）。PBKDF2-SHA256 10 万次 + 随机盐。
 - 没 token → 新建注册账号；游客 token → 游客升级（余额不变）；注册账号 token → 给当前账号加 ID（`linked`，不返回新 token），已有 ID 时 `IDENTITY_TAKEN`。每 IP 每小时 20 次。
 
 `POST /v1/auth/password/login` `{ login, password }`（`login` = 用户名或 8 位玩家 ID；旧字段 `loginId` 也认）（可带游客 token，余额并入，规则同上表）

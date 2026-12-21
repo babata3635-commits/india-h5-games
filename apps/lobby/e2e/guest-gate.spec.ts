@@ -132,3 +132,34 @@ test('有关卡的游戏：游戏报"已通关 2 关"时当场挡住并暂停', 
   await expect(page.getByTestId('game-frame')).toHaveCount(1);
   expect(await page.evaluate(() => localStorage.getItem('k24_guest_gate:jod'))).toBe('1');
 });
+
+// 全屏时浏览器只显示全屏元素里的内容：窗口挂错地方会"打开了但看不见"，点输入框会超时
+for (const target of ['signup', 'redeem'] as const) {
+  test(`游戏真全屏时打开${target === 'signup' ? '注册' : '兑换'}窗口：看得见、能打字`, async ({
+    page,
+  }, info) => {
+    await page.goto('/game/sun-runner');
+    await dismissHowTo(page);
+    const frame = page.frameLocator('[data-testid=game-frame]');
+    await frame.locator('canvas').first().waitFor({ timeout: 60_000 });
+    const ad = info.project.name === 'mobile' ? 'ad-banner' : 'ad-side-left';
+    await page.getByTestId(`${ad}-close`).click(); // 点广告的 X 后游戏全屏
+    const full = () => page.evaluate(() => document.fullscreenElement?.id ?? '');
+    await expect.poll(full).toBe('k24-stage');
+    const f = page.frames().find((x) => x.url().includes('/games/'))!;
+    await f.evaluate(() => window.parent.postMessage({ type: 'khelo24:openRedeem', v: 1 }, '*'));
+    await page.getByTestId(`guest-gate-${target}`).click();
+    const input =
+      target === 'redeem'
+        ? page.getByTestId('redeem-input')
+        : page
+            .getByRole('dialog')
+            .filter({ hasNot: page.getByTestId('guest-gate-signup') })
+            .locator('input')
+            .first();
+    await input.click({ timeout: 5000 });
+    await page.keyboard.type('12345');
+    await expect(input).toHaveValue('12345');
+    expect(await full()).toBe(target === 'redeem' ? 'k24-stage' : '');
+  });
+}
