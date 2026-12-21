@@ -10,6 +10,7 @@ import itemsBJson from '../../assets/items_b.json';
 import itemsBImage from '../../assets/items_b.webp';
 import { GAME_CONFIG } from '../../game.config';
 import { audioSources, queueAudio } from '../../../_kit/src/audio';
+import { ensureFx2Textures } from '../../../_kit/src/fx2';
 import { makeBootScene } from '../../../_kit/src/scenes';
 import { SFX_PREFIX } from './view';
 
@@ -22,6 +23,10 @@ const audio = import.meta.glob<string>('../../assets/audio/*.{ogg,mp3}', {
 export const BootScene = makeBootScene({
   gameId: GAME_CONFIG.gameId,
   next: 'Menu',
+  // fx2 只在用它的新游戏里引入，老游戏的包不带它
+  create(scene) {
+    ensureFx2Textures(scene);
+  },
   preload(scene) {
     scene.load.atlas('bazaar', uiImage, uiJson as object);
     scene.load.atlas('items_a', itemsAImage, itemsAJson as object);

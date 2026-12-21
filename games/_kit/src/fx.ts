@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { ensureFx2Textures } from './fx2';
 
 export const FONT =
   '"Sun Mark","Baloo 2","Noto Sans","Noto Sans Devanagari","Trebuchet MS",system-ui,sans-serif';
@@ -101,8 +100,6 @@ export function makeFxTextures(scene: Phaser.Scene) {
     ctx.stroke();
     c.refresh();
   }
-  // v2 特效库（fx2.ts）的贴图也在这里一起生成，老游戏的 Boot 不用改
-  ensureFx2Textures(scene);
 }
 
 /** 带淡出过场地切换场景。 */
