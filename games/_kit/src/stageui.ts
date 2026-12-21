@@ -71,6 +71,8 @@ export interface StageGameDef {
   tint?: number;
   /** 能开好友比分房间（主页多一个 Friends Battle 按钮；场景表里要有 PartyScene、RaceScene） */
   party?: boolean;
+  /** 用图集里的标志图代替两行文字标题（新一批精品游戏用；width 是显示宽度） */
+  logo?: { atlas: string; frame: string; width: number };
 }
 
 export function makeStageMenu(def: StageGameDef) {
@@ -103,14 +105,31 @@ export function makeStageMenu(def: StageGameDef) {
       this.pick = Math.min(STAGE_MAX, save.cleared + 1);
 
       const title = this.add.container(W / 2, 220);
-      title.add(
-        label(this, 0, -54, def.title[0], { size: 108, color: '#FFFFFF', strokeThickness: 16 }),
-      );
-      title.add(
-        label(this, 0, 52, def.title[1], { size: 108, color: '#FFC93C', strokeThickness: 16 }),
-      );
-      title.setScale(0).setAngle(-3);
+      if (def.logo) {
+        const img = this.add.image(0, -14, def.logo.atlas, def.logo.frame);
+        img.setScale(def.logo.width / img.width);
+        title.add(img);
+      } else {
+        title.add(
+          label(this, 0, -54, def.title[0], { size: 108, color: '#FFFFFF', strokeThickness: 16 }),
+        );
+        title.add(
+          label(this, 0, 52, def.title[1], { size: 108, color: '#FFC93C', strokeThickness: 16 }),
+        );
+      }
+      title.setScale(0).setAngle(def.logo ? 0 : -3);
       this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
+      // 标志图闲置时轻轻呼吸（规范 6：物件要"活着"）
+      if (def.logo)
+        this.tweens.add({
+          targets: title,
+          scale: 1.025,
+          delay: 650,
+          duration: 1400,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.InOut',
+        });
       label(this, W / 2, 350, t(`games.${def.gameId}.short`), {
         size: 30,
         color: '#FFF4DC',
