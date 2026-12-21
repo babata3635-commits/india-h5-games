@@ -15,9 +15,16 @@ const PNG = Buffer.from(
   'base64',
 );
 
-async function mockPromo(page: Page, ads: Record<string, unknown>) {
+async function mockPromo(
+  page: Page,
+  ads: Record<string, unknown>,
+  banner?: Record<string, unknown>,
+) {
   await page.route('**/v1/promo', (r) =>
-    r.fulfill({ headers: CORS, json: { bonus: { guestStart: 10000, register: 20000 }, ads } }),
+    r.fulfill({
+      headers: CORS,
+      json: { bonus: { guestStart: 10000, register: 20000 }, ads, banner },
+    }),
   );
 }
 
@@ -111,4 +118,72 @@ test('第三方广告代码放在沙箱 iframe 里', async ({ page }) => {
   await expect(page.frameLocator('[data-testid=popup-ad] iframe').locator('#ad')).toHaveText(
     'AD CODE',
   );
+});
+
+test('挂屏广告：没配图时放自家游戏；手机端进游戏不用滑动、有返回主页键', async ({ page }, info) => {
+  await mockPromo(page, { enabled: false }); // 不带 banner = 默认（开着、没配图）
+  await page.goto('/game/sun-runner');
+  await dismissHowTo(page);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const mobile = info.project.name === 'mobile';
+  const slot = page.getByTestId(mobile ? 'ad-banner' : 'ad-side-left');
+  await expect(slot).toBeVisible();
+  await expect(slot.locator('a[data-game]').first()).toHaveAttribute('href', /^\/game\//);
+  await expect(slot.locator('a[data-game="sun-runner"]')).toHaveCount(0); // 不推当前这款
+  await expect(page.getByTestId('stage-home')).toBeVisible();
+  if (mobile) {
+    // 游戏框整个在第一屏里
+    const box = (await page.getByTestId('game-frame').boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+    await expect(page.getByTestId('ad-side-left')).toBeHidden();
+  } else {
+    await expect(page.getByTestId('ad-side-right')).toBeVisible();
+    await expect(page.getByTestId('ad-banner')).toBeHidden(); // 竖屏游戏电脑端用两侧，不用横幅
+  }
+});
+
+test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和全屏，电脑端保留；竞猜页不放', async ({
+  page,
+}, info) => {
+  await page.route('https://ads.example.com/**', (r) =>
+    r.fulfill({ contentType: 'image/png', body: PNG }),
+  );
+  const img = (id: string) => ({
+    id,
+    image: `https://ads.example.com/${id}.png`,
+    link: `https://ads.example.com/${id}`,
+    weight: 1,
+    enabled: true,
+  });
+  await mockPromo(
+    page,
+    { enabled: false },
+    {
+      enabled: true,
+      showToRegistered: true,
+      rotateSec: 2,
+      creatives: [img('b1'), img('b2')],
+      side: [img('s1'), img('s2')],
+    },
+  );
+  await page.goto('/game/sun-runner');
+  await dismissHowTo(page);
+  const mobile = info.project.name === 'mobile';
+  const slot = page.getByTestId(mobile ? 'ad-banner' : 'ad-side-left');
+  await expect(slot).toBeVisible();
+  const first = mobile ? 'b1' : 's1';
+  await expect(slot.locator(`a[href^="https://ads.example.com/"]`).first()).toBeAttached();
+  await expect(slot).toHaveAttribute('data-index', /[01]/);
+  const before = await slot.getAttribute('data-index');
+  await expect(slot).not.toHaveAttribute('data-index', before!, { timeout: 6_000 }); // 2 秒换一张
+  await expect(slot.locator(`a[href="https://ads.example.com/${first}"]`)).toHaveCount(1);
+  await expect(page.getByLabel('Search games').locator('visible=true')).toHaveCount(mobile ? 0 : 1);
+  await expect(page.getByRole('button', { name: /Theater/ })).toBeVisible({ visible: !mobile });
+  await expect(page.getByRole('button', { name: /Full screen/ })).toBeVisible({ visible: !mobile });
+  // 竞猜游戏页不放
+  await page.goto('/game/hilo');
+  await expect(page.locator('#k24-stage')).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId('ad-banner')).toHaveCount(0);
+  await expect(page.getByTestId('ad-side-left')).toHaveCount(0);
 });

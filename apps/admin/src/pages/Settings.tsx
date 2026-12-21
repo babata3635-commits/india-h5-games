@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, fmt } from '../api';
+import { BannerSettings } from './BannerSettings';
 import { Status, useLoad, type PageProps } from './common';
 
 // 运营设置：新人奖励（游客启动游戏送、注册送、每个 IP 每天上限）和大厅弹窗广告（人气展示在单独的「人气展示」页）。
@@ -308,6 +309,8 @@ export function Settings({ conn }: PageProps) {
           </form>
         </section>
       )}
+
+      <BannerSettings conn={conn} />
     </>
   );
 }

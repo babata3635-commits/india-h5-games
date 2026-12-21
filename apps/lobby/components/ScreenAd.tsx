@@ -1,0 +1,66 @@
+"use client";
+// 游戏界面挂屏广告：手机端游戏上方的横幅（variant="bar"），电脑端竖屏游戏两侧的竖幅（variant="side"）。
+// 多张按间隔轮播（淡入淡出），页面不在前台时不轮播。后台配的广告图点了在新窗口打开；自家游戏图点了进那款游戏。
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import type { Slide } from "@/lib/screen-ads";
+
+type Props = { slides: Slide[]; rotateSec: number; variant: "bar" | "side"; className?: string; testId?: string };
+
+export default function ScreenAd({ slides, rotateSec, variant, className = "", testId = "screen-ad" }: Props) {
+  const { t } = useI18n();
+  const [i, setI] = useState(0);
+  const n = slides.length;
+  useEffect(() => {
+    if (n < 2) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") setI((x) => (x + 1) % n);
+    }, Math.max(2, rotateSec) * 1000);
+    return () => window.clearInterval(id);
+  }, [n, rotateSec]);
+  if (n === 0) return null;
+  const cur = i % n;
+  const bar = variant === "bar";
+  return (
+    <div className={`relative overflow-hidden border border-[#3b2d60] bg-[#17131f] ${bar ? "h-14 rounded-xl sm:h-[60px]" : "rounded-2xl"} ${className}`} data-testid={testId} data-index={cur}>
+      {slides.map((s, k) => {
+        const show = k === cur;
+        const cls = `absolute inset-0 block transition-opacity duration-700 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`;
+        if (s.kind === "image") {
+          const img = <img src={s.image} alt={t("adLabel")} loading={k === 0 ? "eager" : "lazy"} draggable={false} className="h-full w-full object-cover" />;
+          return s.link ? (
+            <a key={s.id} href={s.link} target="_blank" rel="noopener noreferrer sponsored" tabIndex={show ? 0 : -1} aria-hidden={!show} className={cls}>{img}</a>
+          ) : (
+            <div key={s.id} aria-hidden={!show} className={cls}>{img}</div>
+          );
+        }
+        return (
+          <Link key={s.id} href={s.href} tabIndex={show ? 0 : -1} aria-hidden={!show} className={cls} data-game={s.id}>
+            <img src={s.image} alt="" loading={k === 0 ? "eager" : "lazy"} draggable={false} className={`h-full w-full object-cover ${bar ? "object-right" : "object-center"}`} />
+            {bar ? (
+              <span className="absolute inset-0 flex items-center justify-between gap-2 bg-gradient-to-r from-[#120d19] via-[#120d19]/80 to-transparent pl-3 pr-2">
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-black text-white">{s.title}</span>
+                  {s.tagline && <span className="block truncate text-[10px] font-bold text-[#ddd5eb]">{s.tagline}</span>}
+                </span>
+                <span className="shrink-0 rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-3 py-1 text-xs font-black text-white">▶ {t("adPlay")}</span>
+              </span>
+            ) : (
+              // 竖版海报上已经画了游戏名，这里只加一个"开始玩"按钮
+              <span className="absolute inset-x-0 bottom-0 flex flex-col items-center bg-gradient-to-t from-[#120d19]/90 to-transparent px-3 pb-4 pt-10 text-center" aria-label={s.title}>
+                <span className="rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-4 py-1.5 text-xs font-black text-white">▶ {t("adPlay")}</span>
+              </span>
+            )}
+          </Link>
+        );
+      })}
+      {slides[cur]?.kind === "image" && <span className="pointer-events-none absolute left-1 top-1 rounded bg-black/55 px-1 text-[9px] font-black uppercase leading-4 text-white/85">{t("adLabel")}</span>}
+      {n > 1 && n <= 8 && (
+        <span className={`pointer-events-none absolute flex gap-1 ${bar ? "bottom-1 left-1/2 -translate-x-1/2" : "left-1/2 top-2 -translate-x-1/2"}`}>
+          {slides.map((s, k) => <i key={s.id} className={`block h-1.5 w-1.5 rounded-full ${k === cur ? "bg-white" : "bg-white/40"}`} />)}
+        </span>
+      )}
+    </div>
+  );
+}
