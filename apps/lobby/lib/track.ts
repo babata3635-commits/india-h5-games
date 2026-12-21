@@ -276,12 +276,42 @@ type Queued = { name: TrackName; game?: string; value?: number; id: string; url:
 let queue: Queued[] = [];
 let timer: number | undefined;
 
+// 归因补报：网络慢时，第一次上报往往早于游客登录（没 token，来源记不到账号上），
+// 也早于 Meta 像素脚本写好 _fbp。每秒看一次，拿到 token 补一次，等到 _fbp 再补一次。
+const LINK_TRIES = 60;
+const FBP_TRIES = 30;
+let linkedToken = ""; // 已经带着归因上报过的 token
+let linkedFbp = false; // 上报时有没有带 _fbp
+let linkTries = 0;
+let linkTimer: number | undefined;
+
+/** 还差什么没报："link" 来源还没记到账号上，"fbp" 只差 _fbp，null 都齐了。纯函数，测试用。 */
+export function attributionGap(s: { token: string | null; linkedToken: string; linkedFbp: boolean }): "link" | "fbp" | null {
+  if (!s.token || s.token !== s.linkedToken) return "link";
+  return s.linkedFbp ? null : "fbp";
+}
+
+function linkTick() {
+  linkTimer = undefined;
+  const token = currentToken();
+  const fbp = !!cookie("_fbp");
+  let gap = attributionGap({ token, linkedToken, linkedFbp });
+  if ((gap === "link" && token) || (gap === "fbp" && fbp)) {
+    flush();
+    gap = attributionGap({ token, linkedToken, linkedFbp });
+  }
+  linkTries++;
+  if (gap && linkTries < (gap === "link" ? LINK_TRIES : FBP_TRIES)) watchLink();
+}
+function watchLink() { linkTimer ??= window.setTimeout(linkTick, 1000); }
+
 function flush() {
   window.clearTimeout(timer);
   timer = undefined;
   if (!SUN_API) { queue = []; return; }
   const events = queue.splice(0, 20);
   const token = currentToken();
+  if (token) { linkedToken = token; linkedFbp = !!cookie("_fbp"); }
   void fetch(`${SUN_API}/v1/track`, {
     method: "POST",
     keepalive: true,
@@ -323,6 +353,12 @@ export function startTracking() {
     ls.set(FIRST_OPEN_KEY, String(Date.now()));
     track("first_open");
   } else syncAttribution();
-  const onHide = () => { if (document.visibilityState === "hidden" && queue.length) flush(); };
+  watchLink();
+  // 切走/关掉页面：没发的事件、还没记到账号上的来源，赶紧发掉
+  const onHide = () => {
+    if (document.visibilityState !== "hidden") return;
+    const token = currentToken();
+    if (queue.length || (token && token !== linkedToken)) flush();
+  };
   document.addEventListener("visibilitychange", onHide);
 }
