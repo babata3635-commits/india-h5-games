@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, goto, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
-import { loadJSON } from '../../../_kit/src/storage';
+import { loadJSON, saveJSON } from '../../../_kit/src/storage';
 import { addBackground } from '../../../_kit/src/tdui';
 import { roomFromUrl } from '../../../_kit/src/party';
 import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
@@ -15,7 +15,14 @@ import {
   popIn,
   sunPill,
 } from '../../../_kit/src/ui';
-import { newSave, rankProgress, type CarromSave } from '../logic/career';
+import {
+  DIFFICULTIES,
+  defaultDifficulty,
+  newSave,
+  rankProgress,
+  type CarromSave,
+  type Difficulty,
+} from '../logic/career';
 import { RULE_LINES } from '../logic/rules';
 import { ATLAS, BOARD_IMG, SAVE_KEY } from '../def';
 
@@ -49,7 +56,7 @@ export class MenuScene extends Phaser.Scene {
 
     // 展示：斜放的棋盘，母子一杆把皇后打进洞，循环播放
     const top = 318;
-    const bottom = H - 670;
+    const bottom = H - 740;
     const size = Math.max(220, Math.min(460, bottom - top));
     const by = top + size / 2 + 4;
     const board = this.add.container(W / 2, by).setAngle(-6);
@@ -125,7 +132,7 @@ export class MenuScene extends Phaser.Scene {
 
     // 段位卡
     const { rank, next, t: prog } = rankProgress(save.trophies);
-    const card = this.add.container(W / 2, H - 560);
+    const card = this.add.container(W / 2, H - 630);
     card.add(makePanel(this, 620, 190));
     card.add(this.add.image(-236, -10, ATLAS, 'trophy').setScale(1.05));
     card.add(
@@ -172,7 +179,48 @@ export class MenuScene extends Phaser.Scene {
     );
 
     // 按钮
-    let y = H - 400;
+    // 难度：低 / 中 / 高（记在存档里，下次进来还是这个）
+    let diff: Difficulty = save.difficulty ?? defaultDifficulty(rank.id);
+    const dy = H - 482;
+    label(this, 60, dy, t('carrom.diff.title'), { size: 28, color: '#FFF4DC' }).setOrigin(0, 0.5);
+    const segs: { g: Phaser.GameObjects.Graphics; tx: Phaser.GameObjects.Text; d: Difficulty }[] =
+      [];
+    const SW = 150;
+    const x0 = W - 40 - SW * 3;
+    const paint = () =>
+      segs.forEach(({ g, tx, d }, i) => {
+        const on = d === diff;
+        g.clear()
+          .fillStyle(on ? 0xffc93c : 0x0d1b2a, on ? 1 : 0.6)
+          .fillRoundedRect(x0 + i * SW + 4, dy - 30, SW - 8, 60, 30)
+          .lineStyle(3, on ? 0x1d2b53 : 0xfff4dc, on ? 1 : 0.35)
+          .strokeRoundedRect(x0 + i * SW + 4, dy - 30, SW - 8, 60, 30);
+        tx.setColor(on ? INK : '#FFF4DC');
+      });
+    DIFFICULTIES.forEach((d, i) => {
+      const g = this.add.graphics();
+      const tx = label(this, x0 + i * SW + SW / 2, dy, t(`carrom.diff.${d}`), {
+        size: 28,
+        color: '#FFF4DC',
+        stroke: false,
+      });
+      const hit = this.add
+        .zone(x0 + i * SW + SW / 2, dy, SW, 64)
+        .setInteractive({ useHandCursor: true });
+      hit.on('pointerup', () => {
+        if (diff === d) return;
+        diff = d;
+        const cur = loadSave();
+        cur.difficulty = d;
+        saveJSON(SAVE_KEY, cur);
+        Sfx.play('ui_click');
+        paint();
+      });
+      segs.push({ g, tx, d });
+    });
+    paint();
+
+    let y = H - 378;
     const resume = !!(save.resume && save.resume.phase !== 'over');
     if (resume) {
       makeButton(this, W / 2, y, t('carrom.continue'), () => goto(this, 'Game', { resume: true }), {

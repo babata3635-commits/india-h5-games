@@ -21,7 +21,7 @@ import {
   toast,
 } from '../../../_kit/src/ui';
 import { chooseShot, hintShot } from '../logic/ai';
-import { applyResult, rankOf, resultOf, rivalForRank } from '../logic/career';
+import { applyResult, rankOf, resultOf, rivalFor } from '../logic/career';
 import { BASE_X_MAX, BASE_X_MIN, MIN_POWER, POCKETS, STRIKER_ID } from '../logic/physics';
 import {
   advance,
@@ -148,7 +148,7 @@ export class GameScene extends Phaser.Scene {
       this.s = createMatch({
         mode: data.mode ?? 'classic',
         seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0,
-        level: rivalForRank(this.rankId),
+        level: rivalFor(this.rankId, save.difficulty),
         first: this.me,
       });
     this.ended = false;

@@ -156,6 +156,25 @@ export interface CarromSave {
   bestStreak: number;
   /** 未打完的对局（续玩），没有为 null。 */
   resume: MatchState | null;
+  /** 玩家在主页选的难度；没选过为 undefined（按段位给默认）。 */
+  difficulty?: Difficulty;
+}
+
+/** 主页的难度：低 / 中 / 高。 */
+export type Difficulty = 'low' | 'mid' | 'high';
+export const DIFFICULTIES: readonly Difficulty[] = ['low', 'mid', 'high'];
+
+/** 没选过难度时按段位给默认：和 RANKS 的对手等级一致。 */
+export function defaultDifficulty(rankId: number): Difficulty {
+  const lv = rivalForRank(rankId);
+  return lv === 'easy' ? 'low' : lv === 'normal' ? 'mid' : 'high';
+}
+
+/** 难度 → 对手等级。“高”在段位 10 起是 ustad，之前是 hard。奖杯按对手等级给（TROPHY_WIN）。 */
+export function rivalFor(rankId: number, d: Difficulty = defaultDifficulty(rankId)): AiLevel {
+  if (d === 'low') return 'easy';
+  if (d === 'mid') return 'normal';
+  return rivalForRank(rankId) === 'ustad' ? 'ustad' : 'hard';
 }
 
 export function newSave(): CarromSave {

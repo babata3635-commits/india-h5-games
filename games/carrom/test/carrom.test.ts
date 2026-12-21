@@ -64,6 +64,8 @@ import {
   rankProgress,
   resultOf,
   rivalForRank,
+  rivalFor,
+  defaultDifficulty,
   trophyDelta,
 } from '../src/logic/career';
 
@@ -928,6 +930,20 @@ describe('ai', () => {
 });
 
 // ---------- 生涯 ----------
+
+describe('difficulty picker', () => {
+  it('defaults follow the rank ladder and low/mid/high map to rival levels', () => {
+    for (let r = 0; r < RANKS.length; r++) expect(rivalFor(r)).toBe(rivalForRank(r));
+    expect(rivalFor(0, 'low')).toBe('easy');
+    expect(rivalFor(11, 'low')).toBe('easy');
+    expect(rivalFor(0, 'mid')).toBe('normal');
+    expect(rivalFor(0, 'high')).toBe('hard');
+    expect(rivalFor(11, 'high')).toBe('ustad');
+    expect(defaultDifficulty(0)).toBe('low');
+    expect(defaultDifficulty(4)).toBe('mid');
+    expect(defaultDifficulty(8)).toBe('high');
+  });
+});
 
 describe('ai lead (score-aware aim)', () => {
   it('lead 0 aims exactly like no lead; a lead changes only the noise', () => {

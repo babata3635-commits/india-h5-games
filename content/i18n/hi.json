@@ -943,7 +943,13 @@
     "points": "+{n} बोर्ड अंक",
     "trophyUp": "+{n} ट्रॉफ़ी",
     "trophyDown": "{n} ट्रॉफ़ी",
-    "promoted": "{rank} में प्रमोशन!"
+    "promoted": "{rank} में प्रमोशन!",
+    "diff": {
+      "title": "विरोधी",
+      "low": "आसान",
+      "mid": "मध्यम",
+      "high": "कठिन"
+    }
   },
   "party": {
     "battle": "दोस्तों से मुकाबला",
