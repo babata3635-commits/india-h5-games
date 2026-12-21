@@ -22,13 +22,16 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
   if (n === 0) return null;
   const cur = i % n;
   const bar = variant === "bar";
+  // 只给当前这张和下一张放图片：以前十几张轮播图进页面就一起下载（约 1MB），和游戏本身抢网速。
+  // 下一张提前一个间隔开始下载，轮到它时已经加载好；上一张留着淡出；放过的图浏览器有缓存。
+  const near = (k: number) => k === cur || k === (cur + 1) % n || k === (cur - 1 + n) % n;
   return (
     <div className={`relative overflow-hidden border border-[#3b2d60] bg-[#17131f] ${bar ? "h-14 rounded-xl sm:h-[60px]" : "rounded-2xl"} ${className}`} data-testid={testId} data-index={cur}>
       {slides.map((s, k) => {
         const show = k === cur;
         const cls = `absolute inset-0 block transition-opacity duration-700 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`;
         if (s.kind === "image") {
-          const img = <img src={s.image} alt={t("adLabel")} loading={k === 0 ? "eager" : "lazy"} draggable={false} className="h-full w-full object-cover" />;
+          const img = near(k) ? <img src={s.image} alt={t("adLabel")} loading="lazy" draggable={false} className="h-full w-full object-cover" /> : null;
           return s.link ? (
             <a key={s.id} href={s.link} target="_blank" rel="noopener noreferrer sponsored" tabIndex={show ? 0 : -1} aria-hidden={!show} className={cls}>{img}</a>
           ) : (
@@ -37,7 +40,7 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
         }
         return (
           <Link key={s.id} href={s.href} tabIndex={show ? 0 : -1} aria-hidden={!show} className={cls} data-game={s.id}>
-            <img src={s.image} alt="" loading={k === 0 ? "eager" : "lazy"} draggable={false} className={`h-full w-full object-cover ${bar ? "object-right" : "object-center"}`} />
+            {near(k) && <img src={s.image} alt="" loading="lazy" draggable={false} className={`h-full w-full object-cover ${bar ? "object-right" : "object-center"}`} />}
             {bar ? (
               <span className="absolute inset-0 flex items-center justify-between gap-2 bg-gradient-to-r from-[#120d19] via-[#120d19]/80 to-transparent pl-3 pr-2">
                 <span className="min-w-0">

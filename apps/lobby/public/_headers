@@ -3,7 +3,14 @@
 # so browsers may cache them for a year: a second visit to the same game downloads nothing and
 # does not revalidate file by file. The entry index.html is not matched here and is still
 # revalidated on every visit, so a new release takes effect immediately.
-/games/*/assets/*
+# (Pages allows only one * per rule, so the game folder is a :game placeholder. The old
+# "/games/*/assets/*" never matched and game files were served with a 4-hour must-revalidate.)
+/games/:game/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The Phaser engine, shared by every game (collect-games moves it here, content-hashed name):
+# after the first game, other games start without downloading the engine again.
+/games/_shared/*
   Cache-Control: public, max-age=31536000, immutable
 
 # Covers, banners, posters and lobby music have stable names: cache for one day.

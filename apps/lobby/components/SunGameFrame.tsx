@@ -25,6 +25,13 @@ type Props = {
   /** 大厅要求暂停（例如游客试玩额度用完、弹窗广告） */ paused?: boolean;
 };
 
+/** 存档范围，前缀 t: 表示来自登录 token，n: 表示还没有 token */
+function scopeWithToken(): string {
+  let tok = "";
+  try { tok = localStorage.getItem("k24_sun_token") ?? ""; } catch { /* 无痕模式 */ }
+  return (/^v\d+\.[^.]+\./.test(tok) ? "t:" : "n:") + saveScope();
+}
+
 export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, onGameOver, onOutOfSun, paused = false }: Props) {
   const ui = useUI();
   const { lang } = useI18n();
@@ -45,13 +52,14 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   const onOutOfSunRef = useRef(onOutOfSun);
   onOutOfSunRef.current = onOutOfSun;
   // 换了账号（登录、登出、注册别的号）就重新加载游戏，让游戏读新账号自己的存档
-  // 例外：第一次打开时还没登录（anon），随后自动游客登录拿到 id，这一步不重载
-  // （anon 下本来就是新存档，之后的保存会写进新 id 名下）
-  const account = useStore(saveScope, "");
+  // 例外：第一次打开时还没有登录 token（存档范围是 anon 或本地 k24_session），随后自动游客登录拿到 id，
+  // 这一步不重载（之前本来就是新存档，之后的保存会写进新 id 名下）。以前只认 anon，
+  // 新访客的大厅会先写一个 k24_session，结果每个新访客（广告进来的都是）游戏都要加载两遍。
+  const account = useStore(scopeWithToken, "");
   const scopeRef = useRef({ acct: "", key: "" });
   if (account !== scopeRef.current.acct) {
     const prev = scopeRef.current;
-    scopeRef.current = { acct: account, key: prev.acct === "anon" && prev.key ? prev.key : account };
+    scopeRef.current = { acct: account, key: prev.acct.startsWith("n:") && prev.key ? prev.key : account };
   }
   const reloadKey = scopeRef.current.key;
 
