@@ -97,8 +97,8 @@ S.update({
     'heal': (room(seq(*[(i * .08, seq((0, tone(f, .35, r=.4, a=.03)), (0, tone(f * 2, .3, r=.3) * .3))) for i, f in enumerate([587, 740, 880])])), .42),
     'revive': (room(seq(*[(i * .09, bell(f, .8) * .7) for i, f in enumerate([587, 880, 1175, 1760])], (.36, drum(80, .4) * .6))), .7),
     'star': (seq((0, bell(1568, .4)), (.05, bell(2349, .5) * .6)), .5),
-    'win': (room(seq(*[(i * .12, seq((0, wood(f, .3)), (0, bell(f, .8) * .6))) for i, f in enumerate([587, 740, 880, 1175, 1480, 1760])], (0, drum(100, .3)), (.36, drum(100, .3)), (.6, drum(75, .5)), (.6, noise(.5, 3000, 12000, .4) * .25))), .8),
-    'lose': (room(seq(*[(i * .2, tone(f, .42, f * .94, 'tri', .45, vib=.01)) for i, f in enumerate([440, 392, 349, 294])], (.75, wail(294, .55, .6) * .5))), .55),
+    'run_win': (room(seq(*[(i * .12, seq((0, wood(f, .3)), (0, bell(f, .8) * .6))) for i, f in enumerate([587, 740, 880, 1175, 1480, 1760])], (0, drum(100, .3)), (.36, drum(100, .3)), (.6, drum(75, .5)), (.6, noise(.5, 3000, 12000, .4) * .25))), .8),
+    'run_lose': (room(seq(*[(i * .2, tone(f, .42, f * .94, 'tri', .45, vib=.01)) for i, f in enumerate([440, 392, 349, 294])], (.75, wail(294, .55, .6) * .5))), .55),
 })
 for k, (y, gn) in S.items(): save(k, y, gn)
 print('ok', len(S), sorted(S))

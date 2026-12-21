@@ -1837,7 +1837,7 @@ export class GameScene extends Phaser.Scene {
     const level = this.endless ? Math.max(1, save.cleared) : this.stageN;
     SunSDK.reportProgress({ level, score, cleared: save.cleared });
     SunSDK.gameOver({ level, score, cleared: save.cleared });
-    Sfx.play(won || best ? 'win' : 'lose', { volume: 0.8 });
+    Sfx.play(won || best ? 'run_win' : 'run_lose', { volume: 0.8 });
     if (!won && !best) loseFx(this);
 
     const H = this.SH;
