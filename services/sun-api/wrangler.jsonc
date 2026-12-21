@@ -4,6 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": true },
+  // 让 Worker 在靠近 D1（亚太）的机房运行，减少跨洋往返；request.cf.country 仍按用户入口判断
+  "placement": { "mode": "smart" },
   // 每天清理过期的限频计数
   "triggers": { "crons": ["17 3 * * *", "35 18 * * *"] },
   "d1_databases": [
