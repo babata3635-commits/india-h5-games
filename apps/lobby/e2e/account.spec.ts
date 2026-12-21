@@ -121,19 +121,18 @@ test('guest creates an account with a username, changes the password, logs back 
   await page.getByTestId('guest-banner').getByRole('button').click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('tab', { name: /Username/ }).click();
-  await dialog.getByRole('button', { name: /New here/ }).click();
   const username = `Raju_${String(Date.now()).slice(-6)}`;
-  await dialog.getByPlaceholder(/^Username \(/).fill(username);
-  await dialog.getByPlaceholder('At least 8 characters').fill('12345678');
-  await dialog.getByPlaceholder('Enter the password again').fill('12345678');
+  await dialog.locator('input[name=username]').fill(username);
+  const pw = dialog.locator('input[name=new-password]');
+  await pw.fill('12345');
   await dialog.getByRole('button', { name: 'Create account' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('too simple');
-  await dialog.getByPlaceholder('At least 8 characters').fill('mango-lassi-7');
-  await dialog.getByPlaceholder('Enter the password again').fill('mango-lassi-7');
+  await expect(dialog.getByRole('alert')).toContainText('at least 6');
+  await pw.fill('482913');
   await shot(page, '7-create-id');
   await dialog.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByTestId('id-created')).toBeVisible();
   await expect(page.getByTestId('created-username')).toHaveText(`@${username}`);
+  await expect(page.getByTestId('created-password')).toHaveText('482913');
   const loginId = (await page.getByTestId('created-id').innerText()).replace(/\D/g, '');
   expect(loginId).toMatch(/^[1-9]\d{7}$/);
   await shot(page, '8-id-created');
@@ -161,7 +160,7 @@ test('guest creates an account with a username, changes the password, logs back 
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText(
     'Current password is wrong',
   );
-  await page.getByRole('dialog').getByLabel('Current password').fill('mango-lassi-7');
+  await page.getByRole('dialog').getByLabel('Current password').fill('482913');
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   // 改密码会吊销其他会话，本机仍登录
@@ -174,8 +173,9 @@ test('guest creates an account with a username, changes the password, logs back 
   await expect(page.getByTestId('guest-banner')).toBeVisible();
   await page.getByTestId('guest-banner').getByRole('button').click();
   await dialog.getByRole('tab', { name: /Username/ }).click();
+  await dialog.getByTestId('pw-mode-login').click();
   await dialog.getByPlaceholder('Username or 8-digit ID').fill(username.toLowerCase());
-  await dialog.getByPlaceholder('Password').fill('mango-lassi-7');
+  await dialog.getByPlaceholder('Password').fill('482913');
   await dialog.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(dialog.getByRole('alert')).toContainText('ID or password is wrong');
   await dialog.getByPlaceholder('Password').fill('chai-time-42');
@@ -190,6 +190,7 @@ test('guest creates an account with a username, changes the password, logs back 
   await page.getByRole('button', { name: /Log out/ }).click();
   await page.getByTestId('guest-banner').getByRole('button').click();
   await dialog.getByRole('tab', { name: /Username/ }).click();
+  await dialog.getByTestId('pw-mode-login').click();
   await dialog
     .getByPlaceholder('Username or 8-digit ID')
     .fill(`${loginId.slice(0, 4)} ${loginId.slice(4)}`);
@@ -197,4 +198,98 @@ test('guest creates an account with a username, changes the password, logs back 
   await dialog.getByRole('button', { name: 'Log in', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(balance(page)).toContainText('50,000');
+});
+
+test('sign-up inputs never rewrite text while a phone keyboard is composing', async ({ page }) => {
+  await page.goto('/profile');
+  await page.getByTestId('guest-banner').getByRole('button').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('tab', { name: /Username/ }).click();
+  const input = dialog.locator('input[name=username]');
+  await input.click();
+  await input.evaluate((el) => {
+    el.addEventListener('compositionstart', () => {
+      el.dataset.starts = String(Number(el.dataset.starts ?? 0) + 1);
+    });
+  });
+  const cdp = await page.context().newCDPSession(page);
+  // 联想输入一次性提交带空格、超长的文字：中途改写会让输入法重新开始组合（starts > 1）
+  for (const text of ['r', 'ra', 'raj ', 'raj k', 'raj kumar sharma long'])
+    await cdp.send('Input.imeSetComposition', {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    });
+  await expect(input).toHaveValue('raj kumar sharma long');
+  await expect(input).toHaveAttribute('data-starts', '1');
+});
+
+test('ad visitor signs up from the avatar button: sign-up is tracked once, ad source kept', async ({
+  page,
+}) => {
+  // 假的像素 ID，不连外网：只看大厅往 fbq 队列里放了什么
+  await page.route(/facebook\.net/, (r) => r.abort());
+  await page.route('**/v1/promo*', async (r) => {
+    const res = await r.fetch();
+    const json = (await res.json()) as Record<string, unknown>;
+    const tracking = {
+      enabled: true,
+      metaPixelId: '1234567890',
+      ga4Id: '',
+      googleAdsId: '',
+      googleAdsSignupLabel: '',
+      googleAdsRedeemLabel: '',
+      googleAdsEngagedLabel: '',
+      tiktokPixelId: '',
+    };
+    await r.fulfill({ response: res, json: { ...json, tracking } });
+  });
+  // 线上只开通了用户名登录
+  await page.route('**/v1/auth/methods', async (r) => {
+    const res = await r.fetch();
+    await r.fulfill({
+      response: res,
+      json: { password: true, phone: false, whatsapp: false, email: false, googleClientId: null },
+    });
+  });
+  const campaign = `e2e-${Date.now()}`;
+  // 大厅打开约 2 秒后把来源报给服务端；真人填表比这慢，测试里要等一下
+  const sourceSaved = page.waitForResponse((r) => r.url().endsWith('/v1/track') && r.ok());
+  await page.goto(`/?utm_source=facebook&utm_medium=paid&utm_campaign=${campaign}&fbclid=abc123`);
+  await page.waitForFunction(() => !!(window as unknown as { fbq?: unknown }).fbq);
+  await sourceSaved;
+  await page.getByRole('button', { name: 'Login / Sign Up' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByTestId('pw-mode-create')).toHaveAttribute('aria-selected', 'true');
+  const username = `राजू${String(Date.now()).slice(-7)}`;
+  await dialog.locator('input[name=username]').pressSequentially(username);
+  await dialog.locator('input[name=new-password]').pressSequentially('123456');
+  await shot(page, '10-signup-default');
+  await dialog.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByTestId('created-username')).toHaveText(`@${username}`);
+  const signups = () =>
+    page.evaluate(() =>
+      (window as unknown as { fbq: { queue: unknown[][] } }).fbq.queue.filter(
+        (e) => e[1] === 'CompleteRegistration',
+      ),
+    );
+  const sent = await signups();
+  expect(sent).toHaveLength(1);
+  expect(sent[0]![3]).toMatchObject({ eventID: expect.stringMatching(/^signup-u_/) });
+  await dialog.getByRole('button', { name: "I've saved it" }).click();
+  await page.reload(); // 刷新后也不能重复记
+  await page.waitForFunction(() => !!(window as unknown as { fbq?: unknown }).fbq);
+  expect(await signups()).toHaveLength(0);
+  expect(await page.evaluate(() => localStorage.getItem('k24_attr'))).toContain(campaign);
+  // 服务端：这次注册算在这个广告系列上，只有一条
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const report = await fetch(
+    `${API}/v1/admin/tracking/report?by=campaign&from=${day(Date.now() - 864e5)}&to=${day(Date.now() + 864e5)}`,
+    { headers: { authorization: `Bearer ${ADMIN}` } },
+  );
+  const { items } = (await report.json()) as {
+    items: { campaign: string; events: Record<string, { count: number }> }[];
+  };
+  expect(items.find((i) => i.campaign === campaign)?.events.sign_up?.count).toBe(1);
 });

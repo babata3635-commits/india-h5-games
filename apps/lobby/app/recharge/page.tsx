@@ -5,6 +5,7 @@ import { SERVER_WALLET } from "@/lib/server-wallet";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 import { METHOD_INFO, canShowMethod, createOrder, getCatalog, waitForOrder, type PayCatalog, type PayMethodId, type PayPackage } from "@/lib/pay";
 import { KEY_PLACEHOLDER, redeemErrorText } from "@/lib/redeem-text";
+import { SafeInput } from "@/components/SafeInput";
 import { celebrate } from "@/components/CoinBurst";
 import { useI18n } from "@/lib/i18n";
 import { SunMark, SunText } from "@/components/SunMark";
@@ -41,6 +42,7 @@ export default function RechargePage() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [keyInput, setKeyInput] = useState("");
+  const [keyRound, setKeyRound] = useState(0); // 兑换成功后 +1，让输入框重新挂载清空
   const [keyMsg, setKeyMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [catalog, setCatalog] = useState<PayCatalog | null>(null);
   const [pkg, setPkg] = useState<PayPackage | null>(null);
@@ -116,6 +118,7 @@ export default function RechargePage() {
     setBusy(false);
     if (!result.ok || !result.amount) { setKeyMsg({ ok: false, text: redeemErrorText(lang, result.code) }); return; }
     setKeyInput("");
+    setKeyRound((n) => n + 1);
     celebrate(result.amount + (result.vipBonus ?? 0));
     setKeyMsg({ ok: true, text: `+☀ ${result.amount.toLocaleString("en-IN")}${result.vipBonus ? ` + ☀ ${result.vipBonus.toLocaleString("en-IN")} ${t("vipRedeemBonus")}` : ""} — ${t("redeemOk")}` });
   }
@@ -185,7 +188,7 @@ export default function RechargePage() {
       <section id="redeem" className="mt-8 scroll-mt-28 rounded-2xl border border-[#3b2d60] bg-gradient-to-br from-[#1d1430] to-[#17131f] p-5 sm:p-6">
         <h2 className="text-lg font-black text-[#f6c453]">🎁 {t("redeemTitle")}</h2>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <input value={keyInput} onChange={(e) => setKeyInput(e.target.value.toUpperCase())} onKeyDown={(e) => { if (e.key === "Enter") void redeem(); }} maxLength={24} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder={SERVER_WALLET ? KEY_PLACEHOLDER.server : KEY_PLACEHOLDER.local} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+          <SafeInput key={keyRound} onText={setKeyInput} onKeyDown={(e) => { if (e.key === "Enter") void redeem(); }} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder={SERVER_WALLET ? KEY_PLACEHOLDER.server : KEY_PLACEHOLDER.local} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm uppercase tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
           <button onClick={redeem} className="rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white">{t("redeemBtn")}</button>
         </div>
         {keyMsg && <p className={`mt-3 text-xs font-bold ${keyMsg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}><SunText text={keyMsg.text} /></p>}
