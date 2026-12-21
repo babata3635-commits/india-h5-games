@@ -79,11 +79,11 @@ export interface AiParams {
 
 export const AI_PARAMS: Readonly<Record<AiLevel, AiParams>> = {
   easy: {
-    maxSims: 10,
-    angleNoise: 0.036,
-    powerNoise: 0.16,
-    xNoise: 5,
-    blunder: 0.25,
+    maxSims: 20,
+    angleNoise: 0.03,
+    powerNoise: 0.14,
+    xNoise: 3.5,
+    blunder: 0.18,
     blunderMul: 2.5,
     bank: true,
     robust: 0,
@@ -139,6 +139,11 @@ export interface AiOpts {
   maxMs?: number;
   /** false = 不加瞄准噪声（提示道具 / 测试用）。 */
   noise?: boolean;
+  /**
+   * 跟手：出手方领先对手几个子（可为负）。传了就按比分调手感：领先时手更抖、落后时更稳，
+   * 让单人对局咬得更紧（每个子 ±15%，夹在 0.85–1.6 倍）。不传 = 不调（好友对战代打就不传）。
+   */
+  lead?: number;
 }
 
 export type ShotKind = 'direct' | 'bank' | 'nudge';
@@ -514,6 +519,13 @@ export function chooseShot(
   const P = s.turn;
   const prm: AiParams = { ...AI_PARAMS[level], ...opts.params };
   if (opts.maxSims !== undefined) prm.maxSims = opts.maxSims;
+  if (opts.lead !== undefined) {
+    const f = Math.min(1.6, Math.max(0.85, 1 + 0.15 * opts.lead));
+    prm.angleNoise *= f;
+    prm.powerNoise *= f;
+    prm.xNoise *= f;
+    prm.blunder = Math.min(0.5, prm.blunder * f);
+  }
   const rng = makeRng(mixSeed((s.seed ^ (opts.seed ?? 0)) >>> 0, s.shotNo * 2 + P + 1));
   // 四个均匀数之和 ≈ 正态，σ=1
   const gauss = () => (rng.next() + rng.next() + rng.next() + rng.next() - 2) * Math.sqrt(3);

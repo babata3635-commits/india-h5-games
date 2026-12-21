@@ -25,7 +25,7 @@ export interface RankDef {
 export const RANKS: readonly RankDef[] = [
   { id: 0, name: 'Naya Khiladi', trophies: 0, rival: 'easy' },
   { id: 1, name: 'Gali Ka Sher', trophies: 40, rival: 'easy' },
-  { id: 2, name: 'Mohalla Champ', trophies: 100, rival: 'easy' },
+  { id: 2, name: 'Mohalla Champ', trophies: 100, rival: 'normal' },
   { id: 3, name: 'Chai Tapri Star', trophies: 180, rival: 'normal' },
   { id: 4, name: 'Nishane Baaz', trophies: 280, rival: 'normal' },
   { id: 5, name: 'Adda Ka Dada', trophies: 400, rival: 'normal' },

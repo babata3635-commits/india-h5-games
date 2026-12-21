@@ -929,6 +929,31 @@ describe('ai', () => {
 
 // ---------- 生涯 ----------
 
+describe('ai lead (score-aware aim)', () => {
+  it('lead 0 aims exactly like no lead; a lead changes only the noise', () => {
+    const s = createMatch({ mode: 'quick', seed: 4242, level: 'easy', first: 1 });
+    const a = chooseShot(s, 'easy', { seed: 3 });
+    const b = chooseShot(s, 'easy', { seed: 3, lead: 0 });
+    expect(b.shot).toEqual(a.shot);
+    const ahead = chooseShot(s, 'easy', { seed: 3, lead: 4 });
+    expect(ahead.ideal).toEqual(a.ideal);
+    expect(ahead.shot).not.toEqual(a.shot);
+  });
+
+  it('a rival that is ahead misses more than one that is behind', () => {
+    let errAhead = 0;
+    let errBehind = 0;
+    for (let i = 0; i < 40; i++) {
+      const s = createMatch({ mode: 'quick', seed: 900 + i, level: 'normal', first: 1 });
+      const up = chooseShot(s, 'normal', { seed: i, lead: 4 });
+      const down = chooseShot(s, 'normal', { seed: i, lead: -4 });
+      errAhead += Math.abs(up.shot.angle - up.ideal.angle);
+      errBehind += Math.abs(down.shot.angle - down.ideal.angle);
+    }
+    expect(errAhead).toBeGreaterThan(errBehind);
+  });
+});
+
 describe('career', () => {
   it('12 ranks with increasing thresholds and rivals that never get easier', () => {
     expect(RANKS).toHaveLength(12);
