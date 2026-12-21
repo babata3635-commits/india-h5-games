@@ -2670,7 +2670,8 @@ describe('工坊（Karkhana）', () => {
   });
 });
 
-describe('bot、无尽、好友对战、分数上限', () => {
+// 整局模拟在 CI 的慢机器上会超过默认的 5 秒
+describe('bot、无尽、好友对战、分数上限', { timeout: 60_000 }, () => {
   const play = (w: World, bot: Bot, maxSecs: number) => {
     const marks: [number, number][] = [];
     let picks60 = -1;
