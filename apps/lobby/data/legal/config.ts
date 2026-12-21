@@ -38,3 +38,6 @@ export type LegalKey = keyof typeof LEGAL_VALUES;
 export function fillLegal(text: string): string {
   return text.replace(/\{\{([A-Z_]+)\}\}/g, (m, k: string) => (k in LEGAL_VALUES ? LEGAL_VALUES[k as LegalKey] : m));
 }
+
+/** 客服邮件链接（带默认主题），页脚、个人中心、页头菜单共用 */
+export const SUPPORT_MAILTO = `mailto:${LEGAL_VALUES.SUPPORT_EMAIL}?subject=${encodeURIComponent("SunQQ feedback")}`;
