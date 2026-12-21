@@ -4,16 +4,16 @@
 // 游戏只报"要买什么道具"，价格由钱包后端决定，确认弹窗和余额不足引导都在大厅完成。
 // 它取代了原来的 GameBridge.tsx + khelo-bridge.js（那一版由游戏自己报 Sun 数额）。
 import { useEffect, useRef } from "react";
-import { SunHost, iframeChannel } from "@khelo/sun-sdk";
+import { SunHost, iframeChannel, type ProgressPayload } from "@khelo/sun-sdk";
 import { useI18n } from "@/lib/i18n";
 import { getBalance, useStore } from "@/lib/store";
 import { saveScope } from "@/lib/save-scope";
 import { getWalletBackend } from "@/lib/sun-wallet";
 import { useUI } from "@/lib/ui";
 
-type Props = { gameId: string; iframeUrl: string; devUrl?: string; title: string; onLoad?: () => void };
+type Props = { gameId: string; iframeUrl: string; devUrl?: string; title: string; onLoad?: () => void; onProgress?: (p: ProgressPayload) => void; /** 大厅要求暂停（例如游客试玩额度用完） */ paused?: boolean };
 
-export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad }: Props) {
+export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, paused = false }: Props) {
   const ui = useUI();
   const { lang } = useI18n();
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -26,6 +26,8 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad 
   langRef.current = lang;
   const onLoadRef = useRef(onLoad);
   onLoadRef.current = onLoad;
+  const onProgressRef = useRef(onProgress);
+  onProgressRef.current = onProgress;
   // 换了账号（登录、登出、注册别的号）就重新加载游戏，让游戏读新账号自己的存档
   // 例外：第一次打开时还没登录（anon），随后自动游客登录拿到 id，这一步不重载
   // （anon 下本来就是新存档，之后的保存会写进新 id 名下）
@@ -59,6 +61,8 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad 
         openRedeem: () => uiRef.current.openRedeem(),
         share: (req) => uiRef.current.share(req),
       },
+      onProgress: (p) => onProgressRef.current?.(p),
+      onGameOver: (p) => onProgressRef.current?.(p),
       onError: (e) => console.warn("[khelo24] SunHost error", e),
     });
     hostRef.current = host;
@@ -80,12 +84,15 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad 
     if (loadedRef.current) hostRef.current?.pushLang(lang === "hi" ? "hi" : "en");
   }, [lang]);
 
-  // 大厅有弹窗（登录、兑换、确认）时暂停游戏
+  // 大厅有弹窗（登录、兑换、确认）或要求暂停（游客额度用完）时暂停游戏
+  const hold = ui.modalOpen || paused;
+  const holdRef = useRef(hold);
+  holdRef.current = hold;
   useEffect(() => {
     if (!loadedRef.current) return;
-    if (ui.modalOpen) hostRef.current?.pause();
+    if (hold) hostRef.current?.pause();
     else hostRef.current?.resume();
-  }, [ui.modalOpen]);
+  }, [hold]);
 
   return (
     <iframe
@@ -95,6 +102,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad 
       onLoad={() => {
         if (!iframeRef.current?.src) return;
         loadedRef.current = true;
+        if (holdRef.current) hostRef.current?.pause();
         onLoadRef.current?.();
       }}
       className="h-full w-full border-0"

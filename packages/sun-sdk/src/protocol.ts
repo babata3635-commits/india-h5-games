@@ -38,6 +38,8 @@ export interface SpendPayload {
 export interface ProgressPayload {
   level: number;
   score: number;
+  /** 可选：玩家累计已通过的关卡数（有关卡的游戏报，大厅的游客试玩限制用） */
+  cleared?: number;
 }
 
 // 大厅 → 游戏

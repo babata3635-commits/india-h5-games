@@ -31,7 +31,7 @@ import {
   type Delivery,
   type Rng,
 } from '../logic/innings';
-import { LEVELS, recordWin } from '../levels';
+import { LEVELS, clearedCount, recordWin } from '../levels';
 import { drawVenue } from '../venue';
 
 const HAND_H = 200; // 出手高度（像素），对应 ballPath 的 h = 1
@@ -537,7 +537,12 @@ export class GameScene extends Phaser.Scene {
     this.shrink.setVisible(false);
     this.showOutcome(o);
     this.refreshHud();
-    if (!this.racing) SunSDK.reportProgress({ level: this.level.id, score: this.inn.runs });
+    if (!this.racing)
+      SunSDK.reportProgress({
+        level: this.level.id,
+        score: this.inn.runs,
+        cleared: clearedCount(),
+      });
     this.time.delayedCall(o.out ? 1500 : o.runs >= 4 ? 1500 : 950, () => this.afterBall(o));
   }
 
@@ -839,7 +844,7 @@ export class GameScene extends Phaser.Scene {
     const stars = inn.stars();
     const id = this.level.id;
     recordWin(id, stars);
-    SunSDK.gameOver({ level: id, score: inn.runs });
+    SunSDK.gameOver({ level: id, score: inn.runs, cleared: clearedCount() });
     Sfx.play('win');
     Sfx.play('crowd_cheer', { volume: 0.6 });
     confetti(this, 120);
@@ -922,7 +927,7 @@ export class GameScene extends Phaser.Scene {
     let y = -ph / 2 + 270;
     let busy = false;
     const leave = (key: string, level = id) => {
-      SunSDK.gameOver({ level: id, score: inn.runs });
+      SunSDK.gameOver({ level: id, score: inn.runs, cleared: clearedCount() });
       goto(this, key, { level });
     };
     if (canRevive) {

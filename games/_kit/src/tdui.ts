@@ -544,8 +544,8 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
   }
   storeSave(o.def.gameId, save);
   const level = o.endless ? Math.max(1, save.cleared) : o.stage;
-  SunSDK.reportProgress({ level, score: o.score });
-  SunSDK.gameOver({ level, score: o.score });
+  SunSDK.reportProgress({ level, score: o.score, cleared: save.cleared });
+  SunSDK.gameOver({ level, score: o.score, cleared: save.cleared });
   if (o.won) {
     Sfx.play('win');
     confetti(scene, 90);

@@ -7,7 +7,12 @@ import GameRenderer from "@/components/GameRenderer";
 import FullscreenButton from "@/components/FullscreenButton";
 import ItemBar from "@/components/ItemBar";
 import { POSTERS } from "@/lib/posters";
-import { getBalance, useStore } from "@/lib/store";
+import { getBalance, getUser, useStore } from "@/lib/store";
+import { useI18n } from "@/lib/i18n";
+import { useUI } from "@/lib/ui";
+import GuestGate from "@/components/GuestGate";
+import { GUEST_GATE_ON, GUEST_SECONDS, addGuestSeconds, checkLevelProgress, gateMode, guestLimitReached, guestSeconds } from "@/lib/guest-gate";
+import type { ProgressPayload } from "@khelo/sun-sdk";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import { SunMark } from "@/components/SunMark";
 import HowToPlay, { HowToButton, hasHowTo, hasSeenHowTo, markHowToSeen } from "@/components/HowToPlay";
@@ -62,6 +67,40 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   useEffect(() => { if (guided && !hasSeenHowTo(game.slug)) setHowto(true); }, [guided, game.slug]);
   const closeHowto = useCallback(() => { markHowToSeen(game.slug); setHowto(false); }, [game.slug]);
 
+  // 游客试玩限制（见 lib/guest-gate.ts）
+  const { t } = useI18n();
+  const { modalOpen } = useUI();
+  const guest = useStore(() => { if (!GUEST_GATE_ON) return false; const u = getUser(); return !u || u.method === "guest"; }, false);
+  const guestRef = useRef(guest);
+  guestRef.current = guest;
+  const mode = gateMode(game.slug);
+  const [blockedAtStart, setBlockedAtStart] = useState(false); // 打开页面时额度就已经用完：不加载游戏
+  const [hit, setHit] = useState(false); // 这次玩着玩着用完了
+  const [left, setLeft] = useState<number | null>(null);
+  useEffect(() => {
+    setHit(false);
+    setBlockedAtStart(GUEST_GATE_ON && guestLimitReached(game.slug));
+    setLeft(GUEST_SECONDS - guestSeconds(game.slug));
+  }, [game.slug]);
+  const gated = guest && (hit || blockedAtStart);
+  const modalRef = useRef(modalOpen);
+  modalRef.current = modalOpen;
+  useEffect(() => {
+    if (!guest || gated || mode !== "time" || !loaded) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible" || modalRef.current) return;
+      const n = addGuestSeconds(game.slug, 1);
+      setLeft(GUEST_SECONDS - n);
+      if (n >= GUEST_SECONDS) setHit(true);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [guest, gated, mode, loaded, game.slug]);
+  const onProgress = useCallback((p: ProgressPayload) => {
+    if (guestRef.current && checkLevelProgress(game.slug, p)) setHit(true);
+  }, [game.slug]);
+  // 外部游戏没法暂停，额度用完就卸掉；自研游戏只暂停，登录后接着玩
+  const showGame = !gated || (!blockedAtStart && !!game.sdkGameId);
+
   useEffect(() => {
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFs);
@@ -87,6 +126,11 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
           <div className={`mb-3 flex items-center justify-between gap-2 ${fullscreen ? "px-1" : ""}`}>
             <span className="text-xs font-black uppercase tracking-widest text-[#8f83a8]">Live stage</span>
             <div className="flex items-center gap-2">
+              {guest && mode === "time" && !gated && left !== null && left <= 120 && (() => {
+                const clock = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, "0")}`;
+                const label = t("gateLeft").replace("{m}:{s}", clock);
+                return <span title={label} aria-label={label} className="whitespace-nowrap rounded-full bg-[#3a2408] px-3 py-1.5 text-xs font-black tabular-nums text-[#f6c453]" data-testid="guest-timer">⏳ {clock}</span>;
+              })()}
               {guided && <HowToButton onClick={() => setHowto(true)} />}
               <button onClick={toggleTheater} className={`rounded-full px-4 py-2 text-xs font-black transition-colors ${theater ? "bg-[#f6c453] text-[#1a1024]" : "bg-[#241d31] text-[#f6c453] hover:bg-[#2a2037]"}`}> Theater {theater ? "✕" : "▭"}</button>
               <FullscreenButton />
@@ -103,8 +147,9 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
                 </div>
               </div>
             )}
-            {howto && <HowToPlay game={game} onClose={closeHowto} />}
-            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} />
+            {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
+            {gated && <GuestGate mode={mode} />}
+            {showGame && <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} paused={gated} />}
           </div>
         </div>
       </div>

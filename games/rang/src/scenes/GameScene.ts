@@ -19,7 +19,7 @@ import {
   toast,
 } from '../../../_kit/src/ui';
 import { Board, CAP, topRun } from '../logic/sort';
-import { LEVELS, recordWin } from '../levels';
+import { LEVELS, clearedCount, recordWin } from '../levels';
 import { addBackground } from './art';
 
 /** 每关最多加几个空瓶（和 prices.json 的 limits.perRun 一致） */
@@ -530,7 +530,7 @@ export class GameScene extends Phaser.Scene {
     Sfx.play('sun_spend');
     this.ended = true;
     recordWin(this.levelId, 1);
-    SunSDK.reportProgress({ level: this.levelId, score: 0 });
+    SunSDK.reportProgress({ level: this.levelId, score: 0, cleared: clearedCount() });
     goto(this, this.levelId < LEVELS.length ? 'Game' : 'Menu', { level: this.levelId + 1 });
   }
 
@@ -543,8 +543,8 @@ export class GameScene extends Phaser.Scene {
     const score = this.board.score();
     if (this.party) return this.nextRaceLevel(score);
     recordWin(this.levelId, stars);
-    SunSDK.reportProgress({ level: this.levelId, score });
-    SunSDK.gameOver({ level: this.levelId, score });
+    SunSDK.reportProgress({ level: this.levelId, score, cleared: clearedCount() });
+    SunSDK.gameOver({ level: this.levelId, score, cleared: clearedCount() });
     await this.wait(300);
     Sfx.play('win');
     // 撒彩粉

@@ -414,11 +414,11 @@ export class SunSDKClient {
     this.channel?.send(makeEnvelope('openRedeem'));
   }
 
-  reportProgress(p: { level: number; score: number }) {
+  reportProgress(p: { level: number; score: number; cleared?: number }) {
     this.channel?.send(makeEnvelope('progress', p));
   }
 
-  gameOver(p: { level: number; score: number }) {
+  gameOver(p: { level: number; score: number; cleared?: number }) {
     this.channel?.send(makeEnvelope('gameOver', p));
   }
 
