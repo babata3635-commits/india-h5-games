@@ -198,3 +198,68 @@ test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和
   if (!mobile)
     await expect(page.getByTestId('more-games-panel').locator('a[data-game]')).toHaveCount(6);
 });
+
+for (const ios of [false, true]) {
+  test(`挂屏广告：点 X 关掉后游戏占满屏幕，不重载游戏、不重复记开局${ios ? '（模拟 iPhone Safari：没有元素全屏）' : ''}`, async ({
+    page,
+  }, info) => {
+    if (ios)
+      await page.addInitScript(() => {
+        Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false });
+        // @ts-expect-error iPhone Safari 上普通元素没有 requestFullscreen
+        delete Element.prototype.requestFullscreen;
+      });
+    await mockPromo(page, { enabled: false });
+    await page.goto('/game/sun-runner');
+    await dismissHowTo(page);
+    const mobile = info.project.name === 'mobile';
+    const slot = page.getByTestId(mobile ? 'ad-banner' : 'ad-side-left');
+    await expect(slot).toBeVisible();
+    const frame = page.frameLocator('[data-testid=game-frame]');
+    await expect(frame.locator('canvas').first()).toBeAttached({ timeout: 30_000 });
+    await expect
+      .poll(() => page.evaluate(() => localStorage.getItem('k24_games_started')))
+      .toBe('1');
+    // 给游戏页面打个记号：关广告后记号还在 = iframe 没被重新加载
+    const iframe = page.getByTestId('game-frame');
+    await iframe.evaluate((f: HTMLIFrameElement) => {
+      (f.contentWindow as unknown as { __mark: number }).__mark = 42;
+    });
+
+    await page.getByTestId(`${mobile ? 'ad-banner' : 'ad-side-left'}-close`).click();
+    await expect(slot).toHaveCount(0);
+    const stage = page.locator('#k24-stage');
+    if (ios) {
+      await expect(stage).toHaveCSS('position', 'fixed');
+    } else {
+      await expect
+        .poll(() => page.evaluate(() => document.fullscreenElement?.id))
+        .toBe('k24-stage');
+    }
+    const vp = page.viewportSize()!;
+    const box = (await iframe.boundingBox())!;
+    expect(box.height).toBeGreaterThan(vp.height * (mobile ? 0.8 : 0.75));
+    expect(
+      await iframe.evaluate(
+        (f: HTMLIFrameElement) => (f.contentWindow as unknown as { __mark?: number }).__mark,
+      ),
+    ).toBe(42);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => localStorage.getItem('k24_games_started'))).toBe('1');
+
+    // 点悬浮球退出全屏：广告不再回来，游戏还在
+    if (ios) {
+      await page.locator('[title^="Drag to move"]').click();
+    } else {
+      await page.evaluate(() => document.exitFullscreen());
+    }
+    await expect(stage).not.toHaveCSS('position', 'fixed');
+    await expect(page.getByTestId('ad-banner')).toHaveCount(0);
+    await expect(page.getByTestId('ad-side-left')).toHaveCount(0);
+    expect(
+      await iframe.evaluate(
+        (f: HTMLIFrameElement) => (f.contentWindow as unknown as { __mark?: number }).__mark,
+      ),
+    ).toBe(42);
+  });
+}

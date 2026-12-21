@@ -117,8 +117,8 @@ export default function HeroBanner() {
     { key: "first", badge: t("heroFirstBadge"), title: t("heroFirstTitle"), sub: t("heroFirstSub"), cta: t("heroFirstCta"), href: "/recharge", glow: "#f6c453", bg: "linear-gradient(120deg,#3a1f0c 0%,#7a2f3a 50%,#1a1024 100%)", art: <CoinArt /> },
   ];
   // 自研游戏在前，短剧 Key 活动插在第二张之后，首充放最后
-  // 主推游戏连续排在最前，短剧 Key 活动插在它们后面
-  const lead = Math.max(2, FEATURED_SLUGS.length);
+  // 主推游戏连续排在最前，短剧 Key 活动插在前三张后面（主推多于 3 款时不把活动挤到太后）
+  const lead = Math.min(3, Math.max(2, FEATURED_SLUGS.length));
   const slides: Slide[] = [...originals.slice(0, lead), promos[0], ...originals.slice(lead), ...(PAY_ENABLED ? [promos[1]] : [])];
   const n = slides.length;
   const go = (d: number) => setIndex((i) => (i + d + n) % n);

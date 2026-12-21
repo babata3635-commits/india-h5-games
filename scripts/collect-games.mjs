@@ -5,7 +5,7 @@
  * - games/<slug>/dist → <slug>
  * - content/art/music/lobby.{ogg,mp3} → 大厅的 public/audio/（大厅背景音乐，没有就跳过）
  * 没有 dist 的游戏会被跳过并给出提示（先运行 pnpm build）。
- * - 各游戏的 Phaser 引擎块（assets/phaser-<hash>.js，约 1.2MB）挪到 public/games/_shared/，
+ * - 各游戏的 Phaser 引擎块（assets/phaser-<hash>.js，约 1.2MB）复制一份到 public/games/_shared/，
  *   引用改成 ../../_shared/…：所有游戏共用一份，玩过一款后再开别的游戏不用重新下载引擎。
  */
 import {
@@ -14,7 +14,6 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -75,11 +74,12 @@ function shareEngine(gameDir) {
   const src = path.join(assets, engine);
   if (existsSync(target)) {
     if (!readFileSync(target).equals(readFileSync(src))) return null;
-    rmSync(src);
   } else {
     mkdirSync(sharedDir, { recursive: true });
-    renameSync(src, target);
+    cpSync(src, target);
   }
+  // 游戏自己目录里的那份不删：12-21 上线共用引擎时 index-<hash>.js 文件名没变、内容改了，
+  // 手机上还缓存着旧版 index-<hash>.js 的老访客会去找 ./phaser-<hash>.js，删了就卡在游戏底色进不去。
   const esc = engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const rewrite = (file, re, to) => {
     const text = readFileSync(file, 'utf8');
