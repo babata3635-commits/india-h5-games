@@ -7,6 +7,7 @@ import { useStore } from "@/lib/store";
 import AuthModal from "@/components/AuthModal";
 import RedeemModal from "@/components/RedeemModal";
 import CoinBurst from "@/components/CoinBurst";
+import PopupLayer from "@/components/PopupLayer";
 import PlayerCardHost from "@/components/PlayerCardHost";
 import SpendConfirmModal from "@/components/SpendConfirmModal";
 import ShareSheet, { type ShareOpen } from "@/components/ShareSheet";
@@ -85,7 +86,10 @@ export default function Providers({ children }: { children: ReactNode }) {
   // 也会被直接当成 onClick 用（参数是点击事件），所以只认带 mode 的对象
   const openAuth = useCallback((opts?: unknown) => {
     const o = opts as AuthOpen | undefined;
-    setAuth(o && typeof o === "object" && "mode" in o ? o : { mode: "login" });
+    const show = () => setAuth(o && typeof o === "object" && "mode" in o ? o : { mode: "login" });
+    // 注册要打字：先退出全屏（安卓全屏时键盘会盖住输入框），退完再打开窗口，免得输入框刚聚焦又丢焦点
+    if (document.fullscreenElement) document.exitFullscreen().then(show, show);
+    else show();
   }, []);
   const openRedeem = useCallback(() => setRedeem((prev) => { prev?.resolve?.(false); return {}; }), []);
   const promptRedeem = useCallback((need: SpendPrompt) => new Promise<boolean>((resolve) => setRedeem((prev) => { prev?.resolve?.(false); return { need, resolve }; })), []);
@@ -98,10 +102,11 @@ export default function Providers({ children }: { children: ReactNode }) {
     <I18nProvider>
       <UICtx.Provider value={{ openAuth, openRedeem, install, toast, confirmSpend, promptRedeem, share, modalOpen }}>
         {children}
-        <CoinBurst />
         <TelegramBridge />
         <Tracking />
         {SERVER_WALLET && <AccountLangSync />}
+        <PopupLayer>
+        <CoinBurst />
         {SERVER_WALLET && <PlayerCardHost />}
         {auth && <AuthModal open={auth} onClose={() => setAuth(null)} />}
         {spend && <SpendConfirmModal prompt={spend.prompt} onClose={(ok) => { spend.resolve(ok); setSpend(null); }} />}
@@ -109,6 +114,7 @@ export default function Providers({ children }: { children: ReactNode }) {
         {guide && <InstallGuide onClose={() => setGuide(false)} />}
         {shareOpen && <ShareSheet open={shareOpen} onClose={() => setShareOpen(null)} />}
         {toastMsg && <div className="fixed inset-x-0 bottom-6 z-[80] mx-auto w-fit max-w-[90vw] rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-2xl"><SunText text={toastMsg} /></div>}
+        </PopupLayer>
       </UICtx.Provider>
     </I18nProvider>
   );

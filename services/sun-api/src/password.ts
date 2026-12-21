@@ -7,22 +7,29 @@ import { ensurePlayerId, normalizePlayerId, userIdByPlayerId } from './player-id
 
 /** Workers 的 PBKDF2 最多 100000 次迭代。 */
 const ITERATIONS = 100_000;
-const USERNAME = /^[a-zA-Z][a-zA-Z0-9_]{3,15}$/;
+/**
+ * 用户名：2–30 个字符，任何语言的文字（含印地语）、数字、符号都行；不能有空白、尖括号、控制字符。
+ * ZWJ / ZWNJ（200d / 200c）是印地语拼写要用的，放行。
+ */
+export const USERNAME = /^(?:[^\s<>\p{C}]|[\u200c\u200d]){2,30}$/u;
 const RESERVED =
   /^(admin|administrator|root|system|support|help|official|khelo|khelo24|sunqq|sun|staff|moderator|mod|test|null|undefined|guest)$/i;
 
+/** 密码：6 位以上，内容不限（纯数字也可以，用户定的）。撞库靠登录失败次数限制来防。 */
 export function checkPassword(v: unknown): string {
-  if (typeof v !== 'string' || [...v].length < 8 || [...v].length > 64)
-    throw bad('password must be 8-64 characters');
-  if (/^\d+$/.test(v) || /^(.)\1+$/.test(v)) throw bad('password is too simple');
+  if (typeof v !== 'string' || [...v].length < 6 || [...v].length > 64)
+    throw bad('password must be 6-64 characters');
   return v;
 }
 
-/** 用户名：4–16 位，字母开头，只能字母、数字、下划线；不区分大小写唯一。 */
+const cleanUsername = (v: unknown) =>
+  typeof v === 'string' ? v.normalize('NFC').replace(/\s/g, '') : '';
+
+/** 用户名：见 USERNAME；不区分大小写唯一，空白去掉。长得像 8 位玩家 ID 的不收，否则登录时分不清。 */
 export function checkUsername(v: unknown): string {
-  const s = typeof v === 'string' ? v.trim() : '';
-  if (!USERNAME.test(s))
-    throw bad('username must be 4-16 letters, digits or _ and start with a letter');
+  const s = cleanUsername(v);
+  if (!USERNAME.test(s)) throw bad('username must be 2-30 characters');
+  if (normalizePlayerId(s)) throw bad('username cannot look like a player id');
   if (RESERVED.test(s)) throw new ApiError('USERNAME_TAKEN', 'this username is not available');
   return s;
 }
@@ -31,10 +38,16 @@ export function checkUsername(v: unknown): string {
 export function checkLogin(v: unknown): { pid: string } | { username: string } {
   const pid = normalizePlayerId(v);
   if (pid) return { pid };
-  const s = typeof v === 'string' ? v.trim() : '';
-  if (USERNAME.test(s)) return { username: s.toLowerCase() };
+  const s = cleanUsername(v);
+  if (USERNAME.test(s)) return { username: s };
   throw bad('enter your 8-digit id or username');
 }
+
+/** 昵称是公开的：像手机号或邮箱的用户名不拿来当默认昵称。 */
+const publicName = (username: string) =>
+  [...username].length <= 20 &&
+  !username.includes('@') &&
+  !/\d{7}/.test(username.replace(/\D/g, ''));
 
 async function hashPassword(password: string, salt: string, iterations: number) {
   const key = await crypto.subtle.importKey(
@@ -92,7 +105,7 @@ async function createLogin(
     throw e;
   }
   // 还没起昵称的，昵称默认用用户名
-  if (username)
+  if (username && publicName(username))
     await db
       .prepare(
         `INSERT INTO profiles (user_id, nickname, updated_at) VALUES (?1, ?2, ?3)
@@ -183,7 +196,7 @@ export async function loginWithPassword(
   now: number,
 ): Promise<SignInResult> {
   const db = env.DB;
-  const key = 'pid' in login ? login.pid : `@${login.username}`;
+  const key = 'pid' in login ? login.pid : `@${login.username.toLowerCase()}`;
   const failId = `pw-fail:id:${key}`;
   const failIp = `pw-fail:ip:${ip}`;
   await enforce(db, `pw-login:ip:${ip}`, 60, 600, now);
@@ -198,7 +211,10 @@ export async function loginWithPassword(
     const uid = await userIdByPlayerId(db, login.pid);
     if (uid) row = await db.prepare(`${cols} WHERE user_id = ?`).bind(uid).first<Row>();
   } else {
-    row = await db.prepare(`${cols} WHERE lower(username) = ?`).bind(login.username).first<Row>();
+    row = await db
+      .prepare(`${cols} WHERE lower(username) = lower(?)`)
+      .bind(login.username)
+      .first<Row>();
   }
   // ID 不存在也照样算一次哈希，响应时间不泄露 ID 是否存在
   const hash = await hashPassword(

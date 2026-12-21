@@ -452,7 +452,7 @@ describe('随机 ID + 密码', () => {
     });
     expect(dup.status).toBe(409);
     expect(dup.json.error).toBe('USERNAME_TAKEN');
-    for (const username of ['ab', '1abc', 'has space', 'admin', 'x'.repeat(17)])
+    for (const username of ['a', '12345678', '1234-5678', 'admin', 'x'.repeat(31), '<raj>'])
       expect(
         (
           await t.call('POST', '/auth/password/register', {
@@ -514,13 +514,35 @@ describe('随机 ID + 密码', () => {
     expect((await t.call('GET', '/wallet', { token: again.json.token })).json.balance).toBe(40_000);
   });
 
+  it('规则宽松：密码 6 位以上不限内容；用户名可以是印地语、纯数字；登录同样认', async () => {
+    const n = String(Date.now());
+    for (const [username, login, nickname] of [
+      [` राहुल शर्मा${n.slice(-6)} `, `राहुलशर्मा${n.slice(-6)}`, `राहुलशर्मा${n.slice(-6)}`],
+      [`Raj.${n.slice(-6)}`, `RAJ.${n.slice(-6)}`, `Raj.${n.slice(-6)}`],
+      [n.slice(-10), n.slice(-10), null], // 像手机号：能注册，但不公开成昵称
+      [`r${n.slice(-6)}@x.in`, `R${n.slice(-6)}@x.in`, null],
+    ] as const) {
+      const r = await t.call('POST', '/auth/password/register', {
+        body: { password: '123456', username },
+        ip: freshIp(),
+      });
+      expect(r.status).toBe(200);
+      const again = await t.call('POST', '/auth/password/login', {
+        body: { login, password: '123456' },
+        ip: freshIp(),
+      });
+      expect(again.json.userId).toBe(r.json.userId);
+      expect((await t.call('GET', '/me', { token: r.json.token })).json.nickname).toBe(nickname);
+    }
+  });
+
   it('不带 token 直接注册是新账号；弱密码、格式不对被拒', async () => {
     const r = await t.call('POST', '/auth/password/register', {
       body: { password: 'goodpass-1' },
       ip: freshIp(),
     });
     expect(r.json.isNew).toBe(true);
-    for (const password of ['short', '12345678901', 'aaaaaaaaa', 'x'.repeat(65)])
+    for (const password of ['short', '12345', 'x'.repeat(65)])
       expect(
         (await t.call('POST', '/auth/password/register', { body: { password }, ip: freshIp() }))
           .status,
