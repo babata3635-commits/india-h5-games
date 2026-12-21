@@ -241,6 +241,13 @@ def drums(S, kind, off, nbars, section):
             grid(S, "clap", "....x.......x...", off, b, 90)
             grid(S, "hat", "oxoxoxoxoxoxoxox", off, b, 64, 40)
             grid(S, "tamb", "..x...x...x...x.", off, b, 60)
+        elif kind == "light":  # festive but relaxed: tabla + soft dhol, for puzzle / board games
+            grid(S, "lconga", "x.....x...x.....", off, b, 80, 60)
+            grid(S, "kick", "x.........x....." if not fill else "x.........x..x.x", off, b, 76)
+            grid(S, "hbongo", "..o.x..o..o.x.oo" if not fill else "..o.x..o.xxxxxxx", off, b, 72, 52)
+            grid(S, "mconga", "....x.......x...", off, b, 64)
+            grid(S, "shaker", "o.o.o.o.o.o.o.o.", off, b, 40)
+            grid(S, "tamb", "....x.......x..." if section == "B" else "................", off, b, 54)
         elif kind == "chill":
             grid(S, "kick", "x......x..x....." if b % 2 == 0 else "x.....x...x..x..", off, b, 84)
             grid(S, "rim", "....x.......x...", off, b, 72)
@@ -309,24 +316,69 @@ def render(spec, path):
     af = f"loudnorm=I={spec.get('lufs', -14.5)}:TP=-1.5:LRA=11:linear=true,aresample={OUT_SR}"
     norm = os.path.join(tmp, "n.wav")
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", af, norm], check=True)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", norm, "-c:a", "libvorbis", "-q:a", "2", path + ".ogg"], check=True)
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", norm, "-c:a", "libmp3lame", "-b:a", "80k", path + ".mp3"], check=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", norm, "-c:a", "libvorbis", "-q:a", "1", path + ".ogg"], check=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", norm, "-c:a", "libmp3lame", "-b:a", "64k", path + ".mp3"], check=True)
     return L / SR
 
 
 FEST = dict(family="festive", mode="major", lead="sitar", leadB="flute", harm="accordion", counter="dulcimer")
+ACT = dict(FEST, family="action", harm="pizz", harm_vel=70)
+LIGHT = dict(FEST, drums="light", hstyle="offbeat", harm="pizz", harm_vel=54, lead_vel=90, bass_vel=86,
+             bstyle="walk", lufs=-15.5)
 CHILL = dict(family="chill", mode="major", lead="sitar", leadB="flute", harm="epiano", counter="kalimba",
              bass_inst="bass", pad="pad", lead_vel=88)
 
+
+def g(name, base, **kw):
+    return dict(base, out=f"games/{name}/assets/audio/music", **kw)
+
+
+# 12-21: user picked the festive Bollywood direction for everything. Action games get the punchier
+# "action" groove, puzzle / board games the lighter tabla groove, all in the same festive colour.
 TRACKS = {
     "lobby": dict(FEST, out="content/art/music/lobby", bpm=112, root=62, seed=7, progA=[0, 4, 5, 3], progB=[3, 4, 2, 5],
                   leadB="shehnai", leadB_vel=84),
-    "cricket": dict(FEST, out="games/cricket/assets/audio/music", family="action", bpm=128, root=64, mode="khamaj",
-                    seed=31, progA=[0, 6, 3, 0], progB=[3, 4, 0, 4], lead="shehnai", leadB="sitar", harm="pizz",
-                    lead_vel=86, harm_vel=70),
-    "jod": dict(CHILL, out="games/jod/assets/audio/music", bpm=94, root=65, seed=17, progA=[0, 5, 3, 4], progB=[3, 4, 2, 5]),
+    # action
+    "cricket": g("cricket", ACT, bpm=128, root=64, mode="khamaj", seed=31, progA=[0, 6, 3, 0], progB=[3, 4, 0, 4],
+                 lead="shehnai", leadB="sitar", lead_vel=86),
+    "chakka": g("chakka", ACT, bpm=130, root=62, seed=41, progA=[0, 3, 4, 0], progB=[5, 3, 0, 4], lead="sitar",
+                leadB="brass", leadB_vel=80, harm="accordion"),
+    "runner": g("runner", ACT, bpm=136, root=64, mode="khamaj", seed=11, progA=[0, 6, 0, 4], progB=[3, 0, 6, 4],
+                lead="flute", leadB="shehnai", leadB_vel=82),
+    "sadak": g("sadak", ACT, bpm=140, root=65, seed=151, progA=[0, 5, 3, 4], progB=[3, 4, 5, 4], lead="sitar",
+               leadB="brass", leadB_vel=78, counter="marimba"),
+    "jet": g("jet", ACT, bpm=136, root=62, mode="kafi", seed=131, progA=[0, 6, 3, 0], progB=[2, 3, 6, 4],
+             lead="shehnai", leadB="sitar", lead_vel=84),
+    "rally": g("rally", ACT, bpm=132, root=63, seed=113, progA=[0, 4, 5, 3], progB=[3, 0, 4, 4], lead="sitar",
+               leadB="flute"),
+    "kancha": g("kancha", ACT, bpm=124, root=67, seed=181, progA=[0, 3, 0, 4], progB=[5, 3, 1, 4], lead="flute",
+                leadB="sitar", counter="marimba"),
+    "qila": g("qila", ACT, bpm=124, root=62, mode="kafi", seed=83, progA=[0, 3, 0, 6], progB=[2, 3, 6, 0],
+              lead="shehnai", leadB="strings", leadB_vel=78, harm="accordion"),
+    "bagh": g("bagh", ACT, bpm=118, root=64, mode="kafi", seed=97, progA=[0, 6, 3, 0], progB=[3, 6, 0, 4],
+              lead="sitar", leadB="shehnai", leadB_vel=80, harm="accordion"),
+    # light festive: puzzle, merge, board, card
+    "jod": g("jod", LIGHT, bpm=104, root=65, seed=17, progA=[0, 5, 3, 4], progB=[3, 4, 2, 5], lead="dulcimer",
+             leadB="flute", counter="kalimba"),
+    "match3": g("match3", LIGHT, bpm=110, root=65, seed=23, progA=[0, 4, 5, 3], progB=[3, 0, 4, 4], lead="sitar",
+                leadB="flute"),
+    "blocks": g("blocks", LIGHT, bpm=108, root=63, seed=61, progA=[0, 3, 4, 0], progB=[5, 3, 0, 4], lead="flute",
+                leadB="dulcimer", counter="kalimba"),
+    "rang": g("rang", LIGHT, bpm=102, root=66, seed=71, progA=[0, 5, 3, 4], progB=[3, 4, 0, 0], lead="dulcimer",
+              leadB="sitar", counter="celesta"),
+    "diya": g("diya", LIGHT, bpm=96, root=60, seed=53, progA=[0, 3, 0, 4], progB=[5, 3, 1, 4], lead="flute",
+              leadB="sitar", harm="harmonium", hstyle="hold", harm_vel=44, counter="celesta"),
+    "goti": g("goti", LIGHT, bpm=108, root=64, seed=139, progA=[0, 5, 3, 4], progB=[3, 4, 5, 0], lead="sitar",
+              leadB="shehnai", leadB_vel=80, harm="accordion"),
+    "carrom": g("carrom", LIGHT, bpm=100, root=62, seed=167, progA=[0, 3, 4, 3], progB=[5, 4, 3, 4], lead="sitar",
+                leadB="flute", harm="accordion"),
+    "mines": g("mines", LIGHT, bpm=112, root=62, mode="khamaj", seed=127, progA=[0, 6, 3, 0], progB=[3, 4, 6, 0],
+               lead="dulcimer", leadB="shehnai", leadB_vel=80, counter="marimba"),
+    "drop": g("drop", LIGHT, bpm=116, root=65, seed=141, progA=[0, 4, 5, 3], progB=[3, 4, 0, 4], lead="sitar",
+              leadB="flute", counter="marimba"),
+    "hilo": g("hilo", LIGHT, bpm=110, root=67, seed=101, progA=[0, 3, 4, 0], progB=[5, 3, 4, 4], lead="flute",
+              leadB="sitar", harm="accordion"),
 }
-
 
 if __name__ == "__main__":
     for name, spec in TRACKS.items():

@@ -25,6 +25,8 @@ TypeScript（Apache-2.0）、Vite（MIT）、Vitest（MIT）、ESLint（MIT）�
 
 `packages/game-template/public/assets/` 和 `apps/lobby/public/covers/` 下的美术（SVG）以及游戏内的合成音效，均为本项目原创，不来自任何第三方素材。
 
+背景音乐（v3）的旋律、和声、节奏为本项目原创，用 FluidR3_GM SoundFont（Frank Wen，MIT 许可）的乐器音色渲染，许可证见 `content/art/music/LICENSE-FluidR3_GM.txt`。
+
 ## 第三方游戏（不在本仓库内）
 
 大厅目录里的 GameMonetize 游戏通过 iframe 嵌入对方的地址，游戏本体不在本仓库，也不能接入 Sun。

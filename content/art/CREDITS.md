@@ -4,7 +4,7 @@
 |---|---|---|---|
 | 全部图像（UI、跑酷、三消、板球、背景）`content/art/src/**`、`content/art/ui/*`、`games/*/assets/*.webp` | khelo24 内容组原创（代码绘制的 SVG，`content/art/pipeline/art.py`、`chars.py`） | 项目自有 | 未使用任何第三方图像 |
 | 全部音效 `content/art/audio/*`、`games/*/assets/audio/*` | khelo24 内容组原创（程序合成，`content/art/pipeline/sfx.py`） | 项目自有 | 占位级音效，可后续替换 |
-| 背景音乐 `content/art/music/lobby.*`、`games/*/assets/audio/music.*` | khelo24 内容组原创（程序作曲合成，`content/art/pipeline/music.py`） | 项目自有 | v2：大厅 + 13 款游戏各一首，乐器和鼓全部合成，无采样 |
+| 背景音乐 `content/art/music/lobby.*`、`games/*/assets/audio/music.*` | 旋律、和声、节奏为 khelo24 原创（程序作曲，`content/art/pipeline/music_sf.py`）；乐器音色来自 FluidR3_GM SoundFont（Frank Wen） | 作曲项目自有；音色库 MIT | v3：大厅 + 19 款游戏各一首，欢快宝莱坞风；音色库许可证 `music/LICENSE-FluidR3_GM.txt`。旧版纯合成脚本 `pipeline/music.py` 保留备查 |
 | Baloo 2 字体 `fonts/Baloo2-Variable.woff2` | Ek Type，github.com/google/fonts `ofl/baloo2` | SIL OFL 1.1 | 已裁剪子集；许可证 `fonts/OFL-Baloo2.txt` |
 | Sun Mark 字体 `fonts/SunMark.woff2`（及 `apps/lobby/public/fonts/` 副本） | 自制，"S" 轮廓取自 Baloo 2 ExtraBold（`pipeline/sun_font.py` 生成） | SIL OFL 1.1 | 只含 U+2600 一个字形；许可证同 `fonts/OFL-Baloo2.txt` |
 | Noto Sans `fonts/NotoSans-Variable.latin.woff2` | Google Noto，github.com/google/fonts `ofl/notosans` | SIL OFL 1.1 | 已裁剪子集；`fonts/OFL-NotoSans.txt` |
