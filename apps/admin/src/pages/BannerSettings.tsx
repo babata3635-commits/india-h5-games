@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useLoad, type PageProps } from './common';
 
-// 游戏界面挂屏广告（运营设置页里的一块）：手机端游戏上方横幅，电脑端竖屏游戏左右两侧竖幅。
+// 游戏界面挂屏广告（运营设置页里的一块）：手机端游戏上方横幅，电脑端竖屏游戏左侧竖幅（右侧固定放 6 个其他游戏卡片）。
 // 多张图按间隔轮播，图可以是 GIF / 动图 WebP。没配图时大厅放自家游戏图。竞猜游戏页不显示。
 
 interface Creative {
@@ -134,9 +134,10 @@ export function BannerSettings({ conn }: PageProps) {
     <section className="card">
       <h2>游戏界面挂屏广告</h2>
       <p className="muted small">
-        游戏页顶部的一条横幅广告。手机端换掉原来的搜索框和 Theater /
-        全屏按钮那一行；电脑端放在游戏框上方那一栏的空白处，搜索等照常保留。
-        多张图按顺序轮播（可以用 GIF 或动图 WebP），点击打开跳转地址。竞猜游戏页不显示。
+        挂在游戏界面上的广告位，进游戏就能看到、不用滑动。手机端：游戏上方一条横幅（旁边是返回主页键和玩法说明）。
+        电脑端：竖屏游戏左侧一个竖幅，右侧是 6
+        个其他游戏卡片；全屏时只显示游戏。多张图按顺序轮播（可以用 GIF 或动图
+        WebP），点击在新窗口打开。竞猜游戏页不显示。
       </p>
       <form
         onSubmit={async (e) => {
@@ -182,11 +183,11 @@ export function BannerSettings({ conn }: PageProps) {
         <p className="muted small">
           尺寸 640×100（约 6.4:1），手机上显示约 330×56；比例不同会被裁掉上下或左右。
         </p>
-        <h3>电脑端：游戏左右两侧竖幅</h3>
+        <h3>电脑端：游戏左侧竖幅</h3>
         {table('side', { width: 50, height: 100 })}
         <p className="muted small">
-          尺寸 300×600（1:2），显示宽 200–240、高和游戏一样（约
-          600–740）；左右两侧错开显示不同的图。横屏游戏两侧没有空间，电脑端也用上面的横幅。
+          尺寸 300×600（1:2），显示宽 220–250、高和游戏一样（约 600–740）。右侧固定是 6
+          个其他游戏卡片。横屏游戏两侧没有空间，电脑端也用上面的横幅。
         </p>
         <p className="muted small">
           某一组没配图（或都没启用）时，那个位置放自家游戏的图（推荐其他游戏，点了进那款游戏）。图片要放在能公开访问的
