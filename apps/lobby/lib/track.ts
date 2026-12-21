@@ -148,7 +148,7 @@ function loadMeta(id: string) {
   if (win.fbq) return;
   // 官方 fbq 基础代码的等价写法：先放一个排队的 fbq，脚本加载后接管
   const n = function (...args: unknown[]) {
-    if (n.callMethod) (n.callMethod as (...a: unknown[]) => void)(...args);
+    if (n.callMethod) (n.callMethod as (...a: unknown[]) => void).apply(n, args);
     else n.queue.push(args);
   } as Fbq;
   n.push = n;
