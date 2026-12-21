@@ -22,6 +22,7 @@
 | `games/bagh`    | Bagh Bachao（合成守菜园）    | 5192     | `revive`（递增价）、`extra_moves`（水桶）、`skip_level`                                             |
 | `games/jod`     | Laddu Jod（滑动合成）        | 5194     | `revive`（递增价）、`extra_moves`（+5 步）、`skip_level`                                            |
 | `games/kancha`  | Kancha Blast（弹珠打砖）     | 5195     | `revive`（递增价）、`extra_moves`（+5 弹珠）、`skip_level`                                          |
+| `games/bazaar`  | Bazaar Jodi（叠牌三消）      | 5200     | `hint`（吸铁石）、`reroll`（洗牌）、`extra_moves`（移出到推车）、`revive`（递增价）、`skip_level`   |
 | `games/jet`     | Jugaad Jet（竖版飞机射击）   | 5197     | `revive`（递增价）、`extra_moves`（+2 烟花筒炸弹）、`skip_level`                                    |
 | `games/sadak`   | Sadak Rush（伪 3D 摩托竞速） | 5198     | `shield`（防撞一次）、`extra_moves`（氮气加满）、`revive`（无尽模式加 20 秒，递增价）、`skip_level` |
 | `games/carrom`  | Carrom Adda（克朗棋 1 对 1） | 5199     | `hint`（高手瞄准线）、`reroll`（重打上一杆）、`revive`（输了把对方最后一子摆回，递增价）            |
