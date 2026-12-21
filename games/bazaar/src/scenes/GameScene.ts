@@ -378,7 +378,7 @@ export class GameScene extends Phaser.Scene {
       repeat: -1,
       ease: 'Sine.InOut',
     });
-    const tip = label(this, this.scale.width / 2, this.trayTop - 46, t('bazaar.tutorial'), {
+    const tip = label(this, this.scale.width / 2, this.trayTop - 72, t('bazaar.tutorial'), {
       size: 32,
       color: '#FFF4DC',
       wrap: 620,
