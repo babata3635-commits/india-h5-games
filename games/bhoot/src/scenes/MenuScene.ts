@@ -289,15 +289,15 @@ export class MenuScene extends Phaser.Scene {
     iconButton(this, W - 62, top, 'btn_play', () => turn(1), 70).setDepth(19);
 
     const pos = [
-      [116, 104],
-      [238, 172],
-      [360, 104],
-      [482, 172],
-      [604, 104],
+      [116, 94],
+      [238, 156],
+      [360, 94],
+      [482, 156],
+      [604, 94],
       [604, 232],
     ].map(([x, y]) => ({ x: x!, y: top + y! }));
     // 最后一个大 Boss 节点放到左下的大圆里更醒目：路线 1-2-3-4-5 之字形，6 在右下
-    pos[5] = { x: 360, y: top + 258 };
+    pos[5] = { x: 360, y: top + 228 };
     const path = this.add.graphics().setDepth(17);
     for (let i = 0; i < 5; i++) {
       const a = pos[i]!;
