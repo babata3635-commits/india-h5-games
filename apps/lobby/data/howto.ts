@@ -99,6 +99,14 @@ export const HOWTO: Record<string, HowTo> = {
       sunTip("Use Sun for +25 bricks, a monsoon embankment, a Sarpanch revive or a skip.", "Sun से +25 ईंटें, मानसून का बाँध, सरपंच से रिवाइव या स्किप लें।"),
     ],
   },
+  bazaar: {
+    steps: [
+      { gesture: "tap", icon: "🛍️", en: "Tap any item that isn't covered. It drops into the tray at the bottom.", hi: "जो चीज़ ढकी न हो उस पर टैप करें। वह नीचे की ट्रे में आ जाएगी।" },
+      { gesture: "watch", icon: "✨", en: "Three of the same in the tray pack away. Quick matches build a combo for more points.", hi: "ट्रे में तीन एक जैसी होते ही हट जाती हैं। जल्दी-जल्दी जोड़ी बनाओ, कॉम्बो से ज़्यादा पॉइंट मिलेंगे।" },
+      { gesture: "watch", icon: "🧺", en: "Clear every item to win. If all 7 slots fill up without a match, the round is over.", hi: "सारी चीज़ें हटाकर जीतें। सातों खाने बिना जोड़ी के भर गए तो राउंड ख़त्म।" },
+      sunTip("Undo is free. Stuck? Use Sun for a Magnet, Shuffle, the Cart or a revive.", "अनडू मुफ़्त है। अटक गए? Sun से चुंबक, फेरबदल, ठेला या रिवाइव लें।"),
+    ],
+  },
   carrom: {
     steps: [
       { gesture: "drag", icon: "↔️", en: "Slide the striker along the rail to choose where to shoot from.", hi: "स्ट्राइकर को पट्टी पर खिसकाकर तय करें कि कहाँ से मारना है।" },

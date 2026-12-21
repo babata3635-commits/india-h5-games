@@ -614,6 +614,15 @@ TRACKS = {
                  pad="pad", echo="bell", swing=.14,
                  perc={"kick": "x.....x...x.....", "dhol": "...x.......x....", "clap": "....x.......x...",
                        "na": "..o...o...o...o.", "shaker": "o.o.o.o.o.o.o.o.", "tilli": ("................", "..........x.x.xx")}),
+    # Bazaar Jodi: busy-but-gentle market afternoon — sitar lead answered by santoor, tabla theka (na/tin/ge/te)
+    # instead of a kick, light ghungroo + shaker; khamaj mode for the bright, slightly folky colour. Seamless 16-bar loop.
+    "bazaar": dict(out="games/bazaar/assets/audio/music", bpm=108, root=62, mode="khamaj", mel=PENTA_MAJ, seed=211,
+                   progA=[0, 3, 6, 4], progB=[3, 0, 5, 4], lead="sitar", leadB="santoor", feel="mid", arp="santoor",
+                   arp_pat=[0, 2, 1, 3, 2, 1, 3, 2], arp_gain=.1, arp_from_start=True, bass="pulse", bass_kind="pluck",
+                   bass_gain=.42, pad="pad", echo="bell", swing=.12, grace=.35, rev=2.3, rev_gain=.45, perc_gain=1.25,
+                   perc={"ge": "o.....o...o.....", "na": "..o...o...o...o.", "tin": "....x.......x...",
+                         "te": ("..o..o.o..o..o.o", "..o..o.o..ooooxo"), "ghungroo": "o...o...o...o...",
+                         "shaker": "o.o.o.o.o.o.o.o."}),
 }
 
 

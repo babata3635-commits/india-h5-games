@@ -18,7 +18,7 @@ export const GUEST_SECONDS = 5 * 60;
  * 按关卡限制的游戏（slug）。这些游戏上报的 level 是真正的关卡号。
  * 其余自研游戏按 Sun 限制（跑酷、方块、Carrom、Goti、板球 Chakka 等上报的 level 是复活次数或段位，不能当关卡）。
  */
-const LEVEL_GAMES = new Set(["match3", "diya", "rang", "cricket", "jod", "kancha", "jet", "sadak", "gaon", "qila", "bagh"]);
+const LEVEL_GAMES = new Set(["match3", "diya", "rang", "cricket", "jod", "kancha", "bazaar", "jet", "sadak", "gaon", "qila", "bagh"]);
 
 /** levels = 按关卡；sun = 送的 Sun 花完为止；time = 按时长（外部游戏） */
 export type GateMode = "levels" | "sun" | "time";
