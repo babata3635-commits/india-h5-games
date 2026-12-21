@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { SUN_API } from "@/lib/server-wallet";
 import type { HypeConfig } from "@/lib/hype";
+import type { TrackingConfig } from "@/lib/track";
 
 export type AdCreative = { id: string; image: string; link: string; weight: number; enabled: boolean };
 export type AdsConfig =
@@ -20,7 +21,7 @@ export type AdsConfig =
       creatives: AdCreative[];
       code: string;
     };
-export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig };
+export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig; tracking?: TrackingConfig };
 
 const EMPTY: Promo = { bonus: { guestStart: 0, register: 0 }, ads: { enabled: false }, hype: { enabled: false } };
 let cached: Promo | null = null;

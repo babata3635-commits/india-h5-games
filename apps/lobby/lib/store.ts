@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { vipRedeemBonus, vipStatus, vipTier, spentFromTotals, type VipStatus } from "@khelo/sun-vip";
 import { SERVER_WALLET, serverBalance, serverLedger, serverRedeem, serverVip } from "./server-wallet";
+import { track } from "./track";
 import { recordServerPlay, serverFavorites, serverHistory, serverMe, signOutServer, toggleServerFavorite, type Me } from "./account";
 
 export type AuthMethod = "phone" | "email" | "google" | "id" | "guest";
@@ -230,7 +231,11 @@ export async function redeemKeyAsync(raw: string): Promise<RedeemResult> {
     return res.ok ? res : { ...res, code: /already/.test(res.reason ?? "") ? "KEY_USED" : "KEY_INVALID" };
   }
   const r = await serverRedeem(raw);
-  if (r.ok) return { ok: true, amount: r.amount, vipBonus: r.vipBonus };
+  if (r.ok) {
+    // 服务端已经记了兑换并回传；这里发浏览器像素，用同一个 id 去重
+    track("redeem", { value: r.amount, id: r.redemptionId ? `redeem-${r.redemptionId}` : undefined });
+    return { ok: true, amount: r.amount, vipBonus: r.vipBonus };
+  }
   const code = r.code === "KEY_USED" || r.code === "RATE_LIMITED" || r.code === "ACCOUNT_BANNED" || r.code === "NETWORK" || r.code === "KEY_INVALID" ? r.code : "UNKNOWN";
   return { ok: false, code, reason: code };
 }

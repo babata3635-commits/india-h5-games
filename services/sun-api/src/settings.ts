@@ -63,6 +63,30 @@ export interface HypeSettings {
   leaderboardTopDay: number;
 }
 
+/** 广告像素和服务端回传（埋点见 tracking.ts）。ID 都是公开的；回传用的密钥放在 Worker secret 里，不在这里。 */
+export interface TrackingSettings {
+  /** 总开关：关掉时大厅不加载任何像素，也不回传（自己的埋点统计照常） */
+  enabled: boolean;
+  /** Meta（Facebook/Instagram）像素 ID，纯数字 */
+  metaPixelId: string;
+  /** GA4 衡量 ID，例如 G-ABC123XYZ */
+  ga4Id: string;
+  /** Google Ads 转化 ID，例如 AW-123456789 */
+  googleAdsId: string;
+  /** Google Ads 转化标签：注册 / 兑换 Key / 玩满 3 局（在 Google Ads 建转化操作后拿到） */
+  googleAdsSignupLabel: string;
+  googleAdsRedeemLabel: string;
+  googleAdsEngagedLabel: string;
+  /** TikTok 像素代码，例如 C1ABCDEF2GHIJK3LMNOP */
+  tiktokPixelId: string;
+  /** 服务端回传（Meta CAPI / TikTok Events API / GA4 Measurement Protocol）。还要在 Worker 里设对应密钥 */
+  serverSide: boolean;
+  /** Meta 事件管理工具里的测试代码（TEST12345），填了回传事件只进“测试事件”页，联调用，上线清空 */
+  metaTestCode: string;
+  /** TikTok 测试事件代码，同上 */
+  tiktokTestCode: string;
+}
+
 export const DEFAULTS = {
   bonus: { guestStart: 10_000, register: 20_000, perIpPerDay: 3 } as BonusSettings,
   ads: {
@@ -87,6 +111,19 @@ export const DEFAULTS = {
     leaderboardBots: 5,
     leaderboardTopDay: 800_000,
   } as HypeSettings,
+  tracking: {
+    enabled: false,
+    metaPixelId: '',
+    ga4Id: '',
+    googleAdsId: '',
+    googleAdsSignupLabel: '',
+    googleAdsRedeemLabel: '',
+    googleAdsEngagedLabel: '',
+    tiktokPixelId: '',
+    serverSide: true,
+    metaTestCode: '',
+    tiktokTestCode: '',
+  } as TrackingSettings,
 };
 export type SettingKey = keyof typeof DEFAULTS;
 export const SETTING_KEYS = Object.keys(DEFAULTS) as SettingKey[];
@@ -154,6 +191,35 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       leaderboardTopDay: intIn(o.leaderboardTopDay, 'leaderboardTopDay', 1000, 1_000_000_000),
     };
   }
+  if (key === 'tracking') {
+    const id = (name: string, re: RegExp, hint: string) => {
+      const x = typeof o[name] === 'string' ? (o[name] as string).trim() : o[name];
+      if (x === '' || x === undefined || x === null) return '';
+      if (typeof x !== 'string' || !re.test(x)) throw bad(`${name} looks wrong (${hint})`);
+      return x;
+    };
+    return {
+      enabled: boolOf(o.enabled, 'enabled'),
+      metaPixelId: id('metaPixelId', /^\d{6,20}$/, 'digits only'),
+      ga4Id: id('ga4Id', /^G-[A-Z0-9]{4,16}$/, 'like G-ABC123XYZ'),
+      googleAdsId: id('googleAdsId', /^AW-\d{6,15}$/, 'like AW-123456789'),
+      googleAdsSignupLabel: id('googleAdsSignupLabel', /^[A-Za-z0-9_-]{4,40}$/, 'conversion label'),
+      googleAdsRedeemLabel: id('googleAdsRedeemLabel', /^[A-Za-z0-9_-]{4,40}$/, 'conversion label'),
+      googleAdsEngagedLabel: id(
+        'googleAdsEngagedLabel',
+        /^[A-Za-z0-9_-]{4,40}$/,
+        'conversion label',
+      ),
+      tiktokPixelId: id(
+        'tiktokPixelId',
+        /^[A-Z0-9]{10,30}$/,
+        'pixel code, capital letters and digits',
+      ),
+      serverSide: boolOf(o.serverSide, 'serverSide'),
+      metaTestCode: id('metaTestCode', /^[A-Za-z0-9]{3,30}$/, 'like TEST12345'),
+      tiktokTestCode: id('tiktokTestCode', /^[A-Za-z0-9]{3,30}$/, 'like TEST12345'),
+    };
+  }
   const creatives = o.creatives;
   if (!Array.isArray(creatives) || creatives.length > 50)
     throw bad('creatives must be a list (max 50)');
@@ -215,5 +281,21 @@ export async function publicHype(db: D1Database) {
     onlineMax: h.onlineMax,
     perGame: h.perGame,
     ticker: h.ticker,
+  };
+}
+
+/** 给大厅的像素配置：关掉时只回 enabled:false，测试代码不下发。 */
+export async function publicTracking(db: D1Database) {
+  const t = await getSetting(db, 'tracking');
+  if (!t.enabled) return { enabled: false as const };
+  return {
+    enabled: true as const,
+    metaPixelId: t.metaPixelId,
+    ga4Id: t.ga4Id,
+    googleAdsId: t.googleAdsId,
+    googleAdsSignupLabel: t.googleAdsSignupLabel,
+    googleAdsRedeemLabel: t.googleAdsRedeemLabel,
+    googleAdsEngagedLabel: t.googleAdsEngagedLabel,
+    tiktokPixelId: t.tiktokPixelId,
   };
 }

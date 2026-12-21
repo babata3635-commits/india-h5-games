@@ -20,6 +20,7 @@ import PopupAd from "@/components/PopupAd";
 import { claimGuestStartBonus } from "@/lib/guest-bonus";
 import { usePromo } from "@/lib/promo";
 import { recordAdShown, shouldShowAd, type AdTrigger } from "@/lib/ads";
+import { track } from "@/lib/track";
 
 function useTheater() {
   const [theater, setTheater] = useState(false);
@@ -148,8 +149,17 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   useEffect(() => { if (!guest) settle(true); }, [guest, settle]); // 登录了：让游戏重新查余额
   useEffect(() => () => settle(false), [game.slug, settle]);
   const onGameOver = useCallback(() => {
+    track("game_over", { game: game.slug });
     window.setTimeout(() => tryAd("over"), 1200); // 让结算画面先出来
-  }, [tryAd]);
+  }, [tryAd, game.slug]);
+
+  // 埋点：游戏加载好算开始一局（每次打开游戏页记一次）
+  const startedRef = useRef("");
+  useEffect(() => {
+    if (!loaded || startedRef.current === game.slug) return;
+    startedRef.current = game.slug;
+    track("game_start", { game: game.slug });
+  }, [loaded, game.slug]);
 
   // 游客第一次启动游戏：领见面礼（服务端按 IP 限制），领到先放动画；然后看要不要弹进场广告
   const enteredRef = useRef("");

@@ -65,6 +65,14 @@ export interface Env {
   PARTY?: DurableObjectNamespace;
   /** 可选：这些国家的 IP 不能玩竞猜，例如 "IN"。见 blockedCountries */
   WAGER_BLOCKED_COUNTRIES?: string;
+
+  // ---------- 广告服务端回传（见 docs/integration/ad-tracking.md）。像素 ID 在后台「投放数据」里填，这里只放密钥 ----------
+  /** Meta Conversions API 访问令牌（事件管理工具 → 像素 → 设置 → 生成访问令牌） */
+  META_CAPI_TOKEN?: string;
+  /** TikTok Events API 访问令牌（事件管理 → 像素 → 设置 → 生成访问令牌） */
+  TIKTOK_EVENTS_TOKEN?: string;
+  /** GA4 Measurement Protocol API secret（管理 → 数据流 → Measurement Protocol API secrets） */
+  GA4_API_SECRET?: string;
 }
 
 export interface Limits {

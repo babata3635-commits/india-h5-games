@@ -93,9 +93,21 @@ import {
   getSetting,
   publicAds,
   publicHype,
+  publicTracking,
   putSetting,
   type SettingKey,
 } from './settings';
+import {
+  conversionLog,
+  countEvents,
+  parseAttribution,
+  parseEvents,
+  saveAttribution,
+  sendConversions,
+  serverEvent,
+  trackingReport,
+  type TrackEvent,
+} from './tracking';
 import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
 import { enforce, hit, peek } from './ratelimit';
 import {
@@ -195,7 +207,36 @@ async function withRegisterBonus<R extends { userId: string; isNew: boolean; upg
     r.isNew || r.upgraded
       ? await grantBonus(c.env.DB, r.userId, 'register', ip(c), Date.now())
       : null;
+  // event_id 和大厅像素一致（signup-<userId>），广告平台据此去重
+  if (r.isNew || r.upgraded) await trackServer(c, r.userId, 'sign_up', `signup-${r.userId}`);
   return c.json({ ...r, bonus });
+}
+
+/** 后台跑（不拖慢响应）。测试里没有 executionCtx，就直接等它跑完。出错只打日志。 */
+async function background(c: C, p: Promise<unknown>) {
+  const safe = p.catch((e) => console.error('background task failed', e));
+  try {
+    c.executionCtx.waitUntil(safe);
+  } catch {
+    await safe;
+  }
+}
+
+/** 服务端埋点：注册、兑换（计数 + 回传广告平台） */
+function trackServer(c: C, userId: string, event: TrackEvent, eventId: string, value = 0) {
+  return background(
+    c,
+    serverEvent(c.env, {
+      userId,
+      event,
+      eventId,
+      value,
+      ip: ip(c),
+      userAgent: c.req.header('user-agent') ?? '',
+      url: c.req.header('referer') ?? '',
+      now: Date.now(),
+    }),
+  );
 }
 
 export function createApp() {
@@ -419,7 +460,44 @@ export function createApp() {
       bonus: { guestStart: b.guestStart, register: b.register },
       ads: await publicAds(c.env.DB),
       hype: await publicHype(c.env.DB),
+      tracking: await publicTracking(c.env.DB),
     });
+  });
+
+  // ---------- 埋点与归因（见 src/tracking.ts） ----------
+
+  /**
+   * 大厅上报埋点，可带归因（落地参数、像素 cookie）。token 可以不带：没 token 只计数（来源用请求里的归因），
+   * 带了就把首次来源记到这个账号上，计数用账号的首次来源。
+   */
+  app.post('/v1/track', async (c) => {
+    const now = Date.now();
+    await enforce(c.env.DB, `track:ip:${ip(c)}`, 600, 600, now);
+    const b = await body(c);
+    const events = parseEvents(b.events ?? []);
+    const attr = parseAttribution(b.attribution, now);
+    const who = await readAuth(c);
+    const src = who
+      ? await saveAttribution(c.env.DB, who.userId, attr, c.req.header('user-agent') ?? '', now)
+      : { source: attr?.source ?? 'unknown', campaign: attr?.campaign ?? '' };
+    await countEvents(c.env.DB, src, events, now);
+    // 玩满 3 局：回传广告平台（优化“会留下来玩的人”）
+    const engaged = events.find((e) => e.event === 'engaged');
+    if (who && engaged)
+      await background(
+        c,
+        sendConversions(c.env, {
+          userId: who.userId,
+          event: 'engaged',
+          eventId: engaged.id || `engaged-${who.userId}`,
+          value: 0,
+          ip: ip(c),
+          userAgent: c.req.header('user-agent') ?? '',
+          url: engaged.url,
+          now,
+        }),
+      );
+    return c.json({ ok: true, counted: events.length });
   });
 
   app.post('/v1/auth/logout', async (c) => {
@@ -591,7 +669,9 @@ export function createApp() {
         r.reason === 'KEY_USED' ? 'key already redeemed' : 'key is not valid',
       );
     }
+    await trackServer(c, userId, 'redeem', `redeem-${r.redemptionId}`, r.credited);
     return c.json({
+      redemptionId: r.redemptionId,
       credited: r.credited,
       vipBonus: r.vipBonus,
       vipLevel: r.vipLevel,
@@ -1068,6 +1148,26 @@ export function createApp() {
     await audit(c, `settings.${key}`, v);
     return c.json(v);
   });
+
+  // ---------- 投放数据（埋点报表、回传日志） ----------
+
+  app.get('/v1/admin/tracking/report', async (c) => {
+    const by = c.req.query('by') === 'source' ? 'source' : 'campaign';
+    return c.json({
+      items: await trackingReport(c.env.DB, c.req.query('from') ?? '', c.req.query('to') ?? '', by),
+    });
+  });
+
+  app.get('/v1/admin/tracking/conversions', async (c) =>
+    c.json({
+      ...(await conversionLog(c.env.DB, 50)),
+      secrets: {
+        meta: !!c.env.META_CAPI_TOKEN,
+        tiktok: !!c.env.TIKTOK_EVENTS_TOKEN,
+        ga4: !!c.env.GA4_API_SECRET,
+      },
+    }),
+  );
 
   // ---------- 用户管理 ----------
 

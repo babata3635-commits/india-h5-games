@@ -19,6 +19,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     : { kind: "score", score: score ?? 0, by: cleanName(url.searchParams.get("by")) };
   const target = new URL(`/game/${game.slug}`, url);
   if (room) target.searchParams.set("room", room);
+  // 来源参数带到游戏页，大厅据此记归因（见 lib/track.ts）
+  for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid", "ttclid"]) {
+    const v = url.searchParams.get(k);
+    if (v) target.searchParams.set(k, v.slice(0, 200));
+  }
   const title = score === null && !room ? `Play ${game.title} free` : shareTitle(game, info);
   const desc = shareDescription(game, info);
   const image = new URL(`/og/${game.slug}.jpg`, url).toString();

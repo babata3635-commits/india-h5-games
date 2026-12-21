@@ -1,0 +1,62 @@
+# 广告像素、归因与埋点
+
+大厅（sunqq.app）对接 Meta（Facebook/Instagram）、Google（GA4 + Google Ads）、TikTok 的广告数据。
+代码：大厅 `apps/lobby/lib/track.ts`、`components/Tracking.tsx`；服务端 `services/sun-api/src/tracking.ts`；
+后台「投放数据」页 `apps/admin/src/pages/Tracking.tsx`；迁移 `0021_tracking.sql`。
+
+## 怎么开
+
+1. 运营后台 → 投放数据 → 像素与回传设置：填像素 ID，勾「开启广告像素」，保存。大厅 1 分钟内生效。
+   - Meta 像素 ID：事件管理工具 → 数据源 → 像素（纯数字）。
+   - GA4 衡量 ID：GA4 管理 → 数据流 → 网站（G-XXXX）。**建议在“增强型衡量”里关掉“基于浏览器历史记录事件的网页变化”**，页面浏览由大厅自己发（竞猜页不发）。
+   - Google Ads：工具 → 转化 → 新建网站转化，选“手动用代码”，拿到 AW-ID 和转化标签（注册必建，兑换/玩满 3 局可选）。
+   - TikTok 像素代码：事件管理 → 网站像素。
+2. 服务端回传（推荐，广告拦截插件和 iOS 限制拦不住）：在 Cloudflare 的 sun-api Worker → 设置 → 变量和机密 里加密钥：
+   - `META_CAPI_TOKEN`：事件管理工具 → 像素 → 设置 → Conversions API → 生成访问令牌
+   - `TIKTOK_EVENTS_TOKEN`：TikTok 事件管理 → 像素 → 设置 → Events API → 生成访问令牌
+   - `GA4_API_SECRET`：GA4 管理 → 数据流 → Measurement Protocol API secrets → 创建
+     后台“服务端回传记录”会显示密钥是否已设、每次回传成功还是失败。
+3. 联调：在后台填 Meta / TikTok 的“测试事件代码”，服务端回传只进平台的“测试事件”页；测完清空。
+
+## 投放链接怎么写
+
+落地链接带 UTM，后台按 `utm_source` + `utm_campaign` 出报表：
+
+```
+https://sunqq.app/game/chakka?utm_source=facebook&utm_medium=paid_social&utm_campaign=diwali_cricket&utm_content=v3_chai
+```
+
+- Meta 可以在广告的“网址参数”里填 `utm_source=facebook&utm_medium=paid_social&utm_campaign={{campaign.name}}&utm_content={{ad.name}}`。
+- TikTok：`utm_source=tiktok&utm_medium=paid_social&utm_campaign=__CAMPAIGN_NAME__&utm_content=__CID_NAME__`。
+- Google Ads 开自动标记（gclid）即可；没写 utm_source 时按 gclid / fbclid / ttclid 自动判成 google / facebook / tiktok。
+- 玩家分享出去的链接自动带 `utm_source=share&utm_medium=whatsapp|telegram|copy|native`。
+- 没有任何参数时按来源网站判断（google 自然搜索记 google/organic，其他网站记 referral），都没有记 direct。
+
+## 记了哪些事件
+
+| 事件                              | 谁记              | Meta                       | TikTok               | GA4 / Google Ads                 | 服务端回传 |
+| --------------------------------- | ----------------- | -------------------------- | -------------------- | -------------------------------- | ---------- |
+| 页面浏览                          | 大厅              | PageView                   | page                 | page_view                        | —          |
+| first_open 新访客（每台设备一次） | 大厅              | —                          | —                    | —                                | —          |
+| game_start 开局                   | 大厅              | ViewContent                | ViewContent          | game_start                       | —          |
+| game_over 一局结束                | 大厅              | —                          | —                    | level_end                        | —          |
+| engaged 玩满 3 局                 | 大厅              | PlayedThreeGames（自定义） | —                    | engaged_player + Ads 转化        | ✅         |
+| share 分享                        | 大厅              | Share（自定义）            | —                    | share                            | —          |
+| sign_up 注册/游客升级             | **服务端** + 像素 | CompleteRegistration       | CompleteRegistration | sign_up + Ads 转化               | ✅         |
+| redeem 兑换 Key                   | **服务端** + 像素 | RedeemKey（自定义）        | SubmitForm           | earn_virtual_currency + Ads 转化 | ✅         |
+
+- 像素和服务端回传用同一个事件 ID（注册 `signup-<账号ID>`，兑换 `redeem-<兑换编号>`），平台自动去重。
+- 回传给平台的用户标识是账号 ID 的 SHA-256、IP、浏览器 UA、点击 ID（fbc/ttclid）和像素 cookie（_fbp/_ga/_ttp）；不发昵称、手机号、邮箱、余额。
+- **竞猜游戏（Prediction 分类）页面不发任何像素事件**，避免广告账户被判成博彩站。
+- 建议在 Meta 用 CompleteRegistration、在 Google Ads 用“注册”转化做优化目标；量大以后可以改用“玩满 3 局”，更接近留存。
+
+## 归因口径
+
+- 浏览器记最近一次带来源的落地（90 天有效）。服务端把账号的**首次来源**记进 `attribution`（只给 7 天内新建的账号记，老用户换设备不会被算到新广告上）。
+- 游客打开大厅就有账号，注册是游客升级，账号 ID 不变，所以注册、兑换、消耗都能对到首次来源。
+- `track_daily` 按印度时间每天 × 事件 × 来源 × 广告系列计数。后台“新用户消耗 Sun”= 这段时间新建档的账号到现在一共花了多少 Sun，用来比渠道质量。
+- `conversion_log` 只留 14 天（每次定时任务清理）。
+
+## 合规
+
+隐私政策第 3、5、10 节已写明广告衡量像素和回传的数据。印度 DPDP 规则全面生效后若要求 cookie 同意弹窗，再加同意开关（像素在同意前不加载即可）。

@@ -11,6 +11,7 @@ import PlayerCardHost from "@/components/PlayerCardHost";
 import SpendConfirmModal from "@/components/SpendConfirmModal";
 import ShareSheet, { type ShareOpen } from "@/components/ShareSheet";
 import TelegramBridge from "@/components/TelegramBridge";
+import Tracking from "@/components/Tracking";
 import type { SpendPrompt } from "@khelo/sun-sdk";
 import { SERVER_WALLET, refreshWallet } from "@/lib/server-wallet";
 import { usePathname } from "next/navigation";
@@ -99,6 +100,7 @@ export default function Providers({ children }: { children: ReactNode }) {
         {children}
         <CoinBurst />
         <TelegramBridge />
+        <Tracking />
         {SERVER_WALLET && <AccountLangSync />}
         {SERVER_WALLET && <PlayerCardHost />}
         {auth && <AuthModal open={auth} onClose={() => setAuth(null)} />}

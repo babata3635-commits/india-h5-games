@@ -156,7 +156,7 @@ describe('弹窗广告配置', () => {
       401,
     );
     const all = await t.call('GET', '/admin/settings', { token: ADMIN });
-    expect(Object.keys(all.json)).toEqual(['bonus', 'ads', 'hype']);
+    expect(Object.keys(all.json)).toEqual(['bonus', 'ads', 'hype', 'tracking']);
   });
 
   it('第三方广告代码模式', async () => {

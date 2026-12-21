@@ -141,7 +141,7 @@
 // 请求
 { "code": "7K2M-9QXD-4T0H" }
 // 响应
-{ "credited": 100000, "balance": 195000 }
+{ "redemptionId": "r_…", "credited": 100000, "balance": 195000 }
 ```
 
 - 每个 Key 只能成功兑换一次，多人同时兑换同一个 Key 也只有一个人成功。
