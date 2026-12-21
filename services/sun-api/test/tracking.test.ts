@@ -96,6 +96,47 @@ describe('归因与埋点', () => {
     expect(row?.count).toBe(2);
   });
 
+  it('像素 ID 晚到可以补上，来源和已有的 ID 不改，别的点击不能补', async () => {
+    const g = await t.guest();
+    const send = (a: object) =>
+      t.call('POST', '/track', { token: g.token, body: { attribution: a, events: [] } });
+    const row = () =>
+      t.db
+        .prepare('SELECT source, campaign, fbp, ttp FROM attribution WHERE user_id = ?')
+        .bind(g.userId)
+        .first();
+    await send({ ...FB_ATTR, fbp: '', ttp: '' });
+    await send({ ...FB_ATTR, clickId: 'another-click', ttp: '' });
+    expect(await row()).toMatchObject({ fbp: '', ttp: '' });
+    await send({ ...FB_ATTR, campaign: 'other', ttp: '' });
+    expect(await row()).toEqual({
+      source: 'facebook',
+      campaign: 'diwali_cricket',
+      fbp: FB_ATTR.fbp,
+      ttp: '',
+    });
+    await send({ ...FB_ATTR, fbp: 'fb.1.1766300000000.999' });
+    expect(await row()).toMatchObject({ fbp: FB_ATTR.fbp, ttp: 'ttp_abc' });
+  });
+
+  it('先没 token 上报、后来带 token 补报：来源记到账号上，事件不重复计', async () => {
+    const a = { ...FB_ATTR, campaign: 'late_token' };
+    await t.call('POST', '/track', { body: { attribution: a, events: [{ name: 'first_open' }] } });
+    const g = await t.guest();
+    await t.call('POST', '/track', { token: g.token, body: { attribution: a, events: [] } });
+    await t.call('POST', '/auth/password/register', {
+      token: g.token,
+      body: { password: 'secret-pass-123' },
+    });
+    const rows = await t.db
+      .prepare(`SELECT event, count FROM track_daily WHERE campaign = 'late_token' ORDER BY event`)
+      .all();
+    expect(rows.results).toEqual([
+      { event: 'first_open', count: 1 },
+      { event: 'sign_up', count: 1 },
+    ]);
+  });
+
   it('不认识的事件、前端伪造的 sign_up 都不计', async () => {
     const g = await t.guest();
     const r = await t.call('POST', '/track', {
