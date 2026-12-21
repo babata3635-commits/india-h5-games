@@ -1,65 +1,127 @@
 import { describe, expect, it } from 'vitest';
-import { stageGold, upCost } from '../../_kit/src/td';
 import { Bot, botEndless, botPlay } from '../src/logic/bot';
 import {
+  COST_BASE,
+  COST_GROW,
+  GOLD_BASE,
   LINES,
+  TOTAL_LEVELS,
   autoBuy,
   buyLine,
+  costAt,
   fixSave,
   lineCost,
   lineLevel,
+  lineValue,
   loadoutOf,
   newBhootSave,
   parLevels,
   parLoadout,
   settle,
+  settleEndless,
+  stageGold,
+  workshopShare,
 } from '../src/logic/karkhana';
 import {
   ACTIVE_SLOTS,
   CARD_IDS,
+  DOUBLE_P,
   EVOS,
   EVO_IDS,
+  MAHAS,
+  MAHA_IDS,
+  MAHA_OF,
   MAX_LV,
   NUM,
   SKILLS,
   SKILL_IDS,
   activeCount,
+  applyCard,
   cardWeight,
   drawCards,
+  isEvo,
+  isMaha,
+  makeCard,
+  mahaCount,
+  mergeHint,
+  mergeStep,
   newBuild,
+  nextMerges,
   readyEvos,
+  readyMahas,
+  readyMerges,
   type Card,
+  type EvoId,
+  type MahaId,
+  type MergeId,
   type SkillId,
 } from '../src/logic/skills';
 import {
+  CHAPTERS,
+  ENDLESS,
   ENDLESS_FROM,
   INTRO,
   MAX_STAGE,
+  SCORE_CAP,
+  TRAITS,
   bossAt,
+  chapterOf,
+  chapterPos,
+  eliteCount,
+  elitesAt,
   hpScaleAt,
   levelsAt,
   makeEndless,
   makeStage,
+  nominalSecs,
   scoreCap,
-  waveCount,
+  traitIdOf,
   waveScore,
 } from '../src/logic/stage';
 import {
+  BARF_SEC,
   BASE_DMG,
   BOMB_BOSS_FRAC,
   BOSS_ORDER,
+  BULLET_HARD,
   CART_MAX,
   CART_SPEED,
+  CLOUD_CAP,
+  DROP_CAP,
+  DROP_GROUND,
+  DROP_P,
+  DROP_PITY,
   DT,
+  ELITE,
+  EV_HARD_CAP,
   FIRE_EVERY,
+  GHOST_CAP,
+  GHOST_HARD,
+  HAIL_CAP,
+  INSTANT_IDS,
   INVULN_REVIVE,
+  ITEMS,
+  ITEM_CHAI,
+  ITEM_IDS,
+  JOSH_RATE,
+  JOSH_SEC,
+  KAVACH_SEC,
   KINDS,
+  LALTEN_EVERY,
+  LALTEN_SHIELD_ELITE,
   MAX_BOMBS,
+  MAX_ITEM,
   MINI,
+  MOB_KINDS,
+  ORB_CAP,
+  POOL_CAP,
   POT_TAKE,
   REVIVE_WALL,
+  ROCKET_CAP,
   SALT_Y,
   SCORE,
+  STORE_IDS,
+  SUN_PACKS,
   W,
   WALL_HP,
   WALL_Y,
@@ -68,8 +130,10 @@ import {
   xpTotal,
   type BossArche,
   type BossDef,
+  type Drop,
   type Ev,
   type Ghost,
+  type StoreId,
   type GroupDef,
   type MobKind,
   type StageDef,
@@ -104,7 +168,14 @@ const wave = (groups: GroupDef[], dur = 20, hpMul = 1): WaveDef => ({ dur, hpMul
 
 /** 测试里直接往场上放东西 / 加经验用的内部方法。 */
 interface Priv {
-  spawnMob(kind: MobKind, x: number, mul: number, y?: number, minion?: boolean): Ghost;
+  spawnMob(
+    kind: MobKind,
+    x: number,
+    mul: number,
+    y?: number,
+    minion?: boolean,
+    elite?: boolean,
+  ): Ghost;
   spawnBoss(def: BossDef): void;
   gainXp(v: number): void;
   resting: boolean;
@@ -131,10 +202,21 @@ const of = <T extends Ev['t']>(evs: Ev[], t: T) =>
 function take(w: World, id: Card['id'], evo = false) {
   const before = w.level;
   w.state = 'pick';
-  w.choices = [{ id, level: 1, rarity: evo ? 'evo' : 'common', evo, isNew: true }];
+  void evo;
+  const merge = isEvo(id) || isMaha(id);
+  w.pickKind = 'level';
+  w.choices = [makeCard(w.build, id)];
   w.xp += xpNeed(w.level);
   expect(w.choose(0)).toBe(true);
+  if (merge) {
+    // 合成卡不消耗这次升级：马上又出一批，随便再拿一张 chai 收尾
+    expect(w.state).toBe('pick');
+    expect(w.level).toBe(before);
+    w.choices = [makeCard(w.build, 'chai')];
+    expect(w.choose(0)).toBe(true);
+  }
   expect(w.level).toBe(before + 1);
+  expect(w.state).toBe('play');
 }
 
 describe('确定性', () => {
@@ -176,76 +258,174 @@ describe('确定性', () => {
   });
 });
 
-describe('关卡生成', () => {
-  it('1–999 关都能生成，结构合理', () => {
-    let prev = 0;
+describe('关卡生成（30 关 5 章）', () => {
+  it('30 关都能生成，结构合理', () => {
+    expect(MAX_STAGE).toBe(30);
+    expect(ENDLESS_FROM).toBe(3);
     for (let n = 1; n <= MAX_STAGE; n++) {
       const s = makeStage(n);
-      expect(s.waves.length).toBeGreaterThanOrEqual(3);
-      expect(s.waves.length).toBeLessThanOrEqual(8);
+      expect(s.n).toBe(n);
+      expect(s.waves.length).toBeGreaterThanOrEqual(6);
+      expect(s.waves.length).toBeLessThanOrEqual(20);
+      // 第一波一定是普通波；头两波没有精英
+      expect(s.waves[0]!.kind).toBe('normal');
+      for (const w of s.waves.slice(0, 2)) expect(w.groups.some((g) => g.elite)).toBe(false);
       for (const w of s.waves) {
         expect(w.groups.length).toBeGreaterThan(0);
-        expect(w.hpMul).toBeGreaterThanOrEqual(1);
+        expect(w.hpMul).toBeGreaterThan(0.5);
+        expect(['normal', 'elite', 'horde', 'rest']).toContain(w.kind);
         for (const g of w.groups) {
           expect(n).toBeGreaterThanOrEqual(INTRO[g.kind]);
           expect(g.count).toBeGreaterThan(0);
           expect(g.t).toBeLessThan(w.dur);
         }
+        // 精英只在精英波里
+        if (w.kind !== 'elite') expect(w.groups.some((g) => g.elite)).toBe(false);
+        else expect(w.groups.some((g) => g.elite)).toBe(true);
       }
       expect(Number.isFinite(s.hpScale) && s.hpScale > 0).toBe(true);
       expect(Number.isFinite(s.atkScale) && s.atkScale > 0).toBe(true);
       expect(s.xpK).toBeGreaterThan(0);
-      expect(s.levels).toBeGreaterThanOrEqual(4);
-      expect(s.levels).toBeLessThanOrEqual(8);
-      expect(!!s.boss).toBe(n % 5 === 0);
-      if (s.boss) expect(s.boss.mini).toBe(n % 10 !== 0);
-      // 每 10 关的循环里会回落，但隔 10 关一定更大
-      if (n > 10 && n % 10 === 0) {
-        expect(s.hpScale).toBeGreaterThan(prev);
-        prev = s.hpScale;
-      }
+      expect(s.levels).toBe(levelsAt(n));
+      // 节奏有起伏：每关都有鬼潮和喘息
+      const kinds = s.waves.map((w) => w.kind);
+      expect(kinds).toContain('horde');
+      expect(kinds).toContain(n === 1 ? 'horde' : 'rest');
+      // 每关 3–6 只精英（个别特点关更多），生成出来的数量和 elitesAt 一致
+      expect(eliteCount(s)).toBe(elitesAt(n));
+      expect(eliteCount(s)).toBeGreaterThanOrEqual(3);
+      expect(eliteCount(s)).toBeLessThanOrEqual(7);
+      // 最后一波的血比第一波厚得多
+      expect(Math.max(...s.waves.map((w) => w.hpMul))).toBeGreaterThan(n <= 3 ? 3 : 6);
     }
-    expect(hpScaleAt(999)).toBeGreaterThan(hpScaleAt(500) * 1000);
+    // 越往后敌人越壮
+    expect(hpScaleAt(30)).toBeGreaterThan(hpScaleAt(18));
+    expect(hpScaleAt(18)).toBeGreaterThan(hpScaleAt(6));
+    expect(hpScaleAt(6)).toBeGreaterThan(hpScaleAt(1));
+    // 编号超出范围会被夹住
+    expect(makeStage(99).n).toBe(30);
+    expect(makeStage(0).n).toBe(1);
   });
   it('同一关永远一样', () => {
-    for (const n of [1, 5, 10, 77, 500, 999]) expect(makeStage(n)).toEqual(makeStage(n));
+    for (const n of [1, 5, 10, 17, 24, 30]) expect(makeStage(n)).toEqual(makeStage(n));
     expect(makeEndless(4)(3)).toEqual(makeEndless(4)(3));
     expect(makeEndless(4)(3)).not.toEqual(makeEndless(5)(3));
+    expect(makeEndless(4, 'party')(1)).toEqual(makeEndless(4, 'party')(1));
+    expect(makeEndless(4, 'party')(1)).not.toEqual(makeEndless(4)(1));
   });
-  it('第 1 关 3 波约 60 秒，后面 8 波约 3 分钟', () => {
-    const total = (n: number) => {
+  it('5 章 × 6 关：chapterOf、每章第 3 关小 Boss、第 6 关大 Boss，原型按章走', () => {
+    expect(CHAPTERS).toEqual(['gali', 'imli', 'talab', 'haveli', 'mela']);
+    expect([1, 6, 7, 12, 13, 18, 19, 24, 25, 30].map(chapterOf)).toEqual([
+      'gali',
+      'gali',
+      'imli',
+      'imli',
+      'talab',
+      'talab',
+      'haveli',
+      'haveli',
+      'mela',
+      'mela',
+    ]);
+    for (let n = 1; n <= MAX_STAGE; n++) {
+      const pos = chapterPos(n);
+      const b = bossAt(n);
+      expect(makeStage(n).chapter).toBe(chapterOf(n));
+      expect(makeStage(n).boss).toEqual(b);
+      if (pos === 3 || pos === 6) {
+        expect(b!.mini).toBe(pos === 3);
+        expect(b!.arche).toBe(BOSS_ORDER[Math.floor((n - 1) / 6)]);
+      } else expect(b).toBeNull();
+    }
+    expect([6, 12, 18, 24, 30].map((n) => bossAt(n)!.arche)).toEqual(BOSS_ORDER);
+  });
+  it('时长：第 1 关约 2.5 分钟，前 3 关短，之后 4–7 分钟；全清能升的级数', () => {
+    // 名义时长 = 各波时长之和；Boss 关另外还有一场 Boss 战
+    expect(nominalSecs(makeStage(1))).toBeGreaterThan(125);
+    expect(nominalSecs(makeStage(1))).toBeLessThan(165);
+    expect(nominalSecs(makeStage(2))).toBeLessThan(200);
+    expect(nominalSecs(makeStage(3))).toBeLessThan(200);
+    for (let n = 4; n <= MAX_STAGE; n++) {
       const s = makeStage(n);
-      return s.waves.reduce((a, w) => a + w.dur, 0) + (s.waves.length - 1) * 1.5;
-    };
-    expect(makeStage(1).waves.length).toBe(3);
-    expect(total(1)).toBeGreaterThan(45);
-    expect(total(1)).toBeLessThan(65);
-    expect(waveCount(24)).toBe(8);
-    expect(makeStage(101).waves.length).toBe(8);
-    expect(total(101)).toBeGreaterThan(160);
-    expect(total(101)).toBeLessThan(200);
-    expect(levelsAt(1)).toBe(4);
-    expect(levelsAt(100)).toBe(8);
+      const boss = s.boss ? (s.boss.mini ? 30 : 50) : 0;
+      expect(nominalSecs(s) + boss).toBeGreaterThanOrEqual(225);
+      expect(nominalSecs(s) + boss).toBeLessThanOrEqual(420);
+    }
+    expect(nominalSecs(makeStage(30))).toBeGreaterThan(nominalSecs(makeStage(6)));
+    expect([1, 2, 3].map(levelsAt)).toEqual([8, 10, 12]);
+    for (let n = 4; n <= MAX_STAGE; n++) {
+      expect(levelsAt(n)).toBeGreaterThanOrEqual(14);
+      expect(levelsAt(n)).toBeLessThanOrEqual(16);
+    }
   });
-  it('新敌人登场那关一定出现；Boss 5 个原型轮换', () => {
+  it('每关有自己的特点 id；新敌人均匀铺开，登场那关一定出现', () => {
+    const ids = new Set<string>();
+    for (let n = 1; n <= MAX_STAGE; n++) {
+      expect(makeStage(n).trait).toBe(traitIdOf(n));
+      ids.add(traitIdOf(n));
+    }
+    expect(ids.size).toBe(30);
+    expect(TRAITS.length).toBe(30);
     for (const k of Object.keys(INTRO) as MobKind[]) {
       const s = makeStage(INTRO[k]);
-      expect(s.waves.some((w) => w.groups.some((g) => g.kind === k))).toBe(true);
+      expect(s.waves.some((w) => w.groups.some((g) => g.kind === k && !g.elite))).toBe(true);
     }
-    const order = [5, 10, 15, 20, 25, 30].map((n) => bossAt(n)!.arche);
-    expect(order).toEqual([...BOSS_ORDER, BOSS_ORDER[0]]);
-    expect(bossAt(7)).toBeNull();
+    // 前四章每章 2–3 种新敌人，最后一章不加新的
+    const perChapter = [0, 0, 0, 0, 0];
+    for (const k of Object.keys(INTRO) as MobKind[]) perChapter[Math.floor((INTRO[k] - 1) / 6)]!++;
+    expect(perChapter).toEqual([3, 2, 2, 2, 0]);
+    // 特点真的改了内容：“全是骑扫帚的”只有扫帚和两种小鬼；“罐子阵”陶罐比上一关多得多
+    const count = (n: number, k: MobKind) =>
+      makeStage(n).waves.reduce(
+        (a, w) => a + w.groups.reduce((c, g) => c + (g.kind === k ? g.count : 0), 0),
+        0,
+      );
+    const kinds23 = new Set(makeStage(23).waves.flatMap((w) => w.groups.map((g) => g.kind)));
+    expect([...kinds23].sort()).toEqual(['chhota', 'chotli', 'jhaadu']);
+    expect(count(23, 'jhaadu')).toBeGreaterThan(count(22, 'jhaadu') * 1.5);
+    expect(count(8, 'matka')).toBeGreaterThan(count(7, 'matka') * 1.5);
+    // “鬼潮关”的鬼潮比普通关多
+    const hordes = (n: number) => makeStage(n).waves.filter((w) => w.kind === 'horde').length;
+    expect(hordes(5)).toBeGreaterThan(hordes(4));
+    expect(hordes(28)).toBeGreaterThan(hordes(29));
+    // “双精英”：精英成对来
+    const pair = makeStage(11).waves.filter((w) => w.kind === 'elite');
+    expect(pair.every((w) => w.groups.filter((g) => g.elite).length === 2)).toBe(true);
+    // “疾风”：更快
+    expect(makeStage(14).speed).toBeGreaterThan(makeStage(13).speed * 1.15);
   });
-  it('经验系数让全清刚好升 levels 级', () => {
-    for (const n of [1, 9, 33, 250]) {
+  it('经验系数让全清刚好升 levels 级（精英经验 ×4）', () => {
+    for (const n of [1, 9, 17, 30]) {
       const s = makeStage(n);
       let raw = 0;
       for (const w of s.waves)
         for (const g of w.groups)
-          raw += g.count * (KINDS[g.kind].xp + (g.kind === 'gubbara' ? 3 * MINI.xp : 0));
+          raw +=
+            g.count *
+            (KINDS[g.kind].xp * (g.elite ? ELITE.xp : 1) +
+              (g.kind === 'gubbara' && !g.elite ? 3 * MINI.xp : 0));
       expect(raw * s.xpK).toBeGreaterThanOrEqual(xpTotal(s.levels));
       expect(raw * s.xpK).toBeLessThan(xpTotal(s.levels + 1));
     }
+  });
+  it('无尽 / 好友对战：5 波 + Boss 一段，血量一段比一段厚，party 更密更快', () => {
+    for (const mode of ['endless', 'party'] as const) {
+      const gen = makeEndless(9, mode);
+      for (let i = 0; i < 6; i++) {
+        const s = gen(i);
+        expect(s.waves.length).toBe(5);
+        expect(s.boss).not.toBeNull();
+        expect(s.trait).toBe(mode);
+        expect(s.chapter).toBe(CHAPTERS[i % 5]);
+        expect(eliteCount(s)).toBe(ENDLESS[mode].elites);
+        if (i > 0) expect(s.hpScale).toBeGreaterThan(gen(i - 1).hpScale * 2);
+      }
+    }
+    const e = makeEndless(9)(0);
+    const p = makeEndless(9, 'party')(0);
+    expect(nominalSecs(p)).toBeLessThan(nominalSecs(e));
+    expect(p.dropK).toBeGreaterThan(e.dropK!);
+    expect(p.boss!.mini).toBe(true);
   });
 });
 
@@ -633,7 +813,10 @@ describe('技能卡', () => {
     expect(sh[0]).toMatchObject({ salted: false, ids: [g.id] });
     expect(g.y).toBeLessThan(WALL_Y - 34 * 0.7 - NUM.dholPush[0] * 0.6);
     expect(g.biting).toBe(false);
-    expect(of(evs, 'hit').filter((e) => e.src === 'dhol').length).toBe(0);
+    // v2：没进化的鼓声也带一点小伤害（防守流前期不至于没输出）
+    const hits = of(evs, 'hit').filter((e) => e.src === 'dhol');
+    expect(hits.length).toBe(1);
+    expect(hits[0]!.dmg).toBeCloseTo(w.dmg * NUM.dholDmg[0]);
     // 冷却按表走
     const more = run(w, NUM.dholEvery[0] + 0.5);
     expect(of(more, 'shock').length).toBe(1);
@@ -730,9 +913,13 @@ describe('进化', () => {
     give(w, { jugnu: 5, lahsun: 1 });
     w.build.evo.jhund = true;
     w.invuln = 1e9;
-    const g = put(w, 'lamboo', W / 2 + 150, WALL_Y - 40, 1e6);
-    const evs = run(w, 3);
+    const g = put(w, 'lamboo', W / 2 + 180, WALL_Y - 40, 1e6);
+    // 外圈的轨道大一圈：离炮车很远的也叮得到
+    const far = put(w, 'lamboo', W / 2 + 80, WALL_Y - 330, 1e6);
+    far.sp = 0;
+    const evs = run(w, 4);
     expect(w.jugnus.length).toBe(NUM.jugnuN[4] * 2);
+    expect(of(evs, 'hit').some((e) => e.src === 'jugnu' && e.id === far.id)).toBe(true);
     expect(g.poison).toBeGreaterThan(0);
     expect(of(evs, 'hit').some((e) => e.src === 'poison')).toBe(true);
   });
@@ -784,7 +971,8 @@ describe('出卡', () => {
       for (const c of drawCards(makeRng(s), full)) {
         const d = SKILLS[c.id as SkillId];
         expect(!d.active || (full.lv[d.id] ?? 0) > 0).toBe(true);
-        expect(c.level).toBe(d.max === 0 ? 1 : (full.lv[d.id] ?? 0) + 1);
+        expect(c.level).toBe(d.max === 0 ? 1 : (full.lv[d.id] ?? 0) + c.plus);
+        expect(c.evo || c.maha).toBe(false);
         expect(c.isNew).toBe(!(full.lv[d.id] ?? 0));
         expect(c.rarity).toBe(d.rarity);
       }
@@ -793,6 +981,7 @@ describe('出卡', () => {
     const b = newBuild();
     for (const id of SKILL_IDS) if (SKILLS[id].max) b.lv[id] = MAX_LV;
     for (const e of EVO_IDS) b.evo[e] = true;
+    for (const m of MAHA_IDS) b.maha[m] = true;
     const cs = drawCards(makeRng(1), b);
     expect(cs.map((c) => c.id)).toEqual(['chai']);
   });
@@ -1191,111 +1380,1388 @@ describe('鞭炮串 / 复活', () => {
   });
 });
 
+describe('合成：12 进化', () => {
+  /** 直接把构筑设好：技能等级 + 已经做出来的合成。 */
+  function built(lv: Partial<Record<SkillId, number>>, merges: MergeId[], over: WorldOpts = {}) {
+    const w = arena(over);
+    give(w, lv);
+    for (const m of merges) {
+      if (isMaha(m)) w.build.maha[m] = true;
+      else w.build.evo[m] = true;
+    }
+    return w;
+  }
+  it('每个主动技能都有一个进化；6 个终极各由两个进化合成，每个进化只属于一个终极', () => {
+    expect(EVO_IDS.length).toBe(12);
+    expect(MAHA_IDS.length).toBe(6);
+    const actives = SKILL_IDS.filter((id) => SKILLS[id].active);
+    expect(EVO_IDS.map((e) => EVOS[e].a).sort()).toEqual([...actives].sort());
+    const used = MAHA_IDS.flatMap((m) => [MAHAS[m].a, MAHAS[m].b]);
+    expect([...used].sort()).toEqual([...EVO_IDS].sort());
+    for (const m of MAHA_IDS) {
+      expect(MAHA_OF[MAHAS[m].a]).toBe(m);
+      expect(MAHA_OF[MAHAS[m].b]).toBe(m);
+    }
+    expect(CARD_IDS.length).toBe(18 + 12 + 6);
+    // 设计稿写死的配方
+    const recipe = (e: EvoId) => `${EVOS[e].a}+${EVOS[e].b}`;
+    expect(EVO_IDS.map((e) => `${e}=${recipe(e)}`)).toEqual([
+      'anaar=agni+rai',
+      'toofan=kulfi+bijli',
+      'garaj=bijli+mirchi',
+      'chutney=lahsun+mirchi',
+      'tadka=rai+teekha',
+      'chaunali=donali+tez',
+      'barchhi=nimbu+teekha',
+      'gilli=tappa+nimbu',
+      'jhund=jugnu+lahsun',
+      'baazi=patang+donali',
+      'nagada=dhol+namak',
+      'sendha=namak+deewar',
+    ]);
+    expect(MAHA_IDS.map((m) => `${m}=${MAHAS[m].a}+${MAHAS[m].b}`)).toEqual([
+      'aatish=anaar+tadka',
+      'barfani=toofan+garaj',
+      'jungle=jhund+chutney',
+      'topkhana=chaunali+barchhi',
+      'mela=baazi+gilli',
+      'kila=nagada+sendha',
+    ]);
+  });
+  it('Garaj：定时一道落雷劈最壮的那只，范围伤害 + 麻痹；闪电链多跳', () => {
+    const w = built({ bijli: 5, mirchi: 1 }, ['garaj']);
+    w.jam = 1e9;
+    const small = put(w, 'chhota', 200, 400, 1e6);
+    const big = put(w, 'lamboo', 500, 420, 1e6);
+    const near = put(w, 'chhota', 560, 440, 1e6);
+    const evs = run(w, NUM.garajEvery * 2 + 0.3);
+    const th = of(evs, 'thunder');
+    expect(th.length).toBeGreaterThanOrEqual(2);
+    expect(th.every((e) => e.id === big.id && e.r === NUM.garajR)).toBe(true);
+    expect(th[0]!.x).toBeCloseTo(big.x, 0);
+    const hits = of(evs, 'hit').filter((e) => e.src === 'thunder');
+    expect(hits.some((e) => e.id === big.id)).toBe(true);
+    expect(hits.some((e) => e.id === near.id)).toBe(true);
+    expect(hits.some((e) => e.id === small.id)).toBe(false);
+    expect(hits[0]!.dmg).toBeCloseTo(w.dmg * NUM.garajDmg, 6);
+    expect(of(evs, 'explode').some((e) => e.src === 'thunder')).toBe(true);
+    // 被劈到的会麻痹：不往下走
+    const w2 = built({ bijli: 5, mirchi: 1 }, ['garaj']);
+    w2.jam = 1e9;
+    const g = put(w2, 'lamboo', 300, 400, 1e6);
+    run(w2, 0.2);
+    expect(g.stun).toBeGreaterThan(0);
+    const y = g.y;
+    run(w2, 0.2);
+    expect(g.y).toBe(y);
+    // 链多跳 garajJumps 只
+    const w3 = built({ bijli: 5 }, ['garaj']);
+    (P(w3) as unknown as { cd: Record<string, number> }).cd.garaj = 1e9;
+    for (let i = 0; i < 9; i++) put(w3, 'lamboo', 80 + i * 70, 500, 1e6).sp = 0;
+    const chains = of(run(w3, 6), 'chain');
+    expect(Math.max(...chains.map((c) => c.ids.length))).toBe(
+      1 + NUM.boltJumps[4] + NUM.garajJumps,
+    );
+  });
+  it('Chutney：定时在鬼堆里泼一滩毒潭，潭里持续掉血、叠毒、减速', () => {
+    const w = built({ lahsun: 5, mirchi: 1 }, ['chutney']);
+    w.jam = 1e9;
+    const a = put(w, 'lamboo', 300, 500, 1e6);
+    const b = put(w, 'lamboo', 350, 520, 1e6);
+    const far = put(w, 'lamboo', 650, 150, 1e6);
+    for (const g of [a, b, far]) g.sp = 0;
+    const evs = run(w, 3);
+    const pool = of(evs, 'pool')[0]!;
+    expect(pool).toMatchObject({ r: NUM.chutneyR, dur: NUM.chutneySec });
+    expect(w.pools.length).toBe(1);
+    expect(w.pools[0]!.id).toBe(pool.id);
+    const hits = of(evs, 'hit').filter((e) => e.src === 'pool');
+    expect(hits.some((e) => e.id === a.id) && hits.some((e) => e.id === b.id)).toBe(true);
+    expect(hits.some((e) => e.id === far.id)).toBe(false);
+    expect(hits[0]!.dmg).toBeCloseTo(w.dmg * NUM.chutneyDps * 0.5, 6);
+    expect(a.poison).toBeGreaterThan(2);
+    expect(a.slow).toBeGreaterThanOrEqual(NUM.chutneySlow);
+    expect(far.poison).toBe(0);
+    // 毒潭到时间会消失；同时最多 POOL_CAP 个
+    run(w, 30);
+    expect(w.pools.length).toBeLessThanOrEqual(POOL_CAP);
+    expect(w.pools.length).toBeGreaterThan(0);
+  });
+  it('Tadka：暴击率 +15%，暴击命中时炸出一整圈小弹', () => {
+    const w = built({ rai: 5, teekha: 1 }, ['tadka']);
+    expect(w.critChance).toBeCloseTo(NUM.critChance[0] + NUM.tadkaCrit, 6);
+    put(w, 'lamboo', W / 2, 700, 1e6).sp = 0;
+    const side = put(w, 'lamboo', W / 2 - 120, 760, 1e6);
+    side.sp = 0;
+    const evs = run(w, 6);
+    const td = of(evs, 'tadka');
+    expect(td.length).toBeGreaterThan(1);
+    expect(td[0]).toMatchObject({ n: NUM.tadkaN, fire: false });
+    // 一圈：往下、往两边飞的小弹也有（普通分裂只往前撒）
+    expect(w.bullets.some((b) => b.seed && b.vy > 100) || td.length > 0).toBe(true);
+    expect(of(evs, 'hit').some((e) => e.src === 'seed' && e.id === side.id)).toBe(true);
+    // 没有 Tadka 就没有这个事件
+    const plain = built({ rai: 5, teekha: 5 }, []);
+    put(plain, 'lamboo', W / 2, 700, 1e6).sp = 0;
+    expect(of(run(plain, 4), 'tadka').length).toBe(0);
+  });
+  it('Chaunali：每轮齐射后紧跟一轮补射（伤害打折）', () => {
+    const w = built({ donali: 5, tez: 1 }, ['chaunali']);
+    const g = put(w, 'lamboo', W / 2, 500, 1e6);
+    g.sp = 0;
+    const evs = run(w, 3);
+    const shots = of(evs, 'shoot');
+    const main = shots.filter((e) => !e.echo);
+    const echo = shots.filter((e) => e.echo);
+    expect(main.length).toBeGreaterThan(5);
+    expect(Math.abs(main.length - echo.length)).toBeLessThanOrEqual(1);
+    expect(echo[0]!.n).toBe(6);
+    const dmgs = [...new Set(of(evs, 'hit').map((e) => Math.round(e.dmg * 1000) / 1000))].sort(
+      (x, y) => x - y,
+    );
+    expect(dmgs.length).toBe(2);
+    expect(dmgs[0]! / dmgs[1]!).toBeCloseTo(NUM.chaunaliDmg, 2);
+    const plain = built({ donali: 5, tez: 1 }, []);
+    put(plain, 'lamboo', W / 2, 500, 1e6).sp = 0;
+    expect(of(run(plain, 3), 'shoot').every((e) => !e.echo)).toBe(true);
+  });
+  it('Barchhi：定时一道光矛贯穿炮车正上方整列', () => {
+    const w = built({ nimbu: 5, teekha: 1 }, ['barchhi']);
+    w.jam = 0;
+    const col = [900, 600, 300, 80].map((y) => {
+      const g = put(w, 'lamboo', W / 2, y, 1e6);
+      g.sp = 0;
+      return g;
+    });
+    const off = put(w, 'lamboo', W / 2 + 200, 500, 1e6);
+    off.sp = 0;
+    const evs = run(w, NUM.barchhiEvery + 1);
+    const lance = of(evs, 'lance');
+    expect(lance.length).toBeGreaterThanOrEqual(1);
+    expect(lance[0]).toMatchObject({ x: w.cart.x, w: NUM.barchhiW, dur: NUM.barchhiSec });
+    expect([...lance[0]!.ids].sort()).toEqual(col.map((g) => g.id).sort());
+    const hits = of(evs, 'hit').filter((e) => e.src === 'lance');
+    expect(new Set(hits.map((e) => e.id)).size).toBe(4);
+    expect(hits.some((e) => e.id === off.id)).toBe(false);
+    expect(hits[0]!.dmg).toBeCloseTo(w.dmg * NUM.barchhiDmg, 6);
+    // 光矛留个影子给渲染层（beams，big = false），一会儿就没了
+    const w2 = built({ nimbu: 5, teekha: 1 }, ['barchhi']);
+    put(w2, 'lamboo', W / 2, 400, 1e6).sp = 0;
+    let seen = false;
+    for (let i = 0; i < 120; i++) {
+      w2.step(null);
+      if (w2.beams.length) {
+        seen = true;
+        expect(w2.beams[0]).toMatchObject({ big: false, w: NUM.barchhiW });
+      }
+    }
+    expect(seen).toBe(true);
+    // 列里没有鬼就先不放
+    const w3 = built({ nimbu: 5, teekha: 1 }, ['barchhi']);
+    w3.jam = 1e9;
+    put(w3, 'lamboo', 80, 400, 1e6).sp = 0;
+    expect(of(run(w3, 4, W - 60), 'lance').length).toBe(0);
+  });
+  it('Gilli：定时打出一颗大弹球，在鬼和四边之间弹来弹去，越弹越疼', () => {
+    const w = built({ tappa: 5, nimbu: 1 }, ['gilli']);
+    w.jam = 0;
+    const gs = [
+      [200, 400],
+      [520, 300],
+      [360, 700],
+    ].map(([x, y]) => {
+      const g = put(w, 'lamboo', x!, y!, 1e6);
+      g.sp = 0;
+      return g;
+    });
+    const evs = run(w, 3);
+    const launch = of(evs, 'gilli');
+    expect(launch.length).toBe(1);
+    expect(launch[0]!.from).toBe('cart');
+    const ballHits = of(evs, 'hit').filter((e) => e.src === 'gilli');
+    expect(ballHits.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(ballHits.map((e) => e.id)).size).toBeGreaterThanOrEqual(2);
+    expect(ballHits.every((e) => gs.some((g) => g.id === e.id))).toBe(true);
+    expect(ballHits[0]!.dmg).toBeCloseTo(w.dmg * NUM.gilliDmg, 6);
+    expect(ballHits[1]!.dmg).toBeCloseTo(w.dmg * NUM.gilliDmg * NUM.gilliGrow, 6);
+    expect(ballHits[2]!.dmg).toBeCloseTo(w.dmg * NUM.gilliDmg * NUM.gilliGrow ** 2, 6);
+    expect(ballHits.length).toBeLessThanOrEqual(NUM.gilliBounces);
+    const bounces = of(evs, 'bounce').filter((e) => e.ball);
+    expect(bounces.length).toBeGreaterThan(1);
+    expect(bounces.every((e) => e.id === launch[0]!.id)).toBe(true);
+    // 球是 bullets 里 look = 'gilli' 的那颗
+    const w2 = built({ tappa: 5, nimbu: 1 }, ['gilli']);
+    put(w2, 'lamboo', 200, 300, 1e6).sp = 0;
+    let ball = false;
+    for (let i = 0; i < 90; i++) {
+      w2.step(null);
+      const b = w2.bullets.find((x) => x.ball);
+      if (b) {
+        ball = true;
+        expect(b.look).toBe('gilli');
+        expect(b.r).toBe(NUM.gilliR);
+      }
+    }
+    expect(ball).toBe(true);
+  });
+  it('Sendha：墙根定时冒出一排晶刺，扎伤并定住靠墙的鬼，同时往上射一排碎片', () => {
+    const w = built({ namak: 5, deewar: 1 }, ['sendha']);
+    w.jam = 1e9;
+    w.invuln = 1e9;
+    const near = put(w, 'lamboo', 300, WALL_Y - 120, 1e6);
+    const far = put(w, 'lamboo', 300, 300, 1e6);
+    far.sp = 0;
+    const evs = run(w, 0.6);
+    const cr = of(evs, 'crystals')[0]!;
+    expect(cr).toMatchObject({
+      y: WALL_Y - NUM.sendhaReach,
+      h: NUM.sendhaReach,
+      dur: NUM.sendhaSec,
+    });
+    expect(cr.ids).toEqual([near.id]);
+    const hits = of(evs, 'hit').filter((e) => e.src === 'crystal');
+    expect(hits.find((e) => e.id === near.id)!.dmg).toBeCloseTo(w.dmg * NUM.sendhaDmg, 6);
+    // 碎片飞上去打到远处的
+    expect(hits.find((e) => e.id === far.id)!.dmg).toBeCloseTo(w.dmg * NUM.sendhaShardDmg, 6);
+    expect(near.stun).toBeGreaterThan(0);
+    const y = near.y;
+    run(w, 0.2);
+    expect(near.y).toBe(y);
+    const w2 = built({ namak: 5, deewar: 1 }, ['sendha']);
+    w2.jam = 1e9;
+    put(w2, 'lamboo', 300, 300, 1e6).sp = 0;
+    run(w2, 0.62);
+    expect(w2.crystalT).toBeGreaterThan(0);
+    expect(w2.bullets.filter((b) => b.look === 'crystal').length).toBe(NUM.sendhaShards);
+  });
+});
+
+describe('合成：6 个终极', () => {
+  function built(lv: Partial<Record<SkillId, number>>, merges: MergeId[]) {
+    const w = arena();
+    give(w, lv);
+    for (const m of merges) {
+      if (isMaha(m)) w.build.maha[m] = true;
+      else w.build.evo[m] = true;
+    }
+    w.jam = 1e9;
+    w.invuln = 1e9;
+    return w;
+  }
+  const cdOf = (w: World) => (w as unknown as { cd: Record<string, number> }).cd;
+  it('条件：两个进化都做出来；满足后下一次选卡第一张必是金紫卡；合成不消耗升级', () => {
+    const b = newBuild();
+    b.lv.agni = 5;
+    b.lv.rai = 5;
+    b.lv.teekha = 1;
+    expect(readyMahas(b)).toEqual([]);
+    expect(readyMerges(b).sort()).toEqual(['anaar', 'tadka']);
+    // 两个进化同时 ready：两张都给，还留一张普通卡
+    const two = drawCards(makeRng(3), b);
+    expect(two.filter((c) => c.evo).length).toBe(2);
+    expect(two.filter((c) => !c.evo && !c.maha).length).toBe(1);
+    b.evo.anaar = true;
+    expect(readyMahas(b)).toEqual([]);
+    b.evo.tadka = true;
+    expect(readyMahas(b)).toEqual(['aatish']);
+    for (let s = 1; s < 20; s++) {
+      const cs = drawCards(makeRng(s), b);
+      expect(cs[0]).toMatchObject({
+        id: 'aatish',
+        maha: true,
+        evo: false,
+        rarity: 'maha',
+        level: 1,
+        plus: 1,
+      });
+      expect(cs.length).toBe(3);
+    }
+    b.maha.aatish = true;
+    expect(readyMahas(b)).toEqual([]);
+    for (const m of MAHA_IDS) {
+      const x = newBuild();
+      x.evo[MAHAS[m].a] = true;
+      x.evo[MAHAS[m].b] = true;
+      expect(readyMahas(x)).toEqual([m]);
+    }
+    // 走一遍正式流程：升级 → 进化（不消耗）→ 再出一批里有另一个进化 → 终极 → 最后才拿一张普通卡
+    const w = arena();
+    give(w, { agni: 5, rai: 5, teekha: 1 });
+    P(w).gainXp(xpNeed(0));
+    expect(w.state).toBe('pick');
+    const evs: Ev[] = [];
+    const pickId = (id: string) => {
+      const i = w.choices.findIndex((c) => c.id === id);
+      expect(i).toBeGreaterThanOrEqual(0);
+      expect(w.choose(i)).toBe(true);
+      evs.push(...w.step(null));
+    };
+    pickId('anaar');
+    expect(w.state).toBe('pick');
+    expect(w.level).toBe(0);
+    pickId('tadka');
+    expect(w.state).toBe('pick');
+    expect(w.choices[0]!.id).toBe('aatish');
+    pickId('aatish');
+    expect(w.state).toBe('pick');
+    expect(w.level).toBe(0);
+    expect(w.choices.some((c) => c.evo || c.maha)).toBe(false);
+    expect(w.choose(0)).toBe(true);
+    expect(w.state).toBe('play');
+    expect(w.level).toBe(1);
+    expect(w.picks).toBe(4);
+    // 材料都保留
+    expect(w.has('anaar') && w.has('tadka') && w.has('aatish')).toBe(true);
+    expect(w.lv('agni')).toBe(5);
+    expect(of(evs, 'evolve').map((e) => e.id)).toEqual(['anaar', 'tadka']);
+    expect(of(evs, 'ascend')).toEqual([
+      { t: 'ascend', id: 'aatish', from: 'anaar', with: 'tadka' },
+    ]);
+    // 第一条是升级本身，后面三条是“合成之后再出一批”
+    const ups = of(evs, 'levelup');
+    expect(ups.length).toBe(4);
+    expect(ups.map((e) => e.again)).toEqual([false, true, true, true]);
+    expect(ups.every((e) => e.kind === 'level' && e.level === 1)).toBe(true);
+    expect(
+      of(evs, 'card')
+        .filter((e) => e.maha)
+        .map((e) => e.id),
+    ).toEqual(['aatish']);
+  });
+  it('Aatish：定时一轮烟花火箭从天而降，落地爆炸并点燃', () => {
+    const w = built({ agni: 5, rai: 5, teekha: 1 }, ['anaar', 'tadka', 'aatish']);
+    cdOf(w).aatish = 0.1;
+    const gs = [0, 1, 2, 3].map((i) => {
+      const g = put(w, 'lamboo', 140 + i * 150, 300 + i * 120, 1e6);
+      g.sp = 0;
+      return g;
+    });
+    const evs = run(w, 3.5);
+    const cast = of(evs, 'mahaCast');
+    expect(cast.length).toBe(1);
+    expect(cast[0]!.id).toBe('aatish');
+    const rockets = of(evs, 'rocket');
+    expect(rockets.length).toBe(NUM.aatishN);
+    expect(rockets.every((r) => r.y < 0 && r.dur === NUM.aatishFly && r.r === NUM.aatishR)).toBe(
+      true,
+    );
+    const boom = of(evs, 'explode').filter((e) => e.src === 'aatish');
+    expect(boom.length).toBe(NUM.aatishN);
+    expect(boom[0]).toMatchObject({ x: rockets[0]!.tx, y: rockets[0]!.ty, r: NUM.aatishR });
+    const hits = of(evs, 'hit').filter((e) => e.src === 'rocket');
+    expect(new Set(hits.map((e) => e.id)).size).toBe(gs.length);
+    expect(hits[0]!.dmg).toBeCloseTo(w.dmg * NUM.aatishDmg, 6);
+    expect(gs.every((g) => g.burn > 0)).toBe(true);
+    expect(w.rockets.length).toBe(0);
+    // 下一轮在 aatishEvery 秒后
+    expect(of(run(w, NUM.aatishEvery), 'mahaCast').length).toBe(1);
+    // 火箭飞行中在 rockets 里，位置从屏幕上方移向落点
+    const w2 = built({}, ['aatish']);
+    cdOf(w2).aatish = 0.05;
+    put(w2, 'lamboo', 300, 600, 1e6).sp = 0;
+    run(w2, 0.3);
+    expect(w2.rockets.length).toBeGreaterThan(0);
+    const r = w2.rockets[0]!;
+    const y0 = r.y;
+    run(w2, 0.1);
+    expect(r.y).toBeGreaterThan(y0);
+    expect(w2.rockets.length).toBeLessThanOrEqual(ROCKET_CAP);
+  });
+  it('Barfani：定时一场冰雹雷暴——冰雹砸、冻，落雷劈', () => {
+    const w = built({ kulfi: 5, bijli: 5, mirchi: 1 }, ['toofan', 'garaj', 'barfani']);
+    cdOf(w).barfani = 0.1;
+    cdOf(w).garaj = 1e9;
+    const gs = [0, 1, 2, 3, 4].map((i) => {
+      const g = put(w, 'lamboo', 100 + i * 130, 300 + (i % 2) * 250, 1e6);
+      g.sp = 0;
+      return g;
+    });
+    const first = run(w, 0.3);
+    expect(of(first, 'mahaCast')[0]).toMatchObject({ id: 'barfani', dur: NUM.barfaniSec });
+    expect(w.stormT).toBeGreaterThan(NUM.barfaniSec - 0.5);
+    expect(w.hails.length).toBeGreaterThan(0);
+    const h = w.hails[0]!;
+    const hy = h.y;
+    run(w, 0.05);
+    expect(h.y).toBeGreaterThan(hy);
+    const evs = run(w, NUM.barfaniSec + 0.5);
+    expect(w.stormT).toBe(0);
+    const hail = of(evs, 'hail');
+    expect(hail.length).toBeGreaterThan(25);
+    expect(hail[0]!.r).toBe(NUM.hailR);
+    const th = of(evs, 'thunder');
+    expect(th.length).toBeGreaterThanOrEqual(5);
+    const hits = of(evs, 'hit');
+    expect(hits.some((e) => e.src === 'hail')).toBe(true);
+    expect(hits.some((e) => e.src === 'thunder')).toBe(true);
+    expect(hits.find((e) => e.src === 'hail')!.dmg).toBeGreaterThanOrEqual(w.dmg * NUM.hailDmg);
+    expect(of(evs, 'freeze').length).toBeGreaterThan(0);
+    expect(gs.every((g) => g.slowT > 0 || g.frozen > 0)).toBe(true);
+    expect(w.hails.length).toBeLessThanOrEqual(HAIL_CAP);
+    // 风暴停了就没有冰雹
+    expect(of(run(w, 2), 'hail').length).toBe(0);
+  });
+  it('Jungle：一大群萤火虫从墙根扫到屏幕顶，沿途全部叮一遍并中满毒', () => {
+    const w = built({ jugnu: 5, lahsun: 5, mirchi: 1 }, ['jhund', 'chutney', 'jungle']);
+    cdOf(w).jungle = 0.1;
+    cdOf(w).chutney = 1e9;
+    const gs = [950, 600, 300, 60].map((y, i) => {
+      const g = put(w, 'lamboo', 100 + i * 170, y, 1e6);
+      g.sp = 0;
+      return g;
+    });
+    const first = run(w, 0.2);
+    expect(of(first, 'mahaCast')[0]).toMatchObject({ id: 'jungle', dur: NUM.jungleSec });
+    const sw = of(first, 'sweep')[0]!;
+    expect(sw).toMatchObject({ kind: 'jungle', h: NUM.jungleH, dur: NUM.jungleSec });
+    expect(sw.vy).toBeLessThan(0);
+    expect(w.sweeps.length).toBe(1);
+    const y0 = w.sweeps[0]!.y;
+    const evs = [...first, ...run(w, 0.5)];
+    expect(w.sweeps[0]!.y).toBeLessThan(y0 - 250);
+    evs.push(...run(w, NUM.jungleSec));
+    expect(w.sweeps.length).toBe(0);
+    const hits = of(evs, 'hit').filter((e) => e.src === 'swarm');
+    // 每只只叮一次，从下往上依次
+    expect(hits.map((e) => e.id)).toEqual(gs.map((g) => g.id));
+    expect(hits[0]!.dmg).toBeCloseTo(w.dmg * NUM.jungleDmg, 6);
+    expect(gs.every((g) => g.poison === NUM.poisonMax[4])).toBe(true);
+    // 精英 / Boss 被叮得更狠
+    const w2 = built({ lahsun: 5 }, ['jungle']);
+    cdOf(w2).jungle = 0.05;
+    const e = P(w2).spawnMob('lamboo', 300, 1e6, 500, false, true);
+    e.sp = 0;
+    const h2 = of(run(w2, 2), 'hit').filter((x) => x.src === 'swarm');
+    expect(h2[0]!.dmg).toBeCloseTo(w2.dmg * NUM.jungleDmg * NUM.jungleBig, 6);
+  });
+  it('Topkhana：蓄力后一道跟着炮车走的巨型光柱，持续结算', () => {
+    const w = built({ donali: 5, tez: 1, nimbu: 5, teekha: 1 }, [
+      'chaunali',
+      'barchhi',
+      'topkhana',
+    ]);
+    cdOf(w).topkhana = 0.1;
+    cdOf(w).barchhi = 1e9;
+    const mid = put(w, 'lamboo', W / 2, 400, 1e6);
+    const right = put(w, 'lamboo', W / 2 + 250, 400, 1e6);
+    mid.sp = right.sp = 0;
+    const first = run(w, 0.2);
+    expect(of(first, 'mahaCast')[0]).toMatchObject({
+      id: 'topkhana',
+      dur: NUM.topCharge + NUM.topSec,
+    });
+    const beam = of(first, 'beam')[0]!;
+    expect(beam).toMatchObject({ w: NUM.topW, charge: NUM.topCharge, dur: NUM.topSec });
+    expect(w.beams.length).toBe(1);
+    expect(w.beams[0]).toMatchObject({ id: beam.id, big: true });
+    // 蓄力期间没有伤害
+    const charging = run(w, NUM.topCharge - 0.3);
+    expect(of(charging, 'hit').some((e) => e.src === 'beam')).toBe(false);
+    expect(w.beams[0]!.charge).toBeGreaterThan(0);
+    // 开始照：只打列里的
+    const lit = run(w, 0.7);
+    const hits = of(lit, 'hit').filter((e) => e.src === 'beam');
+    expect(hits.length).toBeGreaterThanOrEqual(4);
+    expect(hits.every((e) => e.id === mid.id)).toBe(true);
+    expect(hits[0]!.dmg).toBeCloseTo(w.dmg * NUM.topTick, 6);
+    // 炮车开到右边，光柱跟过去
+    const moved = run(w, 0.6, W / 2 + 250);
+    expect(w.beams[0]!.x).toBe(w.cart.x);
+    expect(of(moved, 'hit').some((e) => e.src === 'beam' && e.id === right.id)).toBe(true);
+    run(w, 1);
+    expect(w.beams.length).toBe(0);
+  });
+  it('Mela：嘉年华期间三只风筝狂撒鞭炮，还往下放大弹球', () => {
+    const lv = { patang: 5, donali: 1, tappa: 5, nimbu: 1 };
+    const w = built(lv, ['baazi', 'gilli', 'mela']);
+    cdOf(w).mela = 0.5;
+    cdOf(w).gilli = 1e9;
+    for (let i = 0; i < 5; i++) put(w, 'lamboo', 120 + i * 120, 500, 1e6).sp = 0;
+    run(w, 0.4);
+    expect(w.kites.length).toBe(3);
+    const evs = run(w, NUM.melaSec + 0.3);
+    expect(of(evs, 'mahaCast')[0]).toMatchObject({ id: 'mela', dur: NUM.melaSec });
+    const balls = of(evs, 'gilli');
+    expect(balls.length).toBe(NUM.melaBalls);
+    expect(balls.every((b) => b.from === 'kite')).toBe(true);
+    expect(of(evs, 'hit').some((e) => e.src === 'gilli')).toBe(true);
+    const throwsIn = of(evs, 'throw').length;
+    // 平时同样长的时间里扔得少得多
+    const calm = built(lv, ['baazi', 'gilli']);
+    cdOf(calm).gilli = 1e9;
+    for (let i = 0; i < 5; i++) put(calm, 'lamboo', 120 + i * 120, 500, 1e6).sp = 0;
+    run(calm, 0.4);
+    const throwsOut = of(run(calm, NUM.melaSec + 0.3), 'throw').length;
+    expect(throwsIn).toBeGreaterThan(throwsOut * 1.8);
+    expect(w.melaT).toBe(0);
+  });
+  it('Kila：全宽晶墙从墙根升起，把靠墙的鬼顶着往上推，走到头碎成碎片', () => {
+    const w = built({ dhol: 5, namak: 5, deewar: 1 }, ['nagada', 'sendha', 'kila']);
+    cdOf(w).kila = 0.1;
+    cdOf(w).sendha = 1e9;
+    w.dholT = 1e9;
+    const biter = put(w, 'lamboo', 200, WALL_Y - 30, 1e6);
+    const mid = put(w, 'chhota', 400, WALL_Y - 200, 1e6);
+    const far = put(w, 'lamboo', 600, 300, 1e6);
+    far.sp = 0;
+    run(w, 0.05);
+    const yb = biter.y;
+    const evs = run(w, NUM.kilaSec + 0.3);
+    expect(of(evs, 'mahaCast')[0]).toMatchObject({ id: 'kila', dur: NUM.kilaSec });
+    const sw = of(evs, 'sweep')[0]!;
+    expect(sw).toMatchObject({ kind: 'kila', dur: NUM.kilaSec });
+    expect(sw.vy).toBeCloseTo(-NUM.kilaReach / NUM.kilaSec, 6);
+    // 贴墙的被推上去 kilaReach 那么远（之后被减速，慢慢往回走）
+    expect(biter.y).toBeLessThan(yb - NUM.kilaReach * 0.8);
+    expect(mid.y).toBeLessThan(WALL_Y - NUM.kilaReach * 0.9);
+    expect(biter.biting).toBe(false);
+    expect(biter.slow).toBeGreaterThanOrEqual(NUM.kilaSlow);
+    const hits = of(evs, 'hit').filter((e) => e.src === 'kila');
+    expect(hits.map((e) => e.id).sort()).toEqual([biter.id, mid.id].sort());
+    expect(hits[0]!.dmg).toBeCloseTo(w.dmg * NUM.kilaDmg, 6);
+    // 晶墙碎了：碎片往上飞，打到远处的
+    expect(w.sweeps.length).toBe(0);
+    const after = run(w, 1);
+    expect(
+      [...evs, ...after].some((e) => e.t === 'hit' && e.src === 'crystal' && e.id === far.id),
+    ).toBe(true);
+    // Boss 不会被顶走
+    const w2 = built({}, ['kila']);
+    P(w2).spawnBoss({ arche: 'pehelwan', mini: true, hpSec: 1e6 });
+    const boss = w2.boss!;
+    boss.enter = false;
+    boss.y = WALL_Y - 150;
+    cdOf(w2).kila = 0.05;
+    run(w2, NUM.kilaSec + 0.2);
+    expect(boss.y).toBeGreaterThan(WALL_Y - 150 - 120);
+  });
+  it('合成进度：nextMerges 列出最近的、还缺什么；mergeHint 标出选这张卡推进哪个', () => {
+    const b = newBuild();
+    expect(nextMerges(b)).toEqual([]);
+    expect(mergeHint(b, 'tez')?.id).toBe('chaunali');
+    b.lv.agni = 3;
+    let near = nextMerges(b);
+    expect(near[0]).toMatchObject({ id: 'anaar', maha: false, ready: false, dist: 3 });
+    expect(near[0]!.missing).toEqual([
+      { id: 'agni', have: 3, need: 5 },
+      { id: 'rai', have: 0, need: 1 },
+    ]);
+    expect(mergeHint(b, 'agni')).toEqual({ id: 'anaar', maha: false, left: 2, ready: false });
+    expect(mergeHint(b, 'lepa')).toBeNull();
+    b.lv.agni = 5;
+    expect(mergeHint(b, 'rai')).toEqual({ id: 'anaar', maha: false, left: 0, ready: true });
+    b.lv.rai = 1;
+    near = nextMerges(b);
+    expect(near[0]).toMatchObject({ id: 'anaar', ready: true, dist: 0, missing: [] });
+    b.evo.anaar = true;
+    // 做完一个进化：最近的变成它所属的终极，缺另一个进化和它的材料
+    near = nextMerges(b);
+    expect(near[0]!.id).toBe('aatish');
+    expect(near[0]!.maha).toBe(true);
+    expect(near[0]!.dist).toBe(4 + 1 + 1);
+    expect(near[0]!.missing).toEqual([
+      { id: 'rai', have: 1, need: 5 },
+      { id: 'teekha', have: 0, need: 1 },
+      { id: 'tadka', have: 0, need: 1 },
+    ]);
+    expect(mergeStep(b, 'anaar')).toBeNull();
+    b.lv.rai = 5;
+    expect(mergeHint(b, 'teekha')).toEqual({ id: 'tadka', maha: false, left: 0, ready: true });
+    b.lv.teekha = 1;
+    // 进化卡的提示指向终极
+    expect(mergeHint(b, 'tadka')).toEqual({ id: 'aatish', maha: true, left: 0, ready: true });
+    expect(drawCards(makeRng(1), b)[0]!.hint).toEqual({
+      id: 'aatish',
+      maha: true,
+      left: 0,
+      ready: true,
+    });
+    b.evo.tadka = true;
+    expect(nextMerges(b)[0]).toMatchObject({ id: 'aatish', ready: true, dist: 0 });
+    // 格子满了、做不出来的不列
+    const full = newBuild();
+    for (const id of ['agni', 'kulfi', 'bijli', 'lahsun', 'rai', 'donali'] as const)
+      full.lv[id] = 1;
+    expect(nextMerges(full, 99).some((m) => m.id === 'jhund' || m.id === 'gilli')).toBe(false);
+    expect(mergeStep(full, 'gilli')!.blocked).toBe(true);
+    expect(mergeHint(full, 'nimbu')?.id).not.toBe('gilli');
+    // 卡上自带 hint
+    const w = arena();
+    give(w, { kulfi: 4, bijli: 1 });
+    expect(makeCard(w.build, 'kulfi').hint).toEqual({
+      id: 'toofan',
+      maha: false,
+      left: 0,
+      ready: true,
+    });
+  });
+  it('构筑可规划：朝一个终极凑，16 次升级内多数能合成；乱选基本合不出来', () => {
+    const sim = (seed: number, target: MahaId | null) => {
+      const rng = makeRng(seed);
+      const pickRng = makeRng(seed + 999);
+      const b = newBuild();
+      let levels = 0;
+      let at = -1;
+      for (let guard = 0; guard < 60 && levels < 16; guard++) {
+        const cs = drawCards(rng, b);
+        let c = cs.find((x) => x.maha) ?? cs.find((x) => x.evo);
+        if (!c && target) {
+          const step = mergeStep(b, target);
+          c = cs.find((x) => step?.missing.some((m) => m.id === x.id));
+        }
+        c ??= cs[pickRng.int(cs.length)]!;
+        applyCard(b, c);
+        if (!c.evo && !c.maha) levels++;
+        if (target && b.maha[target] && at < 0) at = levels;
+      }
+      return { b, at };
+    };
+    for (const m of MAHA_IDS) {
+      let ok = 0;
+      for (let s = 1; s <= 60; s++) if (sim(s * 7 + 1, m).at >= 0) ok++;
+      // mela 要 4 个主动技能、12 级，是最难凑的一条
+      expect(ok).toBeGreaterThanOrEqual(m === 'mela' ? 20 : 36);
+    }
+    let lucky = 0;
+    for (let s = 1; s <= 60; s++) lucky += mahaCount(sim(s, null).b);
+    expect(lucky).toBeLessThan(12);
+    // 双倍卡：偶尔出，一次加两级，不会超过满级
+    let doubles = 0;
+    let total = 0;
+    for (let s = 1; s <= 300; s++)
+      for (const c of drawCards(makeRng(s), newBuild())) {
+        total++;
+        if (c.plus === 2) {
+          doubles++;
+          expect(c.level).toBe(2);
+        } else expect(c.plus).toBe(1);
+      }
+    expect(doubles / total).toBeGreaterThan(DOUBLE_P * 0.6);
+    expect(doubles / total).toBeLessThan(DOUBLE_P * 1.4);
+    const near = newBuild();
+    near.lv.agni = 4;
+    for (let s = 1; s <= 200; s++)
+      for (const c of drawCards(makeRng(s), near)) if (c.id === 'agni') expect(c.plus).toBe(1);
+    const w = arena();
+    w.state = 'pick';
+    w.choices = [{ ...makeCard(w.build, 'tez'), plus: 2, level: 2 }];
+    w.xp = xpNeed(0);
+    w.choose(0);
+    expect(w.lv('tez')).toBe(2);
+    expect(w.level).toBe(1);
+  });
+});
+
+describe('局内道具', () => {
+  const idle = (o: WorldOpts = {}) => {
+    const w = arena(o);
+    w.jam = 1e9;
+    return w;
+  };
+  it('道具表：4 种可存 + 4 种立刻生效；开局自带 1 串鞭炮', () => {
+    expect(STORE_IDS).toEqual(['ladi', 'barf', 'kavach', 'josh']);
+    expect(INSTANT_IDS).toEqual(['chumbak', 'chai', 'tohfa', 'patti']);
+    expect(ITEM_IDS.length).toBe(8);
+    expect(Object.keys(ITEMS).sort()).toEqual([...ITEM_IDS].sort());
+    const w = idle();
+    expect(w.items).toEqual({ ladi: 1, barf: 0, kavach: 0, josh: 0 });
+    expect(new World(stage({ waves: [wave([])] }), { items: { barf: 2 } }).items).toEqual({
+      ladi: 1,
+      barf: 2,
+      kavach: 0,
+      josh: 0,
+    });
+    // 没有就用不了；选卡 / 结束时也用不了
+    expect(w.useItem('barf')).toBe(false);
+    w.state = 'pick';
+    expect(w.useItem('ladi')).toBe(false);
+  });
+  it('addItems / addPack：Sun 补给；可存的封顶 MAX_ITEM', () => {
+    const w = idle();
+    expect(w.addItems('barf', 2)).toBe(2);
+    expect(w.items.barf).toBe(2);
+    const evs = w.step(null);
+    expect(of(evs, 'item')[0]).toEqual({ t: 'item', id: 'barf', n: 2, count: 2, from: 'add' });
+    expect(w.addItems('barf', 99)).toBe(MAX_ITEM - 2);
+    expect(w.items.barf).toBe(MAX_ITEM);
+    expect(w.addItems('barf', 1)).toBe(0);
+    expect(w.addItems('josh', 0)).toBe(0);
+    const p = idle();
+    p.addPack(SUN_PACKS.extra_moves);
+    expect(p.items).toEqual({ ladi: 3, barf: 1, kavach: 0, josh: 1 });
+    p.addPack(SUN_PACKS.shield);
+    expect(p.items.kavach).toBe(2);
+    // addBombs 还在（= addItems('ladi')）
+    p.addBombs(1);
+    expect(p.bombs).toBe(4);
+  });
+  it('barf：全场冰冻 4 秒——鬼不动不啃、泡泡停住、波次的钟也停；Boss 只是变慢', () => {
+    const w = idle();
+    w.invuln = 0;
+    w.addItems('barf', 1);
+    const walker = put(w, 'chhota', 200, 400, 1e6);
+    const biter = put(w, 'lamboo', 400, WALL_Y - 30, 1e6);
+    const broom = put(w, 'jhaadu', 100, 300, 1e6);
+    const th = put(w, 'thooki', 550, 200, 1e6);
+    th.hy = 200;
+    run(w, 3.5);
+    expect(biter.biting).toBe(true);
+    expect(w.spits.length).toBeGreaterThan(0);
+    const wall = w.wall;
+    const pos = [walker, broom].map((g) => [g.x, g.y]);
+    const spitY = w.spits[0]!.y;
+    expect(w.useItem('barf')).toBe(true);
+    expect(w.freezeT).toBe(BARF_SEC);
+    const evs = run(w, BARF_SEC - 0.1);
+    expect(of(evs, 'itemUse')[0]).toEqual({ t: 'itemUse', id: 'barf', dur: BARF_SEC });
+    expect([walker, broom].map((g) => [g.x, g.y])).toEqual(pos);
+    expect(w.spits[0]!.y).toBe(spitY);
+    expect(w.wall).toBe(wall);
+    expect(of(evs, 'bite').length).toBe(0);
+    expect(w.freezeT).toBeGreaterThan(0);
+    expect(w.itemsUsed.barf).toBe(1);
+    run(w, 1);
+    expect(w.freezeT).toBe(0);
+    expect(walker.y).toBeGreaterThan(pos[0]![1]!);
+    expect(w.wall).toBeLessThan(wall);
+    // 波次的钟停了：冰冻期间不出新的一组
+    const st = stage({ waves: [wave([grp('chhota', { t: 2 }), grp('chhota', { t: 3 })], 30)] });
+    const w2 = new World(st);
+    w2.jam = 1e9;
+    w2.addItems('barf', 1);
+    run(w2, 2.5);
+    expect(w2.ghosts.length).toBe(1);
+    w2.useItem('barf');
+    run(w2, 3.9);
+    expect(w2.ghosts.length).toBe(1);
+    run(w2, 1.5);
+    expect(w2.ghosts.length).toBe(2);
+    // Boss：慢下来但不停
+    const speedOf = (frozen: boolean) => {
+      const b = idle();
+      P(b).spawnBoss({ arche: 'pehelwan', mini: true, hpSec: 1e6 });
+      run(b, 3);
+      // Boss 自己的钟（mt）走得慢 = 移动、出招都慢
+      const mt = b.boss!.mt;
+      if (frozen) {
+        b.addItems('barf', 1);
+        b.useItem('barf');
+      }
+      run(b, 1);
+      return b.boss!.mt - mt;
+    };
+    const slow = speedOf(true);
+    expect(slow).toBeGreaterThan(0);
+    expect(slow).toBeLessThan(speedOf(false) * 0.6);
+  });
+  it('kavach：护墙 6 秒——啃、砸都不掉血，发 wallBlock', () => {
+    const w = idle();
+    w.invuln = 0;
+    w.addItems('kavach', 1);
+    put(w, 'lamboo', 300, WALL_Y - 30, 1e6);
+    run(w, 2);
+    expect(w.wall).toBeLessThan(w.wallMax);
+    const wall = w.wall;
+    expect(w.useItem('kavach')).toBe(true);
+    expect(w.kavachT).toBe(KAVACH_SEC);
+    const evs = run(w, KAVACH_SEC - 0.1);
+    expect(w.wall).toBe(wall);
+    expect(of(evs, 'wallHit').length).toBe(0);
+    expect(of(evs, 'wallBlock').length).toBeGreaterThan(3);
+    expect(of(evs, 'wallBlock')[0]!.src).toBe('bite');
+    run(w, 1.5);
+    expect(w.kavachT).toBe(0);
+    expect(w.wall).toBeLessThan(wall);
+  });
+  it('josh：双倍火力 8 秒——射速翻倍', () => {
+    const w = arena();
+    w.addItems('josh', 1);
+    put(w, 'lamboo', W / 2, 400, 1e6).sp = 0;
+    const base = of(run(w, 4), 'shoot').length;
+    const every = w.fireEvery;
+    expect(w.useItem('josh')).toBe(true);
+    expect(w.joshT).toBe(JOSH_SEC);
+    expect(w.fireEvery).toBeCloseTo(every / JOSH_RATE, 9);
+    const fast = of(run(w, 4), 'shoot').length;
+    expect(fast).toBeGreaterThanOrEqual(base * 2 - 1);
+    run(w, JOSH_SEC);
+    expect(w.joshT).toBe(0);
+    expect(w.fireEvery).toBeCloseTo(every, 9);
+  });
+  it('立刻生效的四种：chumbak 吸经验、chai 回血、tohfa 免费选卡、patti 免费换卡 +1', () => {
+    // chumbak：远处刚掉的经验马上飞回来
+    const w = idle();
+    const far = put(w, 'chhota', 60, 100);
+    P(w).gainXp(0);
+    (w as unknown as { kill(g: Ghost, src: string): void }).kill(far, 'bullet');
+    expect(w.orbs.length).toBe(1);
+    w.addItems('chumbak', 1);
+    const evs = run(w, 0.5);
+    expect(of(evs, 'itemUse')[0]).toEqual({ t: 'itemUse', id: 'chumbak', dur: 0 });
+    expect(w.orbs.length).toBe(0);
+    expect(w.xp).toBeGreaterThan(0);
+    // 对照：不吸的话 0.5 秒飞不回来
+    const w0 = idle();
+    const far0 = put(w0, 'chhota', 60, 100);
+    (w0 as unknown as { kill(g: Ghost, src: string): void }).kill(far0, 'bullet');
+    run(w0, 0.5);
+    expect(w0.orbs.length).toBe(1);
+    // chai
+    const c = idle();
+    c.wall = c.wallMax * 0.5;
+    c.addItems('chai', 1);
+    expect(c.wall).toBeCloseTo(c.wallMax * (0.5 + ITEM_CHAI), 6);
+    expect(of(c.step(null), 'wallHeal').length).toBe(1);
+    // tohfa：马上进选卡；选完不升级、不扣经验
+    const t = idle();
+    t.xp = 3;
+    t.addItems('tohfa', 1);
+    expect(t.state).toBe('pick');
+    expect(t.pickKind).toBe('tohfa');
+    const up = of(t.step(null), 'levelup')[0]!;
+    expect(up).toMatchObject({ kind: 'tohfa', start: false, again: false, level: 0 });
+    expect(t.choose(0)).toBe(true);
+    expect(t.state).toBe('play');
+    expect(t.level).toBe(0);
+    expect(t.xp).toBe(3);
+    expect(t.picks).toBe(1);
+    // 选卡的时候又来一个礼盒：选完接着再选一次
+    const t2 = idle();
+    t2.addItems('tohfa', 2);
+    expect(t2.choose(0)).toBe(true);
+    expect(t2.state).toBe('pick');
+    expect(t2.choose(0)).toBe(true);
+    expect(t2.state).toBe('play');
+    // patti
+    const r = idle();
+    expect(r.freeRerolls).toBe(1);
+    r.addItems('patti', 2);
+    expect(r.freeRerolls).toBe(3);
+    expect(r.itemsUsed.patti).toBe(2);
+  });
+  it('掉落物：蹦起来 → 落到墙根 → 吸向炮车 → 捡到生效', () => {
+    const w = idle();
+    const priv = w as unknown as { drops: Drop[]; nextId: number };
+    const d: Drop = {
+      id: priv.nextId++,
+      kind: 'barf',
+      x: 100,
+      y: 300,
+      vy: -260,
+      age: 0,
+      ground: false,
+      dead: false,
+    };
+    priv.drops.push(d);
+    run(w, 0.1);
+    expect(d.y).toBeLessThan(300);
+    expect(d.ground).toBe(false);
+    let landedAt = -1;
+    const evs: Ev[] = [];
+    for (let i = 0; i < 600 && !d.dead; i++) {
+      evs.push(...w.step(600));
+      if (d.ground && landedAt < 0) {
+        landedAt = i;
+        expect(d.y).toBe(DROP_GROUND);
+        expect(d.x).toBe(100);
+      }
+    }
+    expect(landedAt).toBeGreaterThan(0);
+    expect(d.dead).toBe(true);
+    expect(of(evs, 'pickup')[0]).toMatchObject({ id: d.id, kind: 'barf' });
+    expect(Math.abs(of(evs, 'pickup')[0]!.x - w.cart.x)).toBeLessThan(60);
+    expect(of(evs, 'item')[0]).toEqual({ t: 'item', id: 'barf', n: 1, count: 1, from: 'drop' });
+    expect(w.items.barf).toBe(1);
+    expect(w.drops.length).toBe(0);
+  });
+  it('小鬼低概率掉道具，有保底；召唤出来的不掉', () => {
+    const w = idle();
+    const kill = (g: Ghost) =>
+      (w as unknown as { kill(g: Ghost, src: string): void }).kill(g, 'bullet');
+    const evs: Ev[] = [];
+    let n = 0;
+    for (let i = 0; i < DROP_PITY * 4; i++) {
+      kill(put(w, 'chhota', 100 + (i % 5) * 100, 300));
+      n++;
+      // 捡到礼盒会进选卡：随手选掉
+      if (w.state === 'pick') w.choose(0);
+      evs.push(...run(w, 0.05, 360));
+    }
+    const drops = of(evs, 'drop');
+    // 保底：每 DROP_PITY 只至少一个；概率：不会多得离谱
+    expect(drops.length).toBeGreaterThanOrEqual(4);
+    expect(drops.length).toBeLessThan(n * DROP_P * 4);
+    expect(drops.every((d) => d.kind !== 'chest')).toBe(true);
+    expect(drops.every((d) => (ITEM_IDS as string[]).includes(d.kind))).toBe(true);
+    // 召唤物、气球分出来的小只不掉
+    const m = idle();
+    const mk = m as unknown as { kill(g: Ghost, src: string): void };
+    const ev2: Ev[] = [];
+    for (let i = 0; i < DROP_PITY * 3; i++) {
+      mk.kill(P(m).spawnMob('chhota', 300, 1, 300, true), 'bullet');
+      ev2.push(...m.step(null));
+    }
+    expect(of(ev2, 'drop').length).toBe(0);
+    // dropK 越大掉得越多
+    const rich = arena({}, { dropK: 5 });
+    rich.jam = 1e9;
+    const rk = rich as unknown as { kill(g: Ghost, src: string): void };
+    const ev3: Ev[] = [];
+    for (let i = 0; i < DROP_PITY * 4; i++) {
+      rk.kill(put(rich, 'chhota', 300, 300), 'bullet');
+      if (rich.state === 'pick') rich.choose(0);
+      ev3.push(...run(rich, 0.05, 360));
+    }
+    expect(of(ev3, 'drop').length).toBeGreaterThan(drops.length * 2);
+  });
+  it('一局里每种道具都会出现（多打几关凑齐 8 种）', () => {
+    const seen = new Set<string>();
+    for (const n of [9, 14, 20, 26]) {
+      const r = botPlay(n, 1, {}, { ...parLoadout(n), dmg: parLoadout(n).dmg * 3 });
+      for (const id of ITEM_IDS)
+        if (r.world.itemsUsed[id] > 0 || r.world.items[id as StoreId] > 0) seen.add(id);
+    }
+    expect([...seen].sort()).toEqual([...ITEM_IDS].sort());
+  });
+  it('限时（好友对战）：到点直接结束，结算分 = 当前分', () => {
+    const w = new World(null, { endless: makeEndless(5, 'party'), timeLimit: 20 });
+    const bot = new Bot(5);
+    const evs: Ev[] = [];
+    while (w.state === 'play' || w.state === 'pick') {
+      if (w.state === 'pick') bot.pick(w);
+      else evs.push(...w.step(bot.think(w)));
+    }
+    expect(w.state).toBe('won');
+    expect(w.time).toBeGreaterThanOrEqual(20);
+    expect(w.time).toBeLessThan(20 + 2 * DT);
+    expect(evs.slice(-2).map((e) => e.t)).toEqual(['timeup', 'won']);
+    expect(w.finalScore()).toBe(w.score);
+    expect(w.stage.trait).toBe('party');
+  });
+});
+
+describe('精英鬼和宝箱', () => {
+  const kill = (w: World, g: Ghost) =>
+    (w as unknown as { kill(g: Ghost, src: string): void }).kill(g, 'bullet');
+  it('精英：任意普通鬼的放大强化版，血厚、啃得疼、经验和分数更多', () => {
+    for (const kind of MOB_KINDS) {
+      const w = arena();
+      w.jam = 1e9;
+      const n = P(w).spawnMob(kind, 300, 1, 300);
+      const e = P(w).spawnMob(kind, 400, 1, 300, false, true);
+      expect(n.elite).toBe(false);
+      expect(e.elite).toBe(true);
+      expect(e.kind).toBe(kind);
+      expect(e.r).toBe(Math.round(KINDS[kind].r * ELITE.r));
+      expect(e.maxHp).toBe(Math.round(n.maxHp * ELITE.hp));
+      expect(e.xp).toBe(n.xp * ELITE.xp);
+      expect(e.score).toBe(n.score + ELITE.score);
+      expect(e.bite).toBeGreaterThanOrEqual(n.bite);
+      const sp = of(w.step(null), 'spawn');
+      expect(sp.map((s) => s.elite)).toEqual([false, true]);
+    }
+  });
+  it('精英必掉宝箱；宝箱被捡到后开出 1–3 个道具，第一个一定是可存的', () => {
+    const counts = [0, 0, 0, 0];
+    const got = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const w = arena({}, { seed });
+      w.jam = 1e9;
+      const e = P(w).spawnMob('matka', 200, 1, 400, false, true);
+      const score = w.score;
+      kill(w, e);
+      expect(w.score).toBe(score + KINDS.matka.score + ELITE.score);
+      expect(w.eliteKills).toBe(1);
+      const evs = w.step(360);
+      expect(of(evs, 'kill')[0]!.elite).toBe(true);
+      const drop = of(evs, 'drop');
+      expect(drop.length).toBe(1);
+      expect(drop[0]).toMatchObject({ kind: 'chest', from: e.id });
+      expect(w.drops[0]!.kind).toBe('chest');
+      for (let i = 0; i < 400 && w.drops.length; i++) {
+        if (w.state === 'pick') w.choose(0);
+        evs.push(...w.step(360));
+      }
+      const chest = of(evs, 'chest');
+      expect(chest.length).toBe(1);
+      const items = chest[0]!.items;
+      expect(items.length).toBeGreaterThanOrEqual(1);
+      expect(items.length).toBeLessThanOrEqual(3);
+      expect((STORE_IDS as string[]).includes(items[0]!)).toBe(true);
+      expect(items.filter((i) => i === 'tohfa').length).toBeLessThanOrEqual(1);
+      counts[items.length]!++;
+      for (const i of items) got.add(i);
+      const gained = of(evs, 'item').filter((x) => x.from === 'chest');
+      expect(gained.map((x) => x.id)).toEqual(items);
+      expect(of(evs, 'pickup')[0]).toMatchObject({ kind: 'chest', id: drop[0]!.id });
+    }
+    expect(counts[1]).toBeGreaterThan(5);
+    expect(counts[2]).toBeGreaterThan(5);
+    expect(counts[3]).toBeGreaterThan(2);
+    expect(got.size).toBe(8);
+  });
+  it('整关打下来：每只精英都掉了宝箱，宝箱都被捡走', () => {
+    for (const n of [4, 11, 26]) {
+      const def = makeStage(n);
+      const w = new World(def, { loadout: { ...parLoadout(n), dmg: parLoadout(n).dmg * 4 } });
+      const bot = new Bot(n);
+      let elites = 0;
+      let chests = 0;
+      let opened = 0;
+      let waves = 0;
+      const kinds = new Set<string>();
+      while (w.state === 'play' || w.state === 'pick') {
+        if (w.state === 'pick') {
+          bot.pick(w);
+          continue;
+        }
+        for (const e of w.step(bot.think(w))) {
+          if (e.t === 'kill' && e.elite) elites++;
+          else if (e.t === 'drop' && e.kind === 'chest') chests++;
+          else if (e.t === 'chest') opened++;
+          else if (e.t === 'wave') {
+            waves++;
+            kinds.add(e.kind);
+            expect(e.kind).toBe(def.waves[e.n - 1]!.kind);
+            expect(w.waveKind).toBe(e.kind);
+          }
+        }
+      }
+      expect(w.state).toBe('won');
+      expect(elites).toBe(eliteCount(def));
+      expect(w.eliteKills).toBe(elites);
+      expect(chests).toBe(elites);
+      expect(opened).toBe(chests);
+      expect(waves).toBe(def.waves.length);
+      expect([...kinds].sort()).toEqual(['elite', 'horde', 'normal', 'rest']);
+      expect(w.drops.length).toBe(0);
+    }
+  });
+  it('提灯鬼给精英的护盾按小比例给', () => {
+    const w = arena();
+    w.jam = 1e9;
+    const e = P(w).spawnMob('lamboo', 300, 1, 400, false, true);
+    const n = put(w, 'lamboo', 360, 400);
+    const l = put(w, 'lalten', 330, 450);
+    e.sp = n.sp = l.sp = 0;
+    run(w, LALTEN_EVERY);
+    expect(n.shield).toBeCloseTo(n.maxHp * 0.35, 6);
+    expect(e.shield).toBeCloseTo(e.maxHp * LALTEN_SHIELD_ELITE, 6);
+  });
+});
+
+describe('场面上限', () => {
+  it('满构筑 + 打不死的鬼：子弹、火箭、冰雹、毒潭、掉落物、鬼的数量都不超上限', () => {
+    const def = makeStage(30);
+    def.hpScale *= 1e6;
+    const w = new World(def, { loadout: parLoadout(30) });
+    for (const id of SKILL_IDS) if (id !== 'chai') w.build.lv[id] = 5;
+    for (const e of EVO_IDS) w.build.evo[e] = true;
+    for (const m of MAHA_IDS) w.build.maha[m] = true;
+    const bot = new Bot(3);
+    const max = {
+      ghosts: 0,
+      bullets: 0,
+      rockets: 0,
+      hails: 0,
+      pools: 0,
+      clouds: 0,
+      drops: 0,
+      orbs: 0,
+      beams: 0,
+      sweeps: 0,
+      hitEv: 0,
+    };
+    const casts = new Set<string>();
+    for (let i = 0; i < 100 / DT; i++) {
+      if (w.state === 'pick') {
+        w.choose(0);
+        continue;
+      }
+      w.wall = w.wallMax;
+      const evs = w.step(bot.think(w));
+      let hits = 0;
+      for (const e of evs) {
+        if (e.t === 'mahaCast') casts.add(e.id);
+        else if (e.t === 'hit') hits++;
+      }
+      max.hitEv = Math.max(max.hitEv, hits);
+      for (const k of [
+        'ghosts',
+        'bullets',
+        'rockets',
+        'hails',
+        'pools',
+        'clouds',
+        'drops',
+        'orbs',
+        'beams',
+        'sweeps',
+      ] as const)
+        max[k] = Math.max(max[k], w[k].length);
+    }
+    expect(max.ghosts).toBeGreaterThan(GHOST_CAP);
+    expect(max.ghosts).toBeLessThanOrEqual(GHOST_HARD + 12);
+    expect(max.bullets).toBeLessThanOrEqual(BULLET_HARD);
+    expect(max.bullets).toBeGreaterThan(100);
+    expect(max.rockets).toBeLessThanOrEqual(ROCKET_CAP);
+    expect(max.hails).toBeLessThanOrEqual(HAIL_CAP);
+    expect(max.pools).toBeLessThanOrEqual(POOL_CAP);
+    expect(max.clouds).toBeLessThanOrEqual(CLOUD_CAP);
+    expect(max.drops).toBeLessThanOrEqual(DROP_CAP);
+    expect(max.orbs).toBeLessThanOrEqual(ORB_CAP);
+    expect(max.beams).toBeLessThanOrEqual(4);
+    expect(max.sweeps).toBeLessThanOrEqual(3);
+    // 6 个终极都在轮流放
+    expect([...casts].sort()).toEqual([...MAHA_IDS].sort());
+    // hit 事件有闸
+    expect(max.hitEv).toBeLessThanOrEqual(EV_HARD_CAP);
+  }, 20000);
+  it('实体 id 稳定且不重复', () => {
+    const w = new World(makeStage(17), { loadout: { ...parLoadout(17), dmg: 20 } });
+    const bot = new Bot(2);
+    const seen = new Map<number, string>();
+    for (let i = 0; i < 100 / DT && w.state !== 'won' && w.state !== 'lost'; i++) {
+      if (w.state === 'pick') {
+        bot.pick(w);
+        continue;
+      }
+      w.step(bot.think(w));
+      if (i % 20) continue;
+      const all: [string, { id: number }[]][] = [
+        ['ghost', w.ghosts],
+        ['bullet', w.bullets],
+        ['spit', w.spits],
+        ['orb', w.orbs],
+        ['cloud', w.clouds],
+        ['drop', w.drops],
+        ['pool', w.pools],
+        ['rocket', w.rockets],
+        ['hail', w.hails],
+        ['beam', w.beams],
+        ['sweep', w.sweeps],
+        ['patakha', w.patakhas],
+        ['kite', w.kites],
+        ['jugnu', w.jugnus],
+      ];
+      for (const [kind, list] of all)
+        for (const e of list) {
+          const was = seen.get(e.id);
+          if (was) expect(was).toBe(kind);
+          else seen.set(e.id, kind);
+        }
+    }
+    expect(seen.size).toBeGreaterThan(300);
+  });
+});
+
 describe('工坊（Karkhana）', () => {
-  it('买升级：价格按 td 曲线，封顶的线不能再买', () => {
+  it('买升级：按 30 关重新定的价，封顶的线不能再买', () => {
     const s = newBhootSave();
     expect(s.levels).toEqual([0, 0, 0, 0]);
     expect(buyLine(s, 'tope')).toBe(false);
-    s.gold = upCost(0) + upCost(1);
-    expect(lineCost(s, 'tope')).toBe(upCost(0));
+    expect(lineCost(s, 'tope')).toBe(COST_BASE);
+    expect(costAt('tope', 10)).toBe(Math.round(COST_BASE * COST_GROW ** 10));
+    // 20 级的线贵一倍的“指数”：同样的钱走同样的进度
+    expect(costAt('tez', 5)).toBe(costAt('tope', 10));
+    expect(costAt('taleem', 7)).toBe(costAt('deewar', 14));
+    s.gold = costAt('tope', 0) + costAt('tope', 1);
     expect(buyLine(s, 'tope')).toBe(true);
     expect(buyLine(s, 'tope')).toBe(true);
     expect(s.gold).toBe(0);
     expect(lineLevel(s, 'tope')).toBe(2);
-    s.levels[1] = 30;
+    s.levels[1] = 20;
     s.gold = 1e12;
     expect(lineCost(s, 'tez')).toBe(Infinity);
     expect(buyLine(s, 'tez')).toBe(false);
     expect(LINES.map((l) => l.id)).toEqual(['tope', 'tez', 'deewar', 'taleem']);
+    expect(LINES.map((l) => l.max)).toEqual([40, 20, 40, 20]);
+    expect(TOTAL_LEVELS).toBe(120);
+    // 钱够就能一路买到顶
+    expect(autoBuy(s)).toBe(120 - 22);
+    expect(workshopShare(s)).toBe(1);
   });
   it('loadoutOf：四条线的效果', () => {
     const s = newBhootSave();
     expect(loadoutOf(s)).toEqual({ dmg: 1, rate: 1, wall: 1, xp: 1, startPicks: 0 });
-    s.levels = [10, 10, 5, 25];
+    s.levels = [10, 10, 5, 12];
     const l = loadoutOf(s);
-    expect(l.dmg).toBeCloseTo(1.1 ** 10, 6);
-    expect(l.rate).toBeCloseTo(1.15, 6);
-    expect(l.wall).toBeCloseTo(1.1 ** 5, 6);
-    expect(l.xp).toBeCloseTo(1.5, 6);
+    expect(l.dmg).toBeCloseTo(1.06 ** 10, 6);
+    expect(l.rate).toBeCloseTo(1.2, 6);
+    expect(l.wall).toBeCloseTo(1.06 ** 5, 6);
+    expect(l.xp).toBeCloseTo(1.18, 6);
     expect(l.startPicks).toBe(2);
-    s.levels[3] = 5;
+    s.levels[3] = 4;
     expect(loadoutOf(s).startPicks).toBe(1);
+    s.levels[3] = 3;
+    expect(loadoutOf(s).startPicks).toBe(0);
+    expect(lineValue('tope', 40)).toBeCloseTo(1.06 ** 40, 6);
+    expect(lineValue('tope', 99)).toBeCloseTo(1.06 ** 40, 6);
   });
-  it('结算：首通全额、重打 30%、失败按进度 15%', () => {
+  it('结算：首通全额、每颗新星 +15%、重打 25%、失败按进度 15%；无尽按撑过的段数', () => {
     const s = newBhootSave();
-    expect(settle(s, 1, true, 3, 1)).toBe(stageGold(1));
+    const g1 = stageGold(1);
+    expect(g1).toBe(GOLD_BASE);
+    expect(settle(s, 1, true, 2, 1)).toBe(Math.round(g1 * 1.3));
     expect(s.cleared).toBe(1);
+    expect(s.stars[0]).toBe(2);
+    // 重打：没有新星只有 25%；补到三星再加 15%
+    expect(settle(s, 1, true, 2, 1)).toBe(Math.round(g1 * 0.25));
+    expect(settle(s, 1, true, 3, 1)).toBe(Math.round(g1 * 0.4));
     expect(s.stars[0]).toBe(3);
-    expect(settle(s, 1, true, 2, 1)).toBe(Math.round(stageGold(1) * 0.3));
-    expect(s.stars[0]).toBe(3);
+    expect(settle(s, 1, true, 3, 1)).toBe(Math.round(g1 * 0.25));
+    const before = s.gold;
     expect(settle(s, 2, false, 0, 0.5)).toBe(Math.round(stageGold(2) * 0.15 * 0.5));
     expect(s.cleared).toBe(1);
-    expect(s.gold).toBe(stageGold(1) + Math.round(stageGold(1) * 0.3) + 4);
+    expect(s.gold).toBe(before + Math.round(stageGold(2) * 0.075));
+    expect(stageGold(30)).toBeGreaterThan(stageGold(1) * 7);
+    expect(stageGold(99)).toBe(stageGold(30));
+    // 无尽
+    const e = newBhootSave();
+    e.cleared = 12;
+    expect(settleEndless(e, 3, 17)).toBe(Math.round(stageGold(12) * 0.2 * 3));
+    expect(e.bestWave).toBe(17);
+    expect(settleEndless(e, 0, 4)).toBe(0);
+    expect(e.bestWave).toBe(17);
+    expect(settleEndless(e, 99, 1)).toBe(Math.round(stageGold(12) * 0.2 * 10));
   });
-  it('autoBuy 把钱花在最便宜的线上；标准等级随关卡涨', () => {
-    const s = newBhootSave();
-    s.gold = 1000;
-    const n = autoBuy(s);
-    expect(n).toBeGreaterThan(8);
-    expect(Math.max(...s.levels) - Math.min(...s.levels)).toBeLessThanOrEqual(1);
-    expect(s.gold).toBeLessThan(lineCost(s, 'tope'));
+  it('正常一路打：每关都买得起，30 关打通时四条线合计 60–70%，剩下的留给无尽和补三星', () => {
     expect(parLevels(1)).toEqual([0, 0, 0, 0]);
     let prev = 0;
-    for (const k of [1, 20, 100, 400, 999]) {
-      const sum = parLevels(k).reduce((a, b) => a + b, 0);
-      expect(sum).toBeGreaterThanOrEqual(prev);
+    for (let k = 1; k <= 31; k++) {
+      const lv = parLevels(k);
+      const sum = lv.reduce((a, b) => a + b, 0);
+      // 每关都至少升 1 级，最多 4 级
+      if (k > 1) {
+        expect(sum - prev).toBeGreaterThanOrEqual(1);
+        expect(sum - prev).toBeLessThanOrEqual(4);
+      }
       prev = sum;
-      for (let i = 0; i < 4; i++) expect(parLevels(k)[i]).toBeLessThanOrEqual(LINES[i]!.max);
+      for (let i = 0; i < 4; i++) expect(lv[i]).toBeLessThanOrEqual(LINES[i]!.max);
     }
-    expect(parLevels(999)[1]).toBe(30);
-    expect(parLoadout(999).dmg).toBeGreaterThan(1e6);
+    const done = parLevels(31).reduce((a, b) => a + b, 0) / TOTAL_LEVELS;
+    expect(done).toBeGreaterThanOrEqual(0.6);
+    expect(done).toBeLessThanOrEqual(0.7);
+    // 全三星也到不了顶
+    const best = newBhootSave();
+    for (let n = 1; n <= 30; n++) {
+      settle(best, n, true, 3, 1);
+      autoBuy(best);
+    }
+    expect(workshopShare(best)).toBeLessThan(0.75);
+    // 标准玩家的开局卡：前期没有，中期 1 张
+    expect(parLoadout(1).startPicks).toBe(0);
+    expect(parLoadout(15).startPicks).toBe(1);
+    expect(parLoadout(30).dmg).toBeGreaterThan(3.5);
+    expect(parLoadout(30).dmg).toBeLessThan(6);
+    const s = newBhootSave();
+    s.gold = 1000;
+    expect(autoBuy(s)).toBeGreaterThan(8);
+    expect(s.gold).toBeLessThan(lineCost(s, 'tope'));
   });
-  it('fixSave 能补齐坏存档', () => {
+  it('fixSave 能补齐坏存档（v1 的老存档等级压到新上限）', () => {
     expect(fixSave(null)).toEqual(newBhootSave());
     const s = fixSave({ gold: -5, levels: [3, 999, 2.7], cleared: 12 } as never);
-    expect(s).toEqual({ gold: 0, levels: [3, 30, 2, 0], cleared: 12, stars: [], bestWave: 0 });
+    expect(s).toEqual({ gold: 0, levels: [3, 20, 2, 0], cleared: 12, stars: [], bestWave: 0 });
+    const old = fixSave({ gold: 7, levels: [200, 30, 200, 30], cleared: 400, stars: [3, 9] });
+    expect(old.levels).toEqual([40, 20, 40, 20]);
+    expect(old.cleared).toBe(30);
+    expect(old.stars).toEqual([3, 3]);
   });
 });
 
-describe('bot、无尽、分数上限', () => {
-  it('不升级工坊的 bot 能过前几关；标准工坊能过中后期的关', () => {
-    for (const n of [1, 2, 3, 6]) expect(botPlay(n, 1).won).toBe(true);
+describe('bot、无尽、好友对战、分数上限', () => {
+  const play = (w: World, bot: Bot, maxSecs: number) => {
+    const marks: [number, number][] = [];
+    let picks60 = -1;
+    let n = 0;
+    while ((w.state === 'play' || w.state === 'pick') && w.time < maxSecs) {
+      if (w.state === 'pick') bot.pick(w);
+      else {
+        w.step(bot.think(w));
+        if (++n % 300 === 0) marks.push([w.time, w.score]);
+        if (n === 3600) picks60 = w.picks;
+      }
+    }
+    marks.push([w.time, w.finalScore()]);
+    return { marks, picks60 };
+  };
+  const GOD = { dmg: 5000, rate: 2, wall: 50, xp: 3, startPicks: 2 };
+  it('不升级工坊的 bot 第 1–5 关都能过', () => {
+    for (let n = 1; n <= 5; n++) {
+      const tries = [1, 2].map((a) => botPlay(n, a));
+      expect(tries.filter((r) => r.won).length).toBeGreaterThanOrEqual(n <= 3 ? 2 : 1);
+    }
+  });
+  it('标准工坊能过中后期的关；会凑合成的 bot 多数局能做出终极', () => {
     const tries = (n: number) => {
-      for (let a = 1; a <= 6; a++) if (botPlay(n, a, {}, parLoadout(n)).won) return a;
+      for (let a = 1; a <= 8; a++) if (botPlay(n, a, {}, parLoadout(n)).won) return a;
       return 99;
     };
-    expect(tries(44)).toBeLessThanOrEqual(6);
-    expect(tries(303)).toBeLessThanOrEqual(6);
+    expect(tries(13)).toBeLessThanOrEqual(8);
+    expect(tries(30)).toBeLessThanOrEqual(8);
+    let mahas = 0;
+    let evos = 0;
+    const strong = { ...parLoadout(10), dmg: parLoadout(10).dmg * 2 };
+    for (let a = 1; a <= 6; a++) {
+      const r = botPlay(10, a, {}, strong);
+      mahas += r.mahas > 0 ? 1 : 0;
+      evos += r.evos;
+    }
+    expect(mahas).toBeGreaterThanOrEqual(4);
+    expect(evos).toBeGreaterThanOrEqual(10);
+    // 不凑合成的对照组做得少
+    let plain = 0;
+    for (let a = 1; a <= 6; a++) plain += botPlay(10, a, { merge: false }, strong).mahas;
+    expect(plain).toBeLessThan(mahas);
+    // 强制流派：朝指定的终极凑
+    const forced = [1, 2, 3, 4].map((a) => botPlay(8, a, { plan: 'kila' }, strong));
+    expect(forced.some((r) => r.world.has('kila'))).toBe(true);
+    expect(forced.every((r) => MAHA_IDS.every((m) => m === 'kila' || !r.world.has(m)))).toBe(true);
   });
-  it('每关能升 4–8 级左右', () => {
+  it('一局的时长和选卡次数：第 1 关约 2.5 分钟 8 次；之后 4–7 分钟 15–22 次', () => {
     const a = botPlay(1, 1);
-    expect(a.world.level).toBe(4);
-    const b = botPlay(33, 1, {}, { ...parLoadout(33), xp: 1 });
-    if (b.won) expect(b.world.level).toBe(8);
+    expect(a.won).toBe(true);
+    expect(a.world.level).toBe(8);
+    expect(a.world.picks).toBeGreaterThanOrEqual(8);
+    expect(a.world.picks).toBeLessThanOrEqual(11);
+    expect(a.secs).toBeGreaterThan(120);
+    expect(a.secs).toBeLessThan(170);
+    for (const n of [6, 18, 30]) {
+      const lo = parLoadout(n);
+      const r = botPlay(n, 1, {}, { ...lo, dmg: lo.dmg * 2.5 });
+      expect(r.won).toBe(true);
+      expect(r.secs).toBeGreaterThan(215);
+      expect(r.secs).toBeLessThan(420);
+      expect(r.world.level).toBeGreaterThanOrEqual(14);
+      expect(r.world.picks).toBeGreaterThanOrEqual(15);
+      expect(r.world.picks).toBeLessThanOrEqual(24);
+    }
   });
   it('战役分数不超过上限，也不超过“全清 + Boss + 过关奖励”', () => {
-    for (const n of [1, 5, 10, 23, 60, 150, 999]) {
+    expect(SCORE_CAP).toEqual({ perSec: 60, base: 3500 });
+    for (const n of [1, 5, 10, 16, 23, 29]) {
       const s = makeStage(n);
       const r = botPlay(n, 1, {}, parLoadout(n));
-      const w = r.world;
-      expect(w.finalScore()).toBeLessThanOrEqual(scoreCap(r.secs));
-      if (!s.boss) expect(w.score).toBeLessThanOrEqual(waveScore(s) + 30);
+      for (const m of r.marks) expect(m.score).toBeLessThanOrEqual(scoreCap(m.t));
+      if (!s.boss) expect(r.world.score).toBeLessThanOrEqual(waveScore(s) + 60);
     }
-    // 秒杀一切的作弊火力也超不过上限
-    for (const n of [1, 10, 60, 999]) {
-      const w = new World(makeStage(n), { loadout: { dmg: 1e12, rate: 4 } });
-      const bot = new Bot(1);
-      while (w.state === 'play' || w.state === 'pick') {
-        if (w.state === 'pick') bot.pick(w);
-        else w.step(bot.think(w));
-      }
+    // “神仙玩家”（出来就死，波次压到最紧）30 关全打一遍：任何时刻都在上限内，而且离上限还有余量
+    let worst = 0;
+    for (let n = 1; n <= MAX_STAGE; n++) {
+      const w = new World(makeStage(n), { loadout: GOD });
+      const { marks } = play(w, new Bot(n), 900);
       expect(w.state).toBe('won');
-      expect(w.finalScore()).toBeLessThanOrEqual(scoreCap(w.time));
+      for (const [t, sc] of marks) {
+        expect(sc).toBeLessThanOrEqual(scoreCap(t));
+        worst = Math.max(worst, sc / scoreCap(t));
+      }
       expect(w.finalScore()).toBeGreaterThan(waveScore(makeStage(n)) * 0.9);
     }
+    expect(worst).toBeLessThan(0.85);
+    expect(worst).toBeGreaterThan(0.3);
   });
   it('无尽模式：一段接一段，越来越难，最后守不住；分数在上限内', () => {
-    expect(ENDLESS_FROM).toBe(10);
     const gen = makeEndless(1);
     expect(gen(3).hpScale).toBeGreaterThan(gen(2).hpScale);
     expect(gen(0).boss!.mini).toBe(true);
@@ -1307,17 +2773,42 @@ describe('bot、无尽、分数上限', () => {
     expect(w.segment).toBeGreaterThanOrEqual(1);
     expect(w.score).toBeGreaterThan(1500);
     expect(w.finalScore()).toBe(w.score);
-    expect(w.score).toBeLessThanOrEqual(scoreCap(r.secs));
+    for (const m of r.marks) expect(m.score).toBeLessThanOrEqual(scoreCap(m.t));
     expect(w.score / r.secs).toBeGreaterThan(5);
-    // 作弊火力：分数 / 秒也在上限内
-    const c = new World(null, { endless: makeEndless(2), loadout: { dmg: 1e15, rate: 4 } });
-    const bot = new Bot(1);
-    const evs: Ev[] = [];
-    while (c.time < 600 && c.state !== 'lost') {
-      if (c.state === 'pick') bot.pick(c);
-      else evs.push(...c.step(bot.think(c)));
+    // 无尽里构筑不重置，能做出不止一个终极
+    expect(r.mahas).toBeGreaterThanOrEqual(1);
+    // 神仙玩家打 10 分钟：分数 / 秒也在上限内
+    const c = new World(null, { endless: makeEndless(2), loadout: GOD });
+    const { marks } = play(c, new Bot(1), 600);
+    expect(c.segment).toBeGreaterThan(3);
+    for (const [t, sc] of marks) expect(sc).toBeLessThanOrEqual(scoreCap(t));
+  });
+  it('好友对战（party）：60 秒内至少选 5 次卡；1 / 2 / 3 分钟的分数都在上限内', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const w = new World(null, { endless: makeEndless(seed, 'party'), timeLimit: 60 });
+      const { marks } = play(w, new Bot(seed), 999);
+      expect(w.state).toBe('won');
+      expect(w.picks).toBeGreaterThanOrEqual(5);
+      expect(w.picks).toBeLessThanOrEqual(14);
+      for (const [t, sc] of marks) expect(sc).toBeLessThanOrEqual(scoreCap(t));
     }
-    expect(of(evs, 'segment').length).toBeGreaterThan(2);
-    expect(c.score).toBeLessThanOrEqual(scoreCap(c.time));
+    // 乱选卡、手慢的玩家 60 秒也能选够 5 次
+    const slow = new World(null, { endless: makeEndless(9, 'party'), timeLimit: 60 });
+    play(slow, new Bot(9, { skill: 0, speed: 300, lapse: 0.15 }), 999);
+    expect(slow.picks).toBeGreaterThanOrEqual(5);
+    for (const lim of [120, 180]) {
+      const b = new World(null, { endless: makeEndless(7, 'party'), timeLimit: lim });
+      const rb = play(b, new Bot(7), 999);
+      for (const [t, sc] of rb.marks) expect(sc).toBeLessThanOrEqual(scoreCap(t));
+      const g = new World(null, { endless: makeEndless(7, 'party'), loadout: GOD, timeLimit: lim });
+      const rg = play(g, new Bot(7), 999);
+      expect(g.state).toBe('won');
+      for (const [t, sc] of rg.marks) expect(sc).toBeLessThanOrEqual(scoreCap(t));
+      expect(g.score).toBeGreaterThanOrEqual(b.score);
+    }
+    // 同一个种子关卡一样：两个人比的是同一份
+    const a1 = makeEndless(42, 'party');
+    const a2 = makeEndless(42, 'party');
+    expect([0, 1, 2].map(a1)).toEqual([0, 1, 2].map(a2));
   });
 });
