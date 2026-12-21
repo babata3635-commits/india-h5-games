@@ -25,7 +25,7 @@
 | `games/jet`     | Jugaad Jet（竖版飞机射击）   | 5197     | `revive`（递增价）、`extra_moves`（+2 烟花筒炸弹）、`skip_level`                                    |
 | `games/sadak`   | Sadak Rush（伪 3D 摩托竞速） | 5198     | `shield`（防撞一次）、`extra_moves`（氮气加满）、`revive`（无尽模式加 20 秒，递增价）、`skip_level` |
 | `games/carrom`  | Carrom Adda（克朗棋 1 对 1） | 5199     | `hint`（高手瞄准线）、`reroll`（重打上一杆）、`revive`（输了把对方最后一子摆回，递增价）            |
-| `games/gaon`   | Gaon Raste（村庄画路轻策略） | 5202     | `extra_moves`（+25 路砖）、`shield`（季风护堤）、`revive`（村长调解，递增价）、`skip_level`         |
+| `games/gaon`    | Gaon Raste（村庄画路轻策略） | 5202     | `extra_moves`（+25 路砖）、`shield`（季风护堤）、`revive`（村长调解，递增价）、`skip_level`         |
 | `games/goti`    | Goti Raja（Ludo 棋盘）       | 5196     | `reroll`、`shield`、`revive`（递增价）                                                              |
 | `games/_kit`    | 三款游戏共用的代码           | —        | —                                                                                                   |
 
