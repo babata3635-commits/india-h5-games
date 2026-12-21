@@ -53,9 +53,12 @@ test('die -> revive with Sun -> run out -> redeem a key -> revive again', async 
   await expect.poll(() => balance(page)).toBe(0);
   await expect.poll(() => gameState(frame)).toEqual({ state: 'running', revives: 1 });
 
-  // 第二次死亡：余额不足 → 引导兑换 Key → 回到确认弹窗 → 复活
+  // 第二次死亡：余额不足 → 游客先被挡住要求注册（lib/guest-gate.ts）→ 点"我有 Key"
+  // → 引导兑换 Key → 回到确认弹窗 → 复活
   await waitRevivePanel(frame);
   await tapRevive(page, frame);
+  await expect(page.getByTestId('guest-gate')).toHaveAttribute('data-mode', 'sun');
+  await page.getByTestId('guest-gate-redeem').click();
   await expect(page.getByTestId('redeem-need')).toBeVisible();
   await page.getByTestId('redeem-input').fill('NOT-A-KEY');
   await page.getByTestId('redeem-submit').click();

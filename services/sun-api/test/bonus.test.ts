@@ -1,0 +1,175 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { ADMIN, setup, type T } from './helpers';
+
+let t: T;
+beforeAll(async () => {
+  t = await setup({ OTP_TEST_MODE: 'true' });
+  await t.db.prepare(`DELETE FROM app_settings WHERE key = 'bonus'`).run(); // 用默认金额
+});
+afterAll(() => t.dispose());
+
+let ipN = 0;
+const freshIp = () => `10.42.${Math.floor(ipN / 250)}.${ipN++ % 250}`;
+const balance = async (token: string) => (await t.call('GET', '/wallet', { token })).json.balance;
+
+describe('新人奖励', () => {
+  it('游客第一次启动游戏送 10,000，只送一次', async () => {
+    const ip = freshIp();
+    const g = await t.guest(ip);
+    const r = await t.call('POST', '/bonus/guest-start', { token: g.token, ip, body: {} });
+    expect(r.json).toEqual({ granted: true, amount: 10_000, balance: 10_000 });
+    const again = await t.call('POST', '/bonus/guest-start', { token: g.token, ip, body: {} });
+    expect(again.json).toEqual({ granted: false, reason: 'already' });
+    expect(await balance(g.token)).toBe(10_000);
+    const led = await t.call('GET', '/wallet/ledger', { token: g.token });
+    expect(led.json.items[0]).toMatchObject({
+      type: 'bonus',
+      amount: 10_000,
+      ref: `guest-start:${g.userId}`,
+    });
+  });
+
+  it('同一个 IP 每天最多 3 个游客领到', async () => {
+    const ip = freshIp();
+    const results = [];
+    for (let i = 0; i < 4; i++) {
+      const g = await t.guest(ip);
+      results.push(
+        (await t.call('POST', '/bonus/guest-start', { token: g.token, ip, body: {} })).json,
+      );
+    }
+    expect(results.map((r) => r.granted)).toEqual([true, true, true, false]);
+    expect(results[3].reason).toBe('ip_limit');
+  });
+
+  it('并发重复请求只发一次', async () => {
+    const ip = freshIp();
+    const g = await t.guest(ip);
+    await Promise.all(
+      Array.from({ length: 6 }, () =>
+        t.call('POST', '/bonus/guest-start', { token: g.token, ip, body: {} }),
+      ),
+    );
+    expect(await balance(g.token)).toBe(10_000);
+  });
+
+  it('游客注册送 20,000（升级后余额 30,000），注册账号不再领游客奖励', async () => {
+    const ip = freshIp();
+    const g = await t.guest(ip);
+    await t.call('POST', '/bonus/guest-start', { token: g.token, ip, body: {} });
+    const r = await t.call('POST', '/auth/password/register', {
+      token: g.token,
+      ip,
+      body: { password: 'secret-pass-123' },
+    });
+    expect(r.status).toBe(200);
+    expect(r.json.upgraded).toBe(true);
+    expect(r.json.bonus).toEqual({ granted: true, amount: 20_000, balance: 30_000 });
+    const s = await t.call('POST', '/bonus/guest-start', { token: r.json.token, ip, body: {} });
+    expect(s.json).toEqual({ granted: false, reason: 'not_guest' });
+    expect(await balance(r.json.token)).toBe(30_000);
+  });
+
+  it('直接注册新账号也送 20,000；登录已有账号不送', async () => {
+    const ip = freshIp();
+    const r = await t.call('POST', '/auth/password/register', {
+      ip,
+      body: { password: 'secret-pass-456' },
+    });
+    expect(r.json.bonus).toMatchObject({ granted: true, amount: 20_000 });
+    const login = await t.call('POST', '/auth/password/login', {
+      ip,
+      body: { login: r.json.loginId, password: 'secret-pass-456' },
+    });
+    expect(login.status).toBe(200);
+    expect(login.json.bonus).toBeUndefined();
+    expect(await balance(login.json.token)).toBe(20_000);
+  });
+
+  it('被封禁的游客不发', async () => {
+    const ip = freshIp();
+    const g = await t.guest(ip);
+    await t.call('POST', `/admin/users/${g.userId}/ban`, { token: ADMIN, body: { reason: 'x' } });
+    const r = await t.call('POST', '/bonus/guest-start', { token: g.token, ip, body: {} });
+    expect(r.json.error).toBe('ACCOUNT_BANNED');
+  });
+
+  it('后台能改金额和 IP 上限，0 = 不发', async () => {
+    const put = await t.call('PUT', '/admin/settings/bonus', {
+      token: ADMIN,
+      body: { guestStart: 0, register: 5000, perIpPerDay: 1 },
+    });
+    expect(put.json).toEqual({ guestStart: 0, register: 5000, perIpPerDay: 1 });
+    const ip = freshIp();
+    const g = await t.guest(ip);
+    expect(
+      (await t.call('POST', '/bonus/guest-start', { token: g.token, ip, body: {} })).json.reason,
+    ).toBe('disabled');
+    expect(
+      (await t.call('PUT', '/admin/settings/bonus', { token: ADMIN, body: { perIpPerDay: -1 } }))
+        .status,
+    ).toBe(400);
+    await t.call('PUT', '/admin/settings/bonus', {
+      token: ADMIN,
+      body: { guestStart: 10_000, register: 20_000, perIpPerDay: 3 },
+    });
+  });
+});
+
+describe('弹窗广告配置', () => {
+  it('默认关闭；后台打开并配图片广告后大厅能读到启用的那几条', async () => {
+    const promo = (await t.call('GET', '/promo')).json;
+    expect(promo.bonus).toEqual({ guestStart: 10_000, register: 20_000 });
+    expect(promo.ads).toEqual({ enabled: false });
+    const put = await t.call('PUT', '/admin/settings/ads', {
+      token: ADMIN,
+      body: {
+        enabled: true,
+        creatives: [
+          { image: 'https://cdn.example.com/a.webp', link: 'https://example.com/a' },
+          { id: 'off', image: 'https://cdn.example.com/b.webp', link: '', enabled: false },
+        ],
+      },
+    });
+    expect(put.status).toBe(200);
+    const ads = (await t.call('GET', '/promo')).json.ads;
+    expect(ads).toMatchObject({
+      enabled: true,
+      source: 'images',
+      onEnterGame: true,
+      closeAfterSec: 5,
+    });
+    expect(ads.creatives.map((c: { id: string }) => c.id)).toEqual(['ad1']);
+    expect(ads.code).toBe('');
+  });
+
+  it('图片和链接必须是 https；未知设置项 404；要管理员', async () => {
+    const bad = await t.call('PUT', '/admin/settings/ads', {
+      token: ADMIN,
+      body: { creatives: [{ image: 'javascript:alert(1)' }] },
+    });
+    expect(bad.status).toBe(400);
+    expect((await t.call('PUT', '/admin/settings/nope', { token: ADMIN, body: {} })).status).toBe(
+      404,
+    );
+    expect((await t.call('PUT', '/admin/settings/ads', { body: { enabled: true } })).status).toBe(
+      401,
+    );
+    const all = await t.call('GET', '/admin/settings', { token: ADMIN });
+    expect(Object.keys(all.json)).toEqual(['bonus', 'ads']);
+  });
+
+  it('第三方广告代码模式', async () => {
+    await t.call('PUT', '/admin/settings/ads', {
+      token: ADMIN,
+      body: {
+        enabled: true,
+        source: 'code',
+        code: '<div id="ad"></div><script src="https://ads.example.com/x.js"></script>',
+      },
+    });
+    const ads = (await t.call('GET', '/promo')).json.ads;
+    expect(ads.creatives).toEqual([]);
+    expect(ads.code).toContain('ads.example.com');
+  });
+});

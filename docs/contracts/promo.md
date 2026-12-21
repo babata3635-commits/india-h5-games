@@ -1,0 +1,49 @@
+# 新人奖励、游客限制和弹窗广告
+
+后台「运营设置」页改，存在 sun-api 的 `app_settings` 表（迁移 `0020_app_settings.sql`，key → JSON）。
+表里没有的字段用默认值（`services/sun-api/src/settings.ts` 的 `DEFAULTS`）。
+
+## 新人奖励
+
+| 设置 `bonus`  | 默认  | 说明                                                   |
+| ------------- | ----- | ------------------------------------------------------ |
+| `guestStart`  | 10000 | 游客第一次启动游戏送（每个账号一次）                   |
+| `register`    | 20000 | 注册送：游客升级成注册账号或直接新注册（每个账号一次） |
+| `perIpPerDay` | 3     | 同一个 IP 每天最多发几次，两种奖励分开算               |
+
+- `POST /v1/bonus/guest-start`（要 token）：游客领见面礼。回 `{granted:true, amount, balance}` 或
+  `{granted:false, reason}`，reason ∈ `already` `ip_limit` `disabled` `not_guest`。大厅每台设备只问一次
+  （localStorage `k24_guest_bonus`）。
+- 注册奖励在登录接口（`/auth/password/register`、`/auth/otp/verify`、`/auth/google`）的返回里：`bonus`
+  字段，格式同上；不是新账号/升级时为 `null`。登录已有账号（游客余额并入）不发。
+- 账本：`type = 'bonus'`，`ref = guest-start:<userId>` / `register:<userId>`（UNIQUE 保证只发一次），
+  被封禁的账号不发。
+- 已知漏洞：注销后用新号重新注册、换 IP 清缓存，可以多领；IP 上限只是挡批量。
+
+## 游客限制（大厅 `apps/lobby/lib/guest-gate.ts`）
+
+- 有关卡的自研游戏：通关第 2 关后挡住，要求注册。
+- 所有自研游戏：游客要花 Sun 时余额不够 → 挡住要求注册（不再直接弹兑换窗口），可以点"我有 Sun Key"去兑换。
+  注册后拿到注册奖励，游戏那次扣费自动重试。
+- 外部游戏（GameMonetize）：每款累计试玩 5 分钟。
+
+## 弹窗广告
+
+| 设置 `ads`                   | 默认         | 说明                                                                      |
+| ---------------------------- | ------------ | ------------------------------------------------------------------------- |
+| `enabled`                    | false        | 总开关                                                                    |
+| `onEnterGame` / `onGameOver` | true / false | 进游戏时弹、一局结束时弹                                                  |
+| `showToRegistered`           | false        | 注册用户也弹                                                              |
+| `minIntervalSec`             | 180          | 两次至少间隔                                                              |
+| `maxPerDay`                  | 6            | 每台设备每天最多（0 = 不限）                                              |
+| `closeAfterSec`              | 5            | 几秒后才能关                                                              |
+| `source`                     | images       | `images` 自己的图片广告；`code` 第三方广告代码                            |
+| `creatives`                  | []           | `{id, image(https), link(https 或空), weight 1–100, enabled}`，最多 50 条 |
+| `code`                       | ''           | 第三方广告 HTML/JS，最多 20000 字                                         |
+
+- 公开接口 `GET /v1/promo`（不用登录，缓存 60 秒）：`{bonus:{guestStart, register}, ads}`；广告关着时
+  `ads = {enabled:false}`，只带启用的图片。
+- 第三方代码放在 `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` 的 iframe 里
+  （不同源），拿不到大厅的登录 token 和余额。需要同源才能跑的广告代码（例如要读写本站 cookie 的）在这里跑不起来。
+- 频率计数只在本机 localStorage（`k24_ad_log`）。广告显示时游戏暂停。
+- 管理接口：`GET /v1/admin/settings`、`PUT /v1/admin/settings/:key`（key = bonus | ads，记 admin_audit）。

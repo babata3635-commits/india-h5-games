@@ -18,12 +18,15 @@ beforeEach(() => {
 });
 
 describe('游客试玩限制', () => {
-  it('有关卡的游戏按关卡，其余按时长', () => {
+  it('有关卡的游戏按关卡，其余自研游戏按 Sun，外部游戏按时长', () => {
     expect(gateMode('match3')).toBe('levels');
     expect(gateMode('jet')).toBe('levels');
-    expect(gateMode('runner')).toBe('time');
-    expect(gateMode('chakka')).toBe('time');
-    expect(gateMode('gm-some-external-game')).toBe('time');
+    expect(gateMode('runner')).toBe('sun');
+    expect(gateMode('chakka')).toBe('sun');
+    expect(gateMode('gm-some-external-game', false)).toBe('time');
+    // Sun 用完是花 Sun 时才知道：打开页面时不挡
+    addGuestSeconds('runner', GUEST_SECONDS * 2);
+    expect(guestLimitReached('runner')).toBe(false);
   });
 
   it('通关第 2 关（cleared=2）或开始第 3 关时挡住，并记住', () => {
@@ -36,16 +39,16 @@ describe('游客试玩限制', () => {
     expect(checkLevelProgress('diya', { level: 3, score: 0 })).toBe(true);
   });
 
-  it('按时长的游戏不看关卡号（跑酷的 level 是复活次数）', () => {
+  it('没关卡的游戏不看关卡号（跑酷的 level 是复活次数）', () => {
     expect(checkLevelProgress('runner', { level: 5, score: 999 })).toBe(false);
     expect(guestLimitReached('runner')).toBe(false);
   });
 
-  it('时长按游戏分别累计', () => {
-    addGuestSeconds('runner', GUEST_SECONDS - 1);
-    expect(guestLimitReached('runner')).toBe(false);
-    addGuestSeconds('runner', 1);
-    expect(guestLimitReached('runner')).toBe(true);
-    expect(guestLimitReached('blocks')).toBe(false);
+  it('外部游戏时长按游戏分别累计', () => {
+    addGuestSeconds('gm-1', GUEST_SECONDS - 1);
+    expect(guestLimitReached('gm-1', false)).toBe(false);
+    addGuestSeconds('gm-1', 1);
+    expect(guestLimitReached('gm-1', false)).toBe(true);
+    expect(guestLimitReached('gm-2', false)).toBe(false);
   });
 });

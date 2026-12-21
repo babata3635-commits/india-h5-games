@@ -30,6 +30,12 @@ export async function setup(overrides: Partial<Env> = {}) {
   for (const f of readdirSync(dir).sort()) {
     for (const stmt of splitSql(readFileSync(join(dir, f), 'utf8'))) await db.prepare(stmt).run();
   }
+  // 其他测试按"没有新人奖励"写的余额；奖励本身在 bonus.test.ts 里测（会删掉这一行）
+  await db
+    .prepare(
+      `INSERT INTO app_settings (key, value, updated_at) VALUES ('bonus', '{"guestStart":0,"register":0}', 0)`,
+    )
+    .run();
   const env: Env = {
     DB: db,
     TOKEN_SECRET: 'test-token-secret-0123456789abcdef-xyz',

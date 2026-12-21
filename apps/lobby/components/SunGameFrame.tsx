@@ -4,16 +4,28 @@
 // 游戏只报"要买什么道具"，价格由钱包后端决定，确认弹窗和余额不足引导都在大厅完成。
 // 它取代了原来的 GameBridge.tsx + khelo-bridge.js（那一版由游戏自己报 Sun 数额）。
 import { useEffect, useRef } from "react";
-import { SunHost, iframeChannel, type ProgressPayload } from "@khelo/sun-sdk";
+import { SunHost, iframeChannel, type ProgressPayload, type SpendPrompt } from "@khelo/sun-sdk";
 import { useI18n } from "@/lib/i18n";
 import { getBalance, useStore } from "@/lib/store";
 import { saveScope } from "@/lib/save-scope";
 import { getWalletBackend } from "@/lib/sun-wallet";
 import { useUI } from "@/lib/ui";
 
-type Props = { gameId: string; iframeUrl: string; devUrl?: string; title: string; onLoad?: () => void; onProgress?: (p: ProgressPayload) => void; /** 大厅要求暂停（例如游客试玩额度用完） */ paused?: boolean };
+type Props = {
+  gameId: string; iframeUrl: string; devUrl?: string; title: string; onLoad?: () => void;
+  onProgress?: (p: ProgressPayload) => void;
+  /** 一局结束（弹窗广告用） */
+  onGameOver?: (p: ProgressPayload) => void;
+  /**
+   * 要花 Sun 但余额不够（prompt 有值）、或游戏要打开兑换窗口（prompt 为 null）时先问大厅。
+   * 返回 null = 照常弹兑换窗口；返回 Promise = 大厅自己处理（游客：挡住要求注册），
+   * 结果和 promptRedeem 一样：true = 现在可能够了（登录拿到注册奖励 / 兑换了 Key），再查一次余额。
+   */
+  onOutOfSun?: (prompt: SpendPrompt | null) => Promise<boolean> | null;
+  /** 大厅要求暂停（例如游客试玩额度用完、弹窗广告） */ paused?: boolean;
+};
 
-export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, paused = false }: Props) {
+export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, onGameOver, onOutOfSun, paused = false }: Props) {
   const ui = useUI();
   const { lang } = useI18n();
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -28,6 +40,10 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   onLoadRef.current = onLoad;
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
+  const onGameOverRef = useRef(onGameOver);
+  onGameOverRef.current = onGameOver;
+  const onOutOfSunRef = useRef(onOutOfSun);
+  onOutOfSunRef.current = onOutOfSun;
   // 换了账号（登录、登出、注册别的号）就重新加载游戏，让游戏读新账号自己的存档
   // 例外：第一次打开时还没登录（anon），随后自动游客登录拿到 id，这一步不重载
   // （anon 下本来就是新存档，之后的保存会写进新 id 名下）
@@ -57,12 +73,12 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
       wallet: getWalletBackend(),
       ui: {
         confirmSpend: (p) => uiRef.current.confirmSpend(p),
-        promptRedeem: (p) => uiRef.current.promptRedeem(p),
-        openRedeem: () => uiRef.current.openRedeem(),
+        promptRedeem: (p) => onOutOfSunRef.current?.(p) ?? uiRef.current.promptRedeem(p),
+        openRedeem: () => { if (!onOutOfSunRef.current?.(null)) uiRef.current.openRedeem(); },
         share: (req) => uiRef.current.share(req),
       },
       onProgress: (p) => onProgressRef.current?.(p),
-      onGameOver: (p) => onProgressRef.current?.(p),
+      onGameOver: (p) => { onProgressRef.current?.(p); onGameOverRef.current?.(p); },
       onError: (e) => console.warn("[khelo24] SunHost error", e),
     });
     hostRef.current = host;
