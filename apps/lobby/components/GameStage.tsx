@@ -99,9 +99,9 @@ export default function GameStage({ game }: { game: GameDefinition }) {
 
   // 弹窗广告（后台「运营设置」）：进游戏时、一局结束时，按频率限制弹出
   const promo = usePromo();
-  // 游戏界面挂屏广告：手机端游戏上方横幅、电脑端竖屏游戏左侧竖幅、右侧其他游戏卡片。竞猜游戏不放；只给游客看时注册用户不显示；全屏时不显示
+  // 游戏界面挂屏广告：手机端游戏上方横幅、电脑端竖屏游戏左侧竖幅、右侧其他游戏卡片。所有游戏页（含竞猜）都放；只给游客看时注册用户不显示；全屏时不显示
   const banner = useBanner();
-  const bannerOn = banner.enabled && game.category !== "Prediction" && (isGuest || banner.showToRegistered) && !fullscreen;
+  const bannerOn = banner.enabled && (isGuest || banner.showToRegistered) && !fullscreen;
   const { lang, href } = useI18n();
   const [start, setStart] = useState(0); // 每次从随机一张开始（只在浏览器里定，避免和服务端渲染对不上）
   useEffect(() => { setStart(Math.floor(Math.random() * 1000)); }, [game.slug]);

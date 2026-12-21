@@ -152,7 +152,7 @@ test('挂屏广告：没配图时放自家游戏；手机端进游戏不用滑�
   }
 });
 
-test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和全屏，电脑端保留；竞猜页不放', async ({
+test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和全屏，电脑端保留；竞猜页也放', async ({
   page,
 }, info) => {
   await page.route('https://ads.example.com/**', (r) =>
@@ -190,10 +190,11 @@ test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和
   await expect(page.getByLabel('Search games').locator('visible=true')).toHaveCount(mobile ? 0 : 1);
   await expect(page.getByRole('button', { name: /Theater/ })).toBeVisible({ visible: !mobile });
   await expect(page.getByRole('button', { name: /Full screen/ })).toBeVisible({ visible: !mobile });
-  // 竞猜游戏页不放
+  // 竞猜游戏页也放（用户 12-21 定：所有游戏页统一显示）
   await page.goto('/game/hilo');
   await expect(page.locator('#k24-stage')).toBeVisible();
-  await page.waitForTimeout(1500);
-  await expect(page.getByTestId('ad-banner')).toHaveCount(0);
-  await expect(page.getByTestId('ad-side-left')).toHaveCount(0);
+  await expect(page.getByTestId('stage-home')).toBeVisible();
+  await expect(page.getByTestId(mobile ? 'ad-banner' : 'ad-side-left')).toBeVisible();
+  if (!mobile)
+    await expect(page.getByTestId('more-games-panel').locator('a[data-game]')).toHaveCount(6);
 });
