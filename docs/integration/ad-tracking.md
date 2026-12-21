@@ -15,7 +15,7 @@
    - `META_CAPI_TOKEN`：事件管理工具 → 像素 → 设置 → Conversions API → 生成访问令牌
    - `TIKTOK_EVENTS_TOKEN`：TikTok 事件管理 → 像素 → 设置 → Events API → 生成访问令牌
    - `GA4_API_SECRET`：GA4 管理 → 数据流 → Measurement Protocol API secrets → 创建
-   后台“服务端回传记录”会显示密钥是否已设、每次回传成功还是失败。
+     后台“服务端回传记录”会显示密钥是否已设、每次回传成功还是失败。
 3. 联调：在后台填 Meta / TikTok 的“测试事件代码”，服务端回传只进平台的“测试事件”页；测完清空。
 
 ## 投放链接怎么写
@@ -34,16 +34,16 @@ https://sunqq.app/game/chakka?utm_source=facebook&utm_medium=paid_social&utm_cam
 
 ## 记了哪些事件
 
-| 事件 | 谁记 | Meta | TikTok | GA4 / Google Ads | 服务端回传 |
-|---|---|---|---|---|---|
-| 页面浏览 | 大厅 | PageView | page | page_view | — |
-| first_open 新访客（每台设备一次） | 大厅 | — | — | — | — |
-| game_start 开局 | 大厅 | ViewContent | ViewContent | game_start | — |
-| game_over 一局结束 | 大厅 | — | — | level_end | — |
-| engaged 玩满 3 局 | 大厅 | PlayedThreeGames（自定义） | — | engaged_player + Ads 转化 | ✅ |
-| share 分享 | 大厅 | Share（自定义） | — | share | — |
-| sign_up 注册/游客升级 | **服务端** + 像素 | CompleteRegistration | CompleteRegistration | sign_up + Ads 转化 | ✅ |
-| redeem 兑换 Key | **服务端** + 像素 | RedeemKey（自定义） | SubmitForm | earn_virtual_currency + Ads 转化 | ✅ |
+| 事件                              | 谁记              | Meta                       | TikTok               | GA4 / Google Ads                 | 服务端回传 |
+| --------------------------------- | ----------------- | -------------------------- | -------------------- | -------------------------------- | ---------- |
+| 页面浏览                          | 大厅              | PageView                   | page                 | page_view                        | —          |
+| first_open 新访客（每台设备一次） | 大厅              | —                          | —                    | —                                | —          |
+| game_start 开局                   | 大厅              | ViewContent                | ViewContent          | game_start                       | —          |
+| game_over 一局结束                | 大厅              | —                          | —                    | level_end                        | —          |
+| engaged 玩满 3 局                 | 大厅              | PlayedThreeGames（自定义） | —                    | engaged_player + Ads 转化        | ✅         |
+| share 分享                        | 大厅              | Share（自定义）            | —                    | share                            | —          |
+| sign_up 注册/游客升级             | **服务端** + 像素 | CompleteRegistration       | CompleteRegistration | sign_up + Ads 转化               | ✅         |
+| redeem 兑换 Key                   | **服务端** + 像素 | RedeemKey（自定义）        | SubmitForm           | earn_virtual_currency + Ads 转化 | ✅         |
 
 - 像素和服务端回传用同一个事件 ID（注册 `signup-<账号ID>`，兑换 `redeem-<兑换编号>`），平台自动去重。
 - 回传给平台的用户标识是账号 ID 的 SHA-256、IP、浏览器 UA、点击 ID（fbc/ttclid）和像素 cookie（_fbp/_ga/_ttp）；不发昵称、手机号、邮箱、余额。
