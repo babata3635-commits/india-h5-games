@@ -137,7 +137,17 @@ test('挂屏广告：没配图时放自家游戏；手机端进游戏不用滑�
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
     await expect(page.getByTestId('ad-side-left')).toBeHidden();
   } else {
-    await expect(page.getByTestId('ad-side-right')).toBeVisible();
+    // 右边是 6 个其他游戏卡片
+    const more = page.getByTestId('more-games-panel');
+    await expect(more).toBeVisible();
+    await expect(more.locator('a[data-game]')).toHaveCount(6);
+    await expect(more.locator('a[data-game="sun-runner"]')).toHaveCount(0);
+    // 全屏时只剩游戏，广告和卡片都不显示
+    await page.evaluate(() => document.getElementById('k24-stage')!.requestFullscreen());
+    await expect(more).toBeHidden();
+    await expect(slot).toBeHidden();
+    await page.evaluate(() => document.exitFullscreen());
+    await expect(more).toBeVisible();
     await expect(page.getByTestId('ad-banner')).toBeHidden(); // 竖屏游戏电脑端用两侧，不用横幅
   }
 });

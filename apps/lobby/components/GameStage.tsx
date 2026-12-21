@@ -20,6 +20,7 @@ import PopupAd from "@/components/PopupAd";
 import { claimGuestStartBonus } from "@/lib/guest-bonus";
 import { useBanner, usePromo } from "@/lib/promo";
 import ScreenAd from "@/components/ScreenAd";
+import MoreGamesPanel from "@/components/MoreGamesPanel";
 import { houseSlides, rotate, slidesFor } from "@/lib/screen-ads";
 import { allGames } from "@/data/games";
 import Link from "next/link";
@@ -98,14 +99,16 @@ export default function GameStage({ game }: { game: GameDefinition }) {
 
   // 弹窗广告（后台「运营设置」）：进游戏时、一局结束时，按频率限制弹出
   const promo = usePromo();
-  // 游戏界面挂屏广告：手机端游戏上方横幅、电脑端竖屏游戏两侧竖幅。竞猜游戏不放；只给游客看时注册用户不显示；全屏时不显示
+  // 游戏界面挂屏广告：手机端游戏上方横幅、电脑端竖屏游戏左侧竖幅、右侧其他游戏卡片。竞猜游戏不放；只给游客看时注册用户不显示；全屏时不显示
   const banner = useBanner();
   const bannerOn = banner.enabled && game.category !== "Prediction" && (isGuest || banner.showToRegistered) && !fullscreen;
   const { lang, href } = useI18n();
   const [start, setStart] = useState(0); // 每次从随机一张开始（只在浏览器里定，避免和服务端渲染对不上）
   useEffect(() => { setStart(Math.floor(Math.random() * 1000)); }, [game.slug]);
   const barSlides = rotate(slidesFor(banner.enabled ? banner.creatives : [], houseSlides(allGames, game.slug, "banner", lang === "hi")), start);
-  const sideSlides = rotate(slidesFor(banner.enabled ? banner.side : [], houseSlides(allGames, game.slug, "poster", lang === "hi")), start);
+  // 右侧"其他游戏"：6 款自研游戏（不含竞猜和当前这款），从随机位置开始
+  const moreGames = rotate(allGames.filter((g) => g.exclusive && g.slug !== game.slug && g.category !== "Prediction"), start).slice(0, 6);
+  const sideSlides = rotate(slidesFor(banner.enabled ? banner.side : [], houseSlides(allGames.filter((g) => !moreGames.includes(g)), game.slug, "poster", lang === "hi")), start);
   const sideOn = bannerOn && portrait; // 横屏游戏占满宽度，两侧没地方：电脑端也用顶部横幅
   const [ad, setAd] = useState(false);
   const adRef = useRef(false);
@@ -228,7 +231,7 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
           </div>
 
           <div className="flex items-stretch justify-center gap-6">
-          {sideOn && <ScreenAd slides={sideSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="side" testId="ad-side-left" className="hidden w-[200px] shrink-0 lg:block xl:w-[240px]" />}
+          {sideOn && <ScreenAd slides={sideSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="side" testId="ad-side-left" className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}
           {/* 手机端竖屏游戏：高度 = 屏幕高度减去页头和广告栏那一行，进游戏不用滑动 */}
           <div className={`relative w-full overflow-hidden bg-black touch-none overscroll-none ${fullscreen ? "h-[100dvh]" : portrait ? "h-[calc(100dvh-150px)] rounded-2xl md:aspect-[9/16] md:h-auto md:max-h-[82dvh] md:w-auto md:max-w-[420px]" : "aspect-video rounded-2xl"}`}>
             {!loaded && (
@@ -244,7 +247,7 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
             {gated && <GuestGate mode={gateShown} onRedeem={gateShown === "sun" ? gateRedeem : undefined} />}
             {showGame && <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onOutOfSun={onOutOfSun} paused={gated || ad} />}
           </div>
-          {sideOn && <ScreenAd slides={rotate(sideSlides, Math.ceil(sideSlides.length / 2))} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="side" testId="ad-side-right" className="hidden w-[200px] shrink-0 lg:block xl:w-[240px]" />}
+          {sideOn && <MoreGamesPanel games={moreGames} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}
           </div>
         </div>
       </div>

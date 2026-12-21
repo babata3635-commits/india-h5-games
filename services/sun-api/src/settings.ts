@@ -88,7 +88,7 @@ export interface TrackingSettings {
 }
 
 /**
- * 游戏界面挂屏广告：手机端游戏上方一条横幅，电脑端竖屏游戏左右两侧各一个竖幅。
+ * 游戏界面挂屏广告：手机端游戏上方一条横幅，电脑端竖屏游戏左侧一个竖幅（右侧是其他游戏卡片）。
  * 两组图都没配时大厅放自家游戏的图（推荐其他游戏），所以默认就是开的。竞猜游戏页不放。
  */
 export interface BannerSettings {
@@ -99,7 +99,7 @@ export interface BannerSettings {
   rotateSec: number;
   /** 手机端顶部横幅（640×100） */
   creatives: AdCreative[];
-  /** 电脑端两侧竖幅（300×600） */
+  /** 电脑端左侧竖幅（300×600） */
   side: AdCreative[];
 }
 
