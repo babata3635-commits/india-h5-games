@@ -22,6 +22,13 @@ test('home shows first-party games with real artwork in hero, originals and top 
     .toBeGreaterThan(0);
 
   await expect(page.getByTestId('top5').locator('a[href^="/game/"]')).toHaveCount(5);
+  // 主推前三（用户 12-21 定）：Carrom Adda、Jugaad Jet、Laddu Jod
+  const firstThree = await page
+    .getByTestId('top5')
+    .locator('a[href^="/game/"]')
+    .evaluateAll((els) => els.slice(0, 3).map((a) => a.getAttribute('href')));
+  expect(firstThree).toEqual(['/game/carrom', '/game/jet', '/game/jod']);
+  await expect(hero.locator('[data-slide]').first()).toHaveAttribute('data-slide', 'carrom');
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0);
