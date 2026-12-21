@@ -2,6 +2,8 @@ import { PARTY_GAMES } from '../src/party/games';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Game } from '../../../games/blocks/src/logic/blocks';
 import { legalMoves, current } from '../../../games/goti/src/logic/rules';
+import { chooseShot } from '../../../games/carrom/src/logic/ai';
+import type { MatchState as CarromState } from '../../../games/carrom/src/logic/rules';
 import {
   LIMITS,
   PartyError,
@@ -359,6 +361,109 @@ describe('Goti Raja 好友对战', () => {
     expect(back.map((o) => o.m.t)).toEqual(
       expect.arrayContaining(['room', 'ludo:seat', 'ludo:sync', 'ludo:turn']),
     );
+  });
+});
+
+describe('Carrom Adda 好友对战（轮流出杆，服务器跑物理）', () => {
+  function carrom(tokens: 2 | 4 = 2): RoomState {
+    const st = newRoom('CARROM', 'carrom', A, 0);
+    connect(st, A, 0);
+    connect(st, B, 0);
+    handle(st, A.pid, { t: 'opts', tokens }, 0);
+    handle(st, A.pid, { t: 'start' }, 0);
+    return st;
+  }
+  const cs = (st: RoomState) => st.turns!.s as CarromState;
+  const curPid = (st: RoomState) => st.turns!.seats[cs(st).turn]!.pid;
+
+  it('只能 2 人；开局发快照；只有轮到的人、对的 seq 才能出杆', () => {
+    const st = carrom();
+    expect(err(() => connect(st, C, 1))).toBe('IN_PROGRESS');
+    expect(cs(st).coins).toBe(5);
+    const t = LIMITS.countdownMs;
+    const who = curPid(st);
+    const other = who === A.pid ? B.pid : A.pid;
+    const shot = chooseShot(cs(st), 'normal').shot;
+    expect(err(() => handle(st, other, { t: 'turn', seq: 0, mv: shot }, t))).toBe('NOT_YOUR_TURN');
+    expect(err(() => handle(st, who, { t: 'turn', seq: 5, mv: shot }, t))).toBe('NOT_YOUR_TURN');
+    // 倒计时没完不收
+    expect(err(() => handle(st, who, { t: 'turn', seq: 0, mv: shot }, 10))).toBe('NOT_YET');
+    expect(err(() => handle(st, who, { t: 'turn', seq: 0, mv: { x: 'a' } }, t))).toBe(
+      'ILLEGAL_MOVE',
+    );
+    const out = handle(st, who, { t: 'turn', seq: 0, mv: shot }, t);
+    const mv = msgs(out, 'turn:move')[0]!;
+    expect(mv).toMatchObject({ seq: 1 });
+    expect((mv.state as CarromState).shotNo).toBe(1);
+    expect(msgs(out, 'turn:turn')[0]).toMatchObject({ seq: 1 });
+    // 下一杆要等这一杆的动画放完
+    const next = curPid(st);
+    const s2 = chooseShot(cs(st), 'normal').shot;
+    expect(err(() => handle(st, next, { t: 'turn', seq: 1, mv: s2 }, t + 50))).toBe('NOT_YET');
+  });
+
+  it('瞄准同步只转给对手、限频；一直打到有人赢', () => {
+    const st = carrom();
+    let now = LIMITS.countdownMs;
+    const who = curPid(st);
+    const aim = handle(st, who, { t: 'aim', seq: 0, a: [400, -1.2, 0.5] }, now);
+    expect(aim).toHaveLength(1);
+    expect(aim[0]!.to).not.toBe(who);
+    expect(handle(st, who, { t: 'aim', seq: 0, a: [400, -1.2, 0.6] }, now + 10)).toEqual([]);
+    let end: Out[] = [];
+    for (let i = 0; i < 400 && st.status === 'playing'; i++) {
+      now = st.turns!.deadline - LIMITS.turnAimMs + 1;
+      const out = handle(
+        st,
+        curPid(st),
+        { t: 'turn', seq: st.turns!.seq, mv: chooseShot(cs(st), 'hard').shot },
+        now,
+      );
+      if (msgs(out, 'turn:end').length) end = out;
+    }
+    expect(st.status).toBe('ended');
+    const res = msgs(end, 'turn:end')[0]!.results as Array<{
+      pid: string;
+      place: number;
+      score: number;
+    }>;
+    expect(res.map((r) => r.place)).toEqual([1, 2]);
+    expect(res[0]!.score).toBe(5);
+  });
+
+  it('超时服务器代打；连续超时转托管；托管中点屏幕拿回座位并补回瞄准时间', () => {
+    const st = carrom();
+    const who = curPid(st);
+    const out = tick(st, st.turns!.deadline);
+    expect(msgs(out, 'turn:move')).toHaveLength(1);
+    // 换人或连杆都行：找到他下一次出手再超时一次
+    for (let i = 0; i < 20 && curPid(st) !== who; i++) tick(st, st.turns!.deadline);
+    const out2 = tick(st, st.turns!.deadline);
+    expect(msgs(out2, 'turn:seat')[0]).toMatchObject({ bot: true });
+    const seat = st.turns!.seats.find((x) => x.pid === who)!;
+    expect(seat.bot).toBe(true);
+    for (let i = 0; i < 20 && curPid(st) !== who; i++) tick(st, st.turns!.deadline);
+    if (curPid(st) === who && st.status === 'playing') {
+      const now = st.turns!.deadline - LIMITS.turnBotMs + 10;
+      const back = handle(st, who, { t: 'back' }, now);
+      expect(msgs(back, 'turn:seat')[0]).toMatchObject({ bot: false });
+      expect(st.turns!.deadline - now).toBeGreaterThan(LIMITS.turnAimMs - LIMITS.turnBotMs);
+    }
+  });
+
+  it('掉线马上托管；重连拿到完整快照', () => {
+    const st = carrom();
+    const out = disconnect(st, B.pid, 10);
+    expect(msgs(out, 'turn:seat')[0]).toMatchObject({ bot: true });
+    expect(nextWake(st)).toBeLessThanOrEqual(st.turns!.deadline);
+    const back = connect(st, B, 20);
+    expect(back.map((o) => o.m.t)).toEqual(
+      expect.arrayContaining(['room', 'turn:seat', 'turn:sync', 'turn:turn']),
+    );
+    // 存档往返（房间对象休眠）后照样能接着打
+    const copy: RoomState = JSON.parse(JSON.stringify(st));
+    const t = copy.turns!.deadline;
+    expect(msgs(tick(copy, t), 'turn:move')).toHaveLength(1);
   });
 });
 

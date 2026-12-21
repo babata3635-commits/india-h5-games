@@ -57,14 +57,14 @@ export const BASE_X_MAX = 800;
 export const DT = 1 / 120;
 /** 一杆最多模拟这么多步（15 秒），到点强制停下；正常 4 秒内就停了。 */
 export const MAX_STEPS = 15 * 120;
-export const MAX_SPEED = 2800;
+export const MAX_SPEED = 2500;
 export const MIN_POWER = 0.1;
 /** 出手方向与底线的最小夹角。 */
 export const MIN_ANGLE = (6 * Math.PI) / 180;
-/** 滑动摩擦减速度（单位/秒²）。满力母子不碰任何东西能滑 MAX_SPEED²/(2·FRICTION)=4900。 */
-export const FRICTION = 800;
+/** 滑动摩擦减速度（单位/秒²）。满力母子不碰任何东西能滑 MAX_SPEED²/(2·FRICTION)≈6000（台面撒了粉，滑得远）。 */
+export const FRICTION = 520;
 export const REST_DISC = 0.9;
-export const REST_CUSHION = 0.72;
+export const REST_CUSHION = 0.78;
 /** 一个子步里任何圆盘最多移动的距离；远小于最小半径，保证不穿透。 */
 export const MAX_TRAVEL = 9;
 const MAX_SUB = 8;
@@ -378,8 +378,27 @@ function substep(b: BoardState, h: number, out: PhysEvent[] | null, full: boolea
         const d2 = dx * dx + dy * dy;
         if (d2 >= rr * rr) continue;
         const dist = Math.sqrt(d2);
-        const nx = dist > 1e-9 ? dx / dist : 1;
-        const ny = dist > 1e-9 ? dy / dist : 0;
+        let nx = dist > 1e-9 ? dx / dist : 1;
+        let ny = dist > 1e-9 ? dy / dist : 0;
+        // 法线按“刚碰上的那一刻”算：沿相对速度往回退到两圆刚好相切的位置。
+        // 不然子步里已经压进去几个单位，出射方向会偏（撞得越快偏得越多）
+        const wx = c.vx - a.vx;
+        const wy = c.vy - a.vy;
+        const w2 = wx * wx + wy * wy;
+        if (w2 > 1e-9) {
+          const dw = dx * wx + dy * wy;
+          const disc = dw * dw - w2 * (d2 - rr * rr);
+          const tau = (dw + Math.sqrt(disc > 0 ? disc : 0)) / w2;
+          if (tau > 0 && tau <= h * 1.5) {
+            const cx0 = dx - wx * tau;
+            const cy0 = dy - wy * tau;
+            const l0 = Math.sqrt(cx0 * cx0 + cy0 * cy0);
+            if (l0 > 1e-9) {
+              nx = cx0 / l0;
+              ny = cy0 / l0;
+            }
+          }
+        }
         const ia = i === 0 ? 1 / STRIKER_MASS : 1 / COIN_MASS;
         const ic = j === 0 ? 1 / STRIKER_MASS : 1 / COIN_MASS;
         // 位置修正：按质量反比推开
