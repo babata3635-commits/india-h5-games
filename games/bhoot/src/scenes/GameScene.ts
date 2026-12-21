@@ -68,7 +68,7 @@ import {
   type ItemId,
   type StoreId,
 } from '../logic/world';
-import { GAME_ID, loadSave, recordBest, recordMerge, storeSave } from '../store';
+import { loadSave, recordBest, recordMerge, storeSave } from '../store';
 import {
   A,
   addChapterBg,
@@ -251,6 +251,8 @@ export class GameScene extends Phaser.Scene {
   private wallShown = 1;
   private wallTx!: Phaser.GameObjects.Text;
   private bossBar?: Phaser.GameObjects.Container;
+  /** 最近几次道具名飘字的时刻，用来错行。 */
+  private itemTexts: number[] = [];
   private bossFill?: Phaser.GameObjects.Rectangle;
   private btns = {} as Record<StoreId, RoundButton>;
   private crateChip?: ReturnType<typeof itemChip>;
@@ -289,6 +291,7 @@ export class GameScene extends Phaser.Scene {
     this.crystals = [];
     this.dhol = undefined;
     this.bossBar = undefined;
+    this.itemTexts = [];
     this.crateChip = undefined;
     this.buildKey = '';
     this.combo = this.comboAt = this.lowWarnAt = this.dmgAt = this.bossDmg = this.bossDmgAt = 0;
@@ -1138,8 +1141,11 @@ export class GameScene extends Phaser.Scene {
         .setScale((g.r * 3) / 128, (g.r * 1.05) / 128)
         .setAlpha(0.6 * show);
 
-      if (v.flash > now) v.im.setTintFill(0xffffff);
-      else if (still && g.stun <= 0) v.im.setTint(0x9fdcff);
+      // Boss 个头大，整块刷白太晃眼，只染一层红
+      if (v.flash > now) {
+        if (boss) v.im.setTint(0xff9d9d);
+        else v.im.setTintFill(0xffffff);
+      } else if (still && g.stun <= 0) v.im.setTint(0x9fdcff);
       else if (g.slowT > 0) v.im.setTint(0xb8e0ff);
       else if (g.poison > 0) v.im.setTint(0xb6f29a);
       else if (g.burn > 0) v.im.setTint(0xffc9a0);
@@ -1726,12 +1732,20 @@ export class GameScene extends Phaser.Scene {
     } else if (id === 'chai') sfx('heal', 0, 0.6);
     else if (id === 'chumbak') sfx('xp', 0, 0.8);
     if ((STORE_IDS as readonly ItemId[]).includes(id))
-      floatText(this, W / 2, SH * 0.62, t(`bhoot.it.${id}`), {
+      // 连着用几样时字往下错开
+      floatText(this, W / 2, SH * 0.62 + this.itemTextSlot() * 62, t(`bhoot.it.${id}`), {
         size: 52,
         color: '#FFE08A',
         hold: 380,
         depth: 61,
       });
+  }
+
+  private itemTextSlot() {
+    const now = this.time.now;
+    this.itemTexts = this.itemTexts.filter((at) => now - at < 900);
+    this.itemTexts.push(now);
+    return (this.itemTexts.length - 1) % 4;
   }
 
   /** 等大厅确认扣费时把对局停住，免得玩家在弹窗后面被打。 */
