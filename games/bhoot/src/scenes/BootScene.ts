@@ -4,6 +4,7 @@ import uiAtlas from '../../assets/bhoot_ui.json';
 import uiImage from '../../assets/bhoot_ui.webp';
 import { GAME_CONFIG } from '../../game.config';
 import { queueAudio } from '../../../_kit/src/audio';
+import { ensureFx2Textures } from '../../../_kit/src/fx2';
 import { makeBootScene } from '../../../_kit/src/scenes';
 
 const bgs = import.meta.glob<string>('../../assets/bg/*.webp', {
@@ -28,5 +29,9 @@ export const BootScene = makeBootScene({
       scene.load.image(path.split('/').pop()!.replace('.webp', ''), url);
     }
     queueAudio(scene, audio);
+  },
+  // fx2 的贴图（金币、光晕、放射光…）场景里会直接用键取，进菜单前先生成
+  create(scene) {
+    ensureFx2Textures(scene);
   },
 });
