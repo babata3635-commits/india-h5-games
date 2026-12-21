@@ -2,6 +2,7 @@
 // 分享面板：游戏里点“邀请好友”或“分享分数”时弹出（SDK 的 share 消息，见 SunGameFrame）。
 // WhatsApp / Telegram 发链接（聊天里显示封面预览卡）；晒分数时另外生成一张分数图卡，
 // 支持系统分享（可发到 Instagram Stories、WhatsApp 状态）和下载。
+import { track } from "@/lib/track";
 import { useEffect, useMemo, useState } from "react";
 import { getGame } from "@/data/games";
 import { serverMe } from "@/lib/account";
@@ -119,10 +120,11 @@ export default function ShareSheet({ open, onClose }: { open: ShareOpen; onClose
   const [copied, setCopied] = useState(false);
 
   const link = game ? shareUrl(window.location.origin, game.slug, info) : window.location.origin;
+  const linkVia = (via: string) => (game ? shareUrl(window.location.origin, game.slug, info, via) : link);
   const tgLink =
     TG_APP && game
       ? `https://t.me/${TG_APP}?startapp=${encodeURIComponent(open.kind === "room" && open.room ? `${game.slug}_${open.room}` : game.slug)}`
-      : link;
+      : linkVia("telegram");
   const text = game ? shareTitle(game, info, lang) : "";
 
   useEffect(() => {
@@ -153,7 +155,7 @@ export default function ShareSheet({ open, onClose }: { open: ShareOpen; onClose
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`${text} ${link}`);
+      await navigator.clipboard.writeText(`${text} ${linkVia("copy")}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -183,15 +185,18 @@ export default function ShareSheet({ open, onClose }: { open: ShareOpen; onClose
           </div>
         )}
         <p className="mt-3 text-xs leading-5 text-[#aaa0bf]">{T.hint}</p>
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <a data-testid="share-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${link}`)}`} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#25D366] text-white`}>
+        <div className="mt-4 grid grid-cols-2 gap-3" onClickCapture={(e) => {
+          const el = (e.target as HTMLElement).closest("a,button");
+          if (el) track("share", { game: game.slug, method: el.getAttribute("data-testid")?.replace("share-", "") || "native" });
+        }}>
+          <a data-testid="share-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${linkVia("whatsapp")}`)}`} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#25D366] text-white`}>
             <span aria-hidden>🟢</span>{T.whatsapp}
           </a>
           <a data-testid="share-telegram" href={`https://t.me/share/url?url=${encodeURIComponent(tgLink)}&text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#229ED9] text-white`}>
             <span aria-hidden>✈️</span>{T.telegram}
           </a>
           {canFiles && file && (
-            <button onClick={() => void nav!.share({ files: [file], text: `${text} ${link}` }).catch(() => undefined)} className={`${btn} col-span-2 bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white`}>
+            <button onClick={() => void nav!.share({ files: [file], text: `${text} ${linkVia("native")}` }).catch(() => undefined)} className={`${btn} col-span-2 bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white`}>
               📸 {T.image}
             </button>
           )}
@@ -201,7 +206,7 @@ export default function ShareSheet({ open, onClose }: { open: ShareOpen; onClose
             </a>
           )}
           {nav?.share && (
-            <button onClick={() => void nav.share({ title: game.title, text, url: link }).catch(() => undefined)} className={`${btn} bg-white/10 text-white`}>
+            <button onClick={() => void nav.share({ title: game.title, text, url: linkVia("native") }).catch(() => undefined)} className={`${btn} bg-white/10 text-white`}>
               ↗ {T.more}
             </button>
           )}

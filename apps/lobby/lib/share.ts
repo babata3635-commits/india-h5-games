@@ -33,12 +33,18 @@ export const cleanScore = (s: string | number | null | undefined) => {
   return Number.isFinite(n) && n >= 0 && n < 1e9 ? n : null;
 };
 
-export function shareUrl(origin: string, slug: string, i: ShareInfo): string {
+/** via：从哪个按钮分享出去的（whatsapp / telegram / copy / native），带进 utm 参数，后台「投放数据」里能看到分享带来多少人 */
+export function shareUrl(origin: string, slug: string, i: ShareInfo, via?: string): string {
   const u = new URL(`/r/${slug}`, origin);
   if (i.kind === "room" && i.room) u.searchParams.set("room", i.room);
   if (i.kind === "score" && i.score !== undefined) u.searchParams.set("score", String(i.score));
   const by = cleanName(i.by);
   if (by) u.searchParams.set("by", by);
+  if (via) {
+    u.searchParams.set("utm_source", "share");
+    u.searchParams.set("utm_medium", via);
+    u.searchParams.set("utm_campaign", i.kind === "room" ? "friend_battle" : "score");
+  }
   return u.toString();
 }
 

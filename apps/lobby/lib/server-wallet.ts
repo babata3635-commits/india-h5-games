@@ -176,13 +176,13 @@ export async function sunApi<T>(method: "GET" | "POST", path: string, body?: unk
   }
 }
 
-export type ServerRedeem = { ok: true; amount: number; vipBonus: number } | { ok: false; code: WalletErrorCode };
+export type ServerRedeem = { ok: true; amount: number; vipBonus: number; redemptionId?: string } | { ok: false; code: WalletErrorCode };
 export async function serverRedeem(code: string): Promise<ServerRedeem> {
   try {
     const r = await getHttpWallet().redeem(code.trim());
     setServerBalance(r.balance);
     void refreshWallet();
-    return { ok: true, amount: r.credited, vipBonus: r.vipBonus ?? 0 };
+    return { ok: true, amount: r.credited, vipBonus: r.vipBonus ?? 0, redemptionId: r.redemptionId };
   } catch (e) {
     return { ok: false, code: e instanceof WalletError ? e.code : "UNKNOWN" };
   }

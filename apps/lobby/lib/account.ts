@@ -5,6 +5,7 @@
 //
 // 这个文件不能 import lib/store.ts（store 要 import 它）。
 import { announceBonus, type BonusReply } from "./guest-bonus";
+import { identify, syncAttribution, track } from "./track";
 import {
   ACCOUNT_LOST,
   SERVER_WALLET,
@@ -144,8 +145,13 @@ export async function sendOtp(channel: OtpChannel, target: string, via: "sms" | 
 }
 
 type SignInData = { token?: string; userId: string; isNew: boolean; upgraded: boolean; merged: number; linked: boolean; loginId?: string; bonus?: BonusReply | null };
-async function afterSignIn(r: { ok: true; data: SignInData } | ApiFail): Promise<SignIn | ApiFail> {
+async function afterSignIn(r: { ok: true; data: SignInData } | ApiFail, method: "otp" | "password" | "google"): Promise<SignIn | ApiFail> {
   if (!r.ok) return r;
+  // 埋点：新注册/游客升级记 sign_up（id 和服务端回传一致），老账号登录记 login
+  identify(r.data.userId);
+  if (r.data.isNew || r.data.upgraded) track("sign_up", { method, id: `signup-${r.data.userId}` });
+  else track("login", { method });
+  syncAttribution();
   if (r.data.token) setSessionToken(r.data.token);
   favs = null;
   history = null;
@@ -155,17 +161,17 @@ async function afterSignIn(r: { ok: true; data: SignInData } | ApiFail): Promise
 }
 
 export async function verifyOtp(otpId: string, code: string) {
-  return afterSignIn(await api<SignInData>("POST", "/auth/otp/verify", { otpId, code }, { auth: false }));
+  return afterSignIn(await api<SignInData>("POST", "/auth/otp/verify", { otpId, code }, { auth: false }), "otp");
 }
 
 /** 设密码注册（可带自定义用户名）：登录名是 8 位玩家 ID（结果里的 loginId）或用户名。游客会被升级，注册账号是加一个密码登录方式。 */
 export async function passwordRegister(password: string, username?: string) {
-  return afterSignIn(await api<SignInData>("POST", "/auth/password/register", username ? { password, username } : { password }, { auth: false }));
+  return afterSignIn(await api<SignInData>("POST", "/auth/password/register", username ? { password, username } : { password }, { auth: false }), "password");
 }
 
 /** login = 8 位玩家 ID 或用户名 */
 export async function passwordLogin(login: string, password: string) {
-  return afterSignIn(await api<SignInData>("POST", "/auth/password/login", { login, password }, { auth: false }));
+  return afterSignIn(await api<SignInData>("POST", "/auth/password/login", { login, password }, { auth: false }), "password");
 }
 
 export async function setUsername(username: string) {
@@ -179,7 +185,7 @@ export async function changePassword(oldPassword: string, newPassword: string) {
 }
 
 export async function googleSignIn(idToken: string) {
-  return afterSignIn(await api<SignInData>("POST", "/auth/google", { idToken }, { auth: false }));
+  return afterSignIn(await api<SignInData>("POST", "/auth/google", { idToken }, { auth: false }), "google");
 }
 
 /** 本地清掉注册账号的痕迹，回到游客。 */

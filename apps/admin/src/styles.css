@@ -345,3 +345,16 @@ label.check {
   font-size: 13px;
   margin-right: 12px;
 }
+
+/* 投放数据 */
+.scroll {
+  overflow-x: auto;
+}
+.mono {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+tr.total td {
+  font-weight: 700;
+  border-top: 2px solid currentColor;
+}
