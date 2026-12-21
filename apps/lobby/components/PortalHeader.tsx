@@ -7,6 +7,7 @@ import { LANGS, useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
 import { friendsText } from "@/lib/friends-text";
+import { SUPPORT_MAILTO } from "@/data/legal/config";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import { getBalance, getUser, getVip, useStore, type User } from "@/lib/store";
 import { VipAvatar, VipTag } from "@/components/VipBadge";
@@ -131,6 +132,7 @@ export default function PortalHeader() {
                   {SERVER_WALLET && <Link href="/friends" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">🤝 {friendsText(lang).menu}</Link>}
                   {PAY_ENABLED && <Link href="/recharge" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]"><SunMark /> {t("rechargeCenter")}</Link>}
                   <button onClick={() => { setMenu(false); openRedeem(); }} className="block w-full px-4 py-2.5 text-left text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">🎁 {t("redeemKey")}</button>
+                  <a href={SUPPORT_MAILTO} onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">✉️ {t("helpFeedback")}</a>
                   <button onClick={() => { setMenu(false); backend.signOut(); }} className="block w-full border-t border-[#29233a] px-4 py-2.5 text-left text-sm font-bold text-[#ff7a9a] hover:bg-[#241d31]">{t("logout")}</button>
                 </div>
               )}
