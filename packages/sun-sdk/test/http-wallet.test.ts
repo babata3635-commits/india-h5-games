@@ -33,6 +33,36 @@ describe('HttpWallet', () => {
     expect(calls[1]).toMatchObject({ url: 'https://api.test/v1/wallet', auth: 'Bearer t1' });
   });
 
+  it('shares one guest login between requests sent at the same time', async () => {
+    const { calls, fetchImpl } = fakeApi([
+      login('t1'),
+      () => ({ status: 200, body: { balance: 1, stars: 0 } }),
+      () => ({ status: 200, body: { balance: 1, stars: 0 } }),
+      () => ({ status: 200, body: { balance: 1, stars: 0 } }),
+    ]);
+    const w = new HttpWallet({ baseUrl: 'https://api.test', deviceId: 'dev-1', fetchImpl });
+    await Promise.all([w.getWallet(), w.getWallet(), w.getWallet()]);
+    expect(calls.filter((c) => c.url.endsWith('/auth/guest'))).toHaveLength(1);
+    expect(calls.slice(1).every((c) => c.auth === 'Bearer t1')).toBe(true);
+  });
+
+  it('does not let a slow guest login overwrite an account token set meanwhile', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const fetchImpl = (async () => {
+      await gate;
+      return new Response(JSON.stringify({ token: 'v1.guest.x.y', userId: 'guest' }), {
+        status: 200,
+      });
+    }) as unknown as typeof fetch;
+    const w = new HttpWallet({ baseUrl: 'https://api.test', deviceId: 'dev-1', fetchImpl });
+    const p = w.login();
+    w.setToken('v2.acct.a.b.c');
+    release();
+    await p;
+    expect(w.getUserId()).toBe('acct');
+  });
+
   it('re-logs in and retries once on 401', async () => {
     const { calls, fetchImpl } = fakeApi([
       login('old'),

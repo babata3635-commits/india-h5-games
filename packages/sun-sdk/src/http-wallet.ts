@@ -44,6 +44,10 @@ export class HttpWallet implements WalletBackend {
   private token: string | null;
   private userId: string | null = null;
   private fetchImpl: typeof fetch;
+  /** 正在进行的游客登录：首屏好几个请求同时发现没有 token 时共用这一次，不各自登录一遍 */
+  private guestInflight: Promise<{ userId: string }> | null = null;
+  /** setToken 之后变化：登录中途换了账号，游客登录的结果就不要再覆盖新 token */
+  private tokenGen = 0;
 
   constructor(private opts: HttpWalletOptions) {
     this.token = opts.tokenStore?.get() ?? null;
@@ -115,22 +119,33 @@ export class HttpWallet implements WalletBackend {
 
   /** 换一个 token（大厅登录/登出注册账号后调用）。传 null 表示下次请求时重新游客登录。 */
   setToken(token: string | null) {
+    this.tokenGen++;
+    this.guestInflight = null;
     this.token = token;
     this.userId = token ? HttpWallet.userIdOf(token) : null;
     if (token) this.opts.tokenStore?.set(token);
   }
 
-  private async guestLogin() {
-    const r = await this.call<{ token: string; userId: string }>(
-      'POST',
-      '/auth/guest',
-      { deviceId: this.opts.deviceId },
-      false,
-    );
-    this.token = r.token;
-    this.userId = r.userId;
-    this.opts.tokenStore?.set(r.token);
-    return { userId: r.userId };
+  private guestLogin(): Promise<{ userId: string }> {
+    this.guestInflight ??= (async () => {
+      const gen = this.tokenGen;
+      try {
+        const r = await this.call<{ token: string; userId: string }>(
+          'POST',
+          '/auth/guest',
+          { deviceId: this.opts.deviceId },
+          false,
+        );
+        if (gen !== this.tokenGen && this.token) return { userId: this.userId ?? r.userId };
+        this.token = r.token;
+        this.userId = r.userId;
+        this.opts.tokenStore?.set(r.token);
+        return { userId: r.userId };
+      } finally {
+        if (gen === this.tokenGen) this.guestInflight = null;
+      }
+    })();
+    return this.guestInflight;
   }
 
   getUserId() {

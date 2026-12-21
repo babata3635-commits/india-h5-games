@@ -456,13 +456,21 @@ export function createApp() {
   /** 大厅要的公开运营配置：新人奖励金额（文案里显示）、弹窗广告、人气展示。不用登录。 */
   app.get('/v1/promo', async (c) => {
     c.header('cache-control', 'public, max-age=60');
-    const b = await getSetting(c.env.DB, 'bonus');
+    // 五项配置同时查（以前一项一项查，要等五次数据库往返）
+    const db = c.env.DB;
+    const [b, ads, hype, tracking, banner] = await Promise.all([
+      getSetting(db, 'bonus'),
+      publicAds(db),
+      publicHype(db),
+      publicTracking(db),
+      publicBanner(db),
+    ]);
     return c.json({
       bonus: { guestStart: b.guestStart, register: b.register },
-      ads: await publicAds(c.env.DB),
-      hype: await publicHype(c.env.DB),
-      tracking: await publicTracking(c.env.DB),
-      banner: await publicBanner(c.env.DB),
+      ads,
+      hype,
+      tracking,
+      banner,
     });
   });
 

@@ -5,8 +5,19 @@
  * - games/<slug>/dist → <slug>
  * - content/art/music/lobby.{ogg,mp3} → 大厅的 public/audio/（大厅背景音乐，没有就跳过）
  * 没有 dist 的游戏会被跳过并给出提示（先运行 pnpm build）。
+ * - 各游戏的 Phaser 引擎块（assets/phaser-<hash>.js，约 1.2MB）挪到 public/games/_shared/，
+ *   引用改成 ../../_shared/…：所有游戏共用一份，玩过一款后再开别的游戏不用重新下载引擎。
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -45,8 +56,46 @@ for (const s of sources) {
     continue;
   }
   cpSync(dist, path.join(outDir, slug), { recursive: true });
-  console.log(`[collect-games] ${slug}`);
+  const shared = shareEngine(path.join(outDir, slug));
+  console.log(`[collect-games] ${slug}${shared ? ` (engine -> _shared/${shared})` : ''}`);
   copied++;
+}
+
+/**
+ * 把游戏目录里的 assets/phaser-<hash>.js 挪到 _shared/，改写 index.html 和 assets/*.js 里对它的引用。
+ * 文件名带内容哈希，同名就是同一份；同名但内容不同（不该发生）时这款游戏保留自己的那份。
+ */
+function shareEngine(gameDir) {
+  const assets = path.join(gameDir, 'assets');
+  if (!existsSync(assets)) return null;
+  const engine = readdirSync(assets).find((f) => /^phaser-[\w-]+\.js$/.test(f));
+  if (!engine) return null;
+  const sharedDir = path.join(outDir, '_shared');
+  const target = path.join(sharedDir, engine);
+  const src = path.join(assets, engine);
+  if (existsSync(target)) {
+    if (!readFileSync(target).equals(readFileSync(src))) return null;
+    rmSync(src);
+  } else {
+    mkdirSync(sharedDir, { recursive: true });
+    renameSync(src, target);
+  }
+  const esc = engine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rewrite = (file, re, to) => {
+    const text = readFileSync(file, 'utf8');
+    const next = text.replace(re, to);
+    if (next !== text) writeFileSync(file, next);
+  };
+  rewrite(
+    path.join(gameDir, 'index.html'),
+    new RegExp(`\\./assets/${esc}`, 'g'),
+    `../_shared/${engine}`,
+  );
+  for (const f of readdirSync(assets)) {
+    if (f.endsWith('.js'))
+      rewrite(path.join(assets, f), new RegExp(`\\./${esc}`, 'g'), `../../_shared/${engine}`);
+  }
+  return engine;
 }
 console.log(`[collect-games] ${copied} game(s) -> apps/lobby/public/games`);
 
