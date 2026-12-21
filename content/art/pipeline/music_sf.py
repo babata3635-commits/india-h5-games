@@ -313,7 +313,11 @@ def render(spec, path):
     w = wave.open(wav, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
     w.writeframes(loop.astype("<i2").tobytes()); w.close()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    af = f"loudnorm=I={spec.get('lufs', -14.5)}:TP=-1.5:LRA=11:linear=true,aresample={OUT_SR}"
+    # In games the music sits under the sound effects: 2-4 kHz is dipped so hits, pops and coins cut
+    # through, and games are mastered quieter than the lobby (the kit also plays music at 0.35 vs 0.8 for sfx).
+    game = not spec["out"].startswith("content/")
+    eq = "equalizer=f=3000:t=q:w=1.2:g=-4," if game else ""
+    af = f"{eq}loudnorm=I={spec.get('lufs', -17 if game else -14.5)}:TP=-1.5:LRA=11:linear=true,aresample={OUT_SR}"
     norm = os.path.join(tmp, "n.wav")
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", wav, "-af", af, norm], check=True)
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", norm, "-c:a", "libvorbis", "-q:a", "1", path + ".ogg"], check=True)
@@ -324,7 +328,7 @@ def render(spec, path):
 FEST = dict(family="festive", mode="major", lead="sitar", leadB="flute", harm="accordion", counter="dulcimer")
 ACT = dict(FEST, family="action", harm="pizz", harm_vel=70)
 LIGHT = dict(FEST, drums="light", hstyle="offbeat", harm="pizz", harm_vel=54, lead_vel=90, bass_vel=86,
-             bstyle="walk", lufs=-15.5)
+             bstyle="walk", lufs=-18)
 CHILL = dict(family="chill", mode="major", lead="sitar", leadB="flute", harm="epiano", counter="kalimba",
              bass_inst="bass", pad="pad", lead_vel=88)
 
