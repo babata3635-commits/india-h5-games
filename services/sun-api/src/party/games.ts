@@ -90,6 +90,7 @@ export const PARTY_GAMES: Record<string, PartyGameDef> = {
   jod: scored(800, 40000),
   jet: scored(200, 2000),
   sadak: scored(80, 4000),
+  gaon: scored(12, 400),
   chakka: scored(4, 80),
   runner: scored(180, 4000),
   match3: scored(1200, 6000),

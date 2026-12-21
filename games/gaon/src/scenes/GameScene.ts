@@ -1736,7 +1736,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 一组格子画成连在一起的圆润水面（相邻格用矩形连上）。 */
-  private blobs(g: Phaser.GameObjects.Graphics, cells: number[], r: number, col: number, alpha: number) {
+  private blobs(
+    g: Phaser.GameObjects.Graphics,
+    cells: number[],
+    r: number,
+    col: number,
+    alpha: number,
+  ) {
     const set = new Set(cells);
     const MW = this.w.s.map.w;
     g.fillStyle(col, alpha);
