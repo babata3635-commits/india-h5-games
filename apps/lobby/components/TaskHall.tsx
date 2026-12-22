@@ -5,13 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { SunMark } from "@/components/SunMark";
-import { claimDailyTask, claimInvites, claimVideo, inviteUrl, refreshTasks, startVideo, useTasks, type TaskList, type VideoStart } from "@/lib/tasks";
+import { claimDailyTask, claimInvites, claimVideo, claimVideoGoal, inviteUrl, refreshTasks, startVideo, useTasks, type TaskList, type VideoStart } from "@/lib/tasks";
 
 const TEXT = {
   en: {
     hall: "Task Hall", hallSub: "Daily reward · Watch videos · Invite friends", ready: (n: number) => `${n} ready`, close: "Close",
     daily: "Daily login", dailySub: "Come back every day for free Sun", claim: "Claim", claimed: "Claimed", nextIn: (t: string) => `Next in ${t}`,
-    signupFirst: "Sign up first", video: "Watch a video", videoSub: (s: number) => `Watch for ${s} seconds`, watch: "Watch", doneToday: "Done for today",
+    signupFirst: "Sign up first", video: "Watch a video", videoLong: (s: number, n: string) => `${s}s video: ${n}`, videoShort: (n: string) => `Short video: ${n}`, goal: (n: number) => `Watch ${n} videos today`, watch: "Watch", doneToday: "Done for today",
     invite: "Invite friends", inviteSub: (n: number) => `Your friend signs up and plays ${n} games`, copy: "Copy link", copied: "Link copied", share: "Share",
     inviteNote: (n: number) => `Up to ${n} rewards a day. Friends on the same phone or Wi-Fi do not count.`, claimAll: (n: number) => `Claim ${n}`,
     friends: "Your invites", st: { pending: "Playing", ready: "Ready", paid: "Paid", rejected: "Not counted" } as Record<string, string>,
@@ -23,7 +23,7 @@ const TEXT = {
   hi: {
     hall: "टास्क हॉल", hallSub: "रोज़ का इनाम · वीडियो देखें · दोस्त बुलाएँ", ready: (n: number) => `${n} तैयार`, close: "बंद करें",
     daily: "रोज़ लॉगिन", dailySub: "हर दिन आएँ, मुफ़्त Sun पाएँ", claim: "लें", claimed: "ले लिया", nextIn: (t: string) => `${t} में अगला`,
-    signupFirst: "पहले साइन अप करें", video: "वीडियो देखें", videoSub: (s: number) => `${s} सेकंड तक देखें`, watch: "देखें", doneToday: "आज के लिए पूरा",
+    signupFirst: "पहले साइन अप करें", video: "वीडियो देखें", videoLong: (s: number, n: string) => `${s} सेकंड का वीडियो: ${n}`, videoShort: (n: string) => `छोटा वीडियो: ${n}`, goal: (n: number) => `आज ${n} वीडियो देखें`, watch: "देखें", doneToday: "आज के लिए पूरा",
     invite: "दोस्त बुलाएँ", inviteSub: (n: number) => `दोस्त साइन अप करे और ${n} गेम खेले`, copy: "लिंक कॉपी करें", copied: "लिंक कॉपी हो गया", share: "शेयर",
     inviteNote: (n: number) => `रोज़ ज़्यादा से ज़्यादा ${n} इनाम। एक ही फ़ोन या Wi-Fi वाले दोस्त नहीं गिने जाते।`, claimAll: (n: number) => `${n} लें`,
     friends: "आपके बुलाए दोस्त", st: { pending: "खेल रहे हैं", ready: "तैयार", paid: "मिल गया", rejected: "नहीं गिना" } as Record<string, string>,
@@ -157,7 +157,46 @@ function InviteBlock({ t, tx, busy, run }: { t: TaskList; tx: Tx; busy: boolean;
   );
 }
 
-/** 看视频：按视频本身的比例完整显示（竖版、横版、方形都不裁切），播放满 minSec 秒才能领。 */
+/** 看视频任务：次数、长短视频奖励，下面是当天累计达标奖（达标后自动出现领取按钮） */
+function VideoBlock({ t, tx, busy, now, run, signup, onStart }: { t: TaskList; tx: Tx; busy: boolean; now: number; run: (f: () => Promise<void>) => void; signup: () => void; onStart: (v: VideoStart) => void }) {
+  const ui = useUI();
+  const v = t.video;
+  const full = v.done >= v.perDay;
+  const rates = [v.longReward !== null && tx.videoLong(v.minSec, fmt(v.longReward)), v.shortReward !== null && tx.videoShort(fmt(v.shortReward))].filter(Boolean).join(" · ");
+  return (
+    <li data-testid="task-video-row" className="rounded-2xl bg-[#0f1d40]/80 p-3 ring-1 ring-[#2f4a82]">
+      <div className="flex items-center gap-3">
+        <Icon kind="play" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="text-sm font-black text-white">{tx.video}</span><span className="text-xs font-bold text-[#93a3c9]" data-testid="task-video-count">{v.done}/{v.perDay}</span></div>
+          <p className="mt-0.5 text-[11px] font-bold leading-4 text-[#ffd76a]">{full ? tx.nextIn(clock(v.nextAt - now)) : rates}</p>
+        </div>
+        <div className="shrink-0">
+          {!v.allowed ? <OffBtn onClick={signup}>{tx.signupFirst}</OffBtn>
+            : full ? <span className={btnOff}>✓ {tx.doneToday}</span>
+            : <button disabled={busy} data-testid="task-video-start" onClick={() => run(async () => onStart(await startVideo()))} className={btn}>▶ {tx.watch}</button>}
+        </div>
+      </div>
+      {v.goals.length > 0 && (
+        <ul className="mt-3 space-y-1.5">
+          {v.goals.map((g) => (
+            <li key={g.count} data-testid={`task-goal-${g.count}`} className={`flex min-h-11 items-center gap-2 rounded-xl px-3 py-1.5 ring-1 ${g.ready ? "bg-[#ffc93c]/10 ring-[#ffc93c]/60" : "bg-[#0c1530]/70 ring-[#2f4a82]/60"}`}>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="text-[11px] font-bold text-white">{tx.goal(g.count)}</span><Reward n={g.reward} /></div>
+                {!g.claimed && !g.ready && <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#ffd166] to-[#ff9f1c]" style={{ width: `${Math.min(1, v.done / g.count) * 100}%` }} /></div>}
+              </div>
+              {g.claimed ? <span className="shrink-0 text-[11px] font-black text-[#7fe3d8]">✓ {tx.claimed}</span>
+                : g.ready ? <button disabled={busy} onClick={() => run(async () => { const r = await claimVideoGoal(g.count); if (r.granted) ui.toast(tx.got(fmt(r.amount ?? g.reward))); })} className={`${btn} shrink-0`}>{tx.claim}</button>
+                : <span className="shrink-0 text-[11px] font-black text-[#93a3c9]">{Math.min(v.done, g.count)}/{g.count}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+/** 看视频：按视频本身的比例完整显示（竖版、横版、方形都不裁切），播放满规定秒数（start.minSec）才能领。 */
 function VideoWatch({ start, tx, onClose }: { start: VideoStart; tx: Tx; onClose: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [watched, setWatched] = useState(0);
@@ -294,13 +333,7 @@ export default function TaskHallModal({ onClose }: { onClose: () => void }) {
                     : <span className={btnOff}>✓ {tx.claimed}</span>}
                 </Row>
               )}
-              {t.video.enabled && (
-                <Row testId="task-video-row" icon="play" title={`${tx.video} (${t.video.done}/${t.video.perDay})`} sub={t.video.done >= t.video.perDay ? tx.nextIn(clock(t.video.nextAt - now)) : tx.videoSub(t.video.minSec)} reward={t.video.reward}>
-                  {!t.video.allowed ? <OffBtn onClick={signup}>{tx.signupFirst}</OffBtn>
-                    : t.video.done >= t.video.perDay ? <span className={btnOff}>✓ {tx.doneToday}</span>
-                    : <button disabled={busy} data-testid="task-video-start" onClick={() => run(async () => setVideo(await startVideo()))} className={btn}>▶ {tx.watch}</button>}
-                </Row>
-              )}
+              {t.video.enabled && <VideoBlock t={t} tx={tx} busy={busy} now={now} run={run} signup={signup} onStart={setVideo} />}
               {t.invite.enabled && (
                 <li data-testid="task-invite" className="rounded-2xl bg-[#0f1d40]/80 p-3 ring-1 ring-[#2f4a82]">
                   <div className="flex items-center gap-3">

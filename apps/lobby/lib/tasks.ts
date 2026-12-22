@@ -5,12 +5,14 @@ import { useEffect, useState } from "react";
 import { SERVER_WALLET, currentToken, getHttpWallet, publishWallet, refreshWallet, setServerBalance, sunApi } from "@/lib/server-wallet";
 
 export type InviteFriend = { name: string | null; status: "pending" | "ready" | "paid" | "rejected"; registered: boolean; plays: number; at: number };
+export type VideoGoal = { count: number; reward: number; claimed: boolean; ready: boolean };
 export type TaskList = {
   registered: boolean;
   /** 现在能领的任务数（入口红点） */
   claimable: number;
   daily: { amount: number; enabled: boolean; claimable: boolean; nextAt: number };
-  video: { enabled: boolean; reward: number; perDay: number; done: number; minSec: number; allowed: boolean; nextAt: number };
+  /** longReward / shortReward：看长视频（≥ minSec 秒）/ 短视频各给多少，没有这类视频时为 null。goals：当天累计达标奖 */
+  video: { enabled: boolean; longReward: number | null; shortReward: number | null; minSec: number; perDay: number; done: number; goals: VideoGoal[]; allowed: boolean; nextAt: number };
   invite: { enabled: boolean; reward: number; perDay: number; minPlays: number; code: string | null; ready: number; todayLeft: number; pending: number; paid: number; friends: InviteFriend[] };
   register: { amount: number; done: boolean };
 };
@@ -96,6 +98,14 @@ export function startVideo(): Promise<VideoStart> {
 
 export async function claimVideo(watchId: string): Promise<Grant> {
   const r = await sunApi<Grant>("POST", "/tasks/video/claim", { watchId });
+  gotBalance(r);
+  void refreshTasks();
+  return r;
+}
+
+/** 领当天累计看满 count 次的达标奖 */
+export async function claimVideoGoal(count: number): Promise<Grant> {
+  const r = await sunApi<Grant>("POST", "/tasks/video/goal", { count });
   gotBalance(r);
   void refreshTasks();
   return r;

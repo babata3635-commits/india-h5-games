@@ -81,7 +81,7 @@ describe('任务列表', () => {
     expect(r.json).toMatchObject({
       registered: false,
       daily: { amount: 10_000, claimable: false },
-      video: { enabled: false, reward: 20_000, perDay: 5, minSec: 30, allowed: false },
+      video: { enabled: false, longReward: null, perDay: 30, minSec: 30, allowed: false },
       invite: { enabled: true, reward: 50_000, code: null, minPlays: 3 },
       register: { done: false },
       claimable: 0,
@@ -95,10 +95,10 @@ describe('任务列表', () => {
     expect(r.json.daily.claimable).toBe(true);
     expect(r.json.video).toMatchObject({ enabled: true, allowed: true, done: 0 });
     expect(r.json.invite.code).toMatch(/^[1-9]\d{7}$/);
-    expect(r.json.claimable).toBe(2);
+    expect(r.json.claimable).toBe(1);
     const c = await t.call('POST', '/tasks/daily/claim', { token: g.token });
     expect(c.json).toMatchObject({ granted: true, amount: 10_000 });
-    expect((await tasks(g)).json.claimable).toBe(1);
+    expect((await tasks(g)).json.claimable).toBe(0);
   });
 
   it('后台校验视频地址必须是 https', async () => {
@@ -108,54 +108,105 @@ describe('任务列表', () => {
 });
 
 describe('看视频', () => {
-  it('满 30 秒才能领，每天 5 次，轮着放不同视频', async () => {
+  const startV = (g: G, videoId?: string) =>
+    t.call('POST', '/tasks/video/start', { token: g.token, body: { videoId } });
+  const claimV = (g: G, watchId: string) =>
+    t.call('POST', '/tasks/video/claim', { token: g.token, body: { watchId } });
+  const goal = (g: G, count: number) =>
+    t.call('POST', '/tasks/video/goal', { token: g.token, body: { count } });
+  async function watch(g: G, times: number) {
+    for (let i = 0; i < times; i++) {
+      const s = await startV(g);
+      await ageWatch(s.json.watchId, 31);
+      expect((await claimV(g, s.json.watchId)).json.granted).toBe(true);
+    }
+  }
+
+  it('满 30 秒才能领，轮着放不同视频，新开的顶掉没领的', async () => {
     await putTasks({ videos: VIDEOS });
     const g = await registered();
-    const s1 = await t.call('POST', '/tasks/video/start', { token: g.token, body: {} });
-    expect(s1.status).toBe(200);
+    const s1 = await startV(g);
     expect(s1.json).toMatchObject({ minSec: 30, reward: 20_000, video: { id: 'ep1' } });
-    const early = await t.call('POST', '/tasks/video/claim', {
-      token: g.token,
-      body: { watchId: s1.json.watchId },
-    });
-    expect(early.json).toMatchObject({ granted: false, reason: 'too_soon' });
+    expect((await claimV(g, s1.json.watchId)).json).toMatchObject({ reason: 'too_soon' });
     await ageWatch(s1.json.watchId, 30);
-    const ok = await t.call('POST', '/tasks/video/claim', {
-      token: g.token,
-      body: { watchId: s1.json.watchId },
+    expect((await claimV(g, s1.json.watchId)).json).toMatchObject({
+      granted: true,
+      amount: 20_000,
+      done: 1,
+      perDay: 30,
     });
-    expect(ok.json).toMatchObject({ granted: true, amount: 20_000, done: 1, perDay: 5 });
-    // 同一次不能领两遍
-    const again = await t.call('POST', '/tasks/video/claim', {
-      token: g.token,
-      body: { watchId: s1.json.watchId },
-    });
-    expect(again.json).toMatchObject({ granted: false, reason: 'already' });
-    // 下一次换一个视频
-    const s2 = await t.call('POST', '/tasks/video/start', { token: g.token, body: {} });
+    expect((await claimV(g, s1.json.watchId)).json).toMatchObject({ reason: 'already' });
+    const s2 = await startV(g);
     expect(s2.json.video.id).toBe('ep2');
+    await startV(g);
+    await ageWatch(s2.json.watchId, 31);
+    expect((await claimV(g, s2.json.watchId)).status).toBe(404);
+  });
 
-    for (let i = 0; i < 4; i++) {
-      const s = await t.call('POST', '/tasks/video/start', { token: g.token, body: {} });
-      await ageWatch(s.json.watchId, 31);
-      const c = await t.call('POST', '/tasks/video/claim', {
-        token: g.token,
-        body: { watchId: s.json.watchId },
-      });
-      expect(c.json.granted).toBe(true);
-    }
-    const over = await t.call('POST', '/tasks/video/start', { token: g.token, body: {} });
+  it('10 秒、15 秒的短视频看完给 1 万', async () => {
+    await putTasks({
+      videos: [
+        { ...VIDEOS[0], id: 's10', sec: 10 },
+        { ...VIDEOS[0], id: 's15', sec: 15 },
+        { ...VIDEOS[0], id: 'l60', sec: 60 },
+      ],
+    });
+    const g = await registered();
+    expect((await tasks(g)).json.video).toMatchObject({ longReward: 20_000, shortReward: 10_000 });
+    expect((await startV(g, 's10')).json).toMatchObject({ minSec: 10, reward: 10_000 });
+    expect((await startV(g, 'l60')).json).toMatchObject({ minSec: 30, reward: 20_000 });
+    const s = await startV(g, 's15');
+    await ageWatch(s.json.watchId, 10);
+    expect((await claimV(g, s.json.watchId)).json).toMatchObject({ reason: 'too_soon' });
+    await ageWatch(s.json.watchId, 5);
+    expect((await claimV(g, s.json.watchId)).json).toMatchObject({ amount: 10_000 });
+  });
+
+  it('看满 5 次另得 5 万、10 次另得 10 万，每档每天领一次', async () => {
+    await putTasks({ videos: VIDEOS });
+    const g = await registered();
+    await watch(g, 4);
+    expect((await goal(g, 5)).json).toMatchObject({ granted: false, reason: 'not_yet' });
+    await t.call('POST', '/tasks/daily/claim', { token: g.token });
+    expect((await tasks(g)).json.claimable).toBe(0);
+    await watch(g, 1);
+    let l = (await tasks(g)).json;
+    expect(l.claimable).toBe(1);
+    expect(l.video.goals).toEqual([
+      { count: 5, reward: 50_000, claimed: false, ready: true },
+      { count: 10, reward: 100_000, claimed: false, ready: false },
+    ]);
+    const rs = await Promise.all([goal(g, 5), goal(g, 5), goal(g, 5)]);
+    expect(rs.filter((r) => r.json.granted)).toHaveLength(1);
+    l = (await tasks(g)).json;
+    expect(l.claimable).toBe(0);
+    expect(l.video).toMatchObject({ done: 5, goals: [{ claimed: true }, { ready: false }] });
+    await watch(g, 5);
+    expect((await goal(g, 10)).json).toMatchObject({ granted: true, amount: 100_000 });
+    expect((await goal(g, 7)).status).toBe(404);
+    // 10 次 × 2 万 + 5 万 + 10 万 + 每日登录 1 万
+    expect((await t.call('GET', '/wallet', { token: g.token })).json.balance).toBe(360_000);
+  });
+
+  it('每天最多 30 次，第二天重置', async () => {
+    await putTasks({ videos: VIDEOS });
+    const g = await registered();
+    await watch(g, 30);
+    const over = await startV(g);
     expect(over.status).toBe(429);
     expect(over.json.error).toBe('DAILY_LIMIT');
-    // 早开的那次（s2）已经被后来的顶掉，领不了
-    await ageWatch(s2.json.watchId, 31);
-    const late = await t.call('POST', '/tasks/video/claim', {
-      token: g.token,
-      body: { watchId: s2.json.watchId },
-    });
-    expect(late.status).toBe(404);
-    const w = await t.call('GET', '/wallet', { token: g.token });
-    expect(w.json.balance).toBe(100_000);
+    const { taskList, startVideo } = await import('../src/tasks');
+    const tomorrow = Date.now() + 86_400_000;
+    const l = await taskList(t.env, g.userId, tomorrow);
+    expect(l.video).toMatchObject({ done: 0, goals: [{ claimed: false, ready: false }, {}] });
+    expect((await startVideo(t.env, g.userId, undefined, tomorrow)).done).toBe(0);
+  });
+
+  it('达标档位不能超过每天次数', async () => {
+    const r = await putTasks({ videoPerDay: 3 });
+    expect(r.status).toBe(400);
+    const ok = await putTasks({ videoPerDay: 3, videoGoals: [{ count: 3, reward: 1000 }] });
+    expect(ok.status).toBe(200);
   });
 
   it('同一次观看并发领多遍，只发一次', async () => {

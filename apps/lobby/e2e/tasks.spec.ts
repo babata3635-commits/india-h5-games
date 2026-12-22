@@ -24,8 +24,8 @@ test.beforeAll(async () => {
   const saved = (await admin('GET', '/admin/settings')).tasks;
   await admin('PUT', '/admin/settings/tasks', {
     ...saved,
-    videoMinSec: 5,
-    videos: [{ id: 'e2e', url: 'https://video.e2e.test/clip.mp4', title: 'E2E clip' }],
+    videoGoals: [{ count: 1, reward: 50_000 }],
+    videos: [{ id: 'e2e', url: 'https://video.e2e.test/clip.mp4', title: 'E2E clip', sec: 5 }],
   });
 });
 
@@ -62,4 +62,25 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   await page.getByTestId('task-video-start').click();
   await expect(page.getByTestId('task-video')).toBeVisible();
   await expect(page.getByTestId('task-video-left')).toBeVisible();
+
+  // 看满达标次数后（这里直接调接口看一次），入口出现可领提示，弹窗里自动出现领取按钮
+  const token2 = r.token as string;
+  const post = async (path: string, body: unknown) =>
+    (
+      await fetch(`${API}/v1${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token2}` },
+        body: JSON.stringify(body),
+      })
+    ).json();
+  const w = await post('/tasks/video/start', {});
+  await new Promise((done) => setTimeout(done, 5200));
+  expect((await post('/tasks/video/claim', { watchId: w.watchId })).granted).toBe(true);
+  await page.reload();
+  await expect(page.getByTestId('task-hall-ready')).toContainText('1');
+  await page.getByTestId('task-hall-entry').click();
+  const goal = page.getByTestId('task-goal-1');
+  await goal.getByRole('button').click();
+  await expect(goal).toContainText('Claimed');
+  await expect(page.getByTestId('task-hall-ready')).toHaveCount(0);
 });

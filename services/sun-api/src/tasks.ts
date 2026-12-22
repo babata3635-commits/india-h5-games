@@ -9,13 +9,16 @@ import { getSetting, type TaskSettings, type TaskVideo } from './settings';
  * 任务大厅（docs/contracts/tasks.md）：每日登录、看视频、邀请好友、注册。
  * 奖励都走 economy.ts 的 grantReward()（进钱包、写 bonus 流水、按 ref 幂等），这里只管资格和次数。
  *
- * - 看视频：start 记开始时间，满 videoMinSec 秒才能 claim。每天 videoPerDay 次，
+ * - 看视频：start 记开始时间，看够秒数才能 claim。长视频（≥ videoMinSec 秒）看满 videoMinSec 秒，
+ *   短视频要看完整条，奖励不同。每天 videoPerDay 次（长短合计），
  *   流水 ref = task-video:<userId>:<day>:<第几次>，并发重复领也只成一次。
+ *   当天累计看满几次另有达标奖（videoGoals），ref = task-video-goal:<userId>:<day>:<档位>。
  * - 邀请：新账号带邀请人的玩家 ID 调 bind；对方注册并玩满 inviteMinPlays 局后，邀请人来领。
  *   流水 ref = task-invite:<被邀请人>，每个被邀请人只发一次。领的时候比对双方用过的 IP/设备，重合就作废。
  */
 
 const VIDEO_NOTE = 'task-video';
+const GOAL_NOTE = 'task-video-goal';
 const INVITE_NOTE = 'task-invite';
 /** 开始看之后多久内必须来领（防止攒一堆开始记录） */
 const WATCH_TTL_MS = 2 * 3600_000;
@@ -77,7 +80,15 @@ async function grantedToday(db: D1Database, userId: string, note: string, start:
   return r?.n ?? 0;
 }
 
-const liveVideos = (s: TaskSettings) => s.videos.filter((v) => v.enabled);
+/** 这个视频要看几秒、给多少 */
+const videoRule = (s: TaskSettings, v: TaskVideo) =>
+  v.sec >= s.videoMinSec
+    ? { minSec: s.videoMinSec, reward: s.videoReward }
+    : { minSec: v.sec, reward: s.videoShortReward };
+const liveVideos = (s: TaskSettings) =>
+  s.videoPerDay > 0 ? s.videos.filter((v) => v.enabled && videoRule(s, v).reward > 0) : [];
+const goalRef = (userId: string, day: number, count: number) =>
+  `${GOAL_NOTE}:${userId}:${day}:${count}`;
 const publicVideo = (v: TaskVideo) => ({
   id: v.id,
   url: v.url,
@@ -126,7 +137,7 @@ export async function taskList(env: Env, userId: string, now: number) {
   const d = dayOf(env, now);
   const registered = !!u.registered;
 
-  const [dailyDone, videoDone, inviteToday] = await Promise.all([
+  const [dailyDone, videoDone, inviteToday, goalRows] = await Promise.all([
     registered && eco.dailyLogin > 0
       ? db
           .prepare(`SELECT 1 FROM ledger WHERE type = 'bonus' AND ref = ?`)
@@ -135,10 +146,23 @@ export async function taskList(env: Env, userId: string, now: number) {
       : null,
     grantedToday(db, userId, VIDEO_NOTE, d.start),
     registered ? grantedToday(db, userId, INVITE_NOTE, d.start) : 0,
+    db
+      .prepare(
+        `SELECT ref FROM ledger
+         WHERE user_id = ? AND type = 'bonus' AND note = ? AND created_at >= ?`,
+      )
+      .bind(userId, GOAL_NOTE, d.start)
+      .all<{ ref: string }>(),
   ]);
 
   const videos = liveVideos(s);
-  const videoOn = s.videoReward > 0 && s.videoPerDay > 0 && videos.length > 0;
+  const videoOn = videos.length > 0;
+  const allowed = registered || s.videoGuests;
+  const goalsClaimed = new Set(goalRows.results.map((r) => r.ref));
+  const goals = s.videoGoals.map((g) => {
+    const claimed = goalsClaimed.has(goalRef(userId, d.day, g.count));
+    return { ...g, claimed, ready: videoOn && allowed && !claimed && videoDone >= g.count };
+  });
   const inviteOn = s.inviteReward > 0;
   const refs = registered && inviteOn ? await referrals(db, userId) : [];
   const ready = refs.filter((x) => isReady(x, s)).length;
@@ -152,12 +176,16 @@ export async function taskList(env: Env, userId: string, now: number) {
   };
   const video = {
     enabled: videoOn,
-    reward: s.videoReward,
+    /** 现在有的长/短视频各给多少；没有这一类视频时为 null */
+    longReward: videos.some((v) => v.sec >= s.videoMinSec) ? s.videoReward : null,
+    shortReward: videos.some((v) => v.sec < s.videoMinSec) ? s.videoShortReward : null,
+    minSec: s.videoMinSec,
     perDay: s.videoPerDay,
     done: videoDone,
-    minSec: s.videoMinSec,
+    /** 当天累计达标奖，ready = 可以领 */
+    goals,
     /** 游客能不能做（不能时界面提示先注册） */
-    allowed: registered || s.videoGuests,
+    allowed,
     nextAt: d.next,
   };
   const invite = {
@@ -183,7 +211,7 @@ export async function taskList(env: Env, userId: string, now: number) {
   const register = { amount: bonus.register, done: registered };
   const claimable =
     (daily.claimable ? 1 : 0) +
-    (video.enabled && video.allowed && video.done < video.perDay ? 1 : 0) +
+    goals.filter((g) => g.ready).length +
     (ready > 0 && inviteLeft > 0 ? 1 : 0);
   return { registered, claimable, daily, video, invite, register };
 }
@@ -198,8 +226,7 @@ export async function startVideo(env: Env, userId: string, videoId: unknown, now
   const db = env.DB;
   const [s, u] = await Promise.all([getSetting(db, 'tasks'), getEco(db, userId)]);
   const videos = liveVideos(s);
-  if (!(s.videoReward > 0 && s.videoPerDay > 0 && videos.length > 0))
-    throw new ApiError('BAD_REQUEST', 'video task is off');
+  if (!videos.length) throw new ApiError('BAD_REQUEST', 'video task is off');
   if (!u.registered && !s.videoGuests) throw new ApiError('FORBIDDEN', 'sign up first');
   const d = dayOf(env, now);
   const done = await grantedToday(db, userId, VIDEO_NOTE, d.start);
@@ -219,20 +246,23 @@ export async function startVideo(env: Env, userId: string, videoId: unknown, now
     const count = new Map(seen.results.map((r) => [r.video_id, r.n]));
     video = [...videos].sort((a, b) => (count.get(a.id) ?? 0) - (count.get(b.id) ?? 0))[0]!;
   }
+  const rule = videoRule(s, video);
   const id = `w_${uuid()}`;
   // 同一时间只留一个没领的：否则同时开 5 个，等 30 秒就能一起领
   await db.batch([
     db.prepare(`DELETE FROM task_watches WHERE user_id = ? AND claimed_at IS NULL`).bind(userId),
     db
-      .prepare(`INSERT INTO task_watches (id, user_id, video_id, started_at) VALUES (?, ?, ?, ?)`)
-      .bind(id, userId, video.id, now),
+      .prepare(
+        `INSERT INTO task_watches (id, user_id, video_id, min_sec, reward, started_at) VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(id, userId, video.id, rule.minSec, rule.reward, now),
   ]);
   return {
     watchId: id,
     video: publicVideo(video),
-    minSec: s.videoMinSec,
-    claimAt: now + s.videoMinSec * 1000,
-    reward: s.videoReward,
+    minSec: rule.minSec,
+    claimAt: now + rule.minSec * 1000,
+    reward: rule.reward,
     done,
     perDay: s.videoPerDay,
   };
@@ -244,11 +274,17 @@ export async function claimVideo(env: Env, userId: string, watchId: string, now:
   const w = await db
     .prepare(`SELECT * FROM task_watches WHERE id = ? AND user_id = ?`)
     .bind(watchId, userId)
-    .first<{ id: string; started_at: number; claimed_at: number | null; video_id: string }>();
+    .first<{
+      id: string;
+      started_at: number;
+      claimed_at: number | null;
+      min_sec: number;
+      reward: number;
+    }>();
   if (!w) throw new ApiError('NOT_FOUND', 'unknown watch');
   if (w.claimed_at) return { granted: false as const, reason: 'already' };
   // 允许 1 秒误差（网络往返）
-  const waitMs = w.started_at + s.videoMinSec * 1000 - 1000 - now;
+  const waitMs = w.started_at + w.min_sec * 1000 - 1000 - now;
   if (waitMs > 0) return { granted: false as const, reason: 'too_soon', waitMs };
   if (now - w.started_at > WATCH_TTL_MS) return { granted: false as const, reason: 'expired' };
   const d = dayOf(env, now);
@@ -263,7 +299,7 @@ export async function claimVideo(env: Env, userId: string, watchId: string, now:
   const r = await grantReward(
     db,
     userId,
-    s.videoReward,
+    w.reward,
     `${VIDEO_NOTE}:${userId}:${d.day}:${done + 1}`,
     VIDEO_NOTE,
     now,
@@ -273,6 +309,22 @@ export async function claimVideo(env: Env, userId: string, watchId: string, now:
     return { granted: false as const, reason: 'busy' };
   }
   return { ...r, done: done + 1, perDay: s.videoPerDay, nextAt: d.next };
+}
+
+/** 领当天累计达标奖（看满 count 次）。每档每天一次。 */
+export async function claimVideoGoal(env: Env, userId: string, count: number, now: number) {
+  const db = env.DB;
+  const [s, u] = await Promise.all([getSetting(db, 'tasks'), getEco(db, userId)]);
+  if (!u.registered && !s.videoGuests) throw new ApiError('FORBIDDEN', 'sign up first');
+  const goal = s.videoGoals.find((g) => g.count === count);
+  if (!goal) throw new ApiError('NOT_FOUND', 'unknown goal');
+  const d = dayOf(env, now);
+  if ((await grantedToday(db, userId, VIDEO_NOTE, d.start)) < goal.count)
+    return { granted: false as const, reason: 'not_yet' };
+  const ref = goalRef(userId, d.day, goal.count);
+  const r = await grantReward(db, userId, goal.reward, ref, GOAL_NOTE, now);
+  if (!r.granted) return { granted: false as const, reason: 'already' };
+  return { ...r, nextAt: d.next };
 }
 
 // ---------- 邀请 ----------

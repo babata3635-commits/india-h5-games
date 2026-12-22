@@ -6,12 +6,13 @@
 
 ## 规则（默认值，后台「任务大厅」页可改，settings key `tasks`）
 
-| 任务     | 奖励   | 规则                                                                                             |
-| -------- | ------ | ------------------------------------------------------------------------------------------------ |
-| 每日登录 | 10,000 | 只给注册账号，印度时间 0 点刷新。金额在 `economy.dailyLogin`（后台「经营参数」页）               |
-| 看视频   | 20,000 | 播放满 30 秒才能领，每天最多 5 次，默认只给注册账号（`videoGuests`）。没有启用的视频时任务不显示 |
-| 邀请好友 | 50,000 | 被邀请人注册并玩满 3 局后，邀请人来领；每天最多领 5 个，多的留到第二天                           |
-| 注册     | 50,000 | 只在游客的任务大厅里提示，奖励本身是 `bonus.register`（注册时自动发）                            |
+| 任务       | 奖励             | 规则                                                                                                                                                                                      |
+| ---------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 每日登录   | 10,000           | 只给注册账号，印度时间 0 点刷新。金额在 `economy.dailyLogin`（后台「经营参数」页）                                                                                                        |
+| 看视频     | 20,000 / 10,000  | 时长 ≥ 30 秒的视频看满 30 秒得 20,000；更短的（10、15 秒）看完整条得 10,000。每天最多 30 次（长短合计），印度时间 0 点重置，默认只给注册账号（`videoGuests`）。没有启用的视频时任务不显示 |
+| 看视频达标 | 50,000 / 100,000 | 当天累计看满 5 次、10 次各领一次（`videoGoals`），达标后任务大厅出现领取按钮，计入入口的可领数                                                                                            |
+| 邀请好友   | 50,000           | 被邀请人注册并玩满 3 局后，邀请人来领；每天最多领 5 个，多的留到第二天                                                                                                                    |
+| 注册       | 50,000           | 只在游客的任务大厅里提示，奖励本身是 `bonus.register`（注册时自动发）                                                                                                                     |
 
 防刷：
 
@@ -27,14 +28,19 @@
 ```jsonc
 {
   "registered": true,
-  "claimable": 2, // 现在能领/能做的任务数，首页入口红点用
+  "claimable": 2, // 现在能直接领的奖励数（每日登录、达标奖、邀请），首页入口红点用
   "daily": { "amount": 10000, "enabled": true, "claimable": true, "nextAt": 1798050600000 },
   "video": {
     "enabled": true,
-    "reward": 20000,
-    "perDay": 5,
-    "done": 1,
+    "longReward": 20000,
+    "shortReward": 10000, // 没有这类视频时为 null
     "minSec": 30,
+    "perDay": 30,
+    "done": 6,
+    "goals": [
+      { "count": 5, "reward": 50000, "claimed": false, "ready": true },
+      { "count": 10, "reward": 100000, "claimed": false, "ready": false },
+    ],
     "allowed": true,
     "nextAt": 1798050600000,
   },
@@ -68,6 +74,10 @@
 
 `{ granted: true, amount, balance, done, perDay }` 或 `{ granted: false, reason: "too_soon" | "limit" | "already" | "expired" | "busy", waitMs? }`。
 
+### `POST /v1/tasks/video/goal`　`{ "count": 5 }`
+
+领当天累计达标奖。`{ granted: true, amount, balance, nextAt }` 或 `{ granted: false, reason: "not_yet" | "already" }`。
+
 ### `POST /v1/tasks/invite/bind`　`{ "code": "<玩家ID>", "dev"? }`
 
 被邀请的新账号调（大厅在网址带 `?inv=<玩家ID>` 时自动调）。游客也能先绑，注册后才算数。返回 `{ bound: true }` 或 `{ bound: false, reason: "unknown" | "self" | "too_old" | "already" | "disabled" }`。
@@ -87,6 +97,8 @@
 
 - `PUT /v1/admin/settings/tasks`，字段见 `TaskSettings`（`services/sun-api/src/settings.ts`）。视频地址必须是 https。
 - 视频用短剧站已有的视频地址，只引用，不改动短剧站资源（用户 2026-12-22）。
+
+每个视频带时长 `sec`（后台填地址时自动识别），决定按长视频还是短视频算。
 
 ## 以后
 

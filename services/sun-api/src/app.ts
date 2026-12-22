@@ -94,6 +94,7 @@ import {
   claimDailyTask,
   claimInvites,
   claimVideo,
+  claimVideoGoal,
   cleanDev,
   startVideo,
   taskList,
@@ -631,7 +632,7 @@ export function createApp() {
     const now = Date.now();
     const userId = c.get('userId');
     const b = await body(c);
-    await enforce(c.env.DB, `task-video:user:${userId}`, 20, 600, now);
+    await enforce(c.env.DB, `task-video:user:${userId}`, 90, 600, now);
     return c.json(await startVideo(c.env, userId, b.videoId, now));
   });
 
@@ -641,6 +642,15 @@ export function createApp() {
     const b = await body(c);
     await enforce(c.env.DB, `task-claim:user:${userId}`, 30, 60, now);
     return c.json(await claimVideo(c.env, userId, str(b.watchId, 'watchId', 100), now));
+  });
+
+  /** 当天看视频累计达标奖 */
+  app.post('/v1/tasks/video/goal', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const b = await body(c);
+    await enforce(c.env.DB, `task-claim:user:${userId}`, 30, 60, now);
+    return c.json(await claimVideoGoal(c.env, userId, int(b.count, 'count', 1, 500), now));
   });
 
   /** 新账号绑定邀请人（落地链接带 ?inv=<玩家ID>） */

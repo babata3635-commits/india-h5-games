@@ -142,18 +142,25 @@ export interface TaskVideo {
   /** 封面图（https，可空） */
   poster: string;
   title: string;
-  /** 看完后「去看完整剧」跳转的地址（https，可空） */
+  /** 看完后跳转的地址（https，可空） */
   link: string;
+  /** 视频时长（秒，后台填地址时自动识别）：达到 videoMinSec 算长视频，不到的算短视频 */
+  sec: number;
   enabled: boolean;
 }
 
 /** 任务大厅（docs/contracts/tasks.md）。每日登录的金额在 economy.dailyLogin。 */
 export interface TaskSettings {
-  /** 看一次视频的奖励。0 = 关掉这个任务 */
+  /** 看一次长视频（时长 ≥ videoMinSec）的奖励 */
   videoReward: number;
-  videoPerDay: number;
-  /** 看满多少秒才能领 */
+  /** 长视频看满多少秒才能领 */
   videoMinSec: number;
+  /** 看完一次短视频（时长 < videoMinSec，要看完整条）的奖励 */
+  videoShortReward: number;
+  /** 每人每天最多几次（长短合计）。0 = 关掉这个任务 */
+  videoPerDay: number;
+  /** 当天累计看满 count 次另给 reward，每档每天领一次 */
+  videoGoals: { count: number; reward: number }[];
   /** 游客也能看视频领奖励（默认不能，推动注册） */
   videoGuests: boolean;
   videos: TaskVideo[];
@@ -189,8 +196,13 @@ export const DEFAULTS = {
   } as EconomySettings,
   tasks: {
     videoReward: 20_000,
-    videoPerDay: 5,
     videoMinSec: 30,
+    videoShortReward: 10_000,
+    videoPerDay: 30,
+    videoGoals: [
+      { count: 5, reward: 50_000 },
+      { count: 10, reward: 100_000 },
+    ],
     videoGuests: false,
     videos: [],
     inviteReward: 50_000,
@@ -297,6 +309,21 @@ function parseCreatives(list: unknown): AdCreative[] {
   });
 }
 
+function parseGoals(list: unknown, perDay: number): TaskSettings['videoGoals'] {
+  if (!Array.isArray(list) || list.length > 10) throw bad('videoGoals must be a list (max 10)');
+  const goals = list.map((g, i) => {
+    const x = (g ?? {}) as Record<string, unknown>;
+    return {
+      // 档位不能超过每天次数，否则永远达不到
+      count: intIn(x.count, `videoGoals[${i}].count`, 1, Math.max(1, perDay)),
+      reward: intIn(x.reward, `videoGoals[${i}].reward`, 1, 10_000_000),
+    };
+  });
+  if (new Set(goals.map((g) => g.count)).size !== goals.length)
+    throw bad('videoGoals must have different counts');
+  return goals.sort((a, b) => a.count - b.count);
+}
+
 function parseVideos(list: unknown): TaskVideo[] {
   if (!Array.isArray(list) || list.length > 50) throw bad('videos must be a list (max 50)');
   const seen = new Set<string>();
@@ -312,6 +339,7 @@ function parseVideos(list: unknown): TaskVideo[] {
       poster: httpsUrl(x.poster, `videos[${i}].poster`, true),
       title,
       link: httpsUrl(x.link, `videos[${i}].link`, true),
+      sec: intIn(x.sec ?? 30, `videos[${i}].sec`, 5, 7200),
       enabled: x.enabled === undefined ? true : boolOf(x.enabled, `videos[${i}].enabled`),
     };
   });
@@ -356,8 +384,10 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
   if (key === 'tasks') {
     return {
       videoReward: intIn(o.videoReward, 'videoReward', 0, 10_000_000),
-      videoPerDay: intIn(o.videoPerDay, 'videoPerDay', 0, 100),
       videoMinSec: intIn(o.videoMinSec, 'videoMinSec', 5, 600),
+      videoShortReward: intIn(o.videoShortReward, 'videoShortReward', 0, 10_000_000),
+      videoPerDay: intIn(o.videoPerDay, 'videoPerDay', 0, 500),
+      videoGoals: parseGoals(o.videoGoals, Number(o.videoPerDay)),
       videoGuests: boolOf(o.videoGuests, 'videoGuests'),
       videos: parseVideos(o.videos),
       inviteReward: intIn(o.inviteReward, 'inviteReward', 0, 10_000_000),

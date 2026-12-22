@@ -1,10 +1,12 @@
 -- 任务大厅（docs/contracts/tasks.md）：看视频、邀请好友。奖励本身走 ledger（type='bonus'），这里只记过程。
 
--- 看视频：开始看时记一行，满 minSec 秒后才能领。claimed_at 不为空 = 已领。
+-- 看视频：开始看时记一行（要看几秒、给多少也在这时定下），满 min_sec 秒后才能领。claimed_at 不为空 = 已领。
 CREATE TABLE task_watches (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users (id),
   video_id TEXT NOT NULL,
+  min_sec INTEGER NOT NULL,
+  reward INTEGER NOT NULL,
   started_at INTEGER NOT NULL,
   claimed_at INTEGER
 );
