@@ -27,9 +27,16 @@ describe("人气展示", () => {
     const games = [{ slug: "jet", title: "Jugaad Jet" }, { slug: "diya", title: "Diya Glow" }] as GameDefinition[];
     for (let i = 0; i < 200; i++) {
       const e = hypeEvent(i, games)!;
-      if (e.kind !== "vip") expect(["jet", "diya"]).toContain(e.game.slug);
+      if (e.kind !== "rank") expect(["jet", "diya"]).toContain(e.game.slug);
       else expect(e.level).toBeGreaterThanOrEqual(2);
     }
     expect(hypeEvent(1, [])).toBeNull();
+  });
+  it("关卡不超过游戏实际关数；没有关卡的游戏只显示开始玩", () => {
+    const only = (slug: string) => Array.from({ length: 500 }, (_, i) => hypeEvent(i, [{ slug } as GameDefinition])!);
+    const levels = only("bhoot").flatMap((e) => (e.kind === "level" ? [e.level] : []));
+    expect(levels.length).toBeGreaterThan(0);
+    expect(Math.max(...levels)).toBeLessThanOrEqual(30);
+    expect(only("carrom").some((e) => e.kind === "level")).toBe(false);
   });
 });

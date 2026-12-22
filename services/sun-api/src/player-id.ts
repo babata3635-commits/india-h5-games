@@ -24,7 +24,7 @@ export function checkPlayerId(input: unknown): string {
 
 function randomPlayerId(): string {
   const b = crypto.getRandomValues(new Uint32Array(1))[0]!;
-  // 999xxxxx 留给人气展示的虚拟玩家（src/hype.ts），真实玩家不分这一段
+  // 999xxxxx 以前是消耗榜虚拟玩家用的号段（12-22 随消耗榜取消），仍不分给真实玩家
   return String(10_000_000 + (b % 89_900_000));
 }
 
