@@ -7,6 +7,7 @@ import { useUI } from "@/lib/ui";
 import { getFavorites, recordPlay, toggleFavorite, useStore } from "@/lib/store";
 import { SunMark } from "@/components/SunMark";
 import { PlayingBadge } from "@/components/HypeBits";
+import { isNewGame } from "@/lib/game-art";
 
 /** 封面：有图用图，图缺失或加载失败时退回渐变加表情。 */
 export function GameCover({ game, className = "", eager = false }: { game: GameDefinition; className?: string; eager?: boolean }) {
@@ -36,6 +37,28 @@ export function OriginalBadge({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#ffd76a] to-[#ff9a3d] px-2 py-[3px] text-[10px] font-black uppercase tracking-wide text-[#3a1d00] shadow-[0_2px_10px_rgba(255,170,60,.45)] ${className}`}>
       <SunIcon className="h-3 w-3" />{t("originalBadge")}
+    </span>
+  );
+}
+
+/** 新上架角标：和 Original 同尺寸同圆角，用站内粉色，跟金色 Original 并排时一眼能分开。 */
+export function NewBadge({ className = "" }: { className?: string }) {
+  const { t } = useI18n();
+  return (
+    <span className={`k24-new-badge inline-flex items-center rounded-full bg-gradient-to-r from-[#ff7eb6] to-[#e755a7] px-2 py-[3px] text-[10px] font-black uppercase tracking-wide text-white shadow-[0_2px_10px_rgba(231,85,167,.5)] ${className}`}>
+      {t("newBadge")}
+    </span>
+  );
+}
+
+/** 卡片左上角的角标组：Original 在上，New 在下。 */
+export function CardBadges({ game, className = "", end = false }: { game: GameDefinition; className?: string; end?: boolean }) {
+  const fresh = isNewGame(game.slug);
+  if (!game.exclusive && !fresh) return null;
+  return (
+    <span className={`pointer-events-none flex flex-col gap-1 ${end ? "items-end" : "items-start"} ${className}`}>
+      {game.exclusive && <OriginalBadge />}
+      {fresh && <NewBadge />}
     </span>
   );
 }
@@ -83,7 +106,7 @@ export default function GameCard({ game, variant = "grid", eager }: Props) {
             <span className="shrink-0 rounded-full bg-gradient-to-r from-[#ffd76a] to-[#ff8f3a] px-4 py-2 text-xs font-black text-[#3a1d00] shadow-[0_4px_16px_rgba(255,160,60,.4)]">{t("play")}</span>
           </div>
         </Link>
-        <OriginalBadge className="absolute left-2.5 top-2.5" />
+        <CardBadges game={game} className="absolute left-2.5 top-2.5" />
         <FavButton game={game} className="absolute right-2.5 top-2.5" />
       </div>
     );
@@ -104,7 +127,7 @@ export default function GameCard({ game, variant = "grid", eager }: Props) {
           </div>
         </div>
       </Link>
-      {game.exclusive && <OriginalBadge className="absolute left-2 top-2" />}
+      <CardBadges game={game} className="absolute left-2 top-2" />
       <FavButton game={game} className="absolute right-2 top-2 h-7 w-7" />
     </div>
   );

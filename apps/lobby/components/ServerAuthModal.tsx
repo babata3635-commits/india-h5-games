@@ -8,6 +8,8 @@ import { useI18n } from "@/lib/i18n";
 import { useUI, type AuthOpen } from "@/lib/ui";
 import { authMethods, googleSignIn, passwordLogin, passwordRegister, sendOtp, verifyOtp, type ApiFail, type AuthMethods, type OtpChannel, type SignIn } from "@/lib/account";
 import { celebrate } from "@/components/CoinBurst";
+import { cleanLogin, cleanUsername, passwordOk, usernameProblem } from "@/lib/auth-rules";
+import { SafeInput } from "@/components/SafeInput";
 import { SunMark } from "@/components/SunMark";
 
 type GoogleId = {
@@ -35,11 +37,14 @@ type Via = "sms" | "whatsapp";
 const formatId = (id: string) => `${id.slice(0, 4)} ${id.slice(4)}`;
 const inputCls = "w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]";
 
-function PasswordInput({ value, onChange, placeholder, autoComplete, name, autoFocus, t }: { value: string; onChange: (v: string) => void; placeholder: string; autoComplete: string; name: string; autoFocus?: boolean; t: (k: "showPw" | "hidePw") => string }) {
+/** 手机键盘弹出时窗口很矮，出错提示可能在下面看不到：一出现就滚进来 */
+const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
+
+function PasswordInput({ onText, placeholder, autoComplete, name, autoFocus, t }: { onText: (v: string) => void; placeholder: string; autoComplete: string; name: string; autoFocus?: boolean; t: (k: "showPw" | "hidePw") => string }) {
   const [show, setShow] = useState(false);
   return (
     <div className="flex overflow-hidden rounded-xl border border-[#3b2d60] bg-[#0f0b15] focus-within:border-[#e755a7]">
-      <input name={name} type={show ? "text" : "password"} autoComplete={autoComplete} autoFocus={autoFocus} value={value} maxLength={64} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full bg-transparent px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88]" />
+      <SafeInput name={name} type={show ? "text" : "password"} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus={autoFocus} onText={onText} placeholder={placeholder} className="w-full bg-transparent px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88]" />
       <button type="button" onClick={() => setShow((v) => !v)} className="px-3 text-xs font-black text-[#aaa0bf] hover:text-white">{show ? t("hidePw") : t("showPw")}</button>
     </div>
   );
@@ -53,12 +58,11 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   const bind = open.mode === "bind";
   const [methods, setMethods] = useState<AuthMethods | null | undefined>(undefined);
   const [channel, setChannel] = useState<Channel>(open.channel === "email" ? "email" : open.channel === "password" ? "password" : "phone");
-  const [pwMode, setPwMode] = useState<"login" | "create">(bind ? "create" : "login");
+  const [pwMode, setPwMode] = useState<"login" | "create">("create");
   const [loginId, setLoginId] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [password2, setPassword2] = useState("");
-  const [created, setCreated] = useState<{ id: string; username: string } | null>(null);
+  const [created, setCreated] = useState<{ id: string; username: string; password: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [via, setVia] = useState<Via>("sms");
   const [phone, setPhone] = useState("");
@@ -111,7 +115,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
       case "USERNAME_TAKEN": return t("usernameTaken");
       case "BAD_REQUEST":
         if (channel === "password") {
-          if (f.message?.includes("simple")) return t("pwSimple");
+          if (f.message?.includes("player id")) return t("usernameLikeId");
           if (f.message?.startsWith("username")) return t("usernameRule");
           if (f.message?.startsWith("enter")) return t("idInvalid");
           return t("pwLength");
@@ -134,7 +138,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     }
     if (r.loginId && channel === "password") {
       // 新建了 ID：先让玩家记下 ID 再关窗口
-      setCreated({ id: r.loginId, username: pwMode === "create" ? username.trim() : "" });
+      setCreated({ id: r.loginId, username: cleanUsername(username), password });
       if (r.merged > 0) celebrate(r.merged);
       toast(r.linked ? t("authLinked") : r.upgraded ? t("authUpgraded") : t("authCreated"));
       return;
@@ -151,19 +155,16 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     e.preventDefault();
     setError("");
     if (pwMode === "login") {
-      const v = loginId.trim();
-      const id = v.replace(/[\s-]/g, "");
-      const login = /^[1-9]\d{7}$/.test(id) ? id : /^[a-zA-Z][a-zA-Z0-9_]{3,15}$/.test(v) ? v : "";
+      const login = cleanLogin(loginId);
       if (!login) { setError(t("idInvalid")); return; }
       if (!password) { setError(t("pwWrong")); return; }
       void finish(passwordLogin(login, password));
       return;
     }
-    const name = username.trim();
-    if (!/^[a-zA-Z][a-zA-Z0-9_]{3,15}$/.test(name)) { setError(t("usernameRule")); return; }
-    if (password.length < 8 || password.length > 64) { setError(t("pwLength")); return; }
-    if (/^\d+$/.test(password) || /^(.)\1+$/.test(password)) { setError(t("pwSimple")); return; }
-    if (password !== password2) { setError(t("pwMismatch")); return; }
+    const name = cleanUsername(username);
+    const problem = usernameProblem(name);
+    if (problem) { setError(t(problem)); return; }
+    if (!passwordOk(password)) { setError(t("pwLength")); return; }
     void finish(passwordRegister(password, name));
   }
 
@@ -241,6 +242,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
                 {created.username && <div className="mb-3 text-lg font-black text-white" data-testid="created-username">@{created.username}</div>}
                 <div className="text-[11px] font-bold uppercase tracking-widest text-[#aaa0bf]">{t("loginIdLabel")}</div>
                 <div data-testid="created-id" className="mt-1 font-mono text-3xl font-black tracking-[.2em] text-white">{formatId(created.id)}</div>
+                <div className="mt-3 text-sm text-[#aaa0bf]">{t("passwordLabel")}: <span className="break-all font-mono font-black text-white" data-testid="created-password">{created.password}</span></div>
                 <button type="button" onClick={() => void copyId()} className="mt-3 rounded-full border border-[#f6c453]/60 px-4 py-1.5 text-xs font-black text-[#f6c453]">{copied ? `✓ ${t("copied")}` : t("copy")}</button>
               </div>
               <p className="mt-3 rounded-xl bg-[#2a1220] p-3 text-xs font-bold leading-5 text-[#ffb3c7]">⚠️ {t("idCreatedWarn")}</p>
@@ -258,37 +260,40 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
                 </div>
               )}
               {channel === "password" ? (
-                <form className="mt-4 space-y-3" onSubmit={submitPassword}>
+                <form key={pwMode} className="mt-4 space-y-3" onSubmit={submitPassword}>
+                  {!bind && (
+                    <div className="grid grid-cols-2 border-b border-[#3b2d60]" role="tablist">
+                      {(["create", "login"] as const).map((m) => (
+                        <button key={m} type="button" role="tab" aria-selected={pwMode === m} data-testid={`pw-mode-${m}`} onClick={() => { if (m === pwMode) return; setPwMode(m); setError(""); setPassword(""); }} className={`-mb-px border-b-2 py-2.5 text-sm font-black ${pwMode === m ? "border-[#f6c453] text-white" : "border-transparent text-[#8f83a8]"}`}>{m === "create" ? t("signUpNow") : t("logIn")}</button>
+                      ))}
+                    </div>
+                  )}
                   {pwMode === "login" ? (
                     <>
-                      <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus value={loginId} maxLength={16} onChange={(e) => { setLoginId(e.target.value); setError(""); }} placeholder={t("loginPh")} className={inputCls} />
-                      <PasswordInput name="password" autoComplete="current-password" value={password} onChange={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordLabel")} t={t} />
+                      <SafeInput name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus initial={loginId} onText={(v) => { setLoginId(v); setError(""); }} placeholder={t("loginPh")} className={inputCls} />
+                      <PasswordInput name="password" autoComplete="current-password" onText={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordLabel")} t={t} />
                     </>
                   ) : (
                     <>
                       <p className="text-xs leading-5 text-[#aaa0bf]">{bind ? t("addIdHint") : t("createIdHint")}</p>
-                      <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus maxLength={16} value={username} onChange={(e) => { setUsername(e.target.value.replace(/\s/g, "")); setError(""); }} placeholder={t("usernamePh")} className={inputCls} />
-                      <PasswordInput name="new-password" autoComplete="new-password" value={password} onChange={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordPh")} t={t} />
-                      <PasswordInput name="confirm-password" autoComplete="new-password" value={password2} onChange={(v) => { setPassword2(v); setError(""); }} placeholder={t("passwordConfirmPh")} t={t} />
+                      <SafeInput name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus initial={username} onText={(v) => { setUsername(v); setError(""); }} placeholder={t("usernamePh")} className={inputCls} />
+                      <PasswordInput name="new-password" autoComplete="new-password" onText={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordPh")} t={t} />
                     </>
                   )}
-                  {error && <p role="alert" className="text-xs font-bold text-[#ff7a9a]">{error}</p>}
+                  {error && <p role="alert" ref={reveal} className="text-xs font-bold text-[#ff7a9a]">{error}</p>}
                   <button disabled={busy} className={primaryBtn}>{busy ? "…" : pwMode === "login" ? t("logIn") : t("createIdBtn")}</button>
-                  {!bind && (
-                    <button type="button" onClick={() => { setPwMode(pwMode === "login" ? "create" : "login"); setError(""); setPassword(""); setPassword2(""); }} className="w-full text-center text-xs font-black text-[#ff6ec7]">{pwMode === "login" ? t("noIdYet") : t("haveId")}</button>
-                  )}
                 </form>
               ) : (
               <form className="mt-4" onSubmit={(e) => void send(e, channel === "phone" && !methods?.phone ? "whatsapp" : "sms")}>
                 {channel === "phone" ? (
                   <div className="flex overflow-hidden rounded-xl border border-[#3b2d60] bg-[#0f0b15] focus-within:border-[#e755a7]">
                     <span className="grid place-items-center border-r border-[#3b2d60] px-3 text-sm font-black text-white">🇮🇳 +91</span>
-                    <input name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" autoFocus value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d\s]/g, "").slice(0, 12))} placeholder={t("phonePh")} className="w-full bg-transparent px-3 py-3 text-base text-white outline-none placeholder:text-[#756b88]" />
+                    <SafeInput name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" autoFocus initial={phone} onText={setPhone} placeholder={t("phonePh")} className="w-full bg-transparent px-3 py-3 text-base text-white outline-none placeholder:text-[#756b88]" />
                   </div>
                 ) : (
-                  <input name="email" type="email" autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("emailPh")} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+                  <SafeInput name="email" type="email" autoComplete="email" autoFocus initial={email} onText={setEmail} placeholder={t("emailPh")} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
                 )}
-                {error && <p role="alert" className="mt-2 text-xs font-bold text-[#ff7a9a]">{error}</p>}
+                {error && <p role="alert" ref={reveal} className="mt-2 text-xs font-bold text-[#ff7a9a]">{error}</p>}
                 {channel === "phone" && methods?.phone && methods.whatsapp ? (
                   <>
                     <button disabled={busy || cooldown > 0} className={primaryBtn}>{busy ? "…" : cooldown > 0 ? fmt(t("resendIn"), { s: cooldown }) : t("sendSms")}</button>
@@ -317,7 +322,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
                   ))}
                 </span>
               </label>
-              {error && <p role="alert" className="mt-2 text-xs font-bold text-[#ff7a9a]">{error}</p>}
+              {error && <p role="alert" ref={reveal} className="mt-2 text-xs font-bold text-[#ff7a9a]">{error}</p>}
               <button disabled={busy || code.length !== 6} onClick={() => void finish(verifyOtp(otp.id, code))} className={primaryBtn}>{busy ? "…" : t("verify")}</button>
               <button disabled={busy || cooldown > 0} onClick={() => void send()} className="mt-3 w-full text-center text-xs font-black text-[#aaa0bf] disabled:opacity-60">{cooldown > 0 ? fmt(t("resendIn"), { s: cooldown }) : `↻ ${t("resend")}`}</button>
             </div>

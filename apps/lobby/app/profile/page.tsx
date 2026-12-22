@@ -10,6 +10,8 @@ import { LANGS, useI18n, type Lang } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
 import { VipAvatar, VipTag } from "@/components/VipBadge";
+import { cleanUsername, passwordOk, usernameProblem } from "@/lib/auth-rules";
+import { SafeInput } from "@/components/SafeInput";
 import { VipCard } from "@/components/VipCard";
 import { LeaderRewards } from "@/components/LeaderRewards";
 import { getAccountUser, getBalance, getVip, getFavorites, getHistory, getTransactions, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
@@ -106,8 +108,9 @@ function UsernameDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const v = name.trim();
-    if (!/^[a-zA-Z][a-zA-Z0-9_]{3,15}$/.test(v)) { setErr(t("usernameRule")); return; }
+    const v = cleanUsername(name);
+    const problem = usernameProblem(v);
+    if (problem) { setErr(t(problem)); return; }
     setBusy(true);
     const r = await setUsername(v);
     setBusy(false);
@@ -120,7 +123,7 @@ function UsernameDialog({ onClose }: { onClose: () => void }) {
       <form onSubmit={submit} className="w-full max-w-md rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#1f1730] to-[#120d19] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-lg font-black text-white">👤 {t("setUsername")}</h2>
         <p className="mt-1 text-xs leading-5 text-[#aaa0bf]">{t("usernameHint")}</p>
-        <input name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} autoFocus maxLength={16} value={name} onChange={(e) => { setName(e.target.value.replace(/\s/g, "")); setErr(""); }} placeholder={t("usernamePh")} className="mt-4 w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+        <SafeInput name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus onText={(v) => { setName(v); setErr(""); }} placeholder={t("usernamePh")} className="mt-4 w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
         {err && <p role="alert" className="mt-2 text-xs font-bold text-[#ff7a9a]">{err}</p>}
         <div className="mt-5 grid grid-cols-2 gap-3">
           <button type="button" onClick={onClose} className="rounded-xl border border-[#3b2d60] py-3 text-sm font-black text-white">{t("cancel")}</button>
@@ -141,13 +144,12 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setErr("");
-    if (newPw.length < 8 || newPw.length > 64) { setErr(t("pwLength")); return; }
-    if (/^\d+$/.test(newPw) || /^(.)\1+$/.test(newPw)) { setErr(t("pwSimple")); return; }
+    if (!passwordOk(newPw)) { setErr(t("pwLength")); return; }
     setBusy(true);
     const r = await changePassword(oldPw, newPw);
     setBusy(false);
     if (!r.ok) {
-      setErr(r.code === "PASSWORD_WRONG" ? t("pwOldWrong") : r.code === "RATE_LIMITED" ? t("tooMany") : r.code === "BAD_REQUEST" ? (r.message?.includes("simple") ? t("pwSimple") : t("pwLength")) : t("netError"));
+      setErr(r.code === "PASSWORD_WRONG" ? t("pwOldWrong") : r.code === "RATE_LIMITED" ? t("tooMany") : r.code === "BAD_REQUEST" ? t("pwLength") : t("netError"));
       return;
     }
     toast(t("passwordChanged"));

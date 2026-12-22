@@ -10,7 +10,8 @@
     "preview": "vite preview --port 5199 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "sim": "vite-node tools/sim.ts"
+    "sim": "vite-node tools/sim.ts",
+    "difficulty": "vite-node tools/difficulty.ts"
   },
   "dependencies": {
     "@khelo/sun-sdk": "workspace:*",

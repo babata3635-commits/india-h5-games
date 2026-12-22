@@ -142,6 +142,8 @@ export class GameScene extends Phaser.Scene {
   private brickPacks = 0;
   private shields = 0;
   private revives = 0;
+  /** 正在等扣费结果：对局停住，也不接受第二次购买 */
+  private buying = false;
 
   // 输入
   private drag: { cell: number; from: number; moved: boolean; x: number; y: number } | null = null;
@@ -174,6 +176,7 @@ export class GameScene extends Phaser.Scene {
     this.brickPacks = 0;
     this.shields = 0;
     this.revives = 0;
+    this.buying = false;
     this.trees = new Map();
     this.houses = new Map();
     this.sites = new Map();
@@ -224,6 +227,8 @@ export class GameScene extends Phaser.Scene {
     this.buildHud();
     this.buildToolbar();
     this.bindInput();
+    // 雨声是循环音：中途退出 / 重开也要停
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.rainSnd?.destroy());
 
     // 近景：两角垂下的树枝花环；四角压暗；光尘 + 花瓣
     this.add
@@ -887,7 +892,7 @@ export class GameScene extends Phaser.Scene {
     const goal = this.P.goal;
     this.dayText.setText(
       goal.kind === 'days'
-        ? `${t('gaon.day', { n: num(w.day) })} / ${num(goal.days)}`
+        ? `${t('gaon.day', { n: num(Math.min(w.day, goal.days)) })} / ${num(goal.days)}`
         : t('gaon.day', { n: num(w.day) }),
     );
     this.goalText.setText(
@@ -1017,7 +1022,7 @@ export class GameScene extends Phaser.Scene {
       if (this.P.monsoonFirst) {
         this.shieldChip = itemChip(
           this,
-          W - 160,
+          W - 196,
           ry - 6,
           'shield',
           undefined,
@@ -1411,7 +1416,7 @@ export class GameScene extends Phaser.Scene {
 
   override update(_t: number, dms: number) {
     const dt = Math.min(dms / 1000, 0.1);
-    if (!this.ended && !this.cardLayer && this.w.state === 'play') {
+    if (!this.ended && !this.cardLayer && !this.buying && this.w.state === 'play') {
       const evs = this.w.step(dt * this.speed);
       for (const e of evs) this.onEvent(e, false);
     }
@@ -1916,11 +1921,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async buyBricks() {
-    if (this.brickPacks >= MAX_BRICK_PACKS || this.ended) return;
-    const prev = this.speed;
-    this.speed = 0;
+    if (this.buying || this.brickPacks >= MAX_BRICK_PACKS || this.ended) return;
+    this.buying = true;
     const r = await spend('extra_moves');
-    this.speed = prev;
+    this.buying = false;
     if (r === 'ok') {
       this.brickPacks++;
       this.w.extraRoads();
@@ -1932,11 +1936,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async buyShield() {
-    if (this.shields >= MAX_SHIELDS || this.ended || this.w.s.monsoon.shield) return;
-    const prev = this.speed;
-    this.speed = 0;
+    if (this.buying || this.shields >= MAX_SHIELDS || this.ended || this.w.s.monsoon.shield) return;
+    this.buying = true;
     const r = await spend('shield');
-    this.speed = prev;
+    this.buying = false;
     if (r === 'ok' && this.w.monsoonShield()) {
       this.shields++;
       Sfx.play('sun_spend');

@@ -95,6 +95,8 @@ export function parseAttribution(v: unknown, now: number): Attribution | null {
 export const istDay = (ms: number) => new Date(ms + 5.5 * 3_600_000).toISOString().slice(0, 10);
 
 const NEW_ACCOUNT_MS = 7 * 86_400_000;
+/** 建档后多久内还能补像素 ID */
+const LATE_IDS_MS = 30 * 60_000;
 
 /** 记首次来源：已经有的不覆盖；7 天前建的老账号不记。返回这个账号的（来源, 广告系列）。 */
 export async function saveAttribution(
@@ -104,8 +106,10 @@ export async function saveAttribution(
   userAgent: string,
   now: number,
 ): Promise<{ source: string; campaign: string }> {
-  if (a) {
-    await db
+  if (!a) return sourceOf(db, userId);
+  // 三条一次发给 D1：建档（已有就跳过）、补像素 ID、读来源
+  const res = await db.batch<{ source: string; campaign: string }>([
+    db
       .prepare(
         `INSERT OR IGNORE INTO attribution
            (user_id, source, medium, campaign, content, term, click_type, click_id, fbp, fbc, ga_cid, ttp,
@@ -132,18 +136,44 @@ export async function saveAttribution(
         a.firstSeen,
         now,
         now - NEW_ACCOUNT_MS,
+      ),
+    // 像素脚本常常比第一次上报晚到：建档后 30 分钟内，同一次点击进来的可以把空着的浏览器 ID 补上。
+    // 来源、广告系列、已有的 ID 都不改。
+    db
+      .prepare(
+        `UPDATE attribution SET
+           fbp = CASE WHEN fbp = '' THEN ?2 ELSE fbp END,
+           fbc = CASE WHEN fbc = '' THEN ?3 ELSE fbc END,
+           ga_cid = CASE WHEN ga_cid = '' THEN ?4 ELSE ga_cid END,
+           ttp = CASE WHEN ttp = '' THEN ?5 ELSE ttp END
+         WHERE user_id = ?1 AND source = ?6 AND click_id = ?7 AND user_agent = ?8 AND created_at > ?9
+           AND ((fbp = '' AND ?2 <> '') OR (fbc = '' AND ?3 <> '') OR (ga_cid = '' AND ?4 <> '') OR (ttp = '' AND ?5 <> ''))`,
       )
-      .run();
-  }
-  return sourceOf(db, userId);
+      .bind(
+        userId,
+        a.fbp,
+        a.fbc,
+        a.gaCid,
+        a.ttp,
+        a.source,
+        a.clickId,
+        clean(userAgent, 400),
+        now - LATE_IDS_MS,
+      ),
+    db.prepare(SOURCE_SQL).bind(userId),
+  ]);
+  return res[2]?.results[0] ?? NO_SOURCE;
 }
+
+const SOURCE_SQL = 'SELECT source, campaign FROM attribution WHERE user_id = ?';
+const NO_SOURCE = { source: 'unknown', campaign: '' };
 
 async function sourceOf(db: D1Database, userId: string) {
   const row = await db
-    .prepare('SELECT source, campaign FROM attribution WHERE user_id = ?')
+    .prepare(SOURCE_SQL)
     .bind(userId)
     .first<{ source: string; campaign: string }>();
-  return row ?? { source: 'unknown', campaign: '' };
+  return row ?? NO_SOURCE;
 }
 
 export interface CountedEvent {

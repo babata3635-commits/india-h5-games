@@ -6,9 +6,9 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { Slide } from "@/lib/screen-ads";
 
-type Props = { slides: Slide[]; rotateSec: number; variant: "bar" | "side"; className?: string; testId?: string };
+type Props = { slides: Slide[]; rotateSec: number; variant: "bar" | "side"; className?: string; testId?: string; onClose?: () => void };
 
-export default function ScreenAd({ slides, rotateSec, variant, className = "", testId = "screen-ad" }: Props) {
+export default function ScreenAd({ slides, rotateSec, variant, className = "", testId = "screen-ad", onClose }: Props) {
   const { t } = useI18n();
   const [i, setI] = useState(0);
   const n = slides.length;
@@ -63,6 +63,10 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
         <span className={`pointer-events-none absolute flex gap-1 ${bar ? "bottom-1 left-1/2 -translate-x-1/2" : "left-1/2 top-2 -translate-x-1/2"}`}>
           {slides.map((s, k) => <i key={s.id} className={`block h-1.5 w-1.5 rounded-full ${k === cur ? "bg-white" : "bg-white/40"}`} />)}
         </span>
+      )}
+      {/* 关掉广告（用户 12-21 要求）：点了游戏自动占满屏幕，见 GameStage */}
+      {onClose && (
+        <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }} aria-label={t("adClose")} data-testid={`${testId}-close`} className="absolute right-1 top-1 z-10 grid h-6 w-6 place-items-center rounded-full bg-black/65 text-sm font-black leading-none text-white ring-1 ring-white/30 hover:bg-black/85">×</button>
       )}
     </div>
   );

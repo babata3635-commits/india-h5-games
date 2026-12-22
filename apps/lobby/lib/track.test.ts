@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLanding, quietPath } from "./track";
+import { attributionGap, parseLanding, quietPath } from "./track";
 
 const NOW = 1_766_300_000_000;
 const HOST = "sunqq.app";
@@ -32,5 +32,15 @@ describe("quietPath", () => {
     expect(quietPath("/game/chakka")).toBe(false);
     expect(quietPath("/r/mines")).toBe(true);
     expect(quietPath("/")).toBe(false);
+  });
+});
+
+describe("attributionGap", () => {
+  it("wants a re-send until the account is linked, then until _fbp was included", () => {
+    expect(attributionGap({ token: null, linkedToken: "", linkedFbp: false })).toBe("link");
+    expect(attributionGap({ token: "a", linkedToken: "", linkedFbp: false })).toBe("link");
+    expect(attributionGap({ token: "a", linkedToken: "a", linkedFbp: false })).toBe("fbp");
+    expect(attributionGap({ token: "a", linkedToken: "a", linkedFbp: true })).toBeNull();
+    expect(attributionGap({ token: "b", linkedToken: "a", linkedFbp: true })).toBe("link");
   });
 });
