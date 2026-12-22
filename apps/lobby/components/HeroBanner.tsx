@@ -36,7 +36,7 @@ function KeyArt() {
       <defs>
         <radialGradient id="ka-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#ff6ec7" stopOpacity=".6" /><stop offset="1" stopColor="#ff6ec7" stopOpacity="0" /></radialGradient>
         <linearGradient id="ka-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff2b0" /><stop offset=".5" stopColor="#ffc93d" /><stop offset="1" stopColor="#f08a1c" /></linearGradient>
-        <linearGradient id="ka-card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7c3bd6" /><stop offset="1" stopColor="#e755a7" /></linearGradient>
+        <linearGradient id="ka-card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7c3bd6" /><stop offset="1" stopColor="#ff8a1f" /></linearGradient>
       </defs>
       <circle cx="230" cy="150" r="150" fill="url(#ka-glow)" />
       <g transform="rotate(-10 230 150)">
@@ -74,7 +74,7 @@ function CoinArt() {
   return (
     <svg viewBox="0 0 400 300" className="h-full w-full" aria-hidden>
       <defs>
-        <radialGradient id="ca-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#f6c453" stopOpacity=".65" /><stop offset="1" stopColor="#f6c453" stopOpacity="0" /></radialGradient>
+        <radialGradient id="ca-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#ffc93c" stopOpacity=".65" /><stop offset="1" stopColor="#ffc93c" stopOpacity="0" /></radialGradient>
         <linearGradient id="ca-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff2b0" /><stop offset=".5" stopColor="#ffc93d" /><stop offset="1" stopColor="#f08a1c" /></linearGradient>
       </defs>
       <circle cx="235" cy="150" r="155" fill="url(#ca-glow)" />
@@ -117,7 +117,7 @@ export default function HeroBanner() {
   const originals = featuredFirst(forShell(allGames, inApp).filter((g) => g.exclusive && g.banner && !HERO_HIDDEN_SLUGS.includes(g.slug))).map(gameSlide);
   const promos: Slide[] = [
     { key: "drama", badge: t("heroDramaBadge"), title: t("heroDramaTitle"), sub: t("heroDramaSub"), cta: t("heroDramaCta"), href: "/recharge#redeem", glow: "#ff6ec7", bg: "linear-gradient(120deg,#2a0f3d 0%,#5a1f6e 50%,#1a0f2b 100%)", art: <KeyArt /> },
-    { key: "first", badge: t("heroFirstBadge"), title: t("heroFirstTitle"), sub: t("heroFirstSub"), cta: t("heroFirstCta"), href: "/recharge", glow: "#f6c453", bg: "linear-gradient(120deg,#3a1f0c 0%,#7a2f3a 50%,#1a1024 100%)", art: <CoinArt /> },
+    { key: "first", badge: t("heroFirstBadge"), title: t("heroFirstTitle"), sub: t("heroFirstSub"), cta: t("heroFirstCta"), href: "/recharge", glow: "#ffc93c", bg: "linear-gradient(120deg,#3a1f0c 0%,#7a2f3a 50%,#1d2b53 100%)", art: <CoinArt /> },
   ];
   // 自研游戏在前，短剧 Key 活动插在第二张之后，首充放最后
   // 主推游戏连续排在最前，短剧 Key 活动插在前三张后面（主推多于 3 款时不把活动挤到太后）
@@ -129,25 +129,25 @@ export default function HeroBanner() {
   return (
     <section className="k24-hero grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]" aria-roledescription="carousel">
       <div
-        className="k24-hero-stage relative overflow-hidden rounded-3xl ring-1 ring-white/10 shadow-[0_18px_50px_rgba(0,0,0,.5)]"
+        className="k24-hero-stage relative overflow-hidden rounded-3xl ring-2 ring-[#ffc93c]/45 shadow-[0_18px_50px_rgba(5,10,30,.55)]"
         onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }}
         onTouchEnd={(e) => { if (touchX.current === null) return; const dx = e.changedTouches[0].clientX - touchX.current; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); touchX.current = null; }}
       >
         <div className="flex transition-transform duration-700 ease-out" style={{ transform: `translateX(-${index * 100}%)` }}>
           {slides.map((s, i) => (
-            <div key={s.key} data-slide={s.key} className="relative h-[228px] w-full shrink-0 sm:h-[340px] lg:h-[396px]" style={{ background: s.bg || "#150f20" }} aria-hidden={i !== index}>
+            <div key={s.key} data-slide={s.key} className="relative h-[228px] w-full shrink-0 sm:h-[340px] lg:h-[396px]" style={{ background: s.bg || "#101c3c" }} aria-hidden={i !== index}>
               {s.image ? (
                 <img src={s.image} alt="" loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} className="absolute inset-0 h-full w-full object-cover object-[68%_center]" />
               ) : (
                 <div className="absolute inset-y-0 right-0 w-[62%] sm:w-[50%]">{s.art}</div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0f0b15] via-[#0f0b15]/55 to-transparent" style={{ width: "72%" }} />
-              <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0f0b15]/80 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0c1530] via-[#0c1530]/55 to-transparent" style={{ width: "72%" }} />
+              <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0c1530]/80 to-transparent" />
               <div className="absolute inset-0 flex max-w-[66%] flex-col justify-end p-4 pb-9 pl-11 sm:max-w-[56%] sm:p-9 sm:pb-12 sm:pl-[4.5rem]">
-                <span className="mb-2 w-fit max-w-full truncate rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#1a1024] sm:text-[11px]" style={{ background: s.image ? "linear-gradient(90deg,#ffd76a,#ff9a3d)" : s.glow }}>{s.badge}</span>
+                <span className="mb-2 w-fit max-w-full truncate rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-[#1d2b53] sm:text-[11px]" style={{ background: s.image ? "linear-gradient(90deg,#ffd76a,#ff9a3d)" : s.glow }}>{s.badge}</span>
                 <h2 className="text-[26px] font-black leading-[1.05] tracking-[-.03em] text-white drop-shadow-[0_2px_10px_rgba(0,0,0,.6)] sm:text-5xl">{s.title}</h2>
-                <p className="mt-1.5 line-clamp-2 text-xs leading-[1.45] text-[#e6dff2] sm:mt-3 sm:text-base">{s.sub}</p>
-                <Link href={s.href} onClick={s.onClick} tabIndex={i === index ? 0 : -1} className="mt-3 flex w-fit items-center gap-1.5 rounded-full bg-gradient-to-r from-[#ffd76a] to-[#ff7eb6] px-5 py-2.5 text-sm font-black text-[#2a0f24] shadow-[0_8px_28px_rgba(255,126,182,.45)] transition-transform hover:scale-105 sm:mt-5 sm:px-7 sm:py-3 sm:text-base">
+                <p className="mt-1.5 line-clamp-2 text-xs leading-[1.45] text-[#e2e8f6] sm:mt-3 sm:text-base">{s.sub}</p>
+                <Link href={s.href} onClick={s.onClick} tabIndex={i === index ? 0 : -1} className="k24-candy mt-3 flex w-fit items-center gap-1.5 px-5 py-2 text-base sm:mt-5 sm:px-7 sm:py-2.5 sm:text-lg">
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden><path d="M7 4.5v15l13-7.5z" /></svg>{s.cta}
                 </Link>
               </div>
@@ -160,7 +160,7 @@ export default function HeroBanner() {
             key={d}
             onClick={() => go(d)}
             aria-label={d < 0 ? "Previous slide" : "Next slide"}
-            className={`absolute top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/25 backdrop-blur transition hover:scale-110 hover:bg-black/65 active:scale-95 sm:h-11 sm:w-11 ${d < 0 ? "left-1.5 sm:left-3" : "right-1.5 sm:right-3"}`}
+            className={`k24-round-btn absolute top-1/2 z-20 !h-8 !w-8 -translate-y-1/2 sm:!h-11 sm:!w-11 ${d < 0 ? "left-1.5 sm:left-3" : "right-1.5 sm:right-3"}`}
           >
             <svg viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d={d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />

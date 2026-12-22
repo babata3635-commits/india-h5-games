@@ -69,17 +69,17 @@ export const CATEGORY_PAGES: CategoryPage[] = [
     category: "Action",
     en: {
       name: "Action",
-      title: "Action Games Online — Play Free Runner & Tower Defence Games",
+      title: "Action Games Online — Play Free Tower Defence & Arcade Games",
       h1: "Free action games online",
-      description: "Play free action games online: street runners, merge tower defence, marble brick breakers and more. Quick rounds that load fast on mobile. No download.",
-      intro: "Run the lanes delivering tiffin, defend a fort gate by merging guards, protect a garden from pests or fire a stream of marbles through a number wall. Our action games are built for one thumb and quick rounds, with levels that ramp up slowly so anyone can start and experts still have something to chase.",
+      description: "Play free action games online: merge tower defence, ghost-busting shooters, marble brick breakers and more. Quick rounds that load fast on mobile. No download.",
+      intro: "Defend a fort gate by merging guards, protect a garden from pests or fire a stream of marbles through a number wall. Our action games are built for one thumb and quick rounds, with levels that ramp up slowly so anyone can start and experts still have something to chase.",
     },
     hi: {
       name: "एक्शन",
-      title: "ऑनलाइन एक्शन गेम — फ्री रनर और टावर डिफ़ेंस गेम",
+      title: "ऑनलाइन एक्शन गेम — फ्री टावर डिफ़ेंस और आर्केड गेम",
       h1: "फ्री ऑनलाइन एक्शन गेम",
-      description: "फ्री एक्शन गेम खेलें: गलियों में दौड़, मर्ज टावर डिफ़ेंस, कंचे से ईंट तोड़ना और बहुत कुछ। मोबाइल पर जल्दी खुलने वाले छोटे राउंड, कोई डाउनलोड नहीं।",
-      intro: "टिफ़िन पहुँचाने गलियों में दौड़ें, सिपाहियों को जोड़कर किले का दरवाज़ा बचाएँ, बगीचे को कीड़ों से बचाएँ या कंचों की बौछार से नंबर वाली दीवार तोड़ें। हमारे एक्शन गेम एक अंगूठे और छोटे राउंड के लिए बने हैं, और लेवल धीरे-धीरे कठिन होते हैं ताकि कोई भी शुरू कर सके।",
+      description: "फ्री एक्शन गेम खेलें: मर्ज टावर डिफ़ेंस, भूत भगाने वाला शूटर, कंचे से ईंट तोड़ना और बहुत कुछ। मोबाइल पर जल्दी खुलने वाले छोटे राउंड, कोई डाउनलोड नहीं।",
+      intro: "सिपाहियों को जोड़कर किले का दरवाज़ा बचाएँ, बगीचे को कीड़ों से बचाएँ या कंचों की बौछार से नंबर वाली दीवार तोड़ें। हमारे एक्शन गेम एक अंगूठे और छोटे राउंड के लिए बने हैं, और लेवल धीरे-धीरे कठिन होते हैं ताकि कोई भी शुरू कर सके।",
     },
   },
   {

@@ -7,10 +7,10 @@ import { useInApp } from "@/lib/use-in-app";
 import GameCard, { CardBadges, GameCover } from "@/components/GameCard";
 import HeroBanner from "@/components/HeroBanner";
 import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
-import PlayProgress from "@/components/PlayProgress";
+import ScrollRow from "@/components/ScrollRow";
+import { TASK_HALL, RECORD_BOARD } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
-import { useUI } from "@/lib/ui";
-import { getHistory, recordPlay, useStore, type HistoryItem } from "@/lib/store";
+import { recordPlay } from "@/lib/store";
 import { featuredFirst } from "@/lib/game-art";
 
 const categories = ["All", "Prediction", "Cricket", "Ludo & Board", "Action", "Racing", "Puzzle", "Shooting"] as const;
@@ -33,18 +33,17 @@ function SectionHead({ title, sub, action }: { title: ReactNode; sub?: string; a
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="flex items-center gap-2 text-lg font-black tracking-[-.02em] text-white sm:text-xl"><span className="h-5 w-1.5 shrink-0 rounded-full bg-gradient-to-b from-[#ffd76a] to-[#e755a7]" />{title}</h2>
-        {sub && <p className="mt-1 truncate pl-3.5 text-xs text-[#9b8fb5]">{sub}</p>}
+        <h2 className="flex items-center gap-2.5 text-xl text-white sm:text-2xl"><span className="k24-gem shrink-0" aria-hidden />{title}</h2>
+        {sub && <p className="mt-1 truncate pl-3.5 text-xs text-[#93a3c9]">{sub}</p>}
       </div>
       {action}
     </div>
   );
 }
 
-/** 横向滑动的一行；手机上出血到屏幕边缘 */
-function Row({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`hide-scrollbar -mx-3 flex snap-x scroll-px-3 gap-3 overflow-x-auto px-3 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 ${className}`}>{children}</div>;
-}
+/** 任务大厅、游戏记录榜做好后在这里接入；开关在 lib/features.ts */
+function TaskHallEntry() { return null; }
+function RecordBoard() { return null; }
 
 function RankCard({ game, rank }: { game: GameDefinition; rank: number }) {
   const { lang, cat, href } = useI18n();
@@ -59,17 +58,15 @@ function RankCard({ game, rank }: { game: GameDefinition; rank: number }) {
       {/* 名次压在封面左下角，不挡标题 */}
       <span className={`k24-rank ${rank === 1 ? "k24-rank-1" : ""} pointer-events-none absolute bottom-[46px] left-0 w-[58px] text-center text-[84px]`}>{rank}</span>
       <span className="mt-2 block truncate pl-1 text-sm font-extrabold text-white">{title}</span>
-      <span className="block truncate pl-1 text-[10px] font-bold uppercase tracking-[.1em] text-[#8f83a8]">{cat(game.category)}</span>
+      <span className="block truncate pl-1 text-[10px] font-bold uppercase tracking-[.1em] text-[#8a9bc4]">{cat(game.category)}</span>
     </Link>
   );
 }
 
 export default function Home() {
-  const { t, cat, lang, href } = useI18n();
-  const { openRedeem } = useUI();
+  const { t, cat } = useI18n();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("All");
-  const history = useStore(getHistory, [] as HistoryItem[]);
   // 安卓 App 里不列竞猜类游戏
   const inApp = useInApp();
   const games = useMemo(() => forShell(allGames, inApp), [inApp]);
@@ -103,7 +100,6 @@ export default function Home() {
   // 外接（第三方）游戏默认收起，点"全部游戏"才显示
   const external = useMemo(() => games.filter((g) => !g.exclusive), [games]);
   const [showExternal, setShowExternal] = useState(false);
-  const recent = useMemo(() => history.map((h) => games.find((g) => g.slug === h.slug)).filter((g): g is GameDefinition => !!g).slice(0, 10), [history, games]);
 
   const browsing = !query && category === "All";
   function pick(c: string) {
@@ -115,29 +111,15 @@ export default function Home() {
     <main className="mx-auto max-w-7xl px-3 pb-16 pt-3 sm:px-6 sm:pt-6">
       {!query && <HeroBanner />}
 
-      {/* Key 兑换 + 游玩奖励：紧跟轮播 */}
-      {!query && (
-        <section className="mt-3 grid gap-3 lg:grid-cols-2" data-testid="sun-strip">
-          <button onClick={openRedeem} className="k24-shimmer flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#3a2408] via-[#2a1030] to-[#1b1527] p-3 text-left ring-1 ring-[#f6c453]/60">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#ffd76a] to-[#ff9a3d] text-[#4a2500]">
-              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="8" cy="15" r="4.5" /><path d="m11.5 11.5 8-8M16 7l3 3M13.5 9.5l2 2" /></svg>
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-black text-[#ffd76a]">{t("redeemTitle")}</span>
-              <span className="block truncate text-[11px] text-[#cbbfe0]">{t("redeemSub")}</span>
-            </span>
-            <span className="shrink-0 rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-4 py-2 text-xs font-black text-white">{t("redeemBtn")}</span>
-          </button>
-          <PlayProgress />
-        </section>
-      )}
+      {/* 任务大厅入口：做好之前不显示（见 lib/features.ts） */}
+      {!query && TASK_HALL && <TaskHallEntry />}
       {!query && <HypeTicker />}
 
       {/* 分类：吸顶，随时切换 */}
-      <nav id="games" aria-label="Categories" style={{ top: headerH, scrollMarginTop: headerH }} className="sticky z-30 -mx-3 mt-3 bg-[#120d1a]/80 px-3 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
+      <nav id="games" aria-label="Categories" style={{ top: headerH, scrollMarginTop: headerH }} className="sticky z-30 -mx-3 mt-3 bg-[#0c1530]/80 px-3 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
         <div className="hide-scrollbar flex gap-2 overflow-x-auto">
           {categories.filter((c) => !(inApp && c === "Prediction")).map((c) => (
-            <button key={c} onClick={() => pick(c)} aria-pressed={category === c} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition-colors ${category === c ? "bg-gradient-to-r from-[#ffd76a] to-[#ff7eb6] text-[#2a0f24] shadow-[0_4px_18px_rgba(255,126,182,.35)]" : "bg-[#1b1527] text-[#b9aed0] ring-1 ring-[#2f2644] hover:text-white"}`}>
+            <button key={c} onClick={() => pick(c)} aria-pressed={category === c} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition-colors ${category === c ? "k24-candy !text-xs" : "bg-[#172850] text-[#b5c1de] ring-1 ring-[#2f4a82] hover:text-white"}`}>
               <CatIcon name={c} />{cat(c)}
             </button>
           ))}
@@ -149,20 +131,8 @@ export default function Home() {
 
           <section className="mt-4" data-testid="top5">
             <SectionHead title={t("topToday")} action={<OnlineBadge />} />
-            <Row className="gap-2 pt-1">{top.map((g, i) => <RankCard key={g.slug} game={g} rank={i + 1} />)}</Row>
+            <ScrollRow className="gap-2 pt-1">{top.map((g, i) => <RankCard key={g.slug} game={g} rank={i + 1} />)}</ScrollRow>
           </section>
-
-          {recent.length > 0 && (
-            <section className="mt-7">
-              <SectionHead title={t("continuePlaying")} />
-              <Row>{recent.map((g) => (
-                <Link key={g.slug} href={href(`/game/${g.slug}`)} className="group w-[104px] shrink-0 snap-start">
-                  <GameCover game={g} className="aspect-square rounded-2xl ring-1 ring-white/10" />
-                  <span className="mt-1.5 block truncate text-xs font-bold text-[#e6dff2]">{lang === "hi" ? g.hindiTitle : g.title}</span>
-                </Link>
-              ))}</Row>
-            </section>
-          )}
 
           {/* 自研游戏：一排两个往下排 */}
           <section className="mt-7" data-testid="originals">
@@ -170,16 +140,19 @@ export default function Home() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{originals.map((g, i) => <GameCard key={g.slug} game={g} eager={i < 6} />)}</div>
           </section>
 
+          {/* 游戏记录榜：做好之前不显示（手机默认折叠） */}
+          {RECORD_BOARD && <RecordBoard />}
+
           {/* 外接游戏：默认收起 */}
           {external.length > 0 && (
             <section className="mt-8" data-testid="external">
               {showExternal ? (
                 <>
-                  <SectionHead title={t("allGames")} action={<span className="text-xs text-[#8f83a8]">{external.length} {t("titles")}</span>} />
+                  <SectionHead title={t("allGames")} action={<span className="text-xs text-[#8a9bc4]">{external.length} {t("titles")}</span>} />
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{external.map((g) => <GameCard key={g.slug} game={g} />)}</div>
                 </>
               ) : (
-                <button onClick={() => setShowExternal(true)} data-testid="show-external" className="mx-auto flex items-center gap-2 rounded-full bg-[#1b1527] px-6 py-3 text-sm font-extrabold text-[#e6dff2] ring-1 ring-[#f6c453]/50 hover:text-white">
+                <button onClick={() => setShowExternal(true)} data-testid="show-external" className="mx-auto flex items-center gap-2 rounded-full bg-[#172850] px-6 py-3 text-sm font-extrabold text-[#e2e8f6] ring-1 ring-[#ffc93c]/50 hover:text-white">
                   {t("allGames")} · {external.length} {t("titles")} <span aria-hidden>▾</span>
                 </button>
               )}
@@ -188,9 +161,9 @@ export default function Home() {
         </>
       ) : (
         <section className="mt-4 min-h-[60vh]">
-          <SectionHead title={query ? `“${query}”` : cat(category)} action={<span className="text-xs text-[#8f83a8]">{filtered.length} {t("titles")}</span>} />
+          <SectionHead title={query ? `“${query}”` : cat(category)} action={<span className="text-xs text-[#8a9bc4]">{filtered.length} {t("titles")}</span>} />
           {filtered.length === 0 ? (
-            <p className="mt-10 text-center text-sm text-[#8f83a8]">{t("noResults")}</p>
+            <p className="mt-10 text-center text-sm text-[#8a9bc4]">{t("noResults")}</p>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{filtered.map((g, i) => <GameCard key={g.slug} game={g} eager={i < 6} />)}</div>
           )}

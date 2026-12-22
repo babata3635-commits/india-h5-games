@@ -1,12 +1,15 @@
 @import "tailwindcss";
-:root { --ink:#f7f3ff; --muted:#aaa0bf; --cream:#0f0b15; --lime:#f6c453; --orange:#e755a7; --line:#29233a; }
+:root { --ink:#f7f3ff; --muted:#a8b5d6; --cream:#0c1530; --lime:#ffc93c; --orange:#ff8a1f; --line:#253a68; }
 * { box-sizing:border-box; }
-html { background:#0f0b15; }
+html { background:#0c1530; }
 /* Sun 货币符号：任何纯文本里的 ☀ 都画成「太阳 S」标（只含 U+2600 一个字，820 字节） */
 @font-face { font-family:"Sun Mark"; src:url(/fonts/SunMark.woff2) format("woff2"); font-weight:100 900; unicode-range:U+2600; font-display:block; }
-body { margin:0; color:var(--ink); background:radial-gradient(circle at 50% -20%,#2a1835 0,#0f0b15 45%); font-family:"Sun Mark", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif; }
+/* 标题、按钮用游戏里同款的 Baloo 2（拉丁和天城文分开，印地语页面才下载天城文那份） */
+@font-face { font-family:"Baloo 2"; src:url(/fonts/Baloo2-latin.woff2) format("woff2"); font-weight:400 800; font-display:swap; unicode-range:U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+20B9,U+2190-2193; }
+@font-face { font-family:"Baloo 2"; src:url(/fonts/Baloo2-deva.woff2) format("woff2"); font-weight:400 800; font-display:swap; unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+25CC,U+A8E0-A8FF; }
+body { margin:0; color:var(--ink); background:radial-gradient(120% 60% at 50% -10%,#24407a 0,#13224a 38%,#0c1530 70%) fixed; font-family:"Sun Mark", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif; }
 button,input { font:inherit; }
-::selection { background:#e755a7; color:white; }
+::selection { background:#ff8a1f; color:white; }
 .game-card { transition:transform .2s ease, box-shadow .2s ease; }
 .game-card:hover { transform:translateY(-4px); box-shadow:0 15px 40px rgba(0,0,0,.35); }
 .hide-scrollbar::-webkit-scrollbar { display:none; }
@@ -19,8 +22,8 @@ button,input { font:inherit; }
 .k24-hero-bar { transform-origin:left center; animation: k24-hero-bar linear forwards; }
 .k24-hero-stage:hover .k24-hero-bar { animation-play-state: paused; }
 /* Top 5 的大号描边名次 */
-.k24-rank { font-style:italic; font-weight:900; line-height:.8; color:transparent; -webkit-text-stroke:2px #f6c453; text-shadow:0 0 22px rgba(246,196,83,.35); }
-.k24-rank-1 { color:#f6c453; -webkit-text-stroke:0; }
+.k24-rank { font-style:italic; font-weight:900; line-height:.8; color:transparent; -webkit-text-stroke:2px #ffc93c; text-shadow:0 0 22px rgba(255,201,60,.35); }
+.k24-rank-1 { color:#ffc93c; -webkit-text-stroke:0; }
 /* VIP 徽章动效（VIP3 起）。系统开了"减少动态"时静止。 */
 @keyframes vip-sheen { 0%,55% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(110px) skewX(-20deg); } }
 .vip-sheen { animation: vip-sheen 2.8s ease-in-out infinite; }
@@ -43,3 +46,25 @@ button,input { font:inherit; }
 @keyframes hype-in { from { transform: translateY(70%); opacity: 0; } to { transform: none; opacity: 1; } }
 .hype-in { animation: hype-in .45s cubic-bezier(.2,.8,.2,1); }
 @media (prefers-reduced-motion: reduce) { .hype-in { animation: none; } }
+
+/* ===== 和游戏内统一的界面风格（美术规范 v2：Ink Navy 底、金色点线花边、糖果立体按钮、Baloo 2 字体） ===== */
+h1,h2,h3,.k24-title { font-family:"Sun Mark","Baloo 2","Noto Sans","Noto Sans Devanagari",system-ui,sans-serif; font-weight:800; letter-spacing:0; }
+/* 面板：深蓝底 + 金色点线内框（游戏里弹窗的样子） */
+.k24-panel { border-radius:22px; background:linear-gradient(180deg,#1f3466,#172a55); box-shadow:inset 0 0 0 2px #2f4a82,0 10px 28px rgba(5,10,30,.45); }
+.k24-panel::after { content:""; position:absolute; inset:6px; border-radius:17px; border:2px dotted rgba(255,201,60,.5); pointer-events:none; }
+/* 糖果按钮：上亮下暗 + 底部厚边，按下往下沉 */
+.k24-candy { border-radius:999px; color:#1d2b53; font-family:"Sun Mark","Baloo 2",system-ui,sans-serif; font-weight:800; background:linear-gradient(180deg,#ffd166 0%,#ffb02e 45%,#ff9f1c 100%); box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(194,87,26,.35),0 4px 0 #c2571a,0 7px 14px rgba(5,10,30,.4); transition:transform .12s ease, box-shadow .12s ease; }
+.k24-candy:active { transform:translateY(3px); box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 1px 0 #c2571a,0 3px 8px rgba(5,10,30,.4); }
+.k24-candy-teal { color:#fff; background:linear-gradient(180deg,#3cc4b8 0%,#1fa398 60%,#178a80 100%); box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 4px 0 #0e5f5a,0 7px 14px rgba(5,10,30,.4); }
+.k24-candy-teal:active { box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 1px 0 #0e5f5a,0 3px 8px rgba(5,10,30,.4); }
+/* 圆形图标按钮（游戏里的暂停/声音按钮那种青色圆钮） */
+.k24-round-btn { display:grid; place-items:center; width:36px; height:36px; border-radius:999px; color:#fff; background:radial-gradient(circle at 35% 30%,#4fd6c9 0%,#1fa398 55%,#13837a 100%); border:2px solid #0f2a3f; box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 #0e5f5a,0 5px 10px rgba(5,10,30,.4); transition:transform .12s ease, opacity .2s ease; }
+.k24-round-btn:active { transform:translateY(2px) scale(.94); }
+@media (min-width:640px) { .k24-round-btn { width:42px; height:42px; } }
+/* 奶油色提示气泡 */
+.k24-tip { color:#1d2b53; background:#fff4dc; border:2px solid #1d2b53; box-shadow:0 4px 0 rgba(29,43,83,.35); animation:k24-tip-in .35s cubic-bezier(.3,1.6,.5,1); }
+.k24-tip::before { content:""; position:absolute; right:12px; top:-8px; width:12px; height:12px; background:#fff4dc; border-left:2px solid #1d2b53; border-top:2px solid #1d2b53; transform:rotate(45deg); }
+@keyframes k24-tip-in { from { transform:scale(.6); opacity:0; } to { transform:none; opacity:1; } }
+/* 小标题前的金色菱形 */
+.k24-gem { display:inline-block; width:12px; height:12px; transform:rotate(45deg); border-radius:3px; background:linear-gradient(135deg,#fff0b0,#ffc93c 45%,#ff9f1c); box-shadow:0 0 0 2px #1d2b53,0 0 10px rgba(255,201,60,.6); }
+@media (prefers-reduced-motion: reduce) { .k24-tip { animation:none; } }

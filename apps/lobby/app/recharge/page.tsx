@@ -125,43 +125,43 @@ export default function RechargePage() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-16 pt-8 sm:px-6">
-      {toast && <div className="fixed inset-x-0 top-20 z-[70] mx-auto w-fit rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-xl"><SunText text={toast} /></div>}
+      {toast && <div className="fixed inset-x-0 top-20 z-[70] mx-auto w-fit rounded-full border border-[#2f4a82] bg-[#1e3160] px-5 py-3 text-xs font-bold text-[#ffc93c] shadow-xl"><SunText text={toast} /></div>}
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           {PAY_ENABLED ? (
             <>
               <h1 className="text-3xl font-black tracking-[-.05em] text-white sm:text-4xl">Recharge Center</h1>
-              <p className="mt-2 text-sm text-[#aaa0bf]">Standard rate <span className="font-black text-white">1 INR = 1,000 Sun</span> · bonus tiers add extra Sun.</p>
+              <p className="mt-2 text-sm text-[#a8b5d6]">Standard rate <span className="font-black text-white">1 INR = 1,000 Sun</span> · bonus tiers add extra Sun.</p>
             </>
           ) : (
             <>
               <h1 className="text-3xl font-black tracking-[-.05em] text-white sm:text-4xl">{tx.getSun}</h1>
-              <p className="mt-2 text-sm text-[#aaa0bf]">{tx.getSunSub}</p>
+              <p className="mt-2 text-sm text-[#a8b5d6]">{tx.getSunSub}</p>
             </>
           )}
         </div>
-        <div className="rounded-2xl border border-[#3b2d60] bg-[#17131f] px-5 py-3">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-[#756b88]">Wallet</div>
-          <div className="text-2xl font-black text-[#f6c453]"><SunMark /> {balance.toLocaleString("en-IN")}</div>
+        <div className="rounded-2xl border border-[#2f4a82] bg-[#14234a] px-5 py-3">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-[#7183ad]">Wallet</div>
+          <div className="text-2xl font-black text-[#ffc93c]"><SunMark /> {balance.toLocaleString("en-IN")}</div>
         </div>
       </div>
 
-      {SERVER_WALLET && catalog?.testMode && <p data-testid="pay-test-mode" className="mt-4 w-fit rounded-full bg-[#f6c453] px-3 py-1 text-[10px] font-black text-[#241426]">{tx.test}</p>}
-      {payNote && <p data-testid="pay-note" className="mt-4 rounded-xl border border-[#3b2d60] bg-[#17131f] px-4 py-3 text-xs font-bold text-[#f6c453]">{payNote}</p>}
+      {SERVER_WALLET && catalog?.testMode && <p data-testid="pay-test-mode" className="mt-4 w-fit rounded-full bg-[#ffc93c] px-3 py-1 text-[10px] font-black text-[#241426]">{tx.test}</p>}
+      {payNote && <p data-testid="pay-note" className="mt-4 rounded-xl border border-[#2f4a82] bg-[#14234a] px-4 py-3 text-xs font-bold text-[#ffc93c]">{payNote}</p>}
 
       {!PAY_ENABLED ? null : SERVER_WALLET ? (
         <section className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {(catalog?.packages ?? []).map((p) => {
             const claimed = !p.available;
             return (
-              <button key={p.id} data-testid="recharge-tier" disabled={claimed || !catalog} onClick={() => { setPkg(p); setMethod(null); }} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-all disabled:cursor-not-allowed ${claimed ? "border-[#29233a] bg-[#141019] opacity-60" : p.firstOnly ? "border-[#f6c453] bg-gradient-to-br from-[#2a1d12] to-[#17131f] hover:-translate-y-1 shadow-[0_0_24px_rgba(246,196,83,.25)]" : "border-[#3b2d60] bg-[#17131f] hover:-translate-y-1 hover:border-[#e755a7]"}`}>
-                {p.best && !claimed && <span className="absolute right-3 top-3 rounded-full bg-[#e755a7] px-2 py-1 text-[10px] font-black text-white">Best value</span>}
-                {p.bonus > 0 && !claimed && <span className="absolute left-3 top-3 rounded-full bg-[#f6c453] px-2 py-1 text-[10px] font-black text-[#241426]">+{p.bonus.toLocaleString("en-IN")} Bonus{p.firstOnly ? " · 1x only" : ""}</span>}
-                {claimed && <span className="absolute left-3 top-3 rounded-full bg-[#29233a] px-2 py-1 text-[10px] font-black text-[#aaa0bf]">Claimed</span>}
+              <button key={p.id} data-testid="recharge-tier" disabled={claimed || !catalog} onClick={() => { setPkg(p); setMethod(null); }} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-all disabled:cursor-not-allowed ${claimed ? "border-[#253a68] bg-[#141019] opacity-60" : p.firstOnly ? "border-[#ffc93c] bg-gradient-to-br from-[#2a1d12] to-[#14234a] hover:-translate-y-1 shadow-[0_0_24px_rgba(255,201,60,.25)]" : "border-[#2f4a82] bg-[#14234a] hover:-translate-y-1 hover:border-[#ff8a1f]"}`}>
+                {p.best && !claimed && <span className="absolute right-3 top-3 rounded-full bg-[#ff8a1f] px-2 py-1 text-[10px] font-black text-white">Best value</span>}
+                {p.bonus > 0 && !claimed && <span className="absolute left-3 top-3 rounded-full bg-[#ffc93c] px-2 py-1 text-[10px] font-black text-[#241426]">+{p.bonus.toLocaleString("en-IN")} Bonus{p.firstOnly ? " · 1x only" : ""}</span>}
+                {claimed && <span className="absolute left-3 top-3 rounded-full bg-[#253a68] px-2 py-1 text-[10px] font-black text-[#a8b5d6]">Claimed</span>}
                 <div className="mt-8 text-2xl font-black text-white">₹{p.inr.toLocaleString("en-IN")}</div>
-                <div className="mt-1 text-sm font-bold text-[#f6c453]">☀ {p.sun.toLocaleString("en-IN")} Sun</div>
-                <div className="mt-4 text-xs font-bold text-[#aaa0bf]">{claimed ? "First top-up already used" : p.firstOnly ? "First top-up only" : "Tap to recharge"}</div>
+                <div className="mt-1 text-sm font-bold text-[#ffc93c]">☀ {p.sun.toLocaleString("en-IN")} Sun</div>
+                <div className="mt-4 text-xs font-bold text-[#a8b5d6]">{claimed ? "First top-up already used" : p.firstOnly ? "First top-up only" : "Tap to recharge"}</div>
               </button>
             );
           })}
@@ -172,38 +172,38 @@ export default function RechargePage() {
           const isFirst = "first" in tier && tier.first;
           const claimed = isFirst && firstUsed;
           return (
-            <button key={tier.inr} data-testid="recharge-tier" disabled={claimed} onClick={() => setSelected(tier)} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-all ${claimed ? "cursor-not-allowed border-[#29233a] bg-[#141019] opacity-60" : isFirst ? "border-[#f6c453] bg-gradient-to-br from-[#2a1d12] to-[#17131f] hover:-translate-y-1 shadow-[0_0_24px_rgba(246,196,83,.25)]" : "border-[#3b2d60] bg-[#17131f] hover:-translate-y-1 hover:border-[#e755a7]"}`}>
-              {"best" in tier && tier.best && !claimed && <span className="absolute right-3 top-3 rounded-full bg-[#e755a7] px-2 py-1 text-[10px] font-black text-white">Best value</span>}
-              {"tag" in tier && tier.tag && !claimed && <span className="absolute left-3 top-3 rounded-full bg-[#f6c453] px-2 py-1 text-[10px] font-black text-[#241426]">{tier.tag}</span>}
-              {claimed && <span className="absolute left-3 top-3 rounded-full bg-[#29233a] px-2 py-1 text-[10px] font-black text-[#aaa0bf]">Claimed</span>}
+            <button key={tier.inr} data-testid="recharge-tier" disabled={claimed} onClick={() => setSelected(tier)} className={`relative overflow-hidden rounded-2xl border p-5 text-left transition-all ${claimed ? "cursor-not-allowed border-[#253a68] bg-[#141019] opacity-60" : isFirst ? "border-[#ffc93c] bg-gradient-to-br from-[#2a1d12] to-[#14234a] hover:-translate-y-1 shadow-[0_0_24px_rgba(255,201,60,.25)]" : "border-[#2f4a82] bg-[#14234a] hover:-translate-y-1 hover:border-[#ff8a1f]"}`}>
+              {"best" in tier && tier.best && !claimed && <span className="absolute right-3 top-3 rounded-full bg-[#ff8a1f] px-2 py-1 text-[10px] font-black text-white">Best value</span>}
+              {"tag" in tier && tier.tag && !claimed && <span className="absolute left-3 top-3 rounded-full bg-[#ffc93c] px-2 py-1 text-[10px] font-black text-[#241426]">{tier.tag}</span>}
+              {claimed && <span className="absolute left-3 top-3 rounded-full bg-[#253a68] px-2 py-1 text-[10px] font-black text-[#a8b5d6]">Claimed</span>}
               <div className="mt-8 text-2xl font-black text-white">₹{tier.inr.toLocaleString("en-IN")}</div>
-              <div className="mt-1 text-sm font-bold text-[#f6c453]"><SunMark /> {tier.sun.toLocaleString("en-IN")} Sun</div>
-              <div className="mt-4 text-xs font-bold text-[#aaa0bf]">{claimed ? "First top-up already used" : isFirst ? "First top-up only" : "Tap to recharge"}</div>
+              <div className="mt-1 text-sm font-bold text-[#ffc93c]"><SunMark /> {tier.sun.toLocaleString("en-IN")} Sun</div>
+              <div className="mt-4 text-xs font-bold text-[#a8b5d6]">{claimed ? "First top-up already used" : isFirst ? "First top-up only" : "Tap to recharge"}</div>
             </button>
           );
         })}
       </section>
       )}
 
-      <section id="redeem" className="mt-8 scroll-mt-28 rounded-2xl border border-[#3b2d60] bg-gradient-to-br from-[#1d1430] to-[#17131f] p-5 sm:p-6">
-        <h2 className="text-lg font-black text-[#f6c453]">🎁 {t("redeemTitle")}</h2>
+      <section id="redeem" className="mt-8 scroll-mt-28 rounded-2xl border border-[#2f4a82] bg-gradient-to-br from-[#1d1430] to-[#14234a] p-5 sm:p-6">
+        <h2 className="text-lg font-black text-[#ffc93c]">🎁 {t("redeemTitle")}</h2>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <SafeInput key={keyRound} onText={setKeyInput} onKeyDown={(e) => { if (e.key === "Enter") void redeem(); }} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder={SERVER_WALLET ? KEY_PLACEHOLDER.server : KEY_PLACEHOLDER.local} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 font-mono text-sm uppercase tracking-widest text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
-          <button onClick={redeem} className="rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-6 py-3 text-sm font-black text-white">{t("redeemBtn")}</button>
+          <SafeInput key={keyRound} onText={setKeyInput} onKeyDown={(e) => { if (e.key === "Enter") void redeem(); }} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder={SERVER_WALLET ? KEY_PLACEHOLDER.server : KEY_PLACEHOLDER.local} className="w-full rounded-xl border border-[#2f4a82] bg-[#0c1530] px-4 py-3 font-mono text-sm uppercase tracking-widest text-white outline-none placeholder:text-[#7183ad] focus:border-[#ff8a1f]" />
+          <button onClick={redeem} className="rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-6 py-3 text-sm font-black text-white">{t("redeemBtn")}</button>
         </div>
         {keyMsg && <p className={`mt-3 text-xs font-bold ${keyMsg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}><SunText text={keyMsg.text} /></p>}
-        {redeemed.length > 0 && <p className="mt-2 text-[10px] text-[#756b88]">Redeemed on this device: {redeemed.join(", ")}</p>}
+        {redeemed.length > 0 && <p className="mt-2 text-[10px] text-[#7183ad]">Redeemed on this device: {redeemed.join(", ")}</p>}
       </section>
 
       {pkg && catalog && (
         <div className="fixed inset-0 z-[60] grid place-items-end bg-black/70 p-0 sm:place-items-center sm:p-4" onClick={() => setPkg(null)}>
-          <div data-testid="pay-sheet" className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-t-3xl border border-[#3b2d60] bg-[#17131f] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+          <div data-testid="pay-sheet" className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-t-3xl border border-[#2f4a82] bg-[#14234a] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-lg font-black text-white">{t("pay")} ₹{pkg.inr.toLocaleString("en-IN")}</h3>
-                <p className="mt-1 text-xs text-[#aaa0bf]">{t("receive")} ☀ {pkg.sun.toLocaleString("en-IN")} {t("sunUnit")}</p>
+                <p className="mt-1 text-xs text-[#a8b5d6]">{t("receive")} ☀ {pkg.sun.toLocaleString("en-IN")} {t("sunUnit")}</p>
               </div>
-              <button onClick={() => setPkg(null)} className="text-xl text-[#756b88]" aria-label="Close">×</button>
+              <button onClick={() => setPkg(null)} className="text-xl text-[#7183ad]" aria-label="Close">×</button>
             </div>
             <div className="mt-4 space-y-2">
               {catalog.methods.filter((m) => canShowMethod(m.id)).map((m) => {
@@ -213,39 +213,39 @@ export default function RechargePage() {
                 const off = !m.available || tooSmall;
                 const active = method === m.id && !off;
                 return (
-                  <button key={m.id} data-testid={`pay-method-${m.id}`} disabled={off} aria-disabled={off} onClick={() => setMethod(m.id)} className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale ${active ? "border-[#e755a7] bg-[#241d31]" : "border-[#3b2d60] bg-[#0f0b15]"}`}>
+                  <button key={m.id} data-testid={`pay-method-${m.id}`} disabled={off} aria-disabled={off} onClick={() => setMethod(m.id)} className={`flex w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale ${active ? "border-[#ff8a1f] bg-[#1e3160]" : "border-[#2f4a82] bg-[#0c1530]"}`}>
                     <span className="w-6 text-center text-lg">{info.icon}</span>
-                    <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{info.label}</span><span className="text-[10px] text-[#756b88]">{!m.available ? tx.soon2 : tooSmall ? tx.min : info.hint}</span></span>
-                    <span className="text-right text-xs font-black text-[#f6c453]">{m.currency === "USD" ? `$${pkg.usd.toFixed(2)}` : `₹${pkg.inr.toLocaleString("en-IN")}`}</span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{info.label}</span><span className="text-[10px] text-[#7183ad]">{!m.available ? tx.soon2 : tooSmall ? tx.min : info.hint}</span></span>
+                    <span className="text-right text-xs font-black text-[#ffc93c]">{m.currency === "USD" ? `$${pkg.usd.toFixed(2)}` : `₹${pkg.inr.toLocaleString("en-IN")}`}</span>
                   </button>
                 );
               })}
             </div>
-            {catalog.testMode && <p className="mt-3 text-[10px] font-bold text-[#f6c453]">{tx.test}</p>}
-            <button data-testid="recharge-pay" disabled={busy || !method || !catalog.methods.some((m) => m.id === method && m.available)} onClick={() => method && startPay(pkg, method)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? t("payProcessing") : t("pay")}</button>
+            {catalog.testMode && <p className="mt-3 text-[10px] font-bold text-[#ffc93c]">{tx.test}</p>}
+            <button data-testid="recharge-pay" disabled={busy || !method || !catalog.methods.some((m) => m.id === method && m.available)} onClick={() => method && startPay(pkg, method)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? t("payProcessing") : t("pay")}</button>
           </div>
         </div>
       )}
 
       {selected && (
         <div className="fixed inset-0 z-[60] grid place-items-end bg-black/70 p-0 sm:place-items-center sm:p-4" onClick={() => setSelected(null)}>
-          <div className="w-full max-w-sm rounded-t-3xl border border-[#3b2d60] bg-[#17131f] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-sm rounded-t-3xl border border-[#2f4a82] bg-[#14234a] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-lg font-black text-white">{t("pay")} ₹{selected.inr.toLocaleString("en-IN")} INR</h3>
-                <p className="mt-1 text-xs text-[#aaa0bf]">{t("receive")} <SunMark /> {selected.sun.toLocaleString("en-IN")} {t("sunUnit")}</p>
+                <p className="mt-1 text-xs text-[#a8b5d6]">{t("receive")} <SunMark /> {selected.sun.toLocaleString("en-IN")} {t("sunUnit")}</p>
               </div>
-              <button onClick={() => setSelected(null)} className="text-xl text-[#756b88]" aria-label="Close">×</button>
+              <button onClick={() => setSelected(null)} className="text-xl text-[#7183ad]" aria-label="Close">×</button>
             </div>
             <div className="mt-4 space-y-2">
               {GATEWAYS.map((g) => (
-                <button key={g.id} onClick={() => setGateway(g.id)} className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left ${gateway === g.id ? "border-[#e755a7] bg-[#241d31]" : "border-[#3b2d60] bg-[#0f0b15]"}`}>
-                  <span><span className="block text-sm font-black text-white">{g.label}</span><span className="text-[10px] text-[#756b88]">{g.hint}</span></span>
-                  <span className={`h-4 w-4 rounded-full border-2 ${gateway === g.id ? "border-[#e755a7] bg-[#e755a7]" : "border-[#3b2d60]"}`} />
+                <button key={g.id} onClick={() => setGateway(g.id)} className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left ${gateway === g.id ? "border-[#ff8a1f] bg-[#1e3160]" : "border-[#2f4a82] bg-[#0c1530]"}`}>
+                  <span><span className="block text-sm font-black text-white">{g.label}</span><span className="text-[10px] text-[#7183ad]">{g.hint}</span></span>
+                  <span className={`h-4 w-4 rounded-full border-2 ${gateway === g.id ? "border-[#ff8a1f] bg-[#ff8a1f]" : "border-[#2f4a82]"}`} />
                 </button>
               ))}
             </div>
-            <button data-testid="recharge-pay" disabled={busy} onClick={() => pay(selected)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? t("payProcessing") : t("pay")}</button>
+            <button data-testid="recharge-pay" disabled={busy} onClick={() => pay(selected)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-5 py-4 text-sm font-black text-white disabled:opacity-60">{busy ? t("payProcessing") : t("pay")}</button>
           </div>
         </div>
       )}

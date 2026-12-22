@@ -29,19 +29,19 @@ export default function HomeAbout({ lang }: { lang: SeoLang }) {
   return (
     <section className="mx-auto max-w-7xl px-3 pb-4 sm:px-6" aria-labelledby="about-khelo24">
       <div className="rounded-2xl border border-[#221b30] bg-[#120e19] p-4 sm:p-6">
-        <h1 id="about-khelo24" className="text-base font-black text-[#e6dff2] sm:text-lg">{c.h1}</h1>
-        <p className="mt-2 max-w-3xl text-xs leading-6 text-[#8f83a8]">{c.p}</p>
-        <h2 className="mt-4 text-sm font-black text-[#d9cfee]">{c.originals}</h2>
+        <h1 id="about-khelo24" className="text-base font-black text-[#e2e8f6] sm:text-lg">{c.h1}</h1>
+        <p className="mt-2 max-w-3xl text-xs leading-6 text-[#8a9bc4]">{c.p}</p>
+        <h2 className="mt-4 text-sm font-black text-[#d5def2]">{c.originals}</h2>
         <div className="mt-2 grid gap-x-6 gap-y-2 text-xs sm:grid-cols-3">
           {[...byCat].map(([cat, games]) => (
-            <p key={cat} className="leading-6 text-[#8f83a8]">
+            <p key={cat} className="leading-6 text-[#8a9bc4]">
               {(() => {
                 const cp = categoryPageFor(cat);
                 const label = hi ? CAT_HI[cat] || cat : cat;
-                return cp ? <Link href={`${hi ? "/hi" : ""}/${cp.slug}`} className="font-bold text-[#b9aed0] hover:text-[#f6c453]">{label}: </Link> : <span className="font-bold text-[#b9aed0]">{label}: </span>;
+                return cp ? <Link href={`${hi ? "/hi" : ""}/${cp.slug}`} className="font-bold text-[#b5c1de] hover:text-[#ffc93c]">{label}: </Link> : <span className="font-bold text-[#b5c1de]">{label}: </span>;
               })()}
               {games.map((g, i) => (
-                <span key={g.slug}>{i > 0 && ", "}<Link href={hi && hasHindi(g) ? `/hi/game/${g.slug}` : `/game/${g.slug}`} className="hover:text-[#f6c453]">{hi && hasHindi(g) ? g.hindiTitle : g.title}</Link></span>
+                <span key={g.slug}>{i > 0 && ", "}<Link href={hi && hasHindi(g) ? `/hi/game/${g.slug}` : `/game/${g.slug}`} className="hover:text-[#ffc93c]">{hi && hasHindi(g) ? g.hindiTitle : g.title}</Link></span>
               ))}
             </p>
           ))}
