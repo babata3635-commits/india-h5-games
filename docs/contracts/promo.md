@@ -45,6 +45,8 @@
   `ads = {enabled:false}`，只带启用的图片。
 - 第三方代码放在 `sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"` 的 iframe 里
   （不同源），拿不到大厅的登录 token 和余额。需要同源才能跑的广告代码（例如要读写本站 cookie 的）在这里跑不起来。
+- 新玩家先玩完一局才会看到弹窗：第一局开始前和刚结束时都不弹；之后进游戏时、第二局起每局结束时，按上面的设置弹。
+  局数按设备记（`k24_ad_rounds`），不分游戏；外部游戏不报"一局结束"，进过一次算一局。
 - 频率计数只在本机 localStorage（`k24_ad_log`）。广告显示时游戏暂停。
 - 管理接口：`GET /v1/admin/settings`、`PUT /v1/admin/settings/:key`（key = bonus | ads，记 admin_audit）。
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { pickCreative, recordAdShown, shouldShowAd } from './ads';
+import { pickCreative, recordAdShown, recordRoundDone, shouldShowAd } from './ads';
 import type { AdsConfig } from './promo';
 
 const store = new Map<string, string>();
@@ -29,6 +29,7 @@ const ad = (o: Partial<Extract<AdsConfig, { enabled: true }>> = {}): AdsConfig =
 describe('弹窗广告频率', () => {
   const t0 = Date.UTC(2026, 11, 21, 6);
   it('关闭、时机不对、注册用户（没勾）都不弹', () => {
+    recordRoundDone();
     expect(shouldShowAd({ enabled: false }, 'enter', false, t0)).toBe(false);
     expect(shouldShowAd(ad(), 'over', false, t0)).toBe(false);
     expect(shouldShowAd(ad(), 'enter', true, t0)).toBe(false);
@@ -38,6 +39,7 @@ describe('弹窗广告频率', () => {
   });
 
   it('间隔和每天上限', () => {
+    recordRoundDone();
     expect(shouldShowAd(ad(), 'enter', false, t0)).toBe(true);
     recordAdShown(t0);
     expect(shouldShowAd(ad(), 'enter', false, t0 + 60_000)).toBe(false);
@@ -46,6 +48,17 @@ describe('弹窗广告频率', () => {
     expect(shouldShowAd(ad(), 'enter', false, t0 + 3600_000)).toBe(false); // 今天已 2 次
     expect(shouldShowAd(ad({ maxPerDay: 0 }), 'enter', false, t0 + 3600_000)).toBe(true);
     expect(shouldShowAd(ad(), 'enter', false, t0 + 24 * 3600_000)).toBe(true); // 第二天重新计
+  });
+
+  it('新玩家：第一局开始前和刚结束时不弹，之后才弹', () => {
+    const both = ad({ onGameOver: true, showToRegistered: true });
+    expect(shouldShowAd(both, 'enter', false, t0)).toBe(false);
+    expect(shouldShowAd(both, 'enter', true, t0)).toBe(false);
+    recordRoundDone(); // 第一局结束
+    expect(shouldShowAd(both, 'over', false, t0)).toBe(false);
+    expect(shouldShowAd(both, 'enter', false, t0)).toBe(true);
+    recordRoundDone(); // 第二局结束
+    expect(shouldShowAd(both, 'over', false, t0)).toBe(true);
   });
 
   it('按权重挑图', () => {

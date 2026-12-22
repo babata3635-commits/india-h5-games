@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dismissHowTo } from './helpers';
+import { dismissHowTo, gameFrame } from './helpers';
 
 /**
  * 新人奖励动画和弹窗广告（后台「运营设置」）。只在服务端钱包模式下有（见 server-wallet.spec.ts 的启动方法）。
@@ -54,7 +54,67 @@ test('游客第一次启动游戏：送的 Sun 动态加到余额上，只领一
   expect(calls).toBe(1); // 这台设备问过了，不再问
 });
 
+/** 当作这台设备已经玩完过一局（新玩家第一局前不弹广告） */
+const playedOneRound = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem('k24_ad_rounds', '1'));
+
+test('弹窗广告：新玩家第一局之前不弹，玩完一局后进游戏才弹', async ({ page }) => {
+  await mockPromo(page, {
+    enabled: true,
+    onEnterGame: true,
+    onGameOver: false,
+    showToRegistered: false,
+    minIntervalSec: 0,
+    maxPerDay: 0,
+    closeAfterSec: 0,
+    source: 'code',
+    creatives: [],
+    code: '<b>AD</b>',
+  });
+  await page.goto('/game/sun-runner');
+  await gameFrame(page);
+  await page.waitForTimeout(2500);
+  await expect(page.getByTestId('popup-ad')).toHaveCount(0);
+  await page.evaluate(() => localStorage.setItem('k24_ad_rounds', '1'));
+  await page.reload();
+  await gameFrame(page);
+  await expect(page.getByTestId('popup-ad')).toBeVisible({ timeout: 10_000 });
+});
+
+test('弹窗广告：一局结束时，第一局不弹、第二局弹', async ({ page }) => {
+  await mockPromo(page, {
+    enabled: true,
+    onEnterGame: false,
+    onGameOver: true,
+    showToRegistered: true,
+    minIntervalSec: 600,
+    maxPerDay: 5,
+    closeAfterSec: 0,
+    source: 'code',
+    creatives: [],
+    code: '<b>AD</b>',
+  });
+  await page.goto('/game/sun-runner');
+  const frame = await gameFrame(page);
+  // 直接替游戏发"一局结束"（协议见 docs/contracts/sdk-protocol.md）
+  const over = () =>
+    frame.evaluate(() =>
+      window.parent.postMessage(
+        { type: 'khelo24:gameOver', v: 1, payload: { level: 1, score: 10 } },
+        '*',
+      ),
+    );
+  const ad = page.getByTestId('popup-ad');
+  await over();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('k24_ad_rounds'))).toBe('1');
+  await page.waitForTimeout(2000);
+  await expect(ad).toHaveCount(0);
+  await over();
+  await expect(ad).toBeVisible({ timeout: 10_000 });
+});
+
 test('弹窗广告：进游戏弹出，几秒后才能关，关掉后按间隔不再弹', async ({ page }) => {
+  await playedOneRound(page);
   await page.route('https://ads.example.com/**', (r) =>
     r.fulfill({ contentType: 'image/png', body: PNG }),
   );
@@ -95,6 +155,7 @@ test('弹窗广告：进游戏弹出，几秒后才能关，关掉后按间隔�
 });
 
 test('第三方广告代码放在沙箱 iframe 里', async ({ page }) => {
+  await playedOneRound(page);
   await mockPromo(page, {
     enabled: true,
     onEnterGame: true,
