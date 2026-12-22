@@ -3,7 +3,7 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, confetti, fadeIn, floatText, goto, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { SunSDK, sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
 import { saveJSON } from '../../../_kit/src/storage';
 import { showRevive } from '../../../_kit/src/stageui';
 import { addBackground } from '../../../_kit/src/tdui';
@@ -129,7 +129,11 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
+  /** 读档续玩：不再收开局费 */
+  private resumed = false;
+
   init(data: { tokens?: 2 | 4; resume?: boolean; party?: boolean }) {
+    this.resumed = false;
     this.net = data.party ? getParty() : null;
     this.me = HUMAN;
     this.netNames = new Map();
@@ -165,6 +169,7 @@ export class GameScene extends Phaser.Scene {
     if (data.resume && save.resume && save.resume.phase !== 'over') {
       this.s = save.resume;
       this.tokensN = this.s.tokens;
+      this.resumed = true;
     } else {
       this.s = createMatch({
         seats: seatsForRank(this.rank, HUMAN),
@@ -175,6 +180,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    if (!this.net && !this.resumed) payEntry(this);
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     addBackground(this, 'bg_goti');

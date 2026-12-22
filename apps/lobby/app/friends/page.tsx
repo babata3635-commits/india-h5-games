@@ -82,6 +82,7 @@ export default function FriendsPage() {
   const shareUrl = data ? `${window.location.origin}/friends?add=${data.code}` : "";
   const rules = data?.transfer;
   const accountWait = rules ? rules.accountReadyAt - now : 0;
+  const playsLeft = rules ? Math.max(0, (rules.minPlays ?? 0) - (rules.plays ?? 0)) : 0;
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6">
@@ -138,6 +139,7 @@ export default function FriendsPage() {
       <section className={`${card} mt-4`}>
         <h2 className="text-sm font-black text-white">{tx.list} {data && <span className="text-[#756b88]">({data.friends.length})</span>}</h2>
         {rules && !rules.enabled && <p className="mt-2 rounded-xl bg-[#ff7a9a]/10 p-3 text-xs font-bold text-[#ff7a9a]">{tx.disabled}</p>}
+        {rules && rules.enabled && playsLeft > 0 && <p data-testid="gift-need-plays" className="mt-2 rounded-xl bg-[#f6c453]/10 p-3 text-xs font-bold text-[#f6c453]">{tx.needPlays(playsLeft)}</p>}
         {rules && rules.enabled && accountWait > 0 && <p className="mt-2 rounded-xl bg-[#f6c453]/10 p-3 text-xs font-bold text-[#f6c453]">{tx.newAccount(waitText(accountWait))}</p>}
         {data && data.friends.length === 0 && <p className="mt-3 text-sm text-[#aaa0bf]">{tx.empty}</p>}
         <ul className="mt-3 divide-y divide-[#29233a]">
@@ -160,7 +162,7 @@ export default function FriendsPage() {
                 {wait > 0 ? (
                   <span className="shrink-0 text-[11px] font-bold text-[#756b88]">{tx.waitUntil(waitText(wait))}</span>
                 ) : (
-                  <button data-testid="friend-gift" aria-label={tx.send} title={tx.send} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#f6c453] to-[#e755a7] text-xl shadow-[0_0_14px_rgba(246,196,83,.45)] disabled:opacity-40" disabled={!rules?.enabled} onClick={() => setGift(f)}>🎁</button>
+                  <button data-testid="friend-gift" aria-label={tx.send} title={tx.send} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#f6c453] to-[#e755a7] text-xl shadow-[0_0_14px_rgba(246,196,83,.45)] disabled:opacity-40" disabled={!rules?.enabled || playsLeft > 0} onClick={() => setGift(f)}>🎁</button>
                 )}
               </li>
             );

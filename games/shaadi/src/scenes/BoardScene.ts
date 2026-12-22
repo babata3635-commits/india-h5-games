@@ -3,6 +3,7 @@
  * 选中物品时信息条（名字、级数、下一级预览、合成链、卖出）。新手引导前三步在这里。
  */
 import Phaser from 'phaser';
+import { payEntry } from '../../../_kit/src/sdk';
 import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, floatText, goto } from '../../../_kit/src/fx';
 import { comboBanner, ring, vignette } from '../../../_kit/src/fx2';
@@ -56,6 +57,8 @@ const BOARD_EVENTS = new Set([
 
 type Tool = 'wand' | 'scissors' | 'clock';
 
+let boardPaid = false;
+
 export class BoardScene extends Phaser.Scene {
   private view!: BoardView;
   private orders!: OrderView;
@@ -74,6 +77,11 @@ export class BoardScene extends Phaser.Scene {
   }
 
   create() {
+    // 合成棋盘没有“一局”：每次打开游戏第一次进棋盘收一次开局费
+    if (!boardPaid) {
+      boardPaid = true;
+      payEntry(this);
+    }
     const { width: W, height: H } = this.scale;
     const g = game();
     this.armed = null;

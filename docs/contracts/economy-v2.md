@@ -152,7 +152,10 @@
 - 余额不够时大厅弹"阳光不够"面板（显示桶多久恢复够、去任务大厅、兑换 Key），游戏只需处理 `ok: false` 回到菜单。免费局和桶够付时不弹确认框，直接开始。
 - 大厅在游戏页卸载、且距开局不到 15 秒时自动调 `play/refund`。
 - `init` 的结果新增 `play: { fee, freeLeft }`，游戏可在开始按钮上显示"☀5,000"或"Free"。`balance` 仍是钱包余额（不含桶）。
-- 旧游戏包（没调 `startPlay`）在过渡期照常能玩、不收费；大厅用 `data/games.ts` 的 `playFee: true` 标记已接入的游戏。
+- 旧游戏包（没调 `startPlay`）照常能玩、不收费。
+- 自研游戏统一用 `games/_kit/src/sdk.ts` 的 `payEntry(scene, { level })`：在 `GameScene.create()` 开头调一次，场景停住等扣费，成功继续，Sun 不够回 `Menu`（大厅弹提示），网络出错放行。已接 18 款：bagh、bazaar、bhoot、blocks、carrom、chakka、cricket、diya、goti、jet、jod、kancha、match3、qila、rang、runner、sadak、shaadi（shaadi 的合成棋盘每次打开游戏收一次，练习对决每场一次）。新游戏照这个接。
+- 游戏里的好友对战场景**不调** `payEntry`，所以不收费、不给经验。后台的 `partyFee` / `partyXp` 打开后，只有带了 `party` 房间码调 `startPlay` 的游戏才生效，目前没有游戏这样接，要用得先改游戏。
+- Carrom、Goti 读档续玩不再收费。
 
 大厅侧事件（首页组用）：`window` 事件 `sun:wallet`，`detail` 为最新的 `/v1/wallet` 响应；`lib/sun-wallet.ts` 导出 `getWalletSnapshot()` 和 `bucketNow(snapshot)`。现有 `sun:balance` 事件保留。
 

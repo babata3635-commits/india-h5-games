@@ -5,7 +5,7 @@ import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { getParty } from '../../../_kit/src/party';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
-import { sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend } from '../../../_kit/src/sdk';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import {
   coinPill,
@@ -129,6 +129,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    if (!this.party) payEntry(this, { level: this.stageN });
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     this.oy = Math.round(Math.min(120, (H - 1280) / 2));

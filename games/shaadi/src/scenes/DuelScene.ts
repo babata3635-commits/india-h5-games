@@ -10,7 +10,7 @@ import { comboBanner, punch, vignette } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
 import { getParty, type Party, type PartyMsg } from '../../../_kit/src/party';
 import { avatar, countdown, emoteBar, memberColor, popEmote } from '../../../_kit/src/partyui';
-import { SunSDK } from '../../../_kit/src/sdk';
+import { SunSDK, payEntry } from '../../../_kit/src/sdk';
 import { dim, iconButton, label, makeButton, makePanel, popIn, toast } from '../../../_kit/src/ui';
 import { raceBotMove } from '../logic/bot';
 import { isResource } from '../logic/items';
@@ -75,6 +75,7 @@ export class DuelScene extends Phaser.Scene {
   }
 
   create() {
+    if (!this.party) payEntry(this);
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     Sfx.music('music', 0.3);

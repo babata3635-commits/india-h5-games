@@ -19,6 +19,9 @@ export type TransferRules = {
   maxFriends: number;
   paidSunTransferable: boolean;
   accountReadyAt: number;
+  /** 转出前要玩完的局数门槛和已玩局数（economy v2；旧服务端没有） */
+  minPlays?: number;
+  plays?: number;
   balance: number;
   transferable: number;
   today: { sent: number; sentCount: number; received: number };

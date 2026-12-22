@@ -3,7 +3,7 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, fadeIn, floatText, FONT, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend } from '../../../_kit/src/sdk';
 import { loadProgress, showResult, showRevive } from '../../../_kit/src/stageui';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import { iconButton, itemChip, label, sunPill, toast } from '../../../_kit/src/ui';
@@ -191,6 +191,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    if (!this.party) payEntry(this, { level: this.stageN });
     fadeIn(this);
     if (this.party) this.race = startRace(this, { barY: 40, onStop: () => (this.ended = true) });
     const seed = this.race ? this.race.seed & 0xffffff : Date.now() & 0xffffff;
