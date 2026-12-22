@@ -8,7 +8,7 @@ import GameCard, { CardBadges, GameCover } from "@/components/GameCard";
 import HeroBanner from "@/components/HeroBanner";
 import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
 import ScrollRow from "@/components/ScrollRow";
-import { MobileRecordBoard } from "@/components/RecordBoardSlots";
+import { MobileRecordEntry } from "@/components/RecordBoardSlots";
 import { TaskHallEntry } from "@/components/TaskHall";
 import { TASK_HALL, RECORD_BOARD } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
@@ -109,8 +109,14 @@ export default function Home() {
     <main className="mx-auto max-w-7xl px-3 pb-16 pt-3 sm:px-6 sm:pt-6">
       {!query && <HeroBanner />}
 
-      {/* 任务大厅入口（只在接了 sun-api 时显示，见 lib/features.ts） */}
-      {!query && TASK_HALL && <TaskHallEntry />}
+      {/* 任务大厅（只在接了 sun-api 时显示，见 lib/features.ts）和记录榜：手机上同一行各一半，点开弹窗；
+          电脑上记录榜在横幅右侧，这里只剩任务大厅整条 */}
+      {!query && (TASK_HALL || RECORD_BOARD) && (
+        <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2.5 lg:block" data-testid="home-entries">
+          {TASK_HALL && <TaskHallEntry />}
+          {RECORD_BOARD && <MobileRecordEntry />}
+        </div>
+      )}
       {!query && <HypeTicker />}
 
       {/* 分类：吸顶，随时切换 */}
@@ -137,9 +143,6 @@ export default function Home() {
             <SectionHead title={t("originals")} sub={t("originalsSub")} />
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{originals.map((g, i) => <GameCard key={g.slug} game={g} eager={i < 6} />)}</div>
           </section>
-
-          {/* 游戏记录榜（手机端，默认折叠；电脑端在横幅右侧） */}
-          {RECORD_BOARD && <MobileRecordBoard />}
 
           {/* 外接游戏：默认收起 */}
           {external.length > 0 && (

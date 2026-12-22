@@ -25,6 +25,8 @@ type Props = {
   rows?: number;
   /** 行矮一点（首页横幅旁边，高度固定） */
   compact?: boolean;
+  /** 在弹窗里：标题行右边显示关闭按钮；要登录时先关掉弹窗 */
+  onClose?: () => void;
   className?: string;
 };
 
@@ -60,7 +62,7 @@ function Chevron({ open }: { open: boolean }) {
   );
 }
 
-export default function RecordBoard({ gameId: fixed, collapsible = false, defaultOpen = true, rows = 10, compact = false, className = "" }: Props) {
+export default function RecordBoard({ gameId: fixed, collapsible = false, defaultOpen = true, rows = 10, compact = false, onClose, className = "" }: Props) {
   const { t, lang } = useI18n();
   const { openAuth, toast } = useUI();
   const [games, setGames] = useState<RecordGame[] | null>(null);
@@ -173,6 +175,7 @@ export default function RecordBoard({ gameId: fixed, collapsible = false, defaul
             <Chevron open={open} />
           </button>
         )}
+        {onClose && <button type="button" onClick={onClose} data-testid="rb-close" aria-label={t("rbHide")} className="k24-round-btn shrink-0 text-lg">×</button>}
       </header>
 
       {open && (
@@ -212,7 +215,7 @@ export default function RecordBoard({ gameId: fixed, collapsible = false, defaul
             ) : me && !me.registered ? (
               <>
                 <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-[#b5c1de]">{myLine ? `${t("rbYourBest")} ${myLine} · ` : ""}{t("rbJoin")}</span>
-                <button onClick={() => openAuth({ mode: "login", quick: true })} className="k24-candy shrink-0 px-3 py-1 !text-[11px]">{t("rbRegister")}</button>
+                <button onClick={() => { onClose?.(); openAuth({ mode: "login", quick: true }); }} className="k24-candy shrink-0 px-3 py-1 !text-[11px]">{t("rbRegister")}</button>
               </>
             ) : (
               <span className="min-w-0 flex-1 truncate text-center text-[11px] font-bold text-[#93a3c9]">{t("rbNotPlayed")}</span>
