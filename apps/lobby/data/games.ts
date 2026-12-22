@@ -552,8 +552,12 @@ const withArt = (g: GameDefinition): GameDefinition => {
   const art = GAME_ART[g.slug];
   return art ? { ...g, thumb: art.cover, banner: art.banner, poster: art.poster } : g;
 };
+// 已下架的自研游戏：站内入口、sitemap、分类页都不出现，旧网址在 next.config.ts 里跳回首页。
+// sun-runner 是早期演示游戏，网页自动化测试还拿它当样例：构建时设 NEXT_PUBLIC_DEMO_GAME=on 才保留（CI 的 e2e 就这样设）。
+export const RETIRED_SLUGS = ["sun-runner"];
+const keepRetired = process.env.NEXT_PUBLIC_DEMO_GAME === "on";
 export const games: GameDefinition[] = [
-  ...exclusiveGames.map(withArt),
+  ...exclusiveGames.filter((g) => keepRetired || !RETIRED_SLUGS.includes(g.slug)).map(withArt),
   ...(feedReal as GameDefinition[]).map((g) => ({
     ...g,
     type: "external" as const,
