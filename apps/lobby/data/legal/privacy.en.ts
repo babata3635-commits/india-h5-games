@@ -9,7 +9,7 @@ const privacy: LegalDoc = {
       id: "who",
       title: "1. Who we are",
       body: [
-        "SunQQ is operated by **{{COMPANY}}** ({{CIN}}), {{ADDRESS}}. For the purposes of the Digital Personal Data Protection Act, 2023 (\"DPDP Act\") and its rules, we are the **Data Fiduciary** for the personal data described in this policy.",
+        "SunQQ is operated by **{{COMPANY}}**, {{ADDRESS}}. For the purposes of the Digital Personal Data Protection Act, 2023 (\"DPDP Act\") and its rules, we are the **Data Fiduciary** for the personal data described in this policy.",
         "This policy applies to the SunQQ website and app, SunQQ Original games, Sun wallet, Game Key redemption and payments. It does not apply to third-party games or websites, which have their own policies.",
       ],
     },
