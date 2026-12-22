@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { allGames as games, type GameDefinition } from "@/data/games";
+import { allGames, type GameDefinition } from "@/data/games";
+import { forShell } from "@/lib/app-shell";
+import { useInApp } from "@/lib/use-in-app";
 import GameCard, { CardBadges, GameCover } from "@/components/GameCard";
 import HeroBanner from "@/components/HeroBanner";
 import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
@@ -65,6 +67,9 @@ export default function Home() {
   const { t, cat } = useI18n();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("All");
+  // 安卓 App 里不列竞猜类游戏
+  const inApp = useInApp();
+  const games = useMemo(() => forShell(allGames, inApp), [inApp]);
   // 分类条吸在页头下面：页头高度随屏宽变化，量出来
   const [headerH, setHeaderH] = useState(0);
   useEffect(() => {
@@ -87,13 +92,13 @@ export default function Home() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return games.filter((g) => (category === "All" || g.category === category) && `${g.title} ${g.category} ${g.hindiTitle} ${(g.tags || []).join(" ")}`.toLowerCase().includes(q));
-  }, [category, query]);
+  }, [category, query, games]);
 
-  const originals = useMemo(() => featuredFirst(games.filter((g) => g.exclusive)), []);
+  const originals = useMemo(() => featuredFirst(games.filter((g) => g.exclusive)), [games]);
   // Top 5：只放自研游戏（主推排最前）
   const top = useMemo(() => originals.slice(0, 5), [originals]);
   // 外接（第三方）游戏默认收起，点"全部游戏"才显示
-  const external = useMemo(() => games.filter((g) => !g.exclusive), []);
+  const external = useMemo(() => games.filter((g) => !g.exclusive), [games]);
   const [showExternal, setShowExternal] = useState(false);
 
   const browsing = !query && category === "All";
@@ -113,7 +118,7 @@ export default function Home() {
       {/* 分类：吸顶，随时切换 */}
       <nav id="games" aria-label="Categories" style={{ top: headerH, scrollMarginTop: headerH }} className="sticky z-30 -mx-3 mt-3 bg-[#0c1530]/80 px-3 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
         <div className="hide-scrollbar flex gap-2 overflow-x-auto">
-          {categories.map((c) => (
+          {categories.filter((c) => !(inApp && c === "Prediction")).map((c) => (
             <button key={c} onClick={() => pick(c)} aria-pressed={category === c} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition-colors ${category === c ? "k24-candy !text-xs" : "bg-[#172850] text-[#b5c1de] ring-1 ring-[#2f4a82] hover:text-white"}`}>
               <CatIcon name={c} />{cat(c)}
             </button>

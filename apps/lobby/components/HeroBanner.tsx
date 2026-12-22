@@ -2,6 +2,8 @@
 import Link from "next/link";
 import { useRef, useState, type ReactNode } from "react";
 import { allGames, type GameDefinition } from "@/data/games";
+import { forShell } from "@/lib/app-shell";
+import { useInApp } from "@/lib/use-in-app";
 import { useI18n } from "@/lib/i18n";
 import { recordPlay } from "@/lib/store";
 import { SunIcon } from "@/components/GameCard";
@@ -96,6 +98,7 @@ function CoinArt() {
 
 export default function HeroBanner() {
   const { t, lang, cat, href } = useI18n();
+  const inApp = useInApp();
   const [index, setIndex] = useState(0);
   const touchX = useRef<number | null>(null);
 
@@ -111,7 +114,7 @@ export default function HeroBanner() {
     thumb: g.thumb,
     onClick: () => recordPlay({ slug: g.slug, title: g.title, thumb: g.thumb }),
   });
-  const originals = featuredFirst(allGames.filter((g) => g.exclusive && g.banner && !HERO_HIDDEN_SLUGS.includes(g.slug))).map(gameSlide);
+  const originals = featuredFirst(forShell(allGames, inApp).filter((g) => g.exclusive && g.banner && !HERO_HIDDEN_SLUGS.includes(g.slug))).map(gameSlide);
   const promos: Slide[] = [
     { key: "drama", badge: t("heroDramaBadge"), title: t("heroDramaTitle"), sub: t("heroDramaSub"), cta: t("heroDramaCta"), href: "/recharge#redeem", glow: "#ff6ec7", bg: "linear-gradient(120deg,#2a0f3d 0%,#5a1f6e 50%,#1a0f2b 100%)", art: <KeyArt /> },
     { key: "first", badge: t("heroFirstBadge"), title: t("heroFirstTitle"), sub: t("heroFirstSub"), cta: t("heroFirstCta"), href: "/recharge", glow: "#ffc93c", bg: "linear-gradient(120deg,#3a1f0c 0%,#7a2f3a 50%,#1d2b53 100%)", art: <CoinArt /> },
