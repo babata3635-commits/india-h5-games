@@ -29,7 +29,7 @@ import {
 import { num, t } from '../../../_kit/src/i18n';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
-import { sdkReady, spend, priceOf } from '../../../_kit/src/sdk';
+import { payEntry, priceOf, sdkReady, spend } from '../../../_kit/src/sdk';
 import { loadProgress } from '../../../_kit/src/stageui';
 import { loadJSON, saveJSON } from '../../../_kit/src/storage';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
@@ -215,6 +215,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    if (!this.party) payEntry(this, { level: this.stageN });
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     if (this.party) this.race = startRace(this, { onStop: () => this.stopForRace() });

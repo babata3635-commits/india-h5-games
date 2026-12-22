@@ -52,7 +52,11 @@ const balance = async (g: G) =>
 
 beforeEach(async () => {
   // 每个用例从默认设置开始
-  await t.db.prepare(`DELETE FROM settings WHERE key = 'transfers'`).run();
+  await t.db
+    .prepare(
+      `INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES ('transfers', '{"senderMinHours":0,"senderMinPlays":0}', 0)`,
+    )
+    .run();
 });
 
 describe('好友', () => {

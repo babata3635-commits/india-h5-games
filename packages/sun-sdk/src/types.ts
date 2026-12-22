@@ -50,6 +50,79 @@ export interface SpendResult {
   orderId: string;
   ticket: string;
   balance: number;
+  /** 这次花 Sun 得的经验（经营核心 v2）；旧服务端、本地钱包没有 */
+  xp?: XpInfo;
+}
+
+// ---------- 经营核心 v2：阳光桶、开局费、经验（docs/contracts/economy-v2.md） ----------
+
+/** 阳光桶：自动恢复、有上限，只能付开局费。前端用 serverNow + perMin 自己走秒。 */
+export interface BucketInfo {
+  amount: number;
+  cap: number;
+  perMin: number;
+  /** 预计装满的时间（ms）；已满为 null */
+  fullAt: number | null;
+  serverNow: number;
+}
+
+export interface PlayFeeInfo {
+  /** 每开一局收多少 Sun */
+  fee: number;
+  /** 还剩几局免费 */
+  freeLeft: number;
+  refundSec?: number;
+}
+
+export interface XpInfo {
+  earned: number;
+  total: number;
+  level: number;
+  leveledUp: boolean;
+  parts?: { finish: number; record: number; firstOfDay: number };
+}
+
+export interface StartPlayRequest {
+  gameId: string;
+  clientPlayId: string;
+  level?: number;
+  /** 好友房间码：好友对战不收开局费、不给经验（服务端核对） */
+  party?: string;
+}
+
+export interface StartPlayResult {
+  playId: string;
+  /** 本局实际收的；免费局、好友对战为 0 */
+  fee: number;
+  free: boolean;
+  party?: boolean;
+  fromBucket: number;
+  fromWallet: number;
+  balance: number;
+  bucket: BucketInfo;
+  freeLeft: number;
+  refundUntil: number;
+  xp: XpInfo;
+}
+
+export interface EndPlayRequest {
+  playId: string;
+  score: number;
+  level: number;
+  cleared?: boolean;
+}
+
+export interface EndPlayResult {
+  ok: boolean;
+  best: { score: number; level: number; newBest: boolean };
+  xp: XpInfo;
+}
+
+export interface RefundPlayResult {
+  refunded: boolean;
+  balance: number;
+  bucket: BucketInfo;
+  freeLeft: number;
 }
 
 export interface WalletInfo {
@@ -58,13 +131,22 @@ export interface WalletInfo {
   /** sun-api 返回的 VIP 状态（规则见 @khelo/sun-vip）；本地假钱包没有 */
   vip?: {
     level: number;
+    /** 已废弃（恒为 0）：等级改按经验值 xp */
     spent: number;
     redeemBonusPct: number;
-    /** 在线游戏产出 Sun 的加成（%）；旧服务端没有 */
+    /** 已取消，恒为 0 */
     playBonusPct?: number;
     nextAt: number | null;
     progress: number;
+    /** 军衔（经营核心 v2）：key 见 @khelo/sun-vip 的 RANKS */
+    key?: string;
+    xp?: number;
+    bucketCap?: number;
   } | null;
+  /** 经营核心 v2；旧服务端、本地钱包没有 */
+  bucket?: BucketInfo;
+  play?: PlayFeeInfo;
+  daily?: { amount: number; claimable: boolean; nextAt: number };
 }
 
 export interface RedeemInfo {
@@ -97,6 +179,8 @@ export class WalletError extends Error {
   constructor(
     public readonly code: WalletErrorCode,
     message?: string,
+    /** 服务端错误响应里的其他字段（例如 INSUFFICIENT 带的 fee / bucket / balance / nextPlayAt） */
+    public readonly details?: Record<string, unknown>,
   ) {
     super(message ?? code);
     this.name = 'WalletError';
@@ -149,6 +233,13 @@ export interface WalletBackend {
   round?(req: RoundRequest): Promise<RoundResponse>;
   /** 好友房间入场券。不支持（本地钱包）的后端不实现，游戏里“好友对战”会提示需要联网。 */
   partyTicket?(): Promise<PartyTicket>;
+  /**
+   * 开局费（经营核心 v2）：开一局 / 结束一局 / 开局后短时间内退还。
+   * 不实现的后端（本地钱包）= 不收开局费。
+   */
+  startPlay?(req: StartPlayRequest): Promise<StartPlayResult>;
+  endPlay?(req: EndPlayRequest): Promise<EndPlayResult>;
+  refundPlay?(playId: string): Promise<RefundPlayResult>;
 }
 
 /** 根据道具和关卡查价格：先找同关卡的价格，再找默认价格。 */

@@ -14,6 +14,7 @@ import {
   type Channel,
   type Envelope,
   type InitResult,
+  type PlayStartOk,
   type PlayStep,
   type ResponsePayload,
   type RoundPayload,
@@ -23,6 +24,7 @@ import {
   WalletError,
   findPrice,
   type PartyTicket,
+  type PlayFeeInfo,
   type PriceItem,
   type RoundResponse,
   type ShareRequest,
@@ -44,11 +46,19 @@ export interface InitInfo {
   prices: PriceItem[];
   /** 当前是否是模拟模式 */
   mock: boolean;
+  /** 开局费（大厅开了收费才有）：可以在开始按钮上显示「☀5,000」或「Free」 */
+  play?: PlayFeeInfo;
 }
 
 export type SpendOutcome =
   | { ok: true; ticket: string; balance: number }
   | { ok: false; reason: 'cancelled' | 'insufficient' | 'error' };
+
+export type PlayOutcome =
+  /** fee = 本局实际收的（免费局、好友对战、没开收费时为 0） */
+  | { ok: true; fee: number; free: boolean }
+  /** insufficient = 阳光桶和钱包都不够（大厅已经给玩家看过「阳光不够」面板）；回到菜单即可 */
+  | { ok: false; reason: 'insufficient' | 'error' };
 
 export type PartyOutcome =
   | { ok: true; ticket: PartyTicket }
@@ -73,7 +83,14 @@ export interface ClientEnv {
   mockWallet?: MockWallet;
   /** mock 模式的确认弹窗；返回 true 表示确认 */
   mockConfirm?: (info: { title: string; message: string }) => Promise<boolean>;
-  timeouts?: { init?: number; spend?: number; round?: number; party?: number };
+  timeouts?: {
+    init?: number;
+    spend?: number;
+    round?: number;
+    party?: number;
+    play?: number;
+    playEnd?: number;
+  };
   /** 模拟模式下的好友房间入场券（本地联调 sun-api 时用） */
   partyTicket?: () => Promise<PartyTicket>;
 }
@@ -110,6 +127,8 @@ export class SunSDKClient {
   private langCbs = new Set<(lang: string) => void>();
   private initPromise: Promise<InitInfo> | null = null;
   private spending = false;
+  private startingPlay = false;
+  private playFee?: PlayFeeInfo;
 
   constructor(env: ClientEnv = {}) {
     this.env = env;
@@ -186,7 +205,14 @@ export class SunSDKClient {
     const r = res.result as InitResult;
     this.prices = r.prices;
     this.balance = r.balance;
-    return { userId: r.userId, balance: r.balance, prices: r.prices, mock: false };
+    this.playFee = r.play;
+    return {
+      userId: r.userId,
+      balance: r.balance,
+      prices: r.prices,
+      mock: false,
+      ...(r.play ? { play: r.play } : {}),
+    };
   }
 
   private onHostMessage(msg: Envelope) {
@@ -245,6 +271,55 @@ export class SunSDKClient {
       });
       channel.send(makeEnvelope(type, payload, id));
     });
+  }
+
+  /**
+   * 开一局：大厅收开局费（先扣阳光桶，不够的扣钱包；前几局免费；好友对战不收）。不会抛异常。
+   * **ok 为 true 才能开始这一局**；false 时回到菜单（大厅已经给玩家看过「阳光不够」面板）。
+   * 有关卡的游戏每进一关（含失败重开）调一次；无尽类每开一局调一次；好友对战带上 party（房间码）。
+   * 模拟模式、没有大厅、大厅没开收费时直接返回 ok。结束时照常调 gameOver()，不用另外处理。
+   */
+  async startPlay(opts: { level?: number; party?: string } = {}): Promise<PlayOutcome> {
+    if (this.mode !== 'host' || !this.playFee) return { ok: true, fee: 0, free: true };
+    if (this.startingPlay) return { ok: false, reason: 'error' };
+    this.startingPlay = true;
+    try {
+      const res = await this.request(
+        'play',
+        {
+          op: 'start',
+          clientPlayId: `${this.gameId}-play-${randomId()}`,
+          ...(opts.level === undefined ? {} : { level: opts.level }),
+          ...(opts.party ? { party: opts.party } : {}),
+        },
+        this.env.timeouts?.play ?? TIMEOUTS.play,
+      );
+      if (res.ok) {
+        const r = res.result as PlayStartOk;
+        if (typeof r.balance === 'number') this.setBalance(r.balance);
+        if (typeof r.freeLeft === 'number' && this.playFee)
+          this.playFee = { ...this.playFee, freeLeft: r.freeLeft };
+        return { ok: true, fee: r.fee, free: r.free };
+      }
+      return { ok: false, reason: res.error.code === 'insufficient' ? 'insufficient' : 'error' };
+    } catch {
+      return { ok: false, reason: 'error' };
+    } finally {
+      this.startingPlay = false;
+    }
+  }
+
+  /** 开局费信息（init 之后有；大厅没开收费时是 undefined）。freeLeft 会随 startPlay 更新。 */
+  getPlayFee(): PlayFeeInfo | undefined {
+    return this.playFee;
+  }
+
+  /**
+   * 结束一局但不是 game over（例如过关后回菜单、对战打完）。一般不用调：gameOver() 会自动结束。
+   */
+  endPlay(p: { level: number; score: number; cleared?: boolean }) {
+    if (this.mode !== 'host' || !this.playFee) return;
+    void this.request('play', { op: 'end', ...p }, this.env.timeouts?.playEnd ?? TIMEOUTS.playEnd);
   }
 
   /**

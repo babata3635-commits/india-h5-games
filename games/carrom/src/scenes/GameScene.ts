@@ -5,7 +5,7 @@ import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { getParty, type Party, type PartyMsg } from '../../../_kit/src/party';
 import { countdown, emoteBar, popEmote } from '../../../_kit/src/partyui';
-import { SunSDK, sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
 import { saveJSON } from '../../../_kit/src/storage';
 import { showRevive } from '../../../_kit/src/stageui';
 import { addBackground } from '../../../_kit/src/tdui';
@@ -133,7 +133,11 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
+  /** 读档续玩：不再收开局费 */
+  private resumed = false;
+
   init(data: { mode?: Mode; resume?: boolean; party?: boolean }) {
+    this.resumed = false;
     const save = loadSave();
     this.rankId = rankOf(save.trophies).id;
     this.rival = RIVALS[this.rankId % RIVALS.length]!;
@@ -153,8 +157,10 @@ export class GameScene extends Phaser.Scene {
     if (this.net) this.initNet(this.net);
     if (this.net) {
       // 对局状态已经由 turn:sync 给了
-    } else if (data.resume && save.resume && save.resume.phase !== 'over') this.s = save.resume;
-    else
+    } else if (data.resume && save.resume && save.resume.phase !== 'over') {
+      this.s = save.resume;
+      this.resumed = true;
+    } else
       this.s = createMatch({
         mode: data.mode ?? 'classic',
         seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0,
@@ -178,6 +184,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    if (!this.net && !this.resumed) payEntry(this);
     fadeIn(this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.netGone = true;

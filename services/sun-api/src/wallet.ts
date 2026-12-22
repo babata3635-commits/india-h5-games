@@ -2,8 +2,10 @@ import { hashDevice, hashKeyCode, normalizeKeyCode, signTicket, uuid } from './c
 import { getLimits, type Env } from './env';
 import { ApiError } from './errors';
 import { resolvePrice, type Item } from './prices';
-import { vipRedeemBonus } from '@khelo/sun-vip';
+import { vipRedeemBonus, xpForSpend } from '@khelo/sun-vip';
 import { getVip } from './vip';
+import { getSetting } from './settings';
+import { xpView } from './economy';
 
 export interface UserRow {
   id: string;
@@ -240,7 +242,8 @@ export async function spend(env: Env, userId: string, input: SpendInput, now: nu
                        WHERE user_id = ?2 AND type = 'spend' AND created_at >= ?9)`;
 
   const orderId = `o_${uuid()}`;
-  const [created, debited] = await db.batch<{ balance: number }>([
+  const eco = await getSetting(db, 'economy');
+  const [created, debited] = await db.batch<{ balance: number; xp: number }>([
     db
       .prepare(
         `INSERT INTO orders (id, user_id, client_order_id, game_id, item, level, price, created_at)
@@ -263,11 +266,11 @@ export async function spend(env: Env, userId: string, input: SpendInput, now: nu
       ),
     db
       .prepare(
-        `UPDATE users SET balance = balance - ?3
+        `UPDATE users SET balance = balance - ?3, xp = xp + (?3 * ?4) / 1000
          WHERE id = ?1 AND EXISTS (SELECT 1 FROM orders WHERE id = ?2)
-         RETURNING balance`,
+         RETURNING balance, xp`,
       )
-      .bind(userId, orderId, price),
+      .bind(userId, orderId, price, eco.xpPer1000),
     db
       .prepare(
         `INSERT INTO ledger (user_id, type, amount, balance_after, ref, game_id, item, created_at)
@@ -279,7 +282,14 @@ export async function spend(env: Env, userId: string, input: SpendInput, now: nu
 
   const balance = debited?.results[0]?.balance;
   if (created?.meta.changes === 1 && balance !== undefined) {
-    return { orderId, ticket: await signTicket(env.TOKEN_SECRET, orderId, userId), balance, price };
+    const xp = debited?.results[0]?.xp ?? 0;
+    return {
+      orderId,
+      ticket: await signTicket(env.TOKEN_SECRET, orderId, userId),
+      balance,
+      price,
+      xp: xpView(xp - xpForSpend(price, eco.xpPer1000), xp),
+    };
   }
 
   // 没建成订单：要么同一个 clientOrderId 的并发请求抢先了，要么余额不足

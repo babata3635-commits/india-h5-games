@@ -55,6 +55,7 @@ const en = {
   from: "From",
   rules: (min: string, max: string, day: string) => `Each gift ☀ ${min}–${max}. Daily limit ☀ ${day}.`,
   newAccount: (h: string) => `New accounts can gift Sun in ${h}.`,
+  needPlays: (n: number) => `Play ${n} more ${n === 1 ? "round" : "rounds"} to unlock gifting Sun.`,
   needServer: "Friends need the online wallet. Please try again later.",
   errors: {
     NOT_FOUND: "No player found with that ID.",
@@ -129,6 +130,7 @@ const hi: Text = {
   from: "से",
   rules: (min, max, day) => `हर गिफ़्ट ☀ ${min}–${max}। रोज़ की सीमा ☀ ${day}।`,
   newAccount: (h) => `नए खाते ${h} बाद Sun गिफ़्ट कर सकेंगे।`,
+  needPlays: (n) => `Sun गिफ़्ट करने के लिए ${n} राउंड और खेलें।`,
   needServer: "दोस्त फ़ीचर के लिए ऑनलाइन वॉलेट चाहिए। कृपया बाद में कोशिश करें।",
   errors: {
     NOT_FOUND: "इस ID का कोई खिलाड़ी नहीं मिला।",

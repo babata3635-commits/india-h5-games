@@ -1,5 +1,5 @@
 import type { RoundRequest } from '@khelo/sun-rounds';
-import type { PriceItem, SunItem } from './types';
+import type { PlayFeeInfo, PriceItem, SunItem } from './types';
 
 /** 协议主版本号，见 docs/contracts/sdk-protocol.md */
 export const PROTOCOL_VERSION = 1 as const;
@@ -15,6 +15,9 @@ export const TIMEOUTS = {
   spend: 120_000,
   round: 20_000,
   party: 15_000,
+  /** 开局：余额不够时含玩家看「阳光不够」面板的时间 */
+  play: 60_000,
+  playEnd: 10_000,
 } as const;
 
 export interface Envelope<P = unknown> {
@@ -48,12 +51,31 @@ export interface StepPayload {
   step: PlayStep;
 }
 
+/**
+ * 开局费（经营核心 v2，docs/contracts/economy-v2.md）。
+ * start：开一局，大厅收开局费（先阳光桶、后钱包），ok 才能开始；party = 好友房间码（不收费）。
+ * end：这一局结束（gameOver 会自动带上，游戏一般不用单独发）。
+ */
+export type PlayPayload =
+  | { op: 'start'; clientPlayId: string; level?: number; party?: string }
+  | { op: 'end'; score: number; level: number; cleared?: boolean };
+export interface PlayStartOk {
+  /** 本局实际收的；免费局、好友对战、大厅没开收费时为 0 */
+  fee: number;
+  free: boolean;
+  /** 钱包余额（不含阳光桶） */
+  balance?: number;
+  freeLeft?: number;
+}
+
 // 大厅 → 游戏
 export interface InitResult {
   userId: string;
   balance: number;
   prices: PriceItem[];
   sessionId: string;
+  /** 大厅支持开局费时才有；没有这个字段时 SDK 的 startPlay() 直接放行 */
+  play?: PlayFeeInfo;
 }
 export interface SpendOkResult {
   ticket: string;
@@ -96,7 +118,8 @@ export type GameToHostType =
   | 'reveal'
   | 'openRedeem'
   | 'party'
-  | 'share';
+  | 'share'
+  | 'play';
 export type HostToGameType = 'response' | 'pause' | 'resume' | 'balance' | 'lang';
 
 /** 生成一条消息；name 是不带前缀的短名（例如 'spend'）。 */

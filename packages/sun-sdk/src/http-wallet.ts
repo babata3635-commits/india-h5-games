@@ -9,6 +9,11 @@ import {
   type PartyTicket,
   type RedeemInfo,
   type WalletInfo,
+  type EndPlayRequest,
+  type EndPlayResult,
+  type RefundPlayResult,
+  type StartPlayRequest,
+  type StartPlayResult,
 } from './types';
 
 export interface HttpWalletOptions {
@@ -91,6 +96,7 @@ export class HttpWallet implements WalletBackend {
       throw new WalletError(
         code && KNOWN_CODES.includes(code) ? code : 'UNKNOWN',
         String(data.message ?? res.status),
+        data,
       );
     }
     return data as T;
@@ -178,6 +184,29 @@ export class HttpWallet implements WalletBackend {
 
   endSession(req: { sessionId: string; score: number; level: number; tickets: string[] }) {
     return this.call<{ ok: boolean; sunEarned?: number }>('POST', '/sessions/end', req);
+  }
+
+  startPlay(req: StartPlayRequest) {
+    return this.call<StartPlayResult>('POST', '/play/start', req);
+  }
+
+  endPlay(req: EndPlayRequest) {
+    return this.call<EndPlayResult>('POST', '/play/end', req);
+  }
+
+  refundPlay(playId: string) {
+    return this.call<RefundPlayResult>('POST', '/play/refund', { playId });
+  }
+
+  /** 每日登录奖励（只给注册账号） */
+  claimDaily() {
+    return this.call<{
+      granted: boolean;
+      amount?: number;
+      balance?: number;
+      reason?: string;
+      nextAt: number;
+    }>('POST', '/daily/claim', {});
   }
 
   /** 好友房间入场券（POST /v1/party/ticket） */

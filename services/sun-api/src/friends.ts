@@ -30,6 +30,11 @@ export interface TransferSettings {
   friendMinHours: number;
   /** 转出和收款的账号都要注册满多少小时 */
   accountMinHours: number;
+  /**
+   * 转出方另外的门槛（经营核心 v2：防小号领了奖励就转走）：账号满多少小时、玩完多少局才能转出。0 = 不限
+   */
+  senderMinHours: number;
+  senderMinPlays: number;
   /** 每人最多多少好友 */
   maxFriends: number;
   /** 每人每天最多发多少个好友申请 */
@@ -47,6 +52,8 @@ export const DEFAULT_TRANSFER: TransferSettings = {
   dailyReceiveCap: 300_000,
   friendMinHours: 24,
   accountMinHours: 24,
+  senderMinHours: 168,
+  senderMinPlays: 20,
   maxFriends: 200,
   requestsPerDay: 30,
   paidSunTransferable: 0,
@@ -61,6 +68,8 @@ const RANGES: Record<keyof TransferSettings, [number, number]> = {
   dailyReceiveCap: [0, 1e12],
   friendMinHours: [0, 24 * 365],
   accountMinHours: [0, 24 * 365],
+  senderMinHours: [0, 24 * 365],
+  senderMinPlays: [0, 100000],
   maxFriends: [1, 5000],
   requestsPerDay: [1, 1000],
   paidSunTransferable: [0, 1],
@@ -173,6 +182,19 @@ async function usageToday(db: D1Database, userId: string, since: number) {
   return { sent: r?.sent ?? 0, sentCount: r?.sentCount ?? 0, received: r?.received ?? 0 };
 }
 
+/** 玩完了多少局（新的开局记录 + 改版前的对局记录）。u 是 SQL 参数占位符。 */
+const playsDoneSql = (u: string) => `(
+  (SELECT COUNT(*) FROM plays WHERE user_id = ${u} AND ended_at IS NOT NULL)
+  + (SELECT COUNT(*) FROM sessions WHERE user_id = ${u} AND ended_at IS NOT NULL))`;
+
+async function playsDone(db: D1Database, userId: string) {
+  const r = await db
+    .prepare(`SELECT ${playsDoneSql('?1')} AS n`)
+    .bind(userId)
+    .first<{ n: number }>();
+  return r?.n ?? 0;
+}
+
 async function transferable(db: D1Database, userId: string, balance: number, s: TransferSettings) {
   if (s.paidSunTransferable === 1) return balance;
   const r = await db
@@ -229,7 +251,7 @@ export async function friendsOverview(env: Env, userId: string, now: number) {
     at: r.at,
   });
   const friendMs = s.friendMinHours * 3_600_000;
-  const accountReadyAt = u.created_at + s.accountMinHours * 3_600_000;
+  const accountReadyAt = u.created_at + Math.max(s.accountMinHours, s.senderMinHours) * 3_600_000;
   return {
     code,
     friends: friends!.results.map((r) => ({ ...view(r), canSendAt: r.at + friendMs })),
@@ -238,6 +260,8 @@ export async function friendsOverview(env: Env, userId: string, now: number) {
     transfer: {
       ...publicRules(s),
       accountReadyAt,
+      minPlays: s.senderMinPlays,
+      plays: s.senderMinPlays > 0 ? await playsDone(db, userId) : 0,
       balance: u.balance,
       transferable: await transferable(db, userId, u.balance, s),
       today: await usageToday(db, userId, dayStart(env, now)),
@@ -424,10 +448,11 @@ export async function transfer(
       .prepare(
         `INSERT INTO transfers (id, from_user, to_user, amount, client_transfer_id, created_at)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6
-         WHERE (SELECT balance FROM users WHERE id = ?2 AND status = 'active' AND created_at <= ?12)
+         WHERE (SELECT balance FROM users WHERE id = ?2 AND status = 'active' AND created_at <= ?12 AND created_at <= ?14)
                - (CASE WHEN ?13 = 1 THEN 0 ELSE ${paidLeftSql('?2')} END) >= ?4
            AND EXISTS (SELECT 1 FROM users WHERE id = ?3 AND status = 'active' AND created_at <= ?12)
            AND EXISTS (SELECT 1 FROM friends WHERE user_id = ?2 AND friend_id = ?3 AND since <= ?11)
+           AND ${playsDoneSql('?2')} >= ?15
            AND (SELECT COALESCE(SUM(amount), 0) FROM transfers WHERE from_user = ?2 AND created_at >= ?7) + ?4 <= ?8
            AND (SELECT COUNT(*) FROM transfers WHERE from_user = ?2 AND created_at >= ?7) < ?10
            AND (SELECT COALESCE(SUM(amount), 0) FROM transfers WHERE to_user = ?3 AND created_at >= ?7) + ?4 <= ?9
@@ -447,6 +472,8 @@ export async function transfer(
         now - s.friendMinHours * 3_600_000,
         accountBefore,
         s.paidSunTransferable,
+        now - s.senderMinHours * 3_600_000,
+        s.senderMinPlays,
       ),
     db
       .prepare(
@@ -514,6 +541,20 @@ async function whyRejected(
     throw new ApiError('TRANSFER_TOO_SOON', 'new accounts must wait before sending Sun', {
       availableAt: accountReady,
     });
+  const senderReady = me.created_at + s.senderMinHours * 3_600_000;
+  if (senderReady > now)
+    throw new ApiError('TRANSFER_TOO_SOON', 'new accounts must wait before sending Sun', {
+      availableAt: senderReady,
+    });
+  if (s.senderMinPlays > 0) {
+    const plays = await playsDone(db, userId);
+    if (plays < s.senderMinPlays)
+      throw new ApiError('TRANSFER_TOO_SOON', 'play a few more games before sending Sun', {
+        reason: 'plays',
+        plays,
+        minPlays: s.senderMinPlays,
+      });
+  }
   if (me.balance < amount)
     throw new ApiError('INSUFFICIENT', 'not enough Sun', { balance: me.balance, price: amount });
   const free = await transferable(db, userId, me.balance, s);

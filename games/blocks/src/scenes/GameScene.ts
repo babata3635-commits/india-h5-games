@@ -4,7 +4,7 @@ import { burst, confetti, fadeIn, floatText, goto, hitStop } from '../../../_kit
 import { comboBanner, comboEdge, impact, loseFx } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { SunSDK, sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
 import {
   dim,
   iconButton,
@@ -89,6 +89,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    if (!this.race) payEntry(this);
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     addBackground(this, 'bg_rangoli');

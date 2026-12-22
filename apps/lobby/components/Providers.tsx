@@ -13,7 +13,8 @@ import SpendConfirmModal from "@/components/SpendConfirmModal";
 import ShareSheet, { type ShareOpen } from "@/components/ShareSheet";
 import TelegramBridge from "@/components/TelegramBridge";
 import Tracking from "@/components/Tracking";
-import type { SpendPrompt } from "@khelo/sun-sdk";
+import type { EndPlayResult, OutOfSunInfo, SpendPrompt } from "@khelo/sun-sdk";
+import OutOfSunModal from "@/components/OutOfSunModal";
 import { SERVER_WALLET, refreshWallet } from "@/lib/server-wallet";
 import { usePathname } from "next/navigation";
 import { musicPlaying, useLobbyMusic } from "@/lib/music";
@@ -50,6 +51,7 @@ export default function Providers({ children }: { children: ReactNode }) {
   const [spend, setSpend] = useState<{ prompt: SpendPrompt; resolve: (ok: boolean) => void } | null>(null);
   const [guide, setGuide] = useState(false);
   const [shareOpen, setShareOpen] = useState<ShareOpen | null>(null);
+  const [noSun, setNoSun] = useState<{ info: OutOfSunInfo; resolve: (retry: boolean) => void } | null>(null);
   const [toastMsg, setToastMsg] = useState("");
   const deferred = useRef<InstallPromptEvent | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -94,13 +96,16 @@ export default function Providers({ children }: { children: ReactNode }) {
   const openRedeem = useCallback(() => setRedeem((prev) => { prev?.resolve?.(false); return {}; }), []);
   const promptRedeem = useCallback((need: SpendPrompt) => new Promise<boolean>((resolve) => setRedeem((prev) => { prev?.resolve?.(false); return { need, resolve }; })), []);
   const confirmSpend = useCallback((prompt: SpendPrompt) => new Promise<boolean>((resolve) => setSpend((prev) => { prev?.resolve(false); return { prompt, resolve }; })), []);
+  const outOfSun = useCallback((info: OutOfSunInfo) => new Promise<boolean>((resolve) => setNoSun((prev) => { prev?.resolve(false); return { info, resolve }; })), []);
+  // 升了军衔才提示（每局都弹经验会很吵）
+  const playEnded = useCallback((r: EndPlayResult) => { if (r.xp.leveledUp) toast(`Rank up! रैंक बढ़ी! · Lv ${r.xp.level}`); }, [toast]);
   const share = useCallback((req: ShareOpen) => setShareOpen(req), []);
   // 分享面板不暂停游戏：好友对战里时间照走，暂停也没用
-  const modalOpen = !!auth || !!redeem || !!spend || guide;
+  const modalOpen = !!auth || !!redeem || !!spend || !!noSun || guide;
 
   return (
     <I18nProvider>
-      <UICtx.Provider value={{ openAuth, openRedeem, install, toast, confirmSpend, promptRedeem, share, modalOpen }}>
+      <UICtx.Provider value={{ openAuth, openRedeem, install, toast, confirmSpend, promptRedeem, outOfSun, playEnded, share, modalOpen }}>
         {children}
         <TelegramBridge />
         <Tracking />
@@ -110,6 +115,7 @@ export default function Providers({ children }: { children: ReactNode }) {
         {SERVER_WALLET && <PlayerCardHost />}
         {auth && <AuthModal open={auth} onClose={() => setAuth(null)} />}
         {spend && <SpendConfirmModal prompt={spend.prompt} onClose={(ok) => { spend.resolve(ok); setSpend(null); }} />}
+        {noSun && <OutOfSunModal info={noSun.info} onClose={(retry) => { noSun.resolve(retry); setNoSun(null); }} />}
         {redeem && <RedeemModal need={redeem.need} onClose={(redeemed) => { redeem.resolve?.(redeemed); setRedeem(null); }} />}
         {guide && <InstallGuide onClose={() => setGuide(false)} />}
         {shareOpen && <ShareSheet open={shareOpen} onClose={() => setShareOpen(null)} />}

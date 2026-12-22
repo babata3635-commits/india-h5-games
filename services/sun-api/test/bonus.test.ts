@@ -53,7 +53,7 @@ describe('新人奖励', () => {
     expect(await balance(g.token)).toBe(10_000);
   });
 
-  it('游客注册送 20,000（升级后余额 30,000），注册账号不再领游客奖励', async () => {
+  it('游客注册送 50,000（升级后余额 60,000），注册账号不再领游客奖励', async () => {
     const ip = freshIp();
     const g = await t.guest(ip);
     await t.call('POST', '/bonus/guest-start', { token: g.token, ip, body: {} });
@@ -64,26 +64,26 @@ describe('新人奖励', () => {
     });
     expect(r.status).toBe(200);
     expect(r.json.upgraded).toBe(true);
-    expect(r.json.bonus).toEqual({ granted: true, amount: 20_000, balance: 30_000 });
+    expect(r.json.bonus).toEqual({ granted: true, amount: 50_000, balance: 60_000 });
     const s = await t.call('POST', '/bonus/guest-start', { token: r.json.token, ip, body: {} });
     expect(s.json).toEqual({ granted: false, reason: 'not_guest' });
-    expect(await balance(r.json.token)).toBe(30_000);
+    expect(await balance(r.json.token)).toBe(60_000);
   });
 
-  it('直接注册新账号也送 20,000；登录已有账号不送', async () => {
+  it('直接注册新账号也送 50,000；登录已有账号不送', async () => {
     const ip = freshIp();
     const r = await t.call('POST', '/auth/password/register', {
       ip,
       body: { password: 'secret-pass-456' },
     });
-    expect(r.json.bonus).toMatchObject({ granted: true, amount: 20_000 });
+    expect(r.json.bonus).toMatchObject({ granted: true, amount: 50_000 });
     const login = await t.call('POST', '/auth/password/login', {
       ip,
       body: { login: r.json.loginId, password: 'secret-pass-456' },
     });
     expect(login.status).toBe(200);
     expect(login.json.bonus).toBeUndefined();
-    expect(await balance(login.json.token)).toBe(20_000);
+    expect(await balance(login.json.token)).toBe(50_000);
   });
 
   it('被封禁的游客不发', async () => {
@@ -156,7 +156,14 @@ describe('弹窗广告配置', () => {
       401,
     );
     const all = await t.call('GET', '/admin/settings', { token: ADMIN });
-    expect(Object.keys(all.json)).toEqual(['bonus', 'ads', 'hype', 'tracking', 'banner']);
+    expect(Object.keys(all.json)).toEqual([
+      'bonus',
+      'economy',
+      'ads',
+      'hype',
+      'tracking',
+      'banner',
+    ]);
   });
 
   it('第三方广告代码模式', async () => {

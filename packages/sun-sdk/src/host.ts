@@ -10,6 +10,8 @@ import {
   type ErrorCode,
   type InitPayload,
   type InitResult,
+  type PlayPayload,
+  type PlayStartOk,
   type PlayStep,
   type ProgressPayload,
   type ResponsePayload,
@@ -22,8 +24,11 @@ import {
   SUN_ITEMS,
   WalletError,
   findPrice,
+  type EndPlayResult,
+  type PlayFeeInfo,
   type PriceItem,
   type ShareRequest,
+  type StartPlayResult,
   type SunItem,
   type WalletBackend,
 } from './types';
@@ -36,6 +41,15 @@ export interface SpendPrompt {
   balance: number;
 }
 
+export interface OutOfSunInfo {
+  gameId: string;
+  fee: number;
+  bucket: number;
+  balance: number;
+  /** 只靠阳光桶恢复，什么时候够开一局（ms）；null = 等不到 */
+  nextPlayAt: number | null;
+}
+
 /** 大厅提供的界面：SunHost 需要弹窗时调用。 */
 export interface HostUI {
   /** 显示统一扣费确认弹窗。返回 true 表示玩家确认。 */
@@ -44,6 +58,11 @@ export interface HostUI {
   promptRedeem(prompt: SpendPrompt): Promise<boolean>;
   /** 游戏要求打开兑换窗口（竞猜游戏余额不足时）。可选。 */
   openRedeem?(): void;
+  /**
+   * 开局费不够（阳光桶和钱包加起来都不够）：大厅显示「阳光不够」面板（桶多久恢复够、去任务、兑换 Key）。
+   * 返回 true 表示玩家补上了（SunHost 会再试一次），false 表示放弃。不实现 = 直接告诉游戏 insufficient。
+   */
+  outOfSun?(info: OutOfSunInfo): Promise<boolean>;
   /** 游戏要分享（邀请好友进房间 / 晒分数）：弹出分享面板。gameId 由 SunHost 填。可选。 */
   share?(req: ShareRequest & { gameId: string }): void;
 }
@@ -58,6 +77,10 @@ export interface SunHostOptions {
   onProgress?(p: ProgressPayload): void;
   onGameOver?(p: ProgressPayload): void;
   onStep?(step: PlayStep): void;
+  /** 开了一局（收了开局费）：大厅更新阳光桶、余额显示 */
+  onPlayStart?(r: StartPlayResult): void;
+  /** 一局结束：大厅可以提示得了多少经验、有没有升级/破纪录 */
+  onPlayEnd?(r: EndPlayResult): void;
   onError?(e: unknown): void;
   /**
    * 建好 SunHost 就马上去拿登录、余额、价格、开局（默认 true），不等游戏发 init。
@@ -70,12 +93,15 @@ interface InitData {
   userId: string;
   balance: number;
   prices: PriceItem[];
+  play?: PlayFeeInfo;
 }
 
 const MAX_TOPUP_ROUNDS = 3;
 /** 与 wallet-api 约定一致 */
 const CLIENT_ORDER_ID = /^[A-Za-z0-9_.:-]{8,100}$/;
 const GAME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+const freePlay: PlayStartOk = { fee: 0, free: true };
 
 /** 大厅端：处理 iframe 里游戏发来的 SDK 消息。 */
 export class SunHost {
@@ -89,6 +115,10 @@ export class SunHost {
   private warm?: Promise<InitData>;
   /** 最近一次确知的余额（init、扣费、对局、大厅推送时更新）；不确定时是 undefined */
   private balance?: number;
+  /** 正在进行的一局（收过开局费、还没结束） */
+  private play?: { id: string; refundUntil: number };
+  private lastProgress?: ProgressPayload;
+  private startingPlay = false;
 
   constructor(private opts: SunHostOptions) {
     this.off = opts.channel.onMessage((m) => void this.handle(m));
@@ -107,12 +137,19 @@ export class SunHost {
       wallet.getPrices(gameId),
       this.startSession(),
     ]);
-    return { userId, balance: w.balance, prices };
+    return { userId, balance: w.balance, prices, play: wallet.startPlay ? w.play : undefined };
   }
 
   destroy() {
     this.destroyed = true;
     this.off();
+    // 刚开局就离开（加载失败、误点）：在可退还的时间内自动退开局费；否则按最后报的进度结束这一局
+    const play = this.play;
+    this.play = undefined;
+    if (!play) return;
+    const { wallet } = this.opts;
+    if (Date.now() < play.refundUntil) void wallet.refundPlay?.(play.id).catch(() => undefined);
+    else void this.endPlay(play.id, this.lastProgress).catch(() => undefined);
   }
 
   pause() {
@@ -157,7 +194,11 @@ export class SunHost {
           if (msg.id) await this.onSpend(msg.id, msg.payload as SpendPayload);
           break;
         case 'progress':
+          this.lastProgress = msg.payload as ProgressPayload;
           this.opts.onProgress?.(msg.payload as ProgressPayload);
+          break;
+        case 'play':
+          if (msg.id) await this.onPlay(msg.id, msg.payload as PlayPayload);
           break;
         case 'step': {
           const step = (msg.payload as StepPayload | undefined)?.step;
@@ -206,7 +247,13 @@ export class SunHost {
     const { userId, prices } = data;
     this.prices = prices;
     this.balance = data.balance;
-    const result: InitResult = { userId, balance: data.balance, prices, sessionId: this.sessionId };
+    const result: InitResult = {
+      userId,
+      balance: data.balance,
+      prices,
+      sessionId: this.sessionId,
+      ...(data.play ? { play: data.play } : {}),
+    };
     this.opts.onBalance?.(data.balance);
     this.respond(id, { ok: true, result });
   }
@@ -344,8 +391,108 @@ export class SunHost {
     share(req);
   }
 
+  /** 结束一局（记成绩、给经验）。失败不影响游戏。 */
+  private async endPlay(playId: string, p?: { score?: number; level?: number }, cleared?: boolean) {
+    const wallet = this.opts.wallet;
+    if (!wallet.endPlay) return;
+    try {
+      const r = await wallet.endPlay({
+        playId,
+        score: Math.max(0, Math.floor(Number(p?.score) || 0)),
+        level: Math.max(0, Math.floor(Number(p?.level) || 0)),
+        ...(cleared === undefined ? {} : { cleared }),
+      });
+      if (!this.destroyed) this.opts.onPlayEnd?.(r);
+    } catch (e) {
+      this.opts.onError?.(e);
+    }
+  }
+
+  private async onPlay(id: string, p: PlayPayload) {
+    const { wallet, ui, gameId } = this.opts;
+    if (p?.op === 'end') {
+      const play = this.play;
+      this.play = undefined;
+      if (play)
+        await this.endPlay(play.id, p, typeof p.cleared === 'boolean' ? p.cleared : undefined);
+      return this.respond(id, { ok: true, result: {} });
+    }
+    const levelOk = p?.level === undefined || (Number.isInteger(p.level) && p.level >= 0);
+    if (
+      p?.op !== 'start' ||
+      typeof p.clientPlayId !== 'string' ||
+      !CLIENT_ORDER_ID.test(p.clientPlayId) ||
+      !levelOk ||
+      (p.party !== undefined && typeof p.party !== 'string')
+    )
+      return this.fail(id, 'error', 'bad_request');
+    // 后端不收开局费（本地钱包、旧服务端）：直接放行
+    if (!wallet.startPlay) return this.respond(id, { ok: true, result: freePlay });
+    if (this.startingPlay) return this.fail(id, 'error', 'busy');
+    this.startingPlay = true;
+    try {
+      // 上一局没报结束就开了新的（重开本关）：按最后报的进度结束上一局
+      const prev = this.play;
+      this.play = undefined;
+      if (prev) await this.endPlay(prev.id, this.lastProgress);
+      this.lastProgress = undefined;
+
+      for (let round = 0; round <= MAX_TOPUP_ROUNDS; round++) {
+        try {
+          const r = await wallet.startPlay({
+            gameId,
+            clientPlayId: p.clientPlayId,
+            ...(p.level === undefined ? {} : { level: p.level }),
+            ...(p.party ? { party: p.party } : {}),
+          });
+          this.play = { id: r.playId, refundUntil: r.refundUntil };
+          this.balance = r.balance;
+          this.opts.onBalance?.(r.balance);
+          this.opts.onPlayStart?.(r);
+          const result: PlayStartOk = {
+            fee: r.fee,
+            free: r.free,
+            balance: r.balance,
+            freeLeft: r.freeLeft,
+          };
+          return this.respond(id, { ok: true, result });
+        } catch (e) {
+          if (!(e instanceof WalletError) || e.code !== 'INSUFFICIENT') throw e;
+          if (!ui.outOfSun) return this.fail(id, 'insufficient');
+          const d = e.details ?? {};
+          const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+          this.pause();
+          let topped = false;
+          try {
+            topped = await ui.outOfSun({
+              gameId,
+              fee: num(d.fee),
+              bucket: num(d.bucket),
+              balance: num(d.balance),
+              nextPlayAt: typeof d.nextPlayAt === 'number' ? d.nextPlayAt : null,
+            });
+          } finally {
+            this.resume();
+          }
+          if (!topped) return this.fail(id, 'insufficient');
+        }
+      }
+      this.fail(id, 'insufficient');
+    } catch (e) {
+      if (e instanceof WalletError) return this.fail(id, 'error', e.code);
+      throw e;
+    } finally {
+      this.startingPlay = false;
+    }
+  }
+
   private async onGameOver(p: ProgressPayload) {
     this.opts.onGameOver?.(p);
+    // 这一局收过开局费：结束它（记成绩、给经验）
+    const play = this.play;
+    this.play = undefined;
+    this.lastProgress = undefined;
+    if (play) await this.endPlay(play.id, p);
     const sessionId = this.sessionId;
     const tickets = this.tickets;
     if (sessionId) {

@@ -25,6 +25,8 @@ test.beforeAll(async () => {
   await admin('PUT', '/admin/transfer-settings', {
     friendMinHours: 0,
     accountMinHours: 0,
+    senderMinHours: 0,
+    senderMinPlays: 0,
     enabled: 1,
   });
 });

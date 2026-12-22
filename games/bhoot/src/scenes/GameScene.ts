@@ -17,7 +17,7 @@ import {
 import { num, t } from '../../../_kit/src/i18n';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
-import { SunSDK, sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
 import { showRevive } from '../../../_kit/src/stageui';
 import { fmtBig } from '../../../_kit/src/td';
 import { waveBanner } from '../../../_kit/src/tdui';
@@ -301,6 +301,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    if (!this.party) payEntry(this, { level: this.stageN });
     this.SH = this.scale.height;
     this.oy = this.SH - 1280;
     fadeIn(this);

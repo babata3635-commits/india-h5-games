@@ -37,7 +37,16 @@ const add = (userId: string, type: string, amount: number, at = Date.now()) =>
       `INSERT INTO ledger (user_id, type, amount, balance_after, ref, created_at) VALUES (?, ?, ?, 0, ?, ?)`,
     )
     .bind(userId, type, amount, `lb-${Math.random()}`, at)
-    .run();
+    .run()
+    // 花 Sun 给经验（每 1000 得 10），军衔按经验定
+    .then(() =>
+      type === 'spend' || type === 'bet'
+        ? t.db
+            .prepare('UPDATE users SET xp = xp + ? WHERE id = ?')
+            .bind(Math.floor(-amount / 100), userId)
+            .run()
+        : undefined,
+    );
 
 describe('消耗排行榜', () => {
   it('日榜从印度时间 0 点、周榜从周一 0 点开始', () => {
@@ -100,7 +109,7 @@ describe('消耗排行榜', () => {
       playerId: expect.stringMatching(/^[1-9]\d{7}$/),
       name: 'P0',
       avatar: '🦁',
-      level: 3,
+      level: 4, // 31 万消耗 = 3100 经验
       spent: 310_000,
       reward: 500_000,
       isMe: false,

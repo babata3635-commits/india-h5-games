@@ -103,8 +103,55 @@ export interface BannerSettings {
   side: AdCreative[];
 }
 
+/**
+ * 经营参数（经营核心 v2，docs/contracts/economy-v2.md）：开局费、阳光桶、每日登录、经验。
+ * 后台「经营参数」页修改，立即生效。
+ */
+export interface EconomySettings {
+  /** 每开一局收多少 Sun（先扣阳光桶，不够的扣钱包）。0 = 不收 */
+  playFee: number;
+  /** 每个账号（含游客）前几局免费 */
+  freeRounds: number;
+  /** 开局后多少秒内可以退还（加载失败、误点） */
+  refundSec: number;
+  /** 玩不满这么多秒的局不给「玩完一局」经验 */
+  minPlaySec: number;
+  /** 阳光桶基础上限（军衔越高在这上面加得越多，见 packages/sun-vip 的 RANKS） */
+  bucketCap: number;
+  /** 阳光桶每分钟恢复多少 */
+  bucketPerMin: number;
+  /** 每日登录奖励（只给注册账号）。0 = 关闭 */
+  dailyLogin: number;
+  /** 每花 1000 Sun 得多少经验（开局费、道具、竞猜下注同样对待） */
+  xpPer1000: number;
+  xpFinish: number;
+  xpRecord: number;
+  xpFirstDaily: number;
+  /** 不收开局费的游戏（竞猜类：本来就是下注玩法） */
+  feeExempt: string[];
+  /** 好友对战：是否收开局费、是否给经验（用户定：都不） */
+  partyFee: boolean;
+  partyXp: boolean;
+}
+
 export const DEFAULTS = {
-  bonus: { guestStart: 10_000, register: 20_000, perIpPerDay: 3 } as BonusSettings,
+  bonus: { guestStart: 10_000, register: 50_000, perIpPerDay: 3 } as BonusSettings,
+  economy: {
+    playFee: 5_000,
+    freeRounds: 3,
+    refundSec: 15,
+    minPlaySec: 15,
+    bucketCap: 30_000,
+    bucketPerMin: 100,
+    dailyLogin: 10_000,
+    xpPer1000: 10,
+    xpFinish: 50,
+    xpRecord: 50,
+    xpFirstDaily: 200,
+    feeExempt: ['hilo', 'rally', 'mines', 'drop'],
+    partyFee: false,
+    partyXp: false,
+  } as EconomySettings,
   ads: {
     enabled: false,
     onEnterGame: true,
@@ -211,6 +258,31 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       guestStart: intIn(o.guestStart, 'guestStart', 0, 10_000_000),
       register: intIn(o.register, 'register', 0, 10_000_000),
       perIpPerDay: intIn(o.perIpPerDay, 'perIpPerDay', 0, 10_000),
+    };
+  }
+  if (key === 'economy') {
+    const list = o.feeExempt;
+    if (
+      !Array.isArray(list) ||
+      list.length > 100 ||
+      list.some((g) => typeof g !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(g))
+    )
+      throw bad('feeExempt must be a list of game ids');
+    return {
+      playFee: intIn(o.playFee, 'playFee', 0, 10_000_000),
+      freeRounds: intIn(o.freeRounds, 'freeRounds', 0, 1000),
+      refundSec: intIn(o.refundSec, 'refundSec', 0, 600),
+      minPlaySec: intIn(o.minPlaySec, 'minPlaySec', 0, 3600),
+      bucketCap: intIn(o.bucketCap, 'bucketCap', 0, 100_000_000),
+      bucketPerMin: intIn(o.bucketPerMin, 'bucketPerMin', 0, 1_000_000),
+      dailyLogin: intIn(o.dailyLogin, 'dailyLogin', 0, 10_000_000),
+      xpPer1000: intIn(o.xpPer1000, 'xpPer1000', 0, 10_000),
+      xpFinish: intIn(o.xpFinish, 'xpFinish', 0, 100_000),
+      xpRecord: intIn(o.xpRecord, 'xpRecord', 0, 100_000),
+      xpFirstDaily: intIn(o.xpFirstDaily, 'xpFirstDaily', 0, 100_000),
+      feeExempt: [...new Set(list as string[])],
+      partyFee: boolOf(o.partyFee, 'partyFee'),
+      partyXp: boolOf(o.partyXp, 'partyXp'),
     };
   }
   if (key === 'hype') {

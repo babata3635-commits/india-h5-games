@@ -17,7 +17,7 @@ import { num, t } from '../../../_kit/src/i18n';
 import { getParty } from '../../../_kit/src/party';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
-import { SunSDK, sdkReady, spend, type SunItem } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK, type SunItem } from '../../../_kit/src/sdk';
 import {
   dim,
   iconButton,
@@ -103,6 +103,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(data: { level?: number; party?: boolean }) {
+    if (!data?.party) payEntry(this, { level: data?.level });
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     this.race = null;
