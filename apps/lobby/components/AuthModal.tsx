@@ -46,38 +46,38 @@ function LocalAuthModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={t("login")}>
-      <div className="relative w-full max-w-md overflow-hidden rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#1f1730] to-[#120d19] p-6 shadow-[0_0_60px_rgba(231,85,167,.25)] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#f6c453]/15 blur-3xl" />
-        <div className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-[#e755a7]/15 blur-3xl" />
-        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#756b88] hover:text-white">×</button>
+      <div className="relative w-full max-w-md overflow-hidden rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1a2a55] to-[#0f1a38] p-6 shadow-[0_0_60px_rgba(255,138,31,.25)] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#ffc93c]/15 blur-3xl" />
+        <div className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-[#ff8a1f]/15 blur-3xl" />
+        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#7183ad] hover:text-white">×</button>
         <div className="relative">
           <div className="k24-logo text-2xl font-black tracking-[-.04em]">SunQQ</div>
           <h2 className="mt-3 text-xl font-black text-white">{t("authTitle")}</h2>
           {/* 服务端钱包默认不发注册奖励（游客号可以无限刷），所以不显示"注册送 Sun" */}
-          {!SERVER_WALLET && <p className="mt-1 text-sm font-bold text-[#f6c453]"><SunText text={t("authSub")} /></p>}
+          {!SERVER_WALLET && <p className="mt-1 text-sm font-bold text-[#ffc93c]"><SunText text={t("authSub")} /></p>}
 
-          <div className="mt-5 grid grid-cols-2 rounded-xl bg-[#0f0b15] p-1">
+          <div className="mt-5 grid grid-cols-2 rounded-xl bg-[#0c1530] p-1">
             {(["phone", "email"] as const).map((m) => (
-              <button key={m} onClick={() => { setTab(m); setError(""); }} className={`rounded-lg py-2 text-sm font-black ${tab === m ? "bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white" : "text-[#aaa0bf]"}`}>{t(m)}</button>
+              <button key={m} onClick={() => { setTab(m); setError(""); }} className={`rounded-lg py-2 text-sm font-black ${tab === m ? "bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] text-white" : "text-[#a8b5d6]"}`}>{t(m)}</button>
             ))}
           </div>
 
           <form className="mt-4" onSubmit={(e) => { e.preventDefault(); submit(tab); }}>
             {tab === "phone" ? (
-              <div className="flex overflow-hidden rounded-xl border border-[#3b2d60] bg-[#0f0b15] focus-within:border-[#e755a7]">
-                <span className="grid place-items-center border-r border-[#3b2d60] px-3 text-sm font-black text-white">🇮🇳 +91</span>
-                <input inputMode="numeric" autoFocus value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d\s]/g, "").slice(0, 12))} placeholder={t("phonePh")} className="w-full bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-[#756b88]" />
+              <div className="flex overflow-hidden rounded-xl border border-[#2f4a82] bg-[#0c1530] focus-within:border-[#ff8a1f]">
+                <span className="grid place-items-center border-r border-[#2f4a82] px-3 text-sm font-black text-white">🇮🇳 +91</span>
+                <input inputMode="numeric" autoFocus value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d\s]/g, "").slice(0, 12))} placeholder={t("phonePh")} className="w-full bg-transparent px-3 py-3 text-sm text-white outline-none placeholder:text-[#7183ad]" />
               </div>
             ) : (
-              <input type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("emailPh")} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-sm text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+              <input type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t("emailPh")} className="w-full rounded-xl border border-[#2f4a82] bg-[#0c1530] px-4 py-3 text-sm text-white outline-none placeholder:text-[#7183ad] focus:border-[#ff8a1f]" />
             )}
             {error && <p className="mt-2 text-xs font-bold text-[#ff7a9a]">{error}</p>}
-            <button disabled={busy} className="mt-4 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white shadow-[0_6px_24px_rgba(231,85,167,.35)] disabled:opacity-60">{t("continue")}</button>
+            <button disabled={busy} className="mt-4 w-full rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] py-3 text-sm font-black text-white shadow-[0_6px_24px_rgba(255,138,31,.35)] disabled:opacity-60">{t("continue")}</button>
           </form>
 
-          <div className="my-4 flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-[#756b88]"><span className="h-px flex-1 bg-[#29233a]" />{t("or")}<span className="h-px flex-1 bg-[#29233a]" /></div>
-          <button disabled={busy} onClick={() => submit("guest")} className="w-full rounded-xl border border-[#3b2d60] bg-[#17131f] py-3 text-sm font-black text-white hover:border-[#f6c453] disabled:opacity-60">🎮 {t("guest")}</button>
-          <p className="mt-4 text-center text-[10px] leading-relaxed text-[#756b88]">{t("termsPre")}<Link href="/terms" onClick={onClose} className="font-bold text-[#aaa0bf] underline hover:text-white">{t("termsOfService")}</Link>{t("termsAnd")}<Link href="/privacy" onClick={onClose} className="font-bold text-[#aaa0bf] underline hover:text-white">{t("privacyPolicy")}</Link>{t("termsPost")}</p>
+          <div className="my-4 flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-[#7183ad]"><span className="h-px flex-1 bg-[#253a68]" />{t("or")}<span className="h-px flex-1 bg-[#253a68]" /></div>
+          <button disabled={busy} onClick={() => submit("guest")} className="w-full rounded-xl border border-[#2f4a82] bg-[#14234a] py-3 text-sm font-black text-white hover:border-[#ffc93c] disabled:opacity-60">🎮 {t("guest")}</button>
+          <p className="mt-4 text-center text-[10px] leading-relaxed text-[#7183ad]">{t("termsPre")}<Link href="/terms" onClick={onClose} className="font-bold text-[#a8b5d6] underline hover:text-white">{t("termsOfService")}</Link>{t("termsAnd")}<Link href="/privacy" onClick={onClose} className="font-bold text-[#a8b5d6] underline hover:text-white">{t("privacyPolicy")}</Link>{t("termsPost")}</p>
         </div>
       </div>
     </div>

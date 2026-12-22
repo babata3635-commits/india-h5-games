@@ -72,9 +72,9 @@ export function HypeTicker() {
         : fill(t("hypeJoined"), { name: x.name, game: title(x.game) });
   const icon = e.kind === "vip" ? "👑" : e.kind === "level" ? "🏆" : "🎮";
   return (
-    <div data-testid="hype-ticker" aria-live="off" className="mt-3 flex h-9 items-center gap-2 overflow-hidden rounded-xl bg-[#1b1527]/80 px-3 ring-1 ring-white/[.06]">
+    <div data-testid="hype-ticker" aria-live="off" className="mt-3 flex h-9 items-center gap-2 overflow-hidden rounded-xl bg-[#172850]/80 px-3 ring-1 ring-white/[.06]">
       <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#4ade80] shadow-[0_0_6px_#4ade80]" />
-      <span key={slot} className="hype-in flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[#d9cfee]">
+      <span key={slot} className="hype-in flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[#d5def2]">
         <span aria-hidden>{icon}</span>
         <span className="truncate">{text(e)}</span>
       </span>

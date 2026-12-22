@@ -42,19 +42,19 @@ export default function ItemBar() {
   }
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto rounded-2xl border border-[#3b2d60] bg-[#17131f] p-2 hide-scrollbar">
-      <span className="shrink-0 pl-1 text-lg"><SunMark /> <span className="align-middle text-xs font-black text-[#f6c453]">{balance.toLocaleString("en-IN")}</span></span>
+    <div className="flex items-center gap-2 overflow-x-auto rounded-2xl border border-[#2f4a82] bg-[#14234a] p-2 hide-scrollbar">
+      <span className="shrink-0 pl-1 text-lg"><SunMark /> <span className="align-middle text-xs font-black text-[#ffc93c]">{balance.toLocaleString("en-IN")}</span></span>
       {ITEMS.map((item) => {
         const active = item.id === "vip24" && isActive("vip24");
         return (
-          <button key={item.id} disabled={active} onClick={() => buy(item)} className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-black transition-colors ${active ? "border-[#f6c453] bg-[#2a1d12] text-[#f6c453]" : "border-[#3b2d60] bg-[#0f0b15] text-[#ddd5eb] hover:border-[#e755a7]"}`}>
+          <button key={item.id} disabled={active} onClick={() => buy(item)} className={`flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-black transition-colors ${active ? "border-[#ffc93c] bg-[#2a1d12] text-[#ffc93c]" : "border-[#2f4a82] bg-[#0c1530] text-[#dbe3f4] hover:border-[#ff8a1f]"}`}>
             <span className="text-base">{item.icon}</span>
             <span className="whitespace-nowrap">{item.labelEn}</span>
-            {active ? <span className="text-[10px] text-[#f6c453]">{hoursLeft("vip24")}h</span> : <span className="text-[10px] font-bold text-[#f6c453]"><SunMark />{item.price / 1000}k</span>}
+            {active ? <span className="text-[10px] text-[#ffc93c]">{hoursLeft("vip24")}h</span> : <span className="text-[10px] font-bold text-[#ffc93c]"><SunMark />{item.price / 1000}k</span>}
           </button>
         );
       })}
-      {balance < 5000 && <Link href={PAY_ENABLED ? "/recharge" : "/recharge#redeem"} className="ml-auto shrink-0 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-3 py-2 text-xs font-black text-white">{PAY_ENABLED ? "Top up" : "Get Sun"}</Link>}
+      {balance < 5000 && <Link href={PAY_ENABLED ? "/recharge" : "/recharge#redeem"} className="ml-auto shrink-0 rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-3 py-2 text-xs font-black text-white">{PAY_ENABLED ? "Top up" : "Get Sun"}</Link>}
     </div>
   );
 }

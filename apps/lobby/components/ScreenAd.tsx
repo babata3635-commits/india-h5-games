@@ -26,7 +26,7 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
   // 下一张提前一个间隔开始下载，轮到它时已经加载好；上一张留着淡出；放过的图浏览器有缓存。
   const near = (k: number) => k === cur || k === (cur + 1) % n || k === (cur - 1 + n) % n;
   return (
-    <div className={`relative overflow-hidden border border-[#3b2d60] bg-[#17131f] ${bar ? "h-14 rounded-xl sm:h-[60px]" : "rounded-2xl"} ${className}`} data-testid={testId} data-index={cur}>
+    <div className={`relative overflow-hidden border border-[#2f4a82] bg-[#14234a] ${bar ? "h-14 rounded-xl sm:h-[60px]" : "rounded-2xl"} ${className}`} data-testid={testId} data-index={cur}>
       {slides.map((s, k) => {
         const show = k === cur;
         const cls = `absolute inset-0 block transition-opacity duration-700 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`;
@@ -42,17 +42,17 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
           <Link key={s.id} href={s.href} tabIndex={show ? 0 : -1} aria-hidden={!show} className={cls} data-game={s.id}>
             {near(k) && <img src={s.image} alt="" loading="lazy" draggable={false} className={`h-full w-full object-cover ${bar ? "object-right" : "object-center"}`} />}
             {bar ? (
-              <span className="absolute inset-0 flex items-center justify-between gap-2 bg-gradient-to-r from-[#120d19] via-[#120d19]/80 to-transparent pl-3 pr-2">
+              <span className="absolute inset-0 flex items-center justify-between gap-2 bg-gradient-to-r from-[#0f1a38] via-[#0f1a38]/80 to-transparent pl-3 pr-2">
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-black text-white">{s.title}</span>
-                  {s.tagline && <span className="block truncate text-[10px] font-bold text-[#ddd5eb]">{s.tagline}</span>}
+                  {s.tagline && <span className="block truncate text-[10px] font-bold text-[#dbe3f4]">{s.tagline}</span>}
                 </span>
-                <span className="shrink-0 rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-3 py-1 text-xs font-black text-white">▶ {t("adPlay")}</span>
+                <span className="shrink-0 rounded-full bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-3 py-1 text-xs font-black text-white">▶ {t("adPlay")}</span>
               </span>
             ) : (
               // 竖版海报上已经画了游戏名，这里只加一个"开始玩"按钮
-              <span className="absolute inset-x-0 bottom-0 flex flex-col items-center bg-gradient-to-t from-[#120d19]/90 to-transparent px-3 pb-4 pt-10 text-center" aria-label={s.title}>
-                <span className="rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-4 py-1.5 text-xs font-black text-white">▶ {t("adPlay")}</span>
+              <span className="absolute inset-x-0 bottom-0 flex flex-col items-center bg-gradient-to-t from-[#0f1a38]/90 to-transparent px-3 pb-4 pt-10 text-center" aria-label={s.title}>
+                <span className="rounded-full bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-4 py-1.5 text-xs font-black text-white">▶ {t("adPlay")}</span>
               </span>
             )}
           </Link>

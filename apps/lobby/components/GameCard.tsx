@@ -14,7 +14,7 @@ export function GameCover({ game, className = "", eager = false }: { game: GameD
   const [failed, setFailed] = useState(false);
   const show = game.thumb && !failed;
   return (
-    <div className={`relative overflow-hidden ${className}`} style={{ background: `radial-gradient(circle at 70% 20%, ${game.accent} 0%, #1c1528 72%)` }}>
+    <div className={`relative overflow-hidden ${className}`} style={{ background: `radial-gradient(circle at 70% 20%, ${game.accent} 0%, #172850 72%)` }}>
       {show ? (
         <img
           src={game.thumb}
@@ -45,7 +45,7 @@ export function OriginalBadge({ className = "" }: { className?: string }) {
 export function NewBadge({ className = "" }: { className?: string }) {
   const { t } = useI18n();
   return (
-    <span className={`k24-new-badge inline-flex items-center rounded-full bg-gradient-to-r from-[#ff7eb6] to-[#e755a7] px-2 py-[3px] text-[10px] font-black uppercase tracking-wide text-white shadow-[0_2px_10px_rgba(231,85,167,.5)] ${className}`}>
+    <span className={`k24-new-badge inline-flex items-center rounded-full bg-gradient-to-r from-[#ff6b9a] to-[#e84a7f] px-2 py-[3px] text-[10px] font-black uppercase tracking-wide text-white shadow-[0_2px_10px_rgba(255,138,31,.5)] ${className}`}>
       {t("newBadge")}
     </span>
   );
@@ -78,7 +78,7 @@ function FavButton({ game, className = "" }: { game: GameDefinition; className?:
       aria-label={t("fav")}
       aria-pressed={fav}
       title={t("fav")}
-      className={`grid h-8 w-8 place-items-center rounded-full backdrop-blur transition-colors ${fav ? "bg-[#e755a7] text-white" : "bg-black/45 text-white/85 hover:bg-black/65"} ${className}`}
+      className={`grid h-8 w-8 place-items-center rounded-full backdrop-blur transition-colors ${fav ? "bg-[#ff8a1f] text-white" : "bg-black/45 text-white/85 hover:bg-black/65"} ${className}`}
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" fill={fav ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.8c0 5.5-7.5 10.1-7.5 10.1Z" strokeLinejoin="round" /></svg>
     </button>
@@ -95,15 +95,15 @@ export default function GameCard({ game, variant = "grid", eager }: Props) {
 
   if (variant === "feature") {
     return (
-      <div className="game-card group relative overflow-hidden rounded-2xl bg-[#1a1426] ring-1 ring-[#f6c453]/35 shadow-[0_10px_34px_rgba(0,0,0,.45)]">
+      <div className="game-card group relative overflow-hidden rounded-2xl bg-[#172850] ring-1 ring-[#ffc93c]/35 shadow-[0_10px_34px_rgba(0,0,0,.45)]">
         <Link href={href} onClick={onPlay} className="block">
           <GameCover game={game} eager={eager} className="aspect-[4/3]" />
           <div className="flex items-center gap-3 p-3">
             <div className="min-w-0 flex-1">
               <h3 className="truncate text-[15px] font-black text-white">{title}</h3>
-              <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-semibold text-[#f6c453]"><SunIcon className="h-3 w-3 shrink-0" /><span className="truncate">{cat(game.category)} · {t("sunPowered")}</span></p>
+              <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-semibold text-[#ffc93c]"><SunIcon className="h-3 w-3 shrink-0" /><span className="truncate">{cat(game.category)} · {t("sunPowered")}</span></p>
             </div>
-            <span className="shrink-0 rounded-full bg-gradient-to-r from-[#ffd76a] to-[#ff8f3a] px-4 py-2 text-xs font-black text-[#3a1d00] shadow-[0_4px_16px_rgba(255,160,60,.4)]">{t("play")}</span>
+            <span className="k24-candy shrink-0 px-4 py-1.5 text-xs">{t("play")}</span>
           </div>
         </Link>
         <CardBadges game={game} className="absolute left-2.5 top-2.5" />
@@ -113,17 +113,17 @@ export default function GameCard({ game, variant = "grid", eager }: Props) {
   }
 
   return (
-    <div className="game-card group relative overflow-hidden rounded-2xl bg-[#17131f] ring-1 ring-[#29233a] hover:ring-[#e755a7]/70">
+    <div className="game-card group relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1f3466] to-[#172a55] ring-2 ring-[#2f4a82] hover:ring-[#ffc93c]/80">
       <Link href={href} onClick={onPlay} className="block">
         <span className="relative block">
           <GameCover game={game} eager={eager} className="aspect-[4/3]" />
           <PlayingBadge game={game} className="absolute bottom-1.5 left-1.5" />
         </span>
         <div className="px-2.5 pb-2.5 pt-2">
-          <h3 className="truncate text-[13px] font-extrabold text-white sm:text-sm">{title}</h3>
+          <h3 className="truncate text-[14px] leading-tight text-white sm:text-[15px]">{title}</h3>
           <div className="mt-1 flex items-center justify-between gap-2">
-            <span className="truncate text-[10px] font-bold uppercase tracking-[.1em] text-[#8f83a8]">{cat(game.category)}</span>
-            <span className="shrink-0 rounded-full bg-[#e755a7] px-2.5 py-1 text-[10px] font-black text-white">{t("play")}</span>
+            <span className="truncate text-[10px] font-bold uppercase tracking-[.1em] text-[#8a9bc4]">{cat(game.category)}</span>
+            <span className="k24-candy shrink-0 px-3 py-0.5 text-[11px]">{t("play")}</span>
           </div>
         </div>
       </Link>

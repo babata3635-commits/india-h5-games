@@ -28,6 +28,19 @@ import { recordAdShown, recordRoundDone, shouldShowAd, type AdTrigger } from "@/
 import { track } from "@/lib/track";
 import { beginSteps, recordStep } from "@/lib/play-steps";
 
+const FS_TIP_KEY = "k24_fs_tip_seen";
+function dismissFsTip(set: (v: boolean) => void) {
+  set(false);
+  try { localStorage.setItem(FS_TIP_KEY, "1"); } catch { /* private mode */ }
+}
+function FullIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    </svg>
+  );
+}
+
 function useTheater() {
   const [theater, setTheater] = useState(false);
   useEffect(() => {
@@ -60,7 +73,7 @@ function FloatBall({ onExit }: { onExit: () => void }) {
   };
   if (!pos) return null;
   return (
-    <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} className="fixed z-[90] flex h-11 w-11 touch-none flex-col items-center justify-center rounded-full border border-[#f6c453]/60 bg-black/60 text-[10px] font-black text-[#f6c453] backdrop-blur-md" style={{ left: pos.x, top: pos.y }} title="Drag to move · tap to exit fullscreen">
+    <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} className="fixed z-[90] flex h-11 w-11 touch-none flex-col items-center justify-center rounded-full border border-[#ffc93c]/60 bg-black/60 text-[10px] font-black text-[#ffc93c] backdrop-blur-md" style={{ left: pos.x, top: pos.y }} title="Drag to move · tap to exit fullscreen">
       <span className="flex"><SunMark /></span><span className="leading-none">{balance >= 1000 ? `${Math.round(balance / 1000)}k` : balance}</span>
     </div>
   );
@@ -108,13 +121,27 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const [immersive, setImmersive] = useState(false);
   useEffect(() => { setAdsClosed(false); setImmersive(false); }, [game.slug]);
   const full = fullscreen || immersive;
-  const closeAds = useCallback(() => {
-    setAdsClosed(true);
+  // 进入全屏：支持全屏 API 的用真全屏；iPhone Safari 不支持普通元素全屏，用页面内铺满。全屏时广告横幅被盖住（不显示）
+  const enterFull = useCallback(() => {
     const el = document.getElementById("k24-stage");
     const req = el && document.fullscreenEnabled && el.requestFullscreen ? el.requestFullscreen() : null;
     if (req) req.catch(() => setImmersive(true));
     else setImmersive(true);
   }, []);
+  const closeAds = useCallback(() => {
+    setAdsClosed(true);
+    enterFull();
+  }, [enterFull]);
+  // 手机端右上角的全屏按钮（取代原来的 ? 玩法说明，改版第 12 条）；第一次进游戏页时冒一个"点这里全屏玩"的提示
+  const [fsTip, setFsTip] = useState(false);
+  useEffect(() => {
+    if (howto) return;
+    try { if (localStorage.getItem(FS_TIP_KEY)) return; } catch { return; }
+    const show = window.setTimeout(() => setFsTip(true), 1500);
+    const hide = window.setTimeout(() => dismissFsTip(setFsTip), 7500);
+    return () => { window.clearTimeout(show); window.clearTimeout(hide); };
+  }, [howto]);
+  const tapFull = useCallback(() => { dismissFsTip(setFsTip); enterFull(); }, [enterFull]);
   const exitFull = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen?.();
     setImmersive(false);
@@ -252,7 +279,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
       <style>{`
 /* 游戏页：停掉页头的流光动画和毛玻璃，它们会一直占用手机 GPU，和游戏抢帧 */
 .k24-logo,.k24-shimmer:after{animation:none!important}
-header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#0f0b15!important}
+header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#0c1530!important}
 .k24-theater .k24-hide-theater{display:none!important}
 .k24-theater .k24-stage-wrap{max-width:100%!important;padding-left:0!important;padding-right:0!important}
 html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-behavior:none}
@@ -262,20 +289,27 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
         {/* 自研游戏在游戏里通过阳光 SDK 花 Sun，不显示站外道具栏。
             接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
         {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
-        <div id="k24-stage" className={`k24-stage-box mt-1 rounded-3xl border border-[#29233a] bg-[#120d19] p-2 sm:mt-3 sm:p-4 ${full ? "flex h-[100dvh] flex-col" : ""} ${immersive ? "fixed inset-0 z-[55] !m-0 !rounded-none !border-0" : ""}`}>
+        <div id="k24-stage" className={`k24-stage-box mt-1 rounded-3xl border border-[#253a68] bg-[#0f1a38] p-2 sm:mt-3 sm:p-4 ${full ? "flex h-[100dvh] flex-col" : ""} ${immersive ? "fixed inset-0 z-[55] !m-0 !rounded-none !border-0" : ""}`}>
           <div className={`mb-2 flex items-center justify-between gap-2 sm:mb-3 ${full ? "shrink-0 px-1" : ""}`}>
             {/* 返回主页；手机端这一行是：返回 · 挂屏广告 · 玩法说明（搜索、Theater、全屏只在电脑端） */}
-            <Link href={href("/")} aria-label={t("backHome")} data-testid="stage-home" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#241d31] text-base font-black text-[#f6c453] hover:bg-[#2a2037] md:flex md:w-auto md:gap-1 md:px-3 md:text-xs">←<span className="hidden md:inline">{t("backHome")}</span></Link>
-            <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8f83a8] ${bannerOn ? "hidden md:inline" : "mr-auto"}`}>Live stage</span>
+            <Link href={href("/")} aria-label={t("backHome")} data-testid="stage-home" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1e3160] text-base font-black text-[#ffc93c] hover:bg-[#243a6e] md:flex md:w-auto md:gap-1 md:px-3 md:text-xs">←<span className="hidden md:inline">{t("backHome")}</span></Link>
+            <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8a9bc4] ${bannerOn ? "hidden md:inline" : "mr-auto"}`}>Live stage</span>
             {bannerOn && <ScreenAd slides={barSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="bar" testId="ad-banner" onClose={closeAds} className={`min-w-0 flex-1 md:max-w-[440px] ${sideOn ? "lg:hidden" : ""}`} />}
             <div className="flex shrink-0 items-center gap-2">
               {guest && mode === "time" && !gated && left !== null && left > 0 && left <= 120 && (() => {
                 const clock = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, "0")}`;
                 const label = t("gateLeft").replace("{m}:{s}", clock);
-                return <span title={label} aria-label={label} className="whitespace-nowrap rounded-full bg-[#3a2408] px-3 py-1.5 text-xs font-black tabular-nums text-[#f6c453]" data-testid="guest-timer">⏳ {clock}</span>;
+                return <span title={label} aria-label={label} className="whitespace-nowrap rounded-full bg-[#3a2408] px-3 py-1.5 text-xs font-black tabular-nums text-[#ffc93c]" data-testid="guest-timer">⏳ {clock}</span>;
               })()}
-              {guided && <HowToButton onClick={() => setHowto(true)} />}
-              <button onClick={toggleTheater} className={`hidden rounded-full px-4 py-2 md:inline-block text-xs font-black transition-colors ${theater ? "bg-[#f6c453] text-[#1a1024]" : "bg-[#241d31] text-[#f6c453] hover:bg-[#2a2037]"}`}> Theater {theater ? "✕" : "▭"}</button>
+              <span className="relative md:hidden">
+                <button type="button" onClick={full ? exitFull : tapFull} aria-label={t("fullScreen")} aria-pressed={full} data-testid="stage-fullscreen" className="k24-round-btn">
+                  <FullIcon />
+                </button>
+                {fsTip && (
+                  <span role="status" onClick={() => dismissFsTip(setFsTip)} data-testid="fullscreen-tip" className="k24-tip absolute right-0 top-[calc(100%+8px)] z-30 w-max max-w-[60vw] rounded-xl px-3 py-2 text-xs font-black">{t("fullScreenTip")}</span>
+                )}
+              </span>
+              <button onClick={toggleTheater} className={`hidden rounded-full px-4 py-2 md:inline-block text-xs font-black transition-colors ${theater ? "bg-[#ffc93c] text-[#1d2b53]" : "bg-[#1e3160] text-[#ffc93c] hover:bg-[#243a6e]"}`}> Theater {theater ? "✕" : "▭"}</button>
               <span className="hidden md:inline"><FullscreenButton /></span>
             </div>
           </div>
@@ -288,8 +322,8 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
               <div className="absolute inset-0 z-10 grid place-items-center" style={{ background: `linear-gradient(rgba(10,7,15,.92),rgba(10,7,15,.96)), url("${poster}") center/cover` }}>
                 <div className="w-56 text-center">
                   <div className="text-5xl animate-bounce">{game.emoji}</div>
-                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="k24-loadbar h-full rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7]" /></div>
-                  <div className="mt-2 text-[10px] font-bold text-[#c5bbd4]">Loading {game.title}…</div>
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="k24-loadbar h-full rounded-full bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f]" /></div>
+                  <div className="mt-2 text-[10px] font-bold text-[#c2cce2]">Loading {game.title}…</div>
                 </div>
               </div>
             )}
@@ -301,6 +335,8 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
           </div>
         </div>
       </div>
+      {/* 玩法说明从游戏框顶栏挪到游戏下面（第一次进游戏仍会自动弹出） */}
+      {guided && <div className="mx-auto flex w-full max-w-6xl justify-end px-3 sm:px-6"><HowToButton onClick={() => setHowto(true)} /></div>}
       {full && <FloatBall onExit={exitFull} />}
       {ad && promo?.ads.enabled && <PopupAd cfg={promo.ads} onClose={closeAd} />}
     </>
