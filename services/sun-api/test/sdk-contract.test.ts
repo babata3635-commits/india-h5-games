@@ -21,7 +21,7 @@ it('HttpWallet 走通：登录 → 兑换 → 查价 → 扣费 → 结算', asy
   const w = wallet('contract-device-0123456789');
   const { userId } = await w.login();
   expect(userId).toMatch(/^u_/);
-  expect(await w.getWallet()).toEqual({ balance: 0, stars: 0, vip: null });
+  expect(await w.getWallet()).toMatchObject({ balance: 0, stars: 0, vip: null });
 
   const { keys } = await t.mintKeys(1, 100_000);
   expect(await w.redeem(keys[0]!)).toMatchObject({

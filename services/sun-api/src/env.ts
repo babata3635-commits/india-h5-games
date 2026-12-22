@@ -176,7 +176,8 @@ export const DEFAULT_LIMITS: Limits = {
   starsPerStep: 10,
   starsDailyCap: 200,
   playSunEverySec: 300,
-  playSunPerStep: 2500,
+  // 经营核心 v2：在线时长产出取消，被阳光桶取代（设回正数可以重新打开）
+  playSunPerStep: 0,
   playSunDailyCap: 25000,
   batchMaxCount: 2000,
   keyMaxAmount: 10_000_000,

@@ -18,7 +18,7 @@ describe('登录', () => {
     expect(a.status).toBe(200);
     expect(b.json.userId).toBe(a.json.userId);
     const w = await t.call('GET', '/wallet', { token: a.json.token });
-    expect(w.json).toEqual({ balance: 0, stars: 0, vip: null });
+    expect(w.json).toMatchObject({ balance: 0, stars: 0, vip: null });
   });
 
   it('没有 token、乱写的 token、被篡改的 token 都是 401', async () => {

@@ -88,6 +88,7 @@ import {
 } from './moderation';
 import { authPartner, issueKey, issueStatus, type PartnerConfig } from './partner';
 import { grantBonus } from './bonus';
+import { claimDaily, endPlay, refundPlay, startPlay, walletView } from './economy';
 import {
   SETTING_KEYS,
   getSetting,
@@ -133,7 +134,7 @@ import {
   settleDue,
   settleIfDue,
 } from './leaderboard';
-import { adjust, getUser, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
+import { adjust, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
 
 export type Ctx = {
   Bindings: Env;
@@ -344,6 +345,8 @@ export function createApp() {
     '/v1/players/*',
     '/v1/party/ticket',
     '/v1/bonus/*',
+    '/v1/play/*',
+    '/v1/daily/*',
   ])
     app.use(p, auth);
 
@@ -586,10 +589,67 @@ export function createApp() {
 
   // ---------- 钱包 ----------
 
-  app.get('/v1/wallet', async (c) => {
-    const u = await getUser(c.env.DB, c.get('userId'));
-    const vip = await getVip(c.env.DB, u.id);
-    return c.json({ balance: u.balance, stars: u.stars, vip });
+  /** 钱包 + 阳光桶 + 开局费 + 每日登录 + 军衔（docs/contracts/economy-v2.md） */
+  app.get('/v1/wallet', async (c) => c.json(await walletView(c.env, c.get('userId'), Date.now())));
+
+  /** 每日登录奖励（只给注册账号，印度时间每天一次） */
+  app.post('/v1/daily/claim', async (c) => {
+    const now = Date.now();
+    await enforce(c.env.DB, `daily:user:${c.get('userId')}`, 20, 60, now);
+    return c.json(await claimDaily(c.env, c.get('userId'), now));
+  });
+
+  // ---------- 开局（收开局费：先阳光桶，后钱包） ----------
+
+  app.post('/v1/play/start', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const b = await body(c);
+    const clientPlayId = b.clientPlayId;
+    if (typeof clientPlayId !== 'string' || !SAFE_ID.test(clientPlayId))
+      throw bad('clientPlayId must be 8-100 chars of [A-Za-z0-9_.:-]');
+    const level =
+      b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 0, 1_000_000);
+    if (b.party !== undefined && b.party !== null && typeof b.party !== 'string')
+      throw bad('party must be a room code');
+    await enforce(c.env.DB, `play:user:${userId}`, getLimits(c.env).sessionPerUser, 60, now);
+    return c.json(
+      await startPlay(
+        c.env,
+        userId,
+        {
+          gameId: gameId(b.gameId),
+          clientPlayId,
+          level,
+          party: typeof b.party === 'string' ? b.party.trim().toUpperCase() : undefined,
+        },
+        now,
+      ),
+    );
+  });
+
+  app.post('/v1/play/refund', async (c) => {
+    const b = await body(c);
+    return c.json(await refundPlay(c.env, c.get('userId'), str(b.playId, 'playId'), Date.now()));
+  });
+
+  app.post('/v1/play/end', async (c) => {
+    const b = await body(c);
+    if (b.cleared !== undefined && b.cleared !== null && typeof b.cleared !== 'boolean')
+      throw bad('cleared must be true or false');
+    return c.json(
+      await endPlay(
+        c.env,
+        c.get('userId'),
+        {
+          playId: str(b.playId, 'playId'),
+          score: int(b.score, 'score', 0, Number.MAX_SAFE_INTEGER),
+          level: int(b.level, 'level', 0, 1_000_000),
+          cleared: typeof b.cleared === 'boolean' ? b.cleared : undefined,
+        },
+        Date.now(),
+      ),
+    );
   });
 
   /** 别人的 VIP 等级（好友列表等显示头像角标用）：?ids=a,b,c，最多 100 个。 */

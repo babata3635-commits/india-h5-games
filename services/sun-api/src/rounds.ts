@@ -12,6 +12,7 @@ import {
 import { uuid } from './crypto';
 import { blockedCountries, getLimits, type Env, type Limits } from './env';
 import { ApiError } from './errors';
+import { DEFAULTS } from './settings';
 import { getUser } from './wallet';
 
 /**
@@ -340,7 +341,13 @@ function money(
   if (step.debit === 0 && step.payout === 0) return out;
   out.push(
     db
-      .prepare(`UPDATE users SET balance = balance - ?2 + ?3 WHERE id = ?1 AND ${cond}`)
+      // 下注和买道具一样给经验（用户定：竞猜也算，不设限制）。比例直接读设置表，省一次往返
+      .prepare(
+        `UPDATE users SET balance = balance - ?2 + ?3,
+           xp = xp + (?2 * COALESCE((SELECT json_extract(value, '$.xpPer1000') FROM app_settings
+                                     WHERE key = 'economy'), ${DEFAULTS.economy.xpPer1000})) / 1000
+         WHERE id = ?1 AND ${cond}`,
+      )
       .bind(userId, step.debit, step.payout),
   );
   if (step.debit > 0)

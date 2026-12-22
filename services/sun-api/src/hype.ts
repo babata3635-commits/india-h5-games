@@ -1,4 +1,4 @@
-import { vipLevelFor } from '@khelo/sun-vip';
+import { rankLevelFor } from '@khelo/sun-vip';
 import { AVATARS } from './accounts';
 import type { HypeSettings } from './settings';
 
@@ -131,7 +131,8 @@ export function hypeBots(
       balance: Math.round((20_000 + r() * 2_500_000) / 100) * 100,
       name,
       avatar: AVATARS[Math.floor(r() * AVATARS.length)]!,
-      level: vipLevelFor(lifetime),
+      // 每花 1000 阳光 10 经验（economy.xpPer1000 的默认值）
+      level: rankLevelFor(lifetime / 100),
       spent: Math.max(100, spent),
     });
     if (bots.slice(0, -1).some((b) => b.playerId === bots[bots.length - 1]!.playerId)) bots.pop();

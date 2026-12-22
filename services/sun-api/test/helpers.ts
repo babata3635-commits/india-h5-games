@@ -36,6 +36,12 @@ export async function setup(overrides: Partial<Env> = {}) {
       `INSERT INTO app_settings (key, value, updated_at) VALUES ('bonus', '{"guestStart":0,"register":0}', 0)`,
     )
     .run();
+  // 好友互转的老用例按"新账号马上能转"写；转出方的账号年龄/局数门槛在 economy.test.ts 里测
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, updated_at) VALUES ('transfers', '{"senderMinHours":0,"senderMinPlays":0}', 0)`,
+    )
+    .run();
   const env: Env = {
     DB: db,
     TOKEN_SECRET: 'test-token-secret-0123456789abcdef-xyz',

@@ -77,6 +77,11 @@ export class PartyRoom {
     const st = await this.load();
     if (!st || expired(st, now)) return json({ error: 'ROOM_NOT_FOUND' }, 404);
     if (url.pathname === '/info') return json(summary(st));
+    // 开局接口核对「这个人是不是在这个房间里」（好友对战不收开局费，见 economy.ts）
+    if (url.pathname === '/member') {
+      const pid = url.searchParams.get('pid');
+      return json({ gameId: st.gameId, member: st.members.some((m) => m.pid === pid) });
+    }
     if (url.pathname === '/ws') {
       if (req.headers.get('upgrade') !== 'websocket') return json({ error: 'UPGRADE' }, 426);
       const p = JSON.parse(req.headers.get('x-party-player') ?? 'null') as PartyPlayer | null;

@@ -98,3 +98,175 @@ export function vipPlayAmount(level: number | null, base: number): number {
 export function spentFromTotals(t: { spend: number; bet: number; win?: number }): number {
   return Math.abs(t.spend || 0) + Math.abs(t.bet || 0);
 }
+
+// ---------------------------------------------------------------------------
+// 军衔（经营核心 v2，用户 2026-12-22 定）：等级改按「经验值」升，名字从小兵到皇帝。
+// 上面按累计消耗的 VIP_TIERS / vipStatus 只留给还没改版的旧界面和本地假钱包；
+// 服务端和新界面一律用下面的 RANKS / rankStatus。约定见 docs/contracts/economy-v2.md。
+// ---------------------------------------------------------------------------
+
+export interface Rank {
+  /** 1..10 */
+  level: number;
+  key: string;
+  en: string;
+  hi: string;
+  /** 达到该军衔需要的累计经验 */
+  minXp: number;
+  /** 阳光桶上限在基础值（后台 economy.bucketCap，默认 3 万）上多加多少 */
+  bucketBonus: number;
+  /** 兑换 Key 时的加赠比例（百分比，整数），沿用原 VIP 的数值 */
+  redeemBonusPct: number;
+}
+
+export const RANKS: readonly Rank[] = [
+  {
+    level: 1,
+    key: 'soldier',
+    en: 'Soldier',
+    hi: 'सिपाही',
+    minXp: 0,
+    bucketBonus: 0,
+    redeemBonusPct: 0,
+  },
+  {
+    level: 2,
+    key: 'guard',
+    en: 'Guard',
+    hi: 'रक्षक',
+    minXp: 300,
+    bucketBonus: 2_000,
+    redeemBonusPct: 2,
+  },
+  {
+    level: 3,
+    key: 'knight',
+    en: 'Knight',
+    hi: 'अश्वारोही',
+    minXp: 1_000,
+    bucketBonus: 5_000,
+    redeemBonusPct: 4,
+  },
+  {
+    level: 4,
+    key: 'warrior',
+    en: 'Warrior',
+    hi: 'योद्धा',
+    minXp: 3_000,
+    bucketBonus: 10_000,
+    redeemBonusPct: 6,
+  },
+  {
+    level: 5,
+    key: 'champion',
+    en: 'Champion',
+    hi: 'वीर',
+    minXp: 8_000,
+    bucketBonus: 15_000,
+    redeemBonusPct: 8,
+  },
+  {
+    level: 6,
+    key: 'general',
+    en: 'General',
+    hi: 'सेनापति',
+    minXp: 20_000,
+    bucketBonus: 20_000,
+    redeemBonusPct: 10,
+  },
+  {
+    level: 7,
+    key: 'noble',
+    en: 'Noble',
+    hi: 'सरदार',
+    minXp: 50_000,
+    bucketBonus: 30_000,
+    redeemBonusPct: 13,
+  },
+  {
+    level: 8,
+    key: 'lord',
+    en: 'Lord',
+    hi: 'किलेदार',
+    minXp: 120_000,
+    bucketBonus: 40_000,
+    redeemBonusPct: 16,
+  },
+  {
+    level: 9,
+    key: 'king',
+    en: 'King',
+    hi: 'राजा',
+    minXp: 300_000,
+    bucketBonus: 50_000,
+    redeemBonusPct: 20,
+  },
+  {
+    level: 10,
+    key: 'emperor',
+    en: 'Emperor',
+    hi: 'सम्राट',
+    minXp: 600_000,
+    bucketBonus: 70_000,
+    redeemBonusPct: 25,
+  },
+];
+
+export const RANK_MAX_LEVEL = RANKS.length;
+
+export function rankOf(level: number): Rank {
+  const i = Math.min(Math.max(Math.floor(level) || 1, 1), RANK_MAX_LEVEL) - 1;
+  return RANKS[i]!;
+}
+
+export function rankLevelFor(xp: number): number {
+  const x = Math.max(0, Math.floor(xp) || 0);
+  let level = 1;
+  for (const r of RANKS) if (x >= r.minXp) level = r.level;
+  return level;
+}
+
+/** 该经验对应的阳光桶上限。base = 后台设置的基础上限。 */
+export function bucketCapFor(xp: number, base: number): number {
+  return Math.max(0, Math.floor(base) || 0) + rankOf(rankLevelFor(xp)).bucketBonus;
+}
+
+export interface RankStatus {
+  level: number;
+  key: string;
+  xp: number;
+  /** 下一级需要的累计经验；满级为 null */
+  nextAt: number | null;
+  /** 本级到下一级的进度 0..1；满级为 1 */
+  progress: number;
+  bucketCap: number;
+  redeemBonusPct: number;
+  /** 已取消的在线产出加成，恒为 0（兼容旧前端） */
+  playBonusPct: 0;
+  /** 已废弃，恒为 0（兼容旧前端） */
+  spent: 0;
+}
+
+export function rankStatus(xp: number, bucketBase = 30_000): RankStatus {
+  const x = Math.max(0, Math.floor(xp) || 0);
+  const level = rankLevelFor(x);
+  const r = rankOf(level);
+  const next = level < RANK_MAX_LEVEL ? rankOf(level + 1) : null;
+  return {
+    level,
+    key: r.key,
+    xp: x,
+    nextAt: next ? next.minXp : null,
+    progress: next ? (x - r.minXp) / (next.minXp - r.minXp) : 1,
+    bucketCap: bucketCapFor(x, bucketBase),
+    redeemBonusPct: r.redeemBonusPct,
+    playBonusPct: 0,
+    spent: 0,
+  };
+}
+
+/** 花掉 amount 阳光得多少经验（每 1000 得 per1000，向下取整）。 */
+export function xpForSpend(amount: number, per1000: number): number {
+  if (!(amount > 0) || !(per1000 > 0)) return 0;
+  return Math.floor((Math.floor(amount) * Math.floor(per1000)) / 1000);
+}

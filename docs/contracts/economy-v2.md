@@ -50,17 +50,17 @@
 
 军衔名称和门槛在 `packages/sun-vip`（`RANKS`：`key`、`en`、`hi`、`minXp`、`bucketBonus`）：
 
-| 级  | key      | en       | hi        | 累计经验 | 桶上限 |
-| --- | -------- | -------- | --------- | -------- | ------ |
-| 1   | soldier  | Soldier  | सिपाही    | 0        | 3 万   |
+| 级  | key      | en       | hi       | 累计经验 | 桶上限 |
+| --- | -------- | -------- | -------- | -------- | ------ |
+| 1   | soldier  | Soldier  | सिपाही   | 0        | 3 万   |
 | 2   | guard    | Guard    | रक्षक     | 300      | 3.2 万 |
 | 3   | knight   | Knight   | अश्वारोही | 1,000    | 3.5 万 |
 | 4   | warrior  | Warrior  | योद्धा    | 3,000    | 4 万   |
-| 5   | champion | Champion | वीर       | 8,000    | 4.5 万 |
+| 5   | champion | Champion | वीर      | 8,000    | 4.5 万 |
 | 6   | general  | General  | सेनापति   | 20,000   | 5 万   |
-| 7   | noble    | Noble    | सरदार     | 50,000   | 6 万   |
+| 7   | noble    | Noble    | सरदार    | 50,000   | 6 万   |
 | 8   | lord     | Lord     | किलेदार   | 120,000  | 7 万   |
-| 9   | king     | King     | राजा      | 300,000  | 8 万   |
+| 9   | king     | King     | राजा     | 300,000  | 8 万   |
 | 10  | emperor  | Emperor  | सम्राट    | 600,000  | 10 万  |
 
 `GET /v1/vip/levels?ids=` 不变（返回等级数字）。好友列表、资料卡里的 `level` 含义改为军衔等级。
@@ -88,7 +88,7 @@
 
 好友对战：请求多带 `"party": "<房间码>"`。服务端核对该房间存在且玩家在房间里，通过后 `fee = 0`、`xp.earned = 0`，响应带 `"party": true`；核对不过按普通局收费。
 
-错误：`INSUFFICIENT`（`details: { fee, bucket, balance, nextPlayAt }`，`nextPlayAt` = 只靠桶恢复到够开一局的时间）；`BAD_REQUEST`（竞猜游戏或未知 `gameId` 不能开局）；`FORBIDDEN`（封禁）。
+错误：`INSUFFICIENT`（响应里和 `error` 平级带 `fee`、`bucket`、`balance`、`nextPlayAt`；`nextPlayAt` = 只靠桶恢复到够开一局的时间）；`BAD_REQUEST`（竞猜游戏或未知 `gameId` 不能开局）；`FORBIDDEN`（封禁）。
 
 ### `POST /v1/play/refund`　`{ "playId" }`
 
@@ -136,7 +136,7 @@
 ## 4. 好友赠送
 
 - 用户 2026-12-22 定：钱包里的阳光都能送好友（奖励得来的、竞猜赢的也能）；**阳光桶不能送**。`GET /v1/friends` 的 `transfer.transferable` 含义不变。
-- 新增门槛（防小号领奖励再转走）：转出方账号满 7 天（`transfers.accountMinHours` 默认改为 168）且玩满 20 局（`transfers.minPlays`）。不满足返回已有的 `TRANSFER_TOO_SOON`，玩的局数不够时 `details` 带 `reason: "plays"`、`plays`、`minPlays`。
+- 新增门槛（防小号领奖励再转走）：转出方账号满 7 天（`transfers.accountMinHours` 默认改为 168）且玩满 20 局（`transfers.minPlays`）。不满足返回已有的 `TRANSFER_TOO_SOON`，玩的局数不够时响应带 `reason: "plays"`、`plays`、`minPlays`。
 
 ## 5. SDK（游戏 ↔ 大厅）
 

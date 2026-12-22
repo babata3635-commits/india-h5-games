@@ -1,22 +1,23 @@
-import { vipStatus, type VipStatus } from '@khelo/sun-vip';
+import { rankLevelFor, rankStatus, type RankStatus } from '@khelo/sun-vip';
+import { getSetting } from './settings';
 
 /**
- * VIP 只给注册账号（用户定：游客没有等级、不显示、不享受加赠）。
- * 一条查询同时拿「是否注册」和「累计消耗」：道具扣费 + 竞猜下注，赢回的不抵扣（规则见 packages/sun-vip）。
- * 累计消耗只扫这个用户自己的流水（ledger_user 索引）。
+ * 军衔（原 VIP，经营核心 v2）：按经验值 users.xp 定级，规则见 packages/sun-vip 的 RANKS。
+ * 只给注册账号显示（游客也攒经验，注册后直接看到）。
  */
-const VIP_SQL = `SELECT
-  EXISTS (SELECT 1 FROM profiles WHERE user_id = ?1 AND registered_at IS NOT NULL AND deleted_at IS NULL) AS registered,
-  (SELECT COALESCE(-SUM(amount), 0)
-     FROM ledger WHERE user_id = ?1 AND type IN ('spend', 'bet')) AS spent`;
+const VIP_SQL = `SELECT u.xp,
+  EXISTS (SELECT 1 FROM profiles WHERE user_id = u.id AND registered_at IS NOT NULL AND deleted_at IS NULL) AS registered
+  FROM users u WHERE u.id = ?1`;
 
-type Row = { registered: number; spent: number };
-const toStatus = (r: Row | null | undefined): VipStatus | null =>
-  r && r.registered ? vipStatus(Number(r.spent ?? 0)) : null;
+type Row = { registered: number; xp: number };
 
-/** 该用户的 VIP 状态；游客（未注册）返回 null。 */
-export async function getVip(db: D1Database, userId: string): Promise<VipStatus | null> {
-  return toStatus(await db.prepare(VIP_SQL).bind(userId).first<Row>());
+/** 该用户的军衔；游客（未注册）返回 null。 */
+export async function getVip(db: D1Database, userId: string): Promise<RankStatus | null> {
+  const [r, s] = await Promise.all([
+    db.prepare(VIP_SQL).bind(userId).first<Row>(),
+    getSetting(db, 'economy'),
+  ]);
+  return r && r.registered ? rankStatus(Number(r.xp ?? 0), s.bucketCap) : null;
 }
 
 /** 一批用户的等级（好友列表等显示别人头像时用），最多 100 个；游客的值是 null。 */
@@ -29,7 +30,8 @@ export async function vipLevels(
   const rows = await db.batch<Row>(ids.map((id) => db.prepare(VIP_SQL).bind(id)));
   const out: Record<string, number | null> = {};
   ids.forEach((id, i) => {
-    out[id] = toStatus(rows[i]?.results[0])?.level ?? null;
+    const r = rows[i]?.results[0];
+    out[id] = r && r.registered ? rankLevelFor(Number(r.xp ?? 0)) : null;
   });
   return out;
 }
