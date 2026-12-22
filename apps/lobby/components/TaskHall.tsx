@@ -18,7 +18,7 @@ const TEXT = {
     noName: "New player", signup: "Sign up", signupSub: "Create an account, keep your Sun safe", got: (n: string) => `+${n} Sun!`,
     rewardIn: (s: number) => `Reward in ${s}s`, rewardReady: "Reward unlocked!", fullDrama: "See more", tapPlay: "Tap to play",
     leave: "Leave now and you won't get the reward.", tomorrow: "Come back tomorrow", waiting: (n: number) => `${n} more tomorrow`, error: "Something went wrong. Try again.", retry: "Try again",
-    shareText: (n: string) => `Play free games on SunQQ with me! Sign up with my link and get ☀${n} Sun.`,
+    shareText: (n: number) => `Play free games on SunQQ with me!${n > 0 ? ` Sign up with my link and get ☀${fmt(n)} Sun.` : ""}`,
   },
   hi: {
     hall: "टास्क हॉल", hallSub: "रोज़ का इनाम · वीडियो देखें · दोस्त बुलाएँ", ready: (n: number) => `${n} तैयार`, close: "बंद करें",
@@ -30,7 +30,7 @@ const TEXT = {
     noName: "नया खिलाड़ी", signup: "साइन अप", signupSub: "अकाउंट बनाएँ, अपना Sun सुरक्षित रखें", got: (n: string) => `+${n} Sun!`,
     rewardIn: (s: number) => `${s} सेकंड में इनाम`, rewardReady: "इनाम खुल गया!", fullDrama: "और देखें", tapPlay: "चलाने के लिए टैप करें",
     leave: "अभी छोड़ेंगे तो इनाम नहीं मिलेगा।", tomorrow: "कल फिर आएँ", waiting: (n: number) => `${n} कल मिलेंगे`, error: "कुछ गड़बड़ हुई। फिर कोशिश करें।", retry: "फिर कोशिश करें",
-    shareText: (n: string) => `मेरे साथ SunQQ पर मुफ़्त गेम खेलें! मेरे लिंक से साइन अप करें और ☀${n} Sun पाएँ।`,
+    shareText: (n: number) => `मेरे साथ SunQQ पर मुफ़्त गेम खेलें!${n > 0 ? ` मेरे लिंक से साइन अप करें और ☀${fmt(n)} Sun पाएँ।` : ""}`,
   },
 };
 type Tx = (typeof TEXT)["en"];
@@ -110,13 +110,13 @@ function InviteBlock({ t, tx, busy, run }: { t: TaskList; tx: Tx; busy: boolean;
   const inv = t.invite;
   if (!inv.code) return null;
   const url = inviteUrl(window.location.origin, inv.code);
-  const text = `${tx.shareText(fmt(t.register.amount))} ${url}`;
+  const text = `${tx.shareText(t.register.amount)} ${url}`;
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); ui.toast(tx.copied); } catch { ui.toast(url); }
   };
   const share = async () => {
     if (navigator.share) {
-      try { await navigator.share({ title: "SunQQ", text: tx.shareText(fmt(t.register.amount)), url }); return; } catch { return; }
+      try { await navigator.share({ title: "SunQQ", text: tx.shareText(t.register.amount), url }); return; } catch { return; }
     }
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   };

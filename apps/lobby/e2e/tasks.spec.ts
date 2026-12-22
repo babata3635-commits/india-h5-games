@@ -36,7 +36,8 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   await page.getByTestId('task-hall-entry').click();
   const hall = page.getByTestId('task-hall');
   await expect(hall.getByTestId('task-daily')).toBeVisible();
-  await expect(hall.getByTestId('task-register')).toBeVisible();
+  // 注册那一行在注册奖励为 0 时不显示（CI 关了奖励），所以看按钮文字
+  await expect(hall.getByTestId('task-daily')).toContainText('Sign up first');
 
   // 游客直接升级成注册账号（ID + 密码），再打开
   const token = await page.evaluate(() => localStorage.getItem('k24_sun_token'));
