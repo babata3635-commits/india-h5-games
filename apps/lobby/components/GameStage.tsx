@@ -11,7 +11,7 @@ import { getBalance, getUser, useStore } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import GuestGate from "@/components/GuestGate";
-import { GUEST_GATE_ON, GUEST_SECONDS, addGuestSeconds, checkLevelProgress, gateMode, guestLimitReached, guestSeconds, type GateMode } from "@/lib/guest-gate";
+import { GUEST_GATE_ON, GUEST_SECONDS, addGuestSeconds, checkLevelProgress, gateMode, guestLimitReached, guestSeconds, type GateReason } from "@/lib/guest-gate";
 import type { PlayStep, ProgressPayload, SpendPrompt } from "@khelo/sun-sdk";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import { SunMark } from "@/components/SunMark";
@@ -78,7 +78,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   useEffect(() => { if (guided && !hasSeenHowTo(game.slug)) setHowto(true); }, [guided, game.slug]);
   const closeHowto = useCallback(() => { if (!hasSeenHowTo(game.slug)) beginSteps(game.slug); markHowToSeen(game.slug); setHowto(false); }, [game.slug]);
 
-  // 游客试玩限制（见 lib/guest-gate.ts）
+  // 游客注册提示（见 lib/guest-gate.ts）
   const { t } = useI18n();
   const { modalOpen, openRedeem } = useUI();
   const isGuest = useStore(() => { const u = getUser(); return !u || u.method === "guest"; }, false);
@@ -87,16 +87,17 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   guestRef.current = guest;
   const sdk = !!game.sdkGameId;
   const mode = gateMode(game.slug, sdk);
-  const [blockedAtStart, setBlockedAtStart] = useState(false); // 打开页面时额度就已经用完：不加载游戏
-  const [hit, setHit] = useState<GateMode | null>(null); // 这次玩着玩着用完了（关卡/时长/Sun 花完）
+  const [hit, setHit] = useState<GateReason | null>(null); // 正在提示注册的原因
+  const skipped = useRef(false); // 这次进游戏已经选过"继续以游客身份玩"：不再按关卡/时长提示
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
     setHit(null);
-    setBlockedAtStart(GUEST_GATE_ON && guestLimitReached(game.slug, sdk));
+    skipped.current = false;
     setLeft(GUEST_SECONDS - guestSeconds(game.slug));
   }, [game.slug, sdk]);
-  const gated = guest && (hit !== null || blockedAtStart);
-  const gateShown: GateMode = hit ?? mode;
+  const gated = guest && hit !== null;
+  const gatedRef = useRef(gated);
+  gatedRef.current = gated;
 
   // 弹窗广告（后台「运营设置」）：进游戏时、一局结束时，按频率限制弹出
   const promo = usePromo();
@@ -153,7 +154,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   useEffect(() => {
     if (!guest || gated || mode !== "time" || !loaded) return;
     const id = window.setInterval(() => {
-      if (document.visibilityState !== "visible" || modalRef.current || adRef.current) return;
+      if (skipped.current || document.visibilityState !== "visible" || modalRef.current || adRef.current) return;
       const n = addGuestSeconds(game.slug, 1);
       setLeft(GUEST_SECONDS - n);
       if (n >= GUEST_SECONDS) setHit("time");
@@ -161,7 +162,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     return () => window.clearInterval(id);
   }, [guest, gated, mode, loaded, game.slug]);
   const onProgress = useCallback((p: ProgressPayload) => {
-    if (guestRef.current && checkLevelProgress(game.slug, p)) setHit("levels");
+    if (guestRef.current && checkLevelProgress(game.slug, p) && !skipped.current) setHit("levels");
   }, [game.slug]);
   // 游客要花 Sun 时余额不够（送的 Sun 花完了）：挡住要求注册，不直接弹兑换窗口。
   // 游戏那边的扣费先挂着：注册/登录后（拿到注册奖励）当作"可能够了"让游戏再试一次；
@@ -179,6 +180,20 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     setHit("sun");
     return new Promise<boolean>((resolve) => { pending.current = { resolve, prompt }; });
   }, [settle]);
+  // 注册提示弹过之后，游客在有关卡的游戏里用道具要先注册
+  const onBeforeSpend = useCallback((prompt: SpendPrompt) => {
+    if (!guestRef.current || gateMode(game.slug, sdk) !== "levels" || !guestLimitReached(game.slug, sdk)) return null;
+    settle(false);
+    setHit("items");
+    return new Promise<boolean>((resolve) => { pending.current = { resolve, prompt }; });
+  }, [game.slug, sdk, settle]);
+  const adAfterGate = useRef(false); // 一局结束时正在提示注册：广告等提示关掉再弹，不叠在一起
+  const skipGate = useCallback(() => {
+    skipped.current = true;
+    setHit(null);
+    settle(false);
+    if (adAfterGate.current) { adAfterGate.current = false; tryAd("over"); }
+  }, [settle, tryAd]);
   const gateRedeem = useCallback(() => {
     setHit(null);
     const p = pending.current;
@@ -186,12 +201,17 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     if (p?.prompt) void promptRedeem(p.prompt).then(p.resolve);
     else { p?.resolve(false); openRedeem(); }
   }, [openRedeem, promptRedeem]);
-  useEffect(() => { if (!guest) settle(true); }, [guest, settle]); // 登录了：让游戏重新查余额
+  // 登录了：等保存 ID 的窗口关掉，再让游戏接着花 Sun（会重新查余额）
+  useEffect(() => {
+    if (guest || modalOpen) return;
+    setHit(null);
+    settle(true);
+  }, [guest, modalOpen, settle]);
   useEffect(() => () => settle(false), [game.slug, settle]);
   const onGameOver = useCallback(() => {
     track("game_over", { game: game.slug });
     recordRoundDone();
-    window.setTimeout(() => tryAd("over"), 1200); // 让结算画面先出来
+    window.setTimeout(() => { if (gatedRef.current) adAfterGate.current = true; else tryAd("over"); }, 1200); // 让结算画面先出来
   }, [tryAd, game.slug]);
 
   const onStep = useCallback((s: PlayStep) => recordStep(game.slug, s), [game.slug]);
@@ -218,8 +238,6 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     });
     return () => window.clearTimeout(timer);
   }, [loaded, howto, isGuest, game.slug, sdk, tryAd]);
-  // 外部游戏没法暂停，额度用完就卸掉；自研游戏只暂停，登录后接着玩
-  const showGame = !gated || (!blockedAtStart && sdk);
 
   useEffect(() => {
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -250,7 +268,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8f83a8] ${bannerOn ? "hidden md:inline" : "mr-auto"}`}>Live stage</span>
             {bannerOn && <ScreenAd slides={barSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="bar" testId="ad-banner" onClose={closeAds} className={`min-w-0 flex-1 md:max-w-[440px] ${sideOn ? "lg:hidden" : ""}`} />}
             <div className="flex shrink-0 items-center gap-2">
-              {guest && mode === "time" && !gated && left !== null && left <= 120 && (() => {
+              {guest && mode === "time" && !gated && left !== null && left > 0 && left <= 120 && (() => {
                 const clock = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, "0")}`;
                 const label = t("gateLeft").replace("{m}:{s}", clock);
                 return <span title={label} aria-label={label} className="whitespace-nowrap rounded-full bg-[#3a2408] px-3 py-1.5 text-xs font-black tabular-nums text-[#f6c453]" data-testid="guest-timer">⏳ {clock}</span>;
@@ -275,8 +293,8 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
               </div>
             )}
             {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
-            {gated && <GuestGate mode={gateShown} onRedeem={gateShown === "sun" ? gateRedeem : undefined} />}
-            {showGame && <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} paused={gated || ad} />}
+            {gated && <GuestGate mode={hit} onSkip={skipGate} onRedeem={hit === "sun" ? gateRedeem : undefined} />}
+            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} paused={gated || ad} />
           </div>
           {panelOn && <MoreGamesPanel games={moreGames} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}
           </div>
