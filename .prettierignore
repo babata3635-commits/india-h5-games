@@ -18,3 +18,4 @@ apps/lobby/next.config.ts
 content/art
 games/*/assets
 games/*/levels
+apps/android

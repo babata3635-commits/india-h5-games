@@ -22,3 +22,8 @@
   Cache-Control: public, max-age=86400
 /audio/*
   Cache-Control: public, max-age=86400
+
+# 安卓 App（TWA）的网站关联文件：Chrome 校验时要 JSON
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *

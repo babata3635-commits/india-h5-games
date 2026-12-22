@@ -3,6 +3,7 @@ import "./globals.css";
 import Providers from "@/components/Providers";
 import PortalHeader from "@/components/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { APP_SHELL_CSS, APP_SHELL_SCRIPT } from "@/lib/app-shell";
 import { DEFAULT_OG_IMAGE, HOME_META, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -33,7 +34,12 @@ export const viewport: Viewport = { themeColor: "#0f0b15", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // data-app 由下面的内联脚本在渲染前设上（安卓 App 里），所以 html 上要允许属性和服务端不一致
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: APP_SHELL_SCRIPT }} />
+        <style dangerouslySetInnerHTML={{ __html: APP_SHELL_CSS }} />
+      </head>
       <body className="bg-[#0f0b15]">
         <Providers>
           <PortalHeader />
