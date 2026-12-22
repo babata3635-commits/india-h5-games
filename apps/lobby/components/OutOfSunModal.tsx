@@ -8,11 +8,12 @@ import { useI18n, type Lang } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { SunMark } from "@/components/SunMark";
 import { useSignupBonus } from "@/lib/promo";
+import { TASK_HALL } from "@/lib/features";
 import { bucketNow, claimDaily, getWalletSnapshot, hasAccountToken, refreshWallet, serverBalance } from "@/lib/server-wallet";
 
-const TEXT: Record<Lang, { title: string; need: string; bucket: string; wallet: string; ready: string; wait: (t: string) => string; daily: string; signup: string; redeem: string; later: string; play: string }> = {
-  en: { title: "Not enough Sun", need: "One game costs", bucket: "Sun bucket", wallet: "Wallet", ready: "Your bucket has refilled. You can play now!", wait: (t) => `Your bucket refills by itself. Enough for a game in ${t}.`, daily: "Claim daily reward", signup: "Sign up and get", redeem: "I have a Game Key", later: "Maybe later", play: "Play now" },
-  hi: { title: "Sun कम है", need: "एक गेम की कीमत", bucket: "Sun बाल्टी", wallet: "वॉलेट", ready: "आपकी बाल्टी भर गई है। अब खेल सकते हैं!", wait: (t) => `बाल्टी अपने आप भरती है। ${t} में एक गेम लायक हो जाएगी।`, daily: "रोज़ का इनाम लें", signup: "साइन अप करें और पाएँ", redeem: "मेरे पास Game Key है", later: "बाद में", play: "अभी खेलें" },
+const TEXT: Record<Lang, { title: string; need: string; bucket: string; wallet: string; ready: string; wait: (t: string) => string; daily: string; tasks: string; signup: string; redeem: string; later: string; play: string }> = {
+  en: { title: "Not enough Sun", need: "One game costs", bucket: "Sun bucket", wallet: "Wallet", ready: "Your bucket has refilled. You can play now!", wait: (t) => `Your bucket refills by itself. Enough for a game in ${t}.`, daily: "Claim daily reward", tasks: "Earn Sun in the Task Hall", signup: "Sign up and get", redeem: "I have a Game Key", later: "Maybe later", play: "Play now" },
+  hi: { title: "Sun कम है", need: "एक गेम की कीमत", bucket: "Sun बाल्टी", wallet: "वॉलेट", ready: "आपकी बाल्टी भर गई है। अब खेल सकते हैं!", wait: (t) => `बाल्टी अपने आप भरती है। ${t} में एक गेम लायक हो जाएगी।`, daily: "रोज़ का इनाम लें", tasks: "टास्क हॉल में Sun कमाएँ", signup: "साइन अप करें और पाएँ", redeem: "मेरे पास Game Key है", later: "बाद में", play: "अभी खेलें" },
 };
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
@@ -80,6 +81,7 @@ export default function OutOfSunModal({ info, onClose }: { info: OutOfSunInfo; o
         <div className="mt-4 grid gap-2">
           {enough && <button onClick={() => onClose(true)} className="rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-3 text-sm font-black text-white">{T.play}</button>}
           {!enough && daily > 0 && <button disabled={busy} onClick={claim} className="rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-3 text-sm font-black text-white disabled:opacity-60">{T.daily} · <SunMark /> {fmt(daily)}</button>}
+          {!enough && TASK_HALL && <button onClick={() => { onClose(false); ui.openTasks(); }} data-testid="out-of-sun-tasks" className="rounded-full border border-[#3cc4b8]/70 px-5 py-3 text-sm font-black text-[#7fe3d8]">{T.tasks}</button>}
           {!enough && guest && <button onClick={signup} className="rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-5 py-3 text-sm font-black text-white">{T.signup}{registerBonus > 0 && <> <SunMark /> {fmt(registerBonus)}</>}</button>}
           {!enough && <button onClick={redeem} className="rounded-full border border-[#f6c453]/60 px-5 py-3 text-sm font-black text-[#ffd76a]">{T.redeem}</button>}
           <button onClick={() => { void refreshWallet(); onClose(false); }} className="px-5 py-2 text-xs font-bold text-[#8f83a8]">{T.later}</button>
