@@ -1,0 +1,70 @@
+"use client";
+// 游戏记录榜（sun-api /v1/records、/v1/records/:game，规则见 docs/contracts/records.md）。
+// 取代阳光消耗榜（改版第 5 批）。公开接口：不登录也能看；带 token 多返回自己的最好成绩和名次。
+// 只做荣誉不发奖。
+import { allGames, type GameDefinition } from "@/data/games";
+import { currentToken, SUN_API } from "./server-wallet";
+
+export type RecordBy = "level" | "score";
+export type RecordGame = { id: string; by: RecordBy };
+export type RecordEntry = { rank: number; playerId: string | null; name: string | null; avatar: string | null; level: number | null; value: number; at: number; isMe: boolean };
+export type RecordBoard = {
+  game: string;
+  by: RecordBy;
+  players: number;
+  updatedAt: number;
+  top: RecordEntry[];
+  me: { rank: number | null; value: number; registered: boolean } | null;
+};
+
+/** 一局结束后大厅广播（SunGameFrame）：记录榜据此刷新、提示破纪录 */
+export const PLAY_END_EVENT = "k24:play-end";
+export type PlayEndDetail = { gameId: string; best: { score: number; level: number; newBest: boolean }; leveledUp: boolean };
+
+/** 接口没回来之前先用这份（和 sun-api settings.ts 的 DEFAULT_RECORD_GAMES 一致） */
+export const DEFAULT_RECORD_GAMES: RecordGame[] = [
+  { id: "jet", by: "level" }, { id: "sadak", by: "level" }, { id: "carrom", by: "level" }, { id: "chakka", by: "score" },
+  { id: "bhoot", by: "level" }, { id: "shaadi", by: "level" }, { id: "bazaar", by: "level" }, { id: "qila", by: "level" },
+  { id: "bagh", by: "level" }, { id: "kancha", by: "level" }, { id: "jod", by: "level" }, { id: "blocks", by: "score" },
+];
+
+let gamesPromise: Promise<RecordGame[]> | null = null;
+/** 有记录榜的游戏（后台可改；一次会话只取一次） */
+export function fetchRecordGames(): Promise<RecordGame[]> {
+  if (!SUN_API) return Promise.resolve(DEFAULT_RECORD_GAMES);
+  gamesPromise ??= fetch(`${SUN_API}/v1/records`)
+    .then((r) => (r.ok ? (r.json() as Promise<{ games: RecordGame[] }>) : Promise.reject(r.status)))
+    .then((j) => j.games)
+    .catch(() => { gamesPromise = null; return DEFAULT_RECORD_GAMES; });
+  return gamesPromise;
+}
+
+export async function fetchRecordBoard(gameId: string): Promise<RecordBoard | null> {
+  if (!SUN_API) return null;
+  const headers: Record<string, string> = {};
+  // 游客 token 也带上：游客能看到自己的成绩（没有名次，提示注册上榜）
+  const tok = currentToken();
+  if (tok) headers.authorization = `Bearer ${tok}`;
+  try {
+    const res = await fetch(`${SUN_API}/v1/records/${encodeURIComponent(gameId)}`, { headers });
+    if (!res.ok) return null;
+    return (await res.json()) as RecordBoard;
+  } catch {
+    return null;
+  }
+}
+
+/** 记录榜游戏 id（= sdkGameId）→ 大厅里的游戏；下架的、大厅没有的返回 undefined */
+export function recordGameDef(id: string): GameDefinition | undefined {
+  return allGames.find((g) => g.sdkGameId === id);
+}
+
+/** 段位类游戏的"关"其实是段位（克朗棋 1–12 段） */
+const TIER_GAMES = new Set(["carrom", "goti"]);
+
+/** 成绩怎么写：Lv 23 / Tier 5 / 12,400 */
+export function formatRecord(gameId: string, by: RecordBy, value: number, lang: "en" | "hi"): string {
+  if (by === "score") return value.toLocaleString("en-IN");
+  if (TIER_GAMES.has(gameId)) return lang === "hi" ? `टियर ${value}` : `Tier ${value}`;
+  return lang === "hi" ? `लेवल ${value}` : `Lv ${value}`;
+}

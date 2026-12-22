@@ -2,5 +2,5 @@
 // 没做好之前不显示入口，免得玩家点了没反应。
 /** 任务大厅入口（第 3 批：每日登录、看视频、邀请好友） */
 export const TASK_HALL = false;
-/** 游戏记录榜（第 5 批：取代消耗榜） */
-export const RECORD_BOARD = false;
+/** 游戏记录榜（第 5 批：取代消耗榜）。电脑端横幅右侧那一块不看这个开关（原来就是消耗榜的位置）。 */
+export const RECORD_BOARD = true;

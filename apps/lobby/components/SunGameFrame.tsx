@@ -10,6 +10,7 @@ import { getBalance, useStore } from "@/lib/store";
 import { saveScope } from "@/lib/save-scope";
 import { getWalletBackend } from "@/lib/sun-wallet";
 import { useUI } from "@/lib/ui";
+import { PLAY_END_EVENT, type PlayEndDetail } from "@/lib/records";
 
 type Props = {
   gameId: string; iframeUrl: string; devUrl?: string; title: string; onLoad?: () => void;
@@ -94,7 +95,11 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
         share: (req) => uiRef.current.share(req),
         outOfSun: (info) => uiRef.current.outOfSun(info),
       },
-      onPlayEnd: (r) => uiRef.current.playEnded(r),
+      onPlayEnd: (r) => {
+        uiRef.current.playEnded(r);
+        // 记录榜（RecordBoard）据此刷新、提示破纪录
+        if (r.ok) window.dispatchEvent(new CustomEvent<PlayEndDetail>(PLAY_END_EVENT, { detail: { gameId, best: r.best, leveledUp: r.xp.leveledUp } }));
+      },
       onProgress: (p) => onProgressRef.current?.(p),
       onGameOver: (p) => { onProgressRef.current?.(p); onGameOverRef.current?.(p); },
       onStep: (s) => onStepRef.current?.(s),

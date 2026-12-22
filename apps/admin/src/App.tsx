@@ -7,6 +7,7 @@ import { Keys } from './pages/Keys';
 import { Leaderboard } from './pages/Leaderboard';
 import { Ledger } from './pages/Ledger';
 import { Prices } from './pages/Prices';
+import { RecordsSettings } from './pages/Records';
 import { Settings } from './pages/Settings';
 import { Tracking } from './pages/Tracking';
 import { Transfers } from './pages/Transfers';
@@ -20,6 +21,7 @@ const TABS = [
   { id: 'prices', name: '价格', el: Prices },
   { id: 'economy', name: '经营参数', el: EconomySettings },
   { id: 'transfers', name: '好友互转', el: Transfers },
+  { id: 'records', name: '记录榜', el: RecordsSettings },
   { id: 'leaderboard', name: '排行榜奖励', el: Leaderboard },
   { id: 'settings', name: '运营设置', el: Settings },
   { id: 'hype', name: '人气展示', el: HypeSettings },

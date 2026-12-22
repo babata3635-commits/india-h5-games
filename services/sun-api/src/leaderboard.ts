@@ -277,10 +277,19 @@ export async function findHypeBot(
 
 // ---------- 结算发奖 ----------
 
-/** 结算一个已经结束的周期：前八名各发一个专属 Key。重复调用安全（每个周期只结算一次）。 */
-export async function settlePeriod(env: Env, period: Period, start: number, now: number) {
+/**
+ * 结算一个已经结束的周期：前八名各发一个专属 Key。重复调用安全（每个周期只结算一次）。
+ * endAt：消耗榜停止时（records.spendStopAt）最后一期提前收尾，只算到这个时间。
+ */
+export async function settlePeriod(
+  env: Env,
+  period: Period,
+  start: number,
+  now: number,
+  endAt?: number,
+) {
   const db = env.DB;
-  const end = start + periodLength(period);
+  const end = Math.min(start + periodLength(period), endAt ?? Infinity);
   if (end > now) throw bad('period has not ended yet');
   const claim = await db
     .prepare(
@@ -372,28 +381,54 @@ export async function settlePeriod(env: Env, period: Period, start: number, now:
   }
 }
 
-/** 结算上一个日榜和上一个周榜（cron 每天印度时间 00:05 跑；读榜时也会检查）。 */
-export async function settleDue(env: Env, now: number) {
-  const out = [];
+/**
+ * 该结算的周期（每个周期 start、截止 end）：平时是上一个日榜和上一个周榜；
+ * 消耗榜停了（records.spendStopAt，用户 12-22 定改成记录榜）之后，只剩停止那一刻收尾的最后一期，
+ * 之后的周期不再结算。还没到停止时间时照常。
+ */
+export function duePeriods(now: number, stopAt: number) {
+  const out: { period: Period; start: number; end?: number }[] = [];
   for (const p of PERIODS) {
-    const prev = periodStart(p, now) - periodLength(p);
-    out.push(await settlePeriod(env, p, prev, now));
+    if (stopAt > 0 && now >= stopAt) {
+      // 停止时刻所在的那一期（日榜正好在 0 点结束；周榜提前收尾）
+      const last = periodStart(p, stopAt - 1);
+      const end = Math.min(last + periodLength(p), stopAt);
+      out.push({ period: p, start: last, ...(end < last + periodLength(p) ? { end } : {}) });
+      // 停止前一期，万一 cron 漏跑也补上
+      const prev = last - periodLength(p);
+      if (prev + periodLength(p) <= now) out.push({ period: p, start: prev });
+    } else {
+      out.push({ period: p, start: periodStart(p, now) - periodLength(p) });
+    }
   }
   return out;
 }
 
-/** 读榜时用：上一期都结算过就什么都不做（每个实例每天最多查一次）。 */
+async function spendStopAt(db: D1Database) {
+  return (await getSetting(db, 'records')).spendStopAt;
+}
+
+/** 结算上一个日榜和上一个周榜（cron 每天印度时间 00:05 跑；读榜时也会检查）。 */
+export async function settleDue(env: Env, now: number) {
+  const out = [];
+  for (const d of duePeriods(now, await spendStopAt(env.DB)))
+    out.push(await settlePeriod(env, d.period, d.start, now, d.end));
+  return out;
+}
+
+/** 读榜时用：该结算的都结算过就什么都不做（每个实例每天最多查一次）。 */
 const lastChecked = new WeakMap<D1Database, number>();
 export async function settleIfDue(env: Env, now: number) {
   const today = dayStart(now);
   if (lastChecked.get(env.DB) === today) return;
+  const due = duePeriods(now, await spendStopAt(env.DB));
   const r = await env.DB.prepare(
     `SELECT COUNT(*) AS n FROM leaderboard_settlements
-      WHERE (period = 'day' AND period_start = ?1) OR (period = 'week' AND period_start = ?2)`,
+      WHERE (period, period_start) IN (${due.map(() => '(?, ?)').join(', ')})`,
   )
-    .bind(today - DAY, weekStart(now) - 7 * DAY)
+    .bind(...due.flatMap((d) => [d.period, d.start]))
     .first<{ n: number }>();
-  if (Number(r?.n) < 2) await settleDue(env, now);
+  if (Number(r?.n) < due.length) await settleDue(env, now);
   lastChecked.set(env.DB, today);
 }
 

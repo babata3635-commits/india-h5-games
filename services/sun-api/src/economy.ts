@@ -492,11 +492,15 @@ export async function endPlay(env: Env, userId: string, input: EndPlayInput, now
     stmts.push(
       db
         .prepare(
-          `INSERT INTO game_bests (user_id, game_id, best_score, best_level, plays, updated_at)
-           SELECT ?2, ?4, ?5, ?6, 1, ?3 WHERE ${mine}
+          // score_at / level_at（迁移 0028）：最好成绩创下的时间，记录榜同分时先达到的排前面。
+          // SQLite 的 UPDATE SET 里读到的都是改之前的值，所以几列的先后不影响。
+          `INSERT INTO game_bests (user_id, game_id, best_score, best_level, plays, updated_at, score_at, level_at)
+           SELECT ?2, ?4, ?5, ?6, 1, ?3, ?3, ?3 WHERE ${mine}
            ON CONFLICT (user_id, game_id) DO UPDATE SET
              best_score = MAX(best_score, excluded.best_score),
              best_level = MAX(best_level, excluded.best_level),
+             score_at = CASE WHEN excluded.best_score > best_score OR score_at IS NULL THEN excluded.updated_at ELSE score_at END,
+             level_at = CASE WHEN excluded.best_level > best_level OR level_at IS NULL THEN excluded.updated_at ELSE level_at END,
              plays = plays + 1, updated_at = excluded.updated_at`,
         )
         .bind(p.id, userId, now, p.game_id, input.score, input.level),
