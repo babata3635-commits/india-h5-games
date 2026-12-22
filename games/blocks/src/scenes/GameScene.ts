@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, confetti, fadeIn, floatText, goto, hitStop } from '../../../_kit/src/fx';
+import { comboBanner, comboEdge, impact, loseFx } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { SunSDK, sdkReady, spend } from '../../../_kit/src/sdk';
@@ -43,6 +44,7 @@ export class GameScene extends Phaser.Scene {
   private logic!: Game;
   private bx = 0;
   private by = 0;
+  private edge?: ReturnType<typeof comboEdge>;
   private views: Array<Array<Phaser.GameObjects.Image | null>> = [];
   private slots: Slot[] = [];
   private ghosts: Phaser.GameObjects.Image[] = [];
@@ -90,6 +92,7 @@ export class GameScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     addBackground(this, 'bg_rangoli');
+    this.edge = comboEdge(this, 0);
     this.logic = new Game();
 
     if (this.race) {
@@ -499,7 +502,6 @@ export class GameScene extends Phaser.Scene {
     Sfx.play(res.combo >= 2 ? 'combo' : 'clear', { rate: 1 + Math.min(0.3, (lines - 1) * 0.08) });
     if (lines >= 2) {
       hitStop(this, 70);
-      this.cameras.main.shake(160, 0.004 * lines);
     }
     // 光带扫过
     const span = CELL * SIZE;
@@ -553,6 +555,8 @@ export class GameScene extends Phaser.Scene {
       });
     }
     const { x, y } = this.cellXY(cr, cc);
+    impact(this, x, y, { color: 0xffe14d, power: Math.min(2, 0.7 + lines * 0.35), depth: 25 });
+    this.edge?.update(res.combo >= 2 ? res.combo : 0);
     if (res.perfect) {
       Sfx.play('perfect');
       floatText(this, this.scale.width / 2, this.by + span / 2, t('blocks.perfect'), {
@@ -562,11 +566,7 @@ export class GameScene extends Phaser.Scene {
       });
       confetti(this, 90);
     } else if (res.combo >= 2) {
-      floatText(this, x, y - 40, t('blocks.combo', { n: res.combo }), {
-        size: 56,
-        color: '#FFC93C',
-        hold: 500,
-      });
+      comboBanner(this, res.combo, { y: this.by - 46, label: t('match3.combo') });
     } else if (lines >= 2) {
       const word = lines >= 4 ? 'd' : lines === 3 ? 'c' : 'b';
       floatText(this, x, y - 40, t(`blocks.praise.${word}`), {
@@ -630,8 +630,9 @@ export class GameScene extends Phaser.Scene {
     Sfx.play('gameover', { volume: 0.6 });
     // 棋盘上剩下的块变灰
     this.eachBlock((img) => this.tweens.add({ targets: img, alpha: 0.55, duration: 300 }));
-    this.cameras.main.shake(220, 0.005);
-    this.time.delayedCall(450, () => {
+    const fx = loseFx(this, { ms: 600 });
+    this.time.delayedCall(760, () => {
+      fx.restore(220);
       if (sdkReady() && this.revives < MAX_REVIVES) this.showRevive();
       else this.showResult();
     });

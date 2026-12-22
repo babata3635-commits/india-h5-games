@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
-import { PALETTE, burst, confetti, fadeIn, floatText, goto } from '../../../_kit/src/fx';
+import { PALETTE, burst, fadeIn, floatText, goto } from '../../../_kit/src/fx';
+import { bigWin, impact, loseFx, ring } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { getParty } from '../../../_kit/src/party';
@@ -15,7 +16,6 @@ import {
   makePanel,
   popIn,
   spendButton,
-  starRow,
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
@@ -339,7 +339,14 @@ export class GameScene extends Phaser.Scene {
     for (const p of res.turned) this.spin(p, 1);
     this.refresh();
     if (res.solved) void this.win();
-    else if (res.failed) this.time.delayedCall(450, () => this.showFail());
+    else if (res.failed) {
+      // 失败演出：画面去色下沉，再弹面板（好友比分不演，直接重来）
+      const fx = this.party ? null : loseFx(this, { ms: 600 });
+      this.time.delayedCall(fx ? 760 : 450, () => {
+        fx?.restore(220);
+        this.showFail();
+      });
+    }
   }
 
   /** 播放转动动画（turns 次 90°）。 */
@@ -419,6 +426,14 @@ export class GameScene extends Phaser.Scene {
     if (!instant) {
       v.flame.flame.setScale(0);
       this.tweens.add({ targets: v.flame.flame, scale: s * 0.75, duration: 260, ease: 'Back.Out' });
+      ring(this, x + WICK.x * s, y + WICK.y * s, {
+        color: 0xffd76b,
+        from: 10,
+        to: this.cell * 0.7,
+        ms: 420,
+        depth: 4,
+        add: true,
+      });
       burst(this, x + WICK.x * s, y + WICK.y * s, 'fx-spark', 10, {
         speed: { min: 60, max: 200 },
         lifespan: 500,
@@ -550,6 +565,7 @@ export class GameScene extends Phaser.Scene {
         const x = Phaser.Math.Between(120, W - 120);
         const y = Phaser.Math.Between(260, Math.max(300, this.oy + 80));
         Sfx.play('firework', { volume: 0.5 });
+        impact(this, x, y, { color: 0xffd76b, power: 1.8, depth: 20 });
         burst(this, x, y, 'fx-spark', 36, {
           speed: { min: 140, max: 420 },
           lifespan: 900,
@@ -582,15 +598,14 @@ export class GameScene extends Phaser.Scene {
         maxWidth: 520,
       }),
     );
-    panel.add(starRow(this, 0, -110, stars, 120, true));
-    panel.add(label(this, 0, 10, t('common.score'), { size: 28, color: '#5a6690', stroke: false }));
-    panel.add(label(this, 0, 66, num(score), { size: 84, color: '#D9692B', stroke: false }));
+    panel.add(label(this, 0, 58, t('common.score'), { size: 28, color: '#5a6690', stroke: false }));
+    panel.add(label(this, 0, 108, num(score), { size: 80, color: '#D9692B', stroke: false }));
     const last = this.levelId >= LEVELS.length;
     panel.add(
       makeButton(
         this,
         0,
-        190,
+        214,
         last ? t('common.home') : t('common.next_level'),
         () => goto(this, last ? 'Menu' : 'Game', { level: this.levelId + 1 }),
         { width: 330, height: 110, icon: last ? 'btn_home' : 'btn_play' },
@@ -600,15 +615,24 @@ export class GameScene extends Phaser.Scene {
       iconButton(
         this,
         -230,
-        190,
+        214,
         'btn_retry',
         () => goto(this, 'Game', { level: this.levelId }),
         84,
       ),
     );
-    panel.add(iconButton(this, 230, 190, 'btn_home', () => goto(this, 'Menu'), 84));
+    panel.add(iconButton(this, 230, 214, 'btn_home', () => goto(this, 'Menu'), 84));
     popIn(this, panel);
-    this.time.delayedCall(600, () => confetti(this, 90));
+    this.time.delayedCall(260, () =>
+      bigWin(this, {
+        stars,
+        x: W / 2,
+        y: H / 2 - 112,
+        size: 104,
+        depth: 305,
+        onStar: (i) => Sfx.play('sun_gain', { volume: 0.6, rate: 1 + i * 0.18 }),
+      }),
+    );
   }
 
   /** 好友比分：这一关解开了，加分，马上进下一关 */

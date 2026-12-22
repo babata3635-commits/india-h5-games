@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
-import { burst, confetti, fadeIn, floatText, goto } from '../../../_kit/src/fx';
+import { burst, fadeIn, floatText, goto } from '../../../_kit/src/fx';
+import { bigWin, impact, ring } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { getParty } from '../../../_kit/src/party';
@@ -14,7 +15,6 @@ import {
   makeButton,
   makePanel,
   popIn,
-  starRow,
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
@@ -226,6 +226,14 @@ export class GameScene extends Phaser.Scene {
     Sfx.play('done');
     vibrate(20);
     const color = COLOR[t0[0]!]!;
+    impact(this, tv.box.x, tv.box.y - 60 * this.k, { color, power: 1.1, depth: 790 });
+    ring(this, tv.box.x, tv.box.y, {
+      color: 0xffe14d,
+      from: 40,
+      to: 200 * this.k,
+      ms: 520,
+      depth: 790,
+    });
     burst(
       this,
       tv.box.x,
@@ -589,17 +597,16 @@ export class GameScene extends Phaser.Scene {
         maxWidth: 520,
       }),
     );
-    panel.add(starRow(this, 0, -110, stars, 120, true));
-    panel.add(label(this, 0, 10, t('rang.moves'), { size: 28, color: '#5a6690', stroke: false }));
+    panel.add(label(this, 0, 58, t('rang.moves'), { size: 28, color: '#5a6690', stroke: false }));
     panel.add(
-      label(this, 0, 66, num(this.board.moves), { size: 84, color: '#E84A7F', stroke: false }),
+      label(this, 0, 108, num(this.board.moves), { size: 80, color: '#E84A7F', stroke: false }),
     );
     const last = this.levelId >= LEVELS.length;
     panel.add(
       makeButton(
         this,
         0,
-        190,
+        214,
         last ? t('common.home') : t('common.next_level'),
         () => goto(this, last ? 'Menu' : 'Game', { level: this.levelId + 1 }),
         {
@@ -613,14 +620,23 @@ export class GameScene extends Phaser.Scene {
       iconButton(
         this,
         -230,
-        190,
+        214,
         'btn_retry',
         () => goto(this, 'Game', { level: this.levelId }),
         84,
       ),
     );
-    panel.add(iconButton(this, 230, 190, 'btn_home', () => goto(this, 'Menu'), 84));
+    panel.add(iconButton(this, 230, 214, 'btn_home', () => goto(this, 'Menu'), 84));
     popIn(this, panel);
-    this.time.delayedCall(600, () => confetti(this, 90));
+    this.time.delayedCall(260, () =>
+      bigWin(this, {
+        stars,
+        x: W / 2,
+        y: H / 2 - 112,
+        size: 104,
+        depth: 305,
+        onStar: (i) => Sfx.play('sun_gain', { volume: 0.6, rate: 1 + i * 0.18 }),
+      }),
+    );
   }
 }
