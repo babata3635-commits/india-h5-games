@@ -1,0 +1,10 @@
+# 签名密钥不进仓库（备份在项目共享文件夹 android/upload-key/）
+*.jks
+*.keystore
+build/
+app/build/
+.gradle/
+local.properties
+*.aab
+*.apk
+*.idsig

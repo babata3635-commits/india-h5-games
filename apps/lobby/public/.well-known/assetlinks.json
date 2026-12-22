@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.sunqq",
+      "sha256_cert_fingerprints": [
+        "07:98:1F:22:B2:47:C0:80:DB:F2:0E:B9:4A:A4:2C:DC:8A:12:08:E0:66:55:0C:ED:CB:8C:FD:9D:DA:0F:22:39"
+      ]
+    }
+  }
+]
