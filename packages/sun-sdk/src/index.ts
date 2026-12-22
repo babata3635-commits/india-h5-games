@@ -11,9 +11,10 @@ export type {
   InitInfo,
   InitOptions,
   SpendOutcome,
+  PlayOutcome,
   RoundOutcome,
   PartyOutcome,
   ClientEnv,
 } from './client';
 export { SunHost } from './host';
-export type { HostUI, SpendPrompt, SunHostOptions } from './host';
+export type { HostUI, OutOfSunInfo, SpendPrompt, SunHostOptions } from './host';

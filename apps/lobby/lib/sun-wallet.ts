@@ -11,10 +11,14 @@ import {
   type PriceItem,
   type SpendRequest,
   type SpendResult,
+  type EndPlayRequest,
+  type StartPlayRequest,
   type WalletBackend,
 } from "@khelo/sun-sdk";
 import { localPrices } from "@/lib/local-prices";
-import { SERVER_WALLET, getHttpWallet, setServerBalance } from "@/lib/server-wallet";
+import { SERVER_WALLET, getHttpWallet, publishWallet, refreshWallet, setServerBalance } from "@/lib/server-wallet";
+import { getWalletSnapshot } from "@/lib/server-wallet";
+export { bucketNow, getWalletSnapshot } from "@/lib/server-wallet";
 import { addSun, getBalance, getUser, redeemKey, signIn } from "@/lib/store";
 
 const ORDERS = "k24_sdk_orders";
@@ -128,7 +132,32 @@ class ServerWallet implements WalletBackend {
   async getWallet() {
     const w = await this.api.getWallet();
     setServerBalance(w.balance);
+    publishWallet(w);
     return w;
+  }
+  /** 开一局：收开局费（先阳光桶、后钱包）。顶栏的桶和余额跟着更新。 */
+  async startPlay(req: StartPlayRequest) {
+    const r = await this.api.startPlay(req);
+    setServerBalance(r.balance);
+    const play = getWalletSnapshot()?.play;
+    publishWallet({ balance: r.balance, bucket: r.bucket, ...(play ? { play: { ...play, freeLeft: r.freeLeft } } : {}) });
+    if (r.xp.leveledUp) void refreshWallet();
+    return r;
+  }
+  async endPlay(req: EndPlayRequest) {
+    const r = await this.api.endPlay(req);
+    // 得了经验：军衔进度、桶上限可能变了，重新拉一次钱包
+    if (r.xp.earned > 0) void refreshWallet();
+    return r;
+  }
+  async refundPlay(playId: string) {
+    const r = await this.api.refundPlay(playId);
+    if (r.refunded) {
+      setServerBalance(r.balance);
+      const play = getWalletSnapshot()?.play;
+      publishWallet({ balance: r.balance, bucket: r.bucket, ...(play ? { play: { ...play, freeLeft: r.freeLeft } } : {}) });
+    }
+    return r;
   }
   async redeem(code: string) {
     const r = await this.api.redeem(code);
@@ -141,6 +170,7 @@ class ServerWallet implements WalletBackend {
   async spend(req: SpendRequest) {
     const r = await this.api.spend(req);
     setServerBalance(r.balance);
+    publishWallet({ balance: r.balance });
     return r;
   }
   startSession(gameId: string) {

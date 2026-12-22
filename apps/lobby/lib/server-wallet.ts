@@ -62,6 +62,7 @@ export function setSessionToken(token: string | null) {
   if (token) ls.set(TOKEN, token);
   else { try { localStorage.removeItem(TOKEN); } catch { /* ignore */ } }
   getHttpWallet().setToken(token);
+  snapshot = null; // 换了账号：旧账号的桶、军衔不能留着
   ledger = [];
   stars = 0;
 }
@@ -117,13 +118,56 @@ function scheduleVipRefresh() {
   vipTimer = setTimeout(() => { vipTimer = null; void refreshWallet(); }, 1500);
 }
 
+// ---------- 经营核心 v2：钱包快照（阳光桶、开局费、每日登录、军衔），见 docs/contracts/economy-v2.md ----------
+
+let snapshot: WalletInfo | null = null;
+/** 快照是在本机什么时候收到的（配合 bucket.perMin 自己走秒，不用每秒问服务器） */
+let snapshotAt = 0;
+
+/** 最近一次从服务端拿到的钱包（含 bucket / play / daily / vip）；还没拿到是 null。 */
+export function getWalletSnapshot(): WalletInfo | null { return snapshot; }
+
+/**
+ * 服务端返回了新的钱包数据（整份或一部分）时调用：合并进快照，广播 window 事件 "sun:wallet"
+ * （detail = 最新整份快照）。首页顶栏的阳光桶等界面只听这个事件。
+ */
+export function publishWallet(patch: Partial<WalletInfo>) {
+  if (!snapshot && patch.balance === undefined) return; // 还没有整份数据时，零碎的更新先不发
+  snapshot = { ...(snapshot ?? { balance: 0, stars: 0 }), ...patch } as WalletInfo;
+  if (patch.bucket || !snapshotAt) snapshotAt = Date.now();
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("sun:wallet", { detail: snapshot }));
+}
+
+/** 阳光桶现在有多少（按收到快照后过去的时间推算，封顶在上限）。没有桶数据返回 null。 */
+export function bucketNow(w: WalletInfo | null = snapshot, now = Date.now()): number | null {
+  const b = w?.bucket;
+  if (!b) return null;
+  const since = w === snapshot ? snapshotAt : now;
+  return Math.max(0, Math.min(b.cap, b.amount + Math.floor(((now - since) * b.perMin) / 60_000)));
+}
+
+/** 领每日登录奖励（只有注册账号能领）。返回领到的数额，没领到返回 0。 */
+export async function claimDaily(): Promise<number> {
+  if (!SERVER_WALLET) return 0;
+  try {
+    const r = await getHttpWallet().claimDaily();
+    if (!r.granted || !r.amount) return 0;
+    if (typeof r.balance === "number") setServerBalance(r.balance);
+    publishWallet({ ...(typeof r.balance === "number" ? { balance: r.balance } : {}), daily: { amount: r.amount, claimable: false, nextAt: r.nextAt } });
+    return r.amount;
+  } catch (e) {
+    console.warn("[khelo24] daily claim failed", e);
+    return 0;
+  }
+}
+
 let inflight: Promise<void> | null = null;
 /** 从服务端刷新余额和 Stars。失败时保留旧数字。 */
 export function refreshWallet(): Promise<void> {
   if (!SERVER_WALLET) return Promise.resolve();
   inflight ??= getHttpWallet()
     .getWallet()
-    .then((w) => { stars = w.stars; setServerVip(w.vip); setServerBalance(w.balance); })
+    .then((w) => { stars = w.stars; setServerVip(w.vip); setServerBalance(w.balance); publishWallet(w); })
     .catch((e) => console.warn("[khelo24] wallet refresh failed", e))
     .finally(() => { inflight = null; });
   return inflight;

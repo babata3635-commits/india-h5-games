@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext } from "react";
-import type { ShareRequest, SpendPrompt } from "@khelo/sun-sdk";
+import type { EndPlayResult, OutOfSunInfo, ShareRequest, SpendPrompt } from "@khelo/sun-sdk";
 
 /** 登录窗口：login = 登录/注册（游客会被升级）；bind = 已登录账号绑定手机号/邮箱/Google。 */
 export type AuthOpen = { mode: "login" | "bind"; channel?: "password" | "phone" | "email" | "google"; /** 一键注册：自动生成密码直接建号，然后显示 ID 和密码让玩家保存 */ quick?: boolean };
@@ -13,6 +13,10 @@ export type UIContext = {
   confirmSpend: (prompt: SpendPrompt) => Promise<boolean>;
   /** 余额不足时打开 Key 兑换窗口。true = 兑换成功过。 */
   promptRedeem: (prompt: SpendPrompt) => Promise<boolean>;
+  /** 开局费不够：显示「阳光不够」面板（桶多久恢复够、每日奖励、注册、兑换 Key）。true = 玩家补上了，可以再试。 */
+  outOfSun: (info: OutOfSunInfo) => Promise<boolean>;
+  /** 一局结束（经验、升级、破纪录）：升级时提示 */
+  playEnded: (r: EndPlayResult) => void;
   /** 游戏要分享（邀请进房间 / 晒分数）：弹出分享面板 */
   share: (req: ShareRequest & { gameId: string }) => void;
   /** 有弹窗开着（游戏页据此暂停游戏） */
@@ -25,6 +29,8 @@ export const UICtx = createContext<UIContext>({
   toast: () => {},
   confirmSpend: async () => false,
   promptRedeem: async () => false,
+  outOfSun: async () => false,
+  playEnded: () => {},
   share: () => {},
   modalOpen: false,
 });
