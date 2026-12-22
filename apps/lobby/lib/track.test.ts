@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { attributionGap, parseLanding, quietPath } from "./track";
 
 const NOW = 1_766_300_000_000;
@@ -42,5 +42,42 @@ describe("attributionGap", () => {
     expect(attributionGap({ token: "a", linkedToken: "a", linkedFbp: false })).toBe("fbp");
     expect(attributionGap({ token: "a", linkedToken: "a", linkedFbp: true })).toBeNull();
     expect(attributionGap({ token: "b", linkedToken: "a", linkedFbp: true })).toBe("link");
+  });
+});
+
+describe("pixel events before the config arrives", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
+
+  async function setup() {
+    const store = new Map<string, string>();
+    const localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) };
+    const win: Record<string, unknown> = { setTimeout: () => 1, clearTimeout: () => {}, localStorage };
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("localStorage", localStorage);
+    vi.stubGlobal("location", { pathname: "/hi/game/carrom", href: "https://sunqq.app/hi/game/carrom" });
+    vi.stubGlobal("document", { cookie: "", title: "", createElement: () => ({}), head: { appendChild: () => {} } });
+    vi.resetModules();
+    const m = await import("./track");
+    const sent = () => ((win.fbq as { queue: unknown[][] } | undefined)?.queue ?? []).filter((e) => e[0] === "track").map((e) => e[1]);
+    return { m, sent };
+  }
+  const on = { enabled: true, metaPixelId: "1234567890", ga4Id: "", googleAdsId: "", googleAdsSignupLabel: "", googleAdsRedeemLabel: "", googleAdsEngagedLabel: "", tiktokPixelId: "" } as const;
+
+  it("sends an early game_start once, after PageView", async () => {
+    const { m, sent } = await setup();
+    m.trackPage("/hi/game/carrom");
+    m.track("game_start", { game: "carrom" });
+    expect(sent()).toEqual([]);
+    m.initPixels(on);
+    expect(sent()).toEqual(["PageView", "ViewContent"]);
+    m.initPixels(on);
+    expect(sent()).toEqual(["PageView", "ViewContent"]);
+  });
+
+  it("sends nothing when tracking is off", async () => {
+    const { m, sent } = await setup();
+    m.track("game_start", { game: "carrom" });
+    m.initPixels({ enabled: false });
+    expect(sent()).toEqual([]);
   });
 });
