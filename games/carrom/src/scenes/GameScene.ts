@@ -20,7 +20,7 @@ import {
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
-import { SOLO_PARAMS, chooseShot, hintShot } from '../logic/ai';
+import { chooseShot, hintShot, soloOpts } from '../logic/ai';
 import { applyResult, rankOf, resultOf, rivalFor } from '../logic/career';
 import { BASE_X_MAX, BASE_X_MIN, MIN_POWER, POCKETS, STRIKER_ID } from '../logic/physics';
 import {
@@ -40,7 +40,7 @@ import {
   type Shot,
 } from '../logic/rules';
 import { ATLAS, HUMAN_AV, MAX_HINT, MAX_REVIVE, MAX_UNDO, RIVALS, SAVE_KEY } from '../def';
-import { loadSave, showRules } from './MenuScene';
+import { loadSave } from './MenuScene';
 
 const W = 720;
 const H = 1280;
@@ -113,6 +113,14 @@ export class GameScene extends Phaser.Scene {
   private holdAi = false;
   private aiToken = 0;
   private drag: 'none' | 'slider' | 'aim' = 'none';
+  /** 第一次玩的玩家：打出第一杆前循环演示“从母子往后拉、松手”。 */
+  private demoOn = false;
+  /** pull = 第一杆演示往后拉；slide = 第二杆演示在滑轨上左右滑母子。 */
+  private demoMode: 'pull' | 'slide' = 'pull';
+  private demoG?: Phaser.GameObjects.Graphics;
+  private demoLabel?: Phaser.GameObjects.Text;
+  private demoT = 0;
+  private demoPauseUntil = 0;
   private shot: Shot | null = null;
   private hint: Shot | null = null;
   private hints = 0;
@@ -227,11 +235,13 @@ export class GameScene extends Phaser.Scene {
     this.syncAll();
     this.refresh();
     if (this.net) this.startNet();
-    else if (this.s.shotNo === 0 && loadSave().matches === 0)
-      this.time.delayedCall(400, () => {
-        this.busy = true;
-        showRules(this, () => (this.busy = false));
-      });
+    else {
+      // 第一次玩：不再先弹一大段文字规则（主页有 Rules 按钮），直接在棋盘上演示第一杆怎么打；
+      // 打出第一杆后，下一杆再演示一次左右滑母子。各只出现一次（存档 aimed / slid）。
+      const sv = loadSave();
+      if (!sv.aimed && sv.matches === 0) this.startDemo('pull');
+      else if (sv.aimed && !sv.slid) this.startDemo('slide');
+    }
   }
 
   // ───────────────────────── 坐标
@@ -429,6 +439,7 @@ export class GameScene extends Phaser.Scene {
     this.input.on(
       'pointerdown',
       (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+        this.demoPauseUntil = Infinity;
         if (over.length || !this.humanAim()) return;
         if (
           Math.abs(p.y - SLIDER_Y) < 44 &&
@@ -436,6 +447,7 @@ export class GameScene extends Phaser.Scene {
           p.x < Math.max(this.sx(BASE_X_MIN), this.sx(BASE_X_MAX)) + 70
         ) {
           this.drag = 'slider';
+          if (this.demoOn && this.demoMode === 'slide') this.endDemo();
           this.slideTo(p.x);
         } else if (p.y > BY - PLAY / 2 - 40 && p.y < SLIDER_Y - 30) {
           this.drag = 'aim';
@@ -453,6 +465,8 @@ export class GameScene extends Phaser.Scene {
       this.drag = 'none';
       if (was === 'aim' && this.shot && this.humanAim()) this.fire(this.shot);
       else this.drawAim(null);
+      // 没打出去：过一会儿再演示一遍
+      if (this.demoOn) this.demoPauseUntil = this.time.now + 2500;
       this.shot = null;
     };
     this.input.on('pointerup', up);
@@ -508,6 +522,112 @@ export class GameScene extends Phaser.Scene {
     });
     this.drawAim(this.shot, { px, py });
     this.sendAim(this.shot.x, this.shot.angle, this.shot.power);
+  }
+
+  // ───────────────────────── 第一杆演示
+
+  private startDemo(mode: 'pull' | 'slide') {
+    this.demoOn = true;
+    this.demoMode = mode;
+    this.demoG = this.add.graphics().setDepth(D_HUD + 1);
+    this.demoLabel = label(this, 0, 0, '', { size: 30, color: '#FFFFFF' }).setDepth(D_HUD + 1);
+    this.events.on('update', (_: number, dt: number) => this.drawDemo(dt));
+  }
+
+  private endDemo() {
+    this.demoOn = false;
+    this.demoG?.destroy();
+    this.demoLabel?.destroy();
+    saveJSON(SAVE_KEY, { ...loadSave(), aimed: true, slid: true });
+  }
+
+  /** 一圈 2.6 秒：按住母子 → 往后拉（虚线 + 朝前的箭头）→ 松手。不接收触摸，不挡操作。 */
+  private drawDemo(dt: number) {
+    const g = this.demoG;
+    const label = this.demoLabel;
+    if (!g || !label || !g.active) return;
+    g.clear();
+    const show =
+      this.demoOn && this.humanAim() && this.drag === 'none' && this.time.now > this.demoPauseUntil;
+    label.setVisible(show);
+    if (!show) {
+      this.demoT = 0;
+      return;
+    }
+    this.demoT = (this.demoT + dt / 2600) % 1;
+    const u = this.demoT;
+    if (this.demoMode === 'slide') {
+      // 手指按在滑钮上，左右来回滑一下
+      const kx = this.knob.x;
+      const fx = kx + Math.sin(u * Math.PI * 2) * 90;
+      const fy = SLIDER_Y;
+      const tail = Math.sin(u * Math.PI * 2 - 0.5) * 90;
+      g.fillStyle(0xffffff, 0.5);
+      for (let d = 0; d < 1; d += 0.2) g.fillCircle(kx + tail + (fx - kx - tail) * d, fy, 4);
+      g.fillStyle(0xffffff, 0.95).fillCircle(fx, fy, 20);
+      g.lineStyle(5, 0xffffff, 0.6).strokeCircle(fx, fy, 32);
+      label
+        .setText(t('carrom.demoSlide'))
+        .setPosition(kx, fy - 62)
+        .setAlpha(1);
+      return;
+    }
+    const st = this.s.board.discs[STRIKER_ID]!;
+    const sx = this.sx(st.x);
+    const sy = this.sy(st.y);
+    // 拉的方向：背对棋盘中心，稍微斜一点，免得和下面的滑轨叠在一起
+    const a = Math.atan2(sy - BY, sx - BX) + 0.45;
+    const pull = 120;
+    const ease = (v: number) => v * v * (3 - 2 * v);
+    let k: number; // 拉开比例
+    let alpha = 1;
+    let pressed = true;
+    if (u < 0.15) {
+      k = 0;
+      alpha = u / 0.15;
+    } else if (u < 0.6) k = ease((u - 0.15) / 0.45);
+    else if (u < 0.78) k = 1;
+    else {
+      k = 1;
+      pressed = false;
+      alpha = 1 - (u - 0.78) / 0.22;
+    }
+    const fx = sx + Math.cos(a) * pull * k;
+    const fy = sy + Math.sin(a) * pull * k;
+    // 虚线：手指 → 母子
+    if (k > 0.05) {
+      const len = pull * k;
+      g.fillStyle(0xffffff, 0.9 * alpha);
+      for (let d = 14; d < len; d += 18)
+        g.fillCircle(sx + Math.cos(a) * d, sy + Math.sin(a) * d, 4);
+      // 朝前的箭头：松手后母子往这边走
+      const back = a + Math.PI;
+      const L = 70 + 90 * k;
+      const ex = sx + Math.cos(back) * L;
+      const ey = sy + Math.sin(back) * L;
+      g.lineStyle(7, 0xffc93c, 0.85 * alpha).lineBetween(
+        sx + Math.cos(back) * 34,
+        sy + Math.sin(back) * 34,
+        ex,
+        ey,
+      );
+      g.fillStyle(0xffc93c, 0.85 * alpha).fillTriangle(
+        ex + Math.cos(back) * 22,
+        ey + Math.sin(back) * 22,
+        ex + Math.cos(back + 2.4) * 18,
+        ey + Math.sin(back + 2.4) * 18,
+        ex + Math.cos(back - 2.4) * 18,
+        ey + Math.sin(back - 2.4) * 18,
+      );
+    }
+    // 手指：白点，按下时带一圈
+    g.fillStyle(0xffffff, 0.95 * alpha).fillCircle(fx, fy, 20);
+    if (pressed) g.lineStyle(5, 0xffffff, 0.6 * alpha).strokeCircle(fx, fy, 32);
+    else g.lineStyle(5, 0xffffff, 0.5 * alpha).strokeCircle(fx, fy, 32 + 40 * (1 - alpha));
+    label
+      .setText(t(u < 0.78 ? 'carrom.demoPull' : 'carrom.demoRelease'))
+      .setPosition(fx + Math.cos(a) * 70, fy + Math.sin(a) * 50)
+      .setAlpha(alpha);
   }
 
   private drawAim(shot: Shot | null, pull?: { px: number; py: number }) {
@@ -627,6 +747,12 @@ export class GameScene extends Phaser.Scene {
   // ───────────────────────── 出手 / 推进
 
   private fire(shot: Shot) {
+    if (this.demoOn && this.demoMode === 'pull') {
+      // 第一杆打出去了：下一次轮到自己时演示左右滑
+      saveJSON(SAVE_KEY, { ...loadSave(), aimed: true });
+      this.demoMode = 'slide';
+      this.demoPauseUntil = 0;
+    } else if (this.demoOn) this.endDemo();
     this.hint = null;
     this.drawAim(null);
     if (this.net) {
@@ -1239,11 +1365,12 @@ export class GameScene extends Phaser.Scene {
     this.aiSliding = true;
     this.refresh();
     const lead = this.s.players[this.opp].bag.length - this.s.players[this.me].bag.length;
-    const choice = chooseShot(this.s, this.s.players[this.opp].level ?? 'normal', {
+    const level = this.s.players[this.opp].level ?? 'normal';
+    // 高档试算多：慢手机上给到 500ms，别因为超时只算了一半而变弱
+    const choice = chooseShot(this.s, level, {
       seed: this.s.shotNo,
-      maxMs: 300,
-      lead,
-      params: SOLO_PARAMS[this.s.players[this.opp].level ?? 'normal'],
+      maxMs: 500,
+      ...soloOpts(level, lead),
     });
     const st = this.s.board.discs[STRIKER_ID]!;
     const from = st.x;

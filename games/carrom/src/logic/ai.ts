@@ -508,14 +508,33 @@ function now(): number {
 }
 
 /**
- * 单人对局（主页低 / 中 / 高）在 AI_PARAMS 之上的微调。目标：低档（easy）新手玩家胜率约 60%，
- * 中档（normal）普通玩家约 40%，高档用 ustad 原参数，普通玩家约 15%。
- * 只在单人对局传进 chooseShot（opts.params）；好友对战代打不用，仍是原来的 normal。
+ * 单人对局（主页低 / 中 / 高）在 AI_PARAMS 之上的微调。
+ * 只在单人对局传进 chooseShot（soloOpts）；好友对战代打不用，仍是原来的 normal。
  */
 export const SOLO_PARAMS: Readonly<Partial<Record<AiLevel, Partial<AiParams>>>> = {
+  // 低档：新手约 60%
   easy: { maxSims: 8, angleNoise: 0.05, powerNoise: 0.23, xNoise: 7, blunder: 0.32, bank: false },
-  normal: { maxSims: 27, angleNoise: 0.022, powerNoise: 0.115, xNoise: 2.8, blunder: 0.14 },
+  // 中档：普通玩家约 25%（12-22 从 40% 调低）
+  normal: { maxSims: 40, angleNoise: 0.017, powerNoise: 0.09, xNoise: 2, blunder: 0.09 },
+  // 高档：普通玩家约 5%（12-22 加强，且不按比分放水）
+  ustad: {
+    maxSims: 120,
+    angleNoise: 0.007,
+    powerNoise: 0.03,
+    xNoise: 0.6,
+    blunder: 0.02,
+    robust: 4,
+    robustTop: 5,
+  },
 };
+
+/** 高档（ustad）不按比分放水：领先了也不手抖。 */
+const SOLO_NO_ADAPT: readonly AiLevel[] = ['ustad'];
+
+/** 单人对局给 chooseShot 的参数：等级微调 + 按比分调手感（lead = AI 领先的子数）。 */
+export function soloOpts(level: AiLevel, lead: number): Pick<AiOpts, 'lead' | 'params'> {
+  return { lead: SOLO_NO_ADAPT.includes(level) ? undefined : lead, params: SOLO_PARAMS[level] };
+}
 
 /**
  * 给当前出手方选一杆。level 默认取该座位的等级（人类座位按 normal）。

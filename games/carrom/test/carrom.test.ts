@@ -52,7 +52,7 @@ import {
   shoot,
   undoShot,
 } from '../src/logic/rules';
-import { AI_LEVELS, aiPlay, chooseShot, hintShot } from '../src/logic/ai';
+import { AI_LEVELS, AI_PARAMS, aiPlay, chooseShot, hintShot, soloOpts } from '../src/logic/ai';
 import {
   MAX_MATCH_SCORE,
   RANKS,
@@ -943,6 +943,24 @@ describe('difficulty picker', () => {
     expect(defaultDifficulty(0)).toBe('low');
     expect(defaultDifficulty(4)).toBe('mid');
     expect(defaultDifficulty(8)).toBe('high');
+  });
+});
+
+describe('solo options', () => {
+  it('hard rival never eases off when ahead; low and mid still adapt', () => {
+    expect(soloOpts('ustad', 5).lead).toBeUndefined();
+    expect(soloOpts('easy', 5).lead).toBe(5);
+    expect(soloOpts('normal', -2).lead).toBe(-2);
+    expect(soloOpts('ustad', 0).params!.angleNoise!).toBeLessThan(AI_PARAMS.ustad.angleNoise);
+  });
+  it('friends-battle bot params (AI_PARAMS.normal) are untouched', () => {
+    expect(AI_PARAMS.normal).toMatchObject({
+      maxSims: 24,
+      angleNoise: 0.024,
+      powerNoise: 0.12,
+      xNoise: 3,
+      blunder: 0.15,
+    });
   });
 });
 

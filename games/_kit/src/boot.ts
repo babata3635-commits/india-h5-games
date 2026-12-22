@@ -14,6 +14,8 @@ export interface GameDef {
   scenes: Phaser.Types.Scenes.SceneType[];
   /** 窗口大小变化时可以安全重开的场景（菜单、结算等） */
   resizable?: string[];
+  /** false = 不在 window.top 上听按下/松开（防止大厅里的点击穿进游戏）。默认 true。 */
+  windowEvents?: boolean;
 }
 
 const fontUrls = import.meta.glob<string>('../../../content/art/fonts/*.woff2', {
@@ -94,7 +96,9 @@ export async function startGame(def: GameDef) {
     height: size.height,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     render: { antialias: true, powerPreference: 'high-performance' },
-    input: { activePointers: 2 },
+    // windowEvents 默认 true：Phaser 会在 window.top（同源的大厅）上听按下/松开，
+    // 大厅里的点击会被当成游戏里的点击。游戏可以用 def.windowEvents=false 关掉。
+    input: { activePointers: 2, windowEvents: def.windowEvents ?? true },
     scene: def.scenes,
   });
   Sfx.attach(game);

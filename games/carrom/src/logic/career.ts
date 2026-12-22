@@ -158,6 +158,10 @@ export interface CarromSave {
   resume: MatchState | null;
   /** 玩家在主页选的难度；没选过为 undefined（按段位给默认）。 */
   difficulty?: Difficulty;
+  /** 第一次玩时已经自己打出过一杆：之后不再演示拉杆。 */
+  aimed?: boolean;
+  /** 第二杆的“左右滑母子”演示已经看过（滑过或直接出杆）。 */
+  slid?: boolean;
 }
 
 /** 主页的难度：低 / 中 / 高。 */
