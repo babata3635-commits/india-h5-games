@@ -88,14 +88,14 @@ async function scoreCard(slug: string, title: string, score: number, by: string,
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
   g.textAlign = "center";
-  g.fillStyle = "#f6c453";
+  g.fillStyle = "#ffc93c";
   g.font = `900 64px ${font}`;
   g.fillText(title, W / 2, H - 560, W - 120);
   g.fillStyle = "#ffffff";
   g.font = `700 40px ${font}`;
   g.fillText(by ? `${by}'s score` : "My score", W / 2, H - 470, W - 120);
   g.font = `900 200px ${font}`;
-  g.shadowColor = "rgba(246,196,83,0.6)";
+  g.shadowColor = "rgba(255,201,60,0.6)";
   g.shadowBlur = 40;
   g.fillText(score.toLocaleString("en-IN"), W / 2, H - 270, W - 100);
   g.shadowBlur = 0;
@@ -104,7 +104,7 @@ async function scoreCard(slug: string, title: string, score: number, by: string,
     g.font = `700 38px ${font}`;
     g.fillText(detail, W / 2, H - 190, W - 120);
   }
-  g.fillStyle = "#f6c453";
+  g.fillStyle = "#ffc93c";
   g.font = `800 44px ${font}`;
   g.fillText(`Can you beat me? Play free at ${host}`, W / 2, H - 90, W - 100);
   return new Promise((r) => c.toBlob((b) => r(b), "image/png"));
@@ -166,25 +166,25 @@ export default function ShareSheet({ open, onClose }: { open: ShareOpen; onClose
 
   return (
     <div className="fixed inset-0 z-[72] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={open.kind === "room" ? T.invite : T.score} data-testid="share-sheet" className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#241634] to-[#120d19] p-5 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#756b88] hover:text-white">×</button>
+      <div role="dialog" aria-modal="true" aria-label={open.kind === "room" ? T.invite : T.score} data-testid="share-sheet" className="relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1c2c58] to-[#0f1a38] p-5 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#7183ad] hover:text-white">×</button>
         <h2 className="text-xl font-black text-white">{open.kind === "room" ? T.invite : T.score}</h2>
         {open.kind === "room" ? (
           <div className="mt-4 rounded-2xl bg-black/30 p-4 text-center">
-            <div className="text-xs font-bold uppercase tracking-widest text-[#aaa0bf]">{T.room}</div>
-            <div data-testid="share-room" className="mt-1 text-4xl font-black tracking-[0.3em] text-[#f6c453]">{open.room}</div>
-            <div className="mt-1 text-xs text-[#aaa0bf]">{game.title}</div>
+            <div className="text-xs font-bold uppercase tracking-widest text-[#a8b5d6]">{T.room}</div>
+            <div data-testid="share-room" className="mt-1 text-4xl font-black tracking-[0.3em] text-[#ffc93c]">{open.room}</div>
+            <div className="mt-1 text-xs text-[#a8b5d6]">{game.title}</div>
           </div>
         ) : (
           <div className="mt-4 overflow-hidden rounded-2xl bg-black/30">
             {card ? (
               <img src={card.url} alt="" className="mx-auto max-h-[42vh] w-auto" />
             ) : (
-              <div className="grid h-48 place-items-center text-sm text-[#aaa0bf]">{T.making}</div>
+              <div className="grid h-48 place-items-center text-sm text-[#a8b5d6]">{T.making}</div>
             )}
           </div>
         )}
-        <p className="mt-3 text-xs leading-5 text-[#aaa0bf]">{T.hint}</p>
+        <p className="mt-3 text-xs leading-5 text-[#a8b5d6]">{T.hint}</p>
         <div className="mt-4 grid grid-cols-2 gap-3" onClickCapture={(e) => {
           const el = (e.target as HTMLElement).closest("a,button");
           if (el) track("share", { game: game.slug, method: el.getAttribute("data-testid")?.replace("share-", "") || "native" });
@@ -196,12 +196,12 @@ export default function ShareSheet({ open, onClose }: { open: ShareOpen; onClose
             <span aria-hidden>✈️</span>{T.telegram}
           </a>
           {canFiles && file && (
-            <button onClick={() => void nav!.share({ files: [file], text: `${text} ${linkVia("native")}` }).catch(() => undefined)} className={`${btn} col-span-2 bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white`}>
+            <button onClick={() => void nav!.share({ files: [file], text: `${text} ${linkVia("native")}` }).catch(() => undefined)} className={`${btn} col-span-2 bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] text-white`}>
               📸 {T.image}
             </button>
           )}
           {!canFiles && card && (
-            <a href={card.url} download={`${game.slug}-score.png`} className={`${btn} col-span-2 bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white`}>
+            <a href={card.url} download={`${game.slug}-score.png`} className={`${btn} col-span-2 bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] text-white`}>
               📸 {T.download}
             </a>
           )}

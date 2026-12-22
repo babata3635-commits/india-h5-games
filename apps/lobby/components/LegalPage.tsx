@@ -14,7 +14,7 @@ function rich(text: string): ReactNode {
 function Block({ block }: { block: LegalBlock }) {
   if (typeof block === "string") return <p className="mt-3">{rich(block)}</p>;
   return (
-    <ul className="mt-3 list-disc space-y-2 pl-5 marker:text-[#e755a7]">
+    <ul className="mt-3 list-disc space-y-2 pl-5 marker:text-[#ff8a1f]">
       {block.ul.map((li, i) => <li key={i}>{rich(li)}</li>)}
     </ul>
   );
@@ -27,16 +27,16 @@ export default function LegalPage({ docs, kind }: { docs: Record<Lang, LegalDoc>
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6" data-legal={kind}>
-      <Link href="/" className="text-xs font-bold text-[#aaa0bf] hover:text-white">‹ {t("legalBack")}</Link>
+      <Link href="/" className="text-xs font-bold text-[#a8b5d6] hover:text-white">‹ {t("legalBack")}</Link>
       <h1 className="mt-3 text-2xl font-black text-white sm:text-3xl">{doc.title}</h1>
-      <p className="mt-1 text-xs text-[#8f83a8]">{t("legalUpdated")}: {LEGAL_VALUES.UPDATED}</p>
-      {LEGAL_DRAFT && <p role="note" className="mt-4 rounded-xl border border-[#f6c453]/40 bg-[#f6c453]/10 px-4 py-3 text-xs font-bold text-[#f6c453]">{t("legalDraft")}</p>}
-      <p className="mt-4 text-sm leading-relaxed text-[#d9cfee]">{doc.intro}</p>
+      <p className="mt-1 text-xs text-[#8a9bc4]">{t("legalUpdated")}: {LEGAL_VALUES.UPDATED}</p>
+      {LEGAL_DRAFT && <p role="note" className="mt-4 rounded-xl border border-[#ffc93c]/40 bg-[#ffc93c]/10 px-4 py-3 text-xs font-bold text-[#ffc93c]">{t("legalDraft")}</p>}
+      <p className="mt-4 text-sm leading-relaxed text-[#d5def2]">{doc.intro}</p>
 
-      <nav aria-label={t("legalContents")} className="mt-6 rounded-2xl border border-[#2f2644] bg-[#17131f] p-4">
-        <div className="text-[11px] font-black uppercase tracking-widest text-[#8f83a8]">{t("legalContents")}</div>
+      <nav aria-label={t("legalContents")} className="mt-6 rounded-2xl border border-[#2f2644] bg-[#14234a] p-4">
+        <div className="text-[11px] font-black uppercase tracking-widest text-[#8a9bc4]">{t("legalContents")}</div>
         <ol className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-          {doc.sections.map((s) => <li key={s.id}><a href={`#${s.id}`} className="text-[#d9cfee] hover:text-[#f6c453]">{s.title}</a></li>)}
+          {doc.sections.map((s) => <li key={s.id}><a href={`#${s.id}`} className="text-[#d5def2] hover:text-[#ffc93c]">{s.title}</a></li>)}
         </ol>
       </nav>
 
@@ -49,8 +49,8 @@ export default function LegalPage({ docs, kind }: { docs: Record<Lang, LegalDoc>
         ))}
       </div>
 
-      <div className="mt-10 border-t border-[#29233a] pt-4 text-sm">
-        <Link href={other.href} className="font-bold text-[#f6c453] hover:underline">{other.label} ›</Link>
+      <div className="mt-10 border-t border-[#253a68] pt-4 text-sm">
+        <Link href={other.href} className="font-bold text-[#ffc93c] hover:underline">{other.label} ›</Link>
       </div>
     </main>
   );

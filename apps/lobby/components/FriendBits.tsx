@@ -10,8 +10,8 @@ import { SunMark, SunText } from "@/components/SunMark";
 import { VipAvatar } from "@/components/VipBadge";
 
 export const fmt = (n: number) => n.toLocaleString("en-IN");
-export const btnMain = "rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50";
-export const btnGhost = "rounded-xl border border-[#3b2d60] px-3 py-2 text-xs font-bold text-[#ddd5eb] hover:bg-[#241d31] disabled:opacity-50";
+export const btnMain = "rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50";
+export const btnGhost = "rounded-xl border border-[#2f4a82] px-3 py-2 text-xs font-bold text-[#dbe3f4] hover:bg-[#1e3160] disabled:opacity-50";
 
 export function waitText(ms: number) {
   const h = Math.ceil(ms / 3_600_000);
@@ -69,37 +69,37 @@ export function GiftModal({ friend, friendName, rules, onClose }: {
 
   return (
     <div className="fixed inset-0 z-[70] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={() => onClose(false)}>
-      <div data-testid="gift-modal" className="relative w-full max-w-md rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#241634] to-[#120d19] p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#756b88] hover:text-white">×</button>
+      <div data-testid="gift-modal" className="relative w-full max-w-md rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1c2c58] to-[#0f1a38] p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#7183ad] hover:text-white">×</button>
         <div className="flex items-center gap-3">
           <Avatar code={friend.code} level={friend.level} avatar={friend.avatar} />
           <h2 className="text-lg font-black text-white">{tx.giftTitle(friendName)}</h2>
         </div>
         <div className="mt-4 grid grid-cols-2 gap-2 text-center text-xs">
-          <div className="rounded-xl bg-[#0f0b15] p-2"><div className="text-[#756b88]">{tx.canGift}</div><div className="font-black text-[#f6c453]"><SunMark /> {fmt(rules.transferable)}</div></div>
-          <div className="rounded-xl bg-[#0f0b15] p-2"><div className="text-[#756b88]">{tx.leftToday}</div><div className="font-black text-white">{Number.isFinite(leftToday) ? <><SunMark /> {fmt(leftToday)}</> : "∞"}</div></div>
+          <div className="rounded-xl bg-[#0c1530] p-2"><div className="text-[#7183ad]">{tx.canGift}</div><div className="font-black text-[#ffc93c]"><SunMark /> {fmt(rules.transferable)}</div></div>
+          <div className="rounded-xl bg-[#0c1530] p-2"><div className="text-[#7183ad]">{tx.leftToday}</div><div className="font-black text-white">{Number.isFinite(leftToday) ? <><SunMark /> {fmt(leftToday)}</> : "∞"}</div></div>
         </div>
-        {Number.isFinite(giftsLeft) && <p className="mt-2 text-center text-[11px] text-[#aaa0bf]">{tx.giftsLeft(giftsLeft)}</p>}
-        <label className="mt-4 block text-xs font-bold text-[#aaa0bf]">{tx.amount}</label>
-        <div className="mt-1 flex items-center rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 focus-within:border-[#e755a7]">
-          <span className="text-lg text-[#f6c453]"><SunMark /></span>
+        {Number.isFinite(giftsLeft) && <p className="mt-2 text-center text-[11px] text-[#a8b5d6]">{tx.giftsLeft(giftsLeft)}</p>}
+        <label className="mt-4 block text-xs font-bold text-[#a8b5d6]">{tx.amount}</label>
+        <div className="mt-1 flex items-center rounded-xl border border-[#2f4a82] bg-[#0c1530] px-4 focus-within:border-[#ff8a1f]">
+          <span className="text-lg text-[#ffc93c]"><SunMark /></span>
           <input data-testid="gift-amount" inputMode="numeric" value={amount ? String(amount) : ""} onChange={(e) => setAmount(Number(e.target.value.replace(/\D/g, "").slice(0, 10)) || 0)}
             className="w-full bg-transparent px-2 py-3 text-lg font-black text-white outline-none" />
         </div>
         {presets.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2">
             {presets.map((v) => (
-              <button key={v} onClick={() => setAmount(v)} className={`rounded-full border px-3 py-1 text-xs font-bold ${amount === v ? "border-[#f6c453] text-[#f6c453]" : "border-[#3b2d60] text-[#ddd5eb]"}`}>{fmt(v)}</button>
+              <button key={v} onClick={() => setAmount(v)} className={`rounded-full border px-3 py-1 text-xs font-bold ${amount === v ? "border-[#ffc93c] text-[#ffc93c]" : "border-[#2f4a82] text-[#dbe3f4]"}`}>{fmt(v)}</button>
             ))}
             {max >= rules.minAmount && !presets.includes(max) && (
-              <button onClick={() => setAmount(max)} className={`rounded-full border px-3 py-1 text-xs font-bold ${amount === max ? "border-[#f6c453] text-[#f6c453]" : "border-[#3b2d60] text-[#ddd5eb]"}`}>MAX</button>
+              <button onClick={() => setAmount(max)} className={`rounded-full border px-3 py-1 text-xs font-bold ${amount === max ? "border-[#ffc93c] text-[#ffc93c]" : "border-[#2f4a82] text-[#dbe3f4]"}`}>MAX</button>
             )}
           </div>
         )}
-        <p className="mt-2 text-[11px] text-[#756b88]"><SunText text={tx.rules(fmt(rules.minAmount), fmt(rules.maxAmount), rules.dailySendCap ? fmt(rules.dailySendCap) : "∞")} /></p>
+        <p className="mt-2 text-[11px] text-[#7183ad]"><SunText text={tx.rules(fmt(rules.minAmount), fmt(rules.maxAmount), rules.dailySendCap ? fmt(rules.dailySendCap) : "∞")} /></p>
         {err && <p data-testid="gift-error" className="mt-3 text-xs font-bold text-[#ff7a9a]">{err}</p>}
         <button data-testid="gift-submit" disabled={!valid || busy} onClick={() => void submit()} className={`${btnMain} mt-4 w-full py-3`}><SunText text={tx.confirm(fmt(amount || 0))} /></button>
-        <p className="mt-3 text-[11px] leading-4 text-[#756b88]">{tx.giftNote}{rules.paidSunTransferable ? "" : ` ${tx.paidNote}`}</p>
+        <p className="mt-3 text-[11px] leading-4 text-[#7183ad]">{tx.giftNote}{rules.paidSunTransferable ? "" : ` ${tx.paidNote}`}</p>
       </div>
     </div>
   );

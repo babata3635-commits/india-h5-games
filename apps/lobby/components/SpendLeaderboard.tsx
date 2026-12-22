@@ -75,7 +75,7 @@ function Row({ entry, max, you, player }: { entry: LeaderEntry; max: number; you
   return (
     <li
       data-testid="lb-row"
-      className={`relative flex min-h-[40px] flex-1 items-center gap-2 overflow-hidden rounded-xl px-2 lg:min-h-[32px] ${entry.isMe ? "ring-1 ring-[#ff7eb6]" : m ? "ring-1 ring-white/10" : ""}`}
+      className={`relative flex min-h-[40px] flex-1 items-center gap-2 overflow-hidden rounded-xl px-2 lg:min-h-[32px] ${entry.isMe ? "ring-1 ring-[#ffa94d]" : m ? "ring-1 ring-white/10" : ""}`}
       style={{ background: m ? `linear-gradient(90deg, ${m.row}, rgba(255,255,255,.02) 75%)` : "rgba(255,255,255,.03)" }}
     >
       {/* 和第一名比的光带 */}
@@ -87,9 +87,9 @@ function Row({ entry, max, you, player }: { entry: LeaderEntry; max: number; you
       <button type="button" data-testid="lb-open" onClick={() => openPlayer(entry.playerId)} disabled={!entry.playerId} className="relative flex min-w-0 flex-1 items-center gap-2 text-left">
         <Face entry={entry} size={entry.rank === 1 ? 30 : 26} />
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className={`truncate text-[13px] font-extrabold ${entry.isMe ? "text-[#ff8fd3]" : entry.rank === 1 ? "text-white" : "text-[#e6dff2]"}`} title={entry.isMe ? you : undefined}>{entry.name || player}</span>
+          <span className={`truncate text-[13px] font-extrabold ${entry.isMe ? "text-[#ff8fd3]" : entry.rank === 1 ? "text-white" : "text-[#e2e8f6]"}`} title={entry.isMe ? you : undefined}>{entry.name || player}</span>
           {entry.level != null && <VipTag level={entry.level} height={14} />}
-          {entry.isMe && <span className="shrink-0 rounded-full bg-[#ff7eb6] px-1.5 py-px text-[9px] font-black uppercase text-[#2a0f24] lg:hidden">{you}</span>}
+          {entry.isMe && <span className="shrink-0 rounded-full bg-[#ffa94d] px-1.5 py-px text-[9px] font-black uppercase text-[#1d2b53] lg:hidden">{you}</span>}
         </span>
       </button>
       {entry.reward > 0 && <Prize amount={entry.reward} />}
@@ -136,6 +136,7 @@ export default function SpendLeaderboard({ className = "" }: { className?: strin
   const [now, setNow] = useState(() => Date.now());
   const [reward, setReward] = useState<LeaderReward | null>(null);
   const [claiming, setClaiming] = useState(false);
+  const [more, setMore] = useState(false);
   const registered = useStore(() => !!serverMe()?.registered, false);
 
   useEffect(() => {
@@ -175,8 +176,8 @@ export default function SpendLeaderboard({ className = "" }: { className?: strin
     <section
       data-testid="spend-leaderboard"
       aria-label={t("lbTitle")}
-      className={`relative flex flex-col overflow-hidden rounded-3xl ring-1 ring-[#f6c453]/25 shadow-[0_18px_50px_rgba(0,0,0,.45)] ${className}`}
-      style={{ background: "radial-gradient(120% 60% at 15% -10%, rgba(255,201,60,.22), transparent 60%), radial-gradient(90% 50% at 110% 0%, rgba(231,85,167,.18), transparent 60%), linear-gradient(180deg,#1f1633,#140f1f)" }}
+      className={`relative flex flex-col overflow-hidden rounded-3xl ring-1 ring-[#ffc93c]/25 shadow-[0_18px_50px_rgba(0,0,0,.45)] ${className}`}
+      style={{ background: "radial-gradient(120% 60% at 15% -10%, rgba(255,201,60,.22), transparent 60%), radial-gradient(90% 50% at 110% 0%, rgba(255,138,31,.18), transparent 60%), linear-gradient(180deg,#1f3466,#172a55)" }}
     >
       {/* 背景里淡淡的太阳光芒 */}
       <svg aria-hidden viewBox="0 0 200 200" className="pointer-events-none absolute -left-16 -top-20 h-56 w-56 opacity-[.13]">
@@ -184,10 +185,10 @@ export default function SpendLeaderboard({ className = "" }: { className?: strin
       </svg>
 
       <header className="relative flex items-center gap-2.5 px-3.5 pb-2 pt-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#3a2408] to-[#24122f] p-1 ring-1 ring-[#f6c453]/50 shadow-[0_0_18px_rgba(255,201,60,.35)]"><Trophy /></span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#3a2408] to-[#1d2b53] p-1 ring-1 ring-[#ffc93c]/50 shadow-[0_0_18px_rgba(255,201,60,.35)]"><Trophy /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate bg-gradient-to-r from-[#fff1b8] via-[#ffd76a] to-[#ff9a3d] bg-clip-text text-[15px] font-black tracking-[-.01em] text-transparent">{t("lbTitle")}</span>
-          <span className="flex items-center gap-1 truncate text-[10px] font-bold text-[#9b8fb5]">
+          <span className="flex items-center gap-1 truncate text-[10px] font-bold text-[#93a3c9]">
             {board?.period === period ? (
               <>
                 <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#7ee2a8]" />
@@ -198,14 +199,15 @@ export default function SpendLeaderboard({ className = "" }: { className?: strin
         </span>
         <span role="tablist" className="flex shrink-0 rounded-full bg-black/35 p-0.5 ring-1 ring-white/10">
           {(["day", "week"] as const).map((p) => (
-            <button key={p} role="tab" aria-selected={period === p} onClick={() => setPeriod(p)} className={`whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-black transition-colors ${period === p ? "bg-gradient-to-r from-[#ffd76a] to-[#ff9a3d] text-[#3a1d00] shadow-[0_2px_10px_rgba(255,170,60,.4)]" : "text-[#b9aed0] hover:text-white"}`}>
+            <button key={p} role="tab" aria-selected={period === p} onClick={() => setPeriod(p)} className={`whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-black transition-colors ${period === p ? "bg-gradient-to-r from-[#ffd76a] to-[#ff9a3d] text-[#3a1d00] shadow-[0_2px_10px_rgba(255,170,60,.4)]" : "text-[#b5c1de] hover:text-white"}`}>
               {p === "day" ? t("lbDay") : t("lbWeek")}
             </button>
           ))}
         </span>
       </header>
 
-      <ol className="relative flex min-h-0 flex-1 flex-col gap-1 px-2.5" aria-busy={!loaded}>
+      {/* 手机端默认只露前三，点开看全部八名（电脑端一直全部显示） */}
+      <ol className={`relative flex min-h-0 flex-1 flex-col gap-1 px-2.5 ${more ? "" : "max-lg:[&>li:nth-child(n+4)]:hidden"}`} aria-busy={!loaded} data-testid="lb-list">
         {top.map((e) => <Row key={`${period}-${e.rank}`} entry={e} max={max} you={t("lbYou")} player={t("lbPlayer")} />)}
         {Array.from({ length: empty }, (_, i) => {
           const rank = top.length + i + 1;
@@ -222,7 +224,11 @@ export default function SpendLeaderboard({ className = "" }: { className?: strin
         })}
       </ol>
 
-      <footer className={`relative mx-2.5 mb-2.5 mt-2 flex items-center gap-2 rounded-xl px-3 py-2 ring-1 ${reward ? "k24-shimmer bg-gradient-to-r from-[#3a2408] via-[#2a1030] to-[#1b1527] ring-[#f6c453]/60" : "bg-black/30 ring-white/[.06]"}`}>
+      <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} data-testid="lb-more" className="relative mx-auto mt-1 flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black text-[#ffc93c] lg:hidden">
+        {more ? "▲" : `▼ Top ${LEADER_SIZE}`}
+      </button>
+
+      <footer className={`relative mx-2.5 mb-2.5 mt-2 flex items-center gap-2 rounded-xl px-3 py-2 ring-1 ${reward ? "k24-shimmer bg-gradient-to-r from-[#3a2408] via-[#2a1030] to-[#172850] ring-[#ffc93c]/60" : "bg-black/30 ring-white/[.06]"}`}>
         {reward ? (
           <>
             <GiftIcon className="text-lg" />
@@ -235,16 +241,16 @@ export default function SpendLeaderboard({ className = "" }: { className?: strin
           </>
         ) : registered ? (
           <>
-            <span className="text-[11px] font-bold text-[#9b8fb5]">{t("lbYourRank")}</span>
+            <span className="text-[11px] font-bold text-[#93a3c9]">{t("lbYourRank")}</span>
             <span data-testid="lb-my-rank" className="text-sm font-black text-[#ff8fd3]">{me?.rank ? `#${me.rank}` : "—"}</span>
-            <span className="ml-auto flex items-center gap-1 truncate text-xs font-black text-[#e6dff2]">
-              {me?.rank ? <><SunMark className="text-[#ffc93c]" />{me.spent.toLocaleString("en-IN")}</> : <span className="truncate text-[11px] font-bold text-[#9b8fb5]">{t("lbUnranked")}</span>}
+            <span className="ml-auto flex items-center gap-1 truncate text-xs font-black text-[#e2e8f6]">
+              {me?.rank ? <><SunMark className="text-[#ffc93c]" />{me.spent.toLocaleString("en-IN")}</> : <span className="truncate text-[11px] font-bold text-[#93a3c9]">{t("lbUnranked")}</span>}
             </span>
           </>
         ) : (
           <>
-            <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-[#b9aed0]">{t("lbJoin")}</span>
-            <button onClick={() => openAuth({ mode: "login" })} className="shrink-0 rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-3 py-1 text-[11px] font-black text-white">{t("lbLogin")}</button>
+            <span className="min-w-0 flex-1 truncate text-[11px] font-bold text-[#b5c1de]">{t("lbJoin")}</span>
+            <button onClick={() => openAuth({ mode: "login" })} className="shrink-0 rounded-full bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-3 py-1 text-[11px] font-black text-white">{t("lbLogin")}</button>
           </>
         )}
       </footer>

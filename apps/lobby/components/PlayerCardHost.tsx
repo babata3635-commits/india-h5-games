@@ -53,11 +53,11 @@ function PlayerCardModal({ playerId, onClose }: { playerId: string; onClose: () 
   return (
     <>
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true">
-      <div data-testid="player-card" className="relative w-full max-w-sm overflow-hidden rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#2a1840] via-[#1a1226] to-[#120d19] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#f6c453]/15 blur-3xl" />
-        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#756b88] hover:text-white">×</button>
+      <div data-testid="player-card" className="relative w-full max-w-sm overflow-hidden rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1d2f60] via-[#142250] to-[#0f1a38] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#ffc93c]/15 blur-3xl" />
+        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#7183ad] hover:text-white">×</button>
         {err && <p className="py-10 text-center text-sm font-bold text-[#ff7a9a]">{err}</p>}
-        {!card && !err && <div className="h-48 animate-pulse rounded-2xl bg-[#241d31]" />}
+        {!card && !err && <div className="h-48 animate-pulse rounded-2xl bg-[#1e3160]" />}
         {card && (
           <>
             <div className="relative flex flex-col items-center text-center">
@@ -66,29 +66,29 @@ function PlayerCardModal({ playerId, onClose }: { playerId: string; onClose: () 
                 <span data-testid="player-card-name" className="truncate text-lg font-black text-white">{name}</span>
                 {card.level != null && <VipTag level={card.level} height={16} />}
               </div>
-              <div className="mt-0.5 font-mono text-xs tracking-widest text-[#8f83a8]">{tx.cardId} {formatCode(card.playerId)}</div>
-              <div className="mt-3 rounded-full border border-[#f6c453]/40 bg-[#0f0b15]/70 px-4 py-1.5 text-base font-black text-[#f6c453]" data-testid="player-card-balance">
+              <div className="mt-0.5 font-mono text-xs tracking-widest text-[#8a9bc4]">{tx.cardId} {formatCode(card.playerId)}</div>
+              <div className="mt-3 rounded-full border border-[#ffc93c]/40 bg-[#0c1530]/70 px-4 py-1.5 text-base font-black text-[#ffc93c]" data-testid="player-card-balance">
                 <SunMark /> {fmt(card.balance)}
               </div>
-              <p className={`mt-3 max-w-full whitespace-pre-line break-words text-sm leading-5 ${card.bio ? "text-[#ddd5eb]" : "text-[#756b88]"}`}>{card.bio || tx.cardNoBio}</p>
+              <p className={`mt-3 max-w-full whitespace-pre-line break-words text-sm leading-5 ${card.bio ? "text-[#dbe3f4]" : "text-[#7183ad]"}`}>{card.bio || tx.cardNoBio}</p>
             </div>
             <div className="relative mt-5 flex justify-center gap-2">
-              {card.relation === "self" && <span className="text-xs font-bold text-[#8f83a8]">{tx.cardYou}</span>}
-              {card.relation === "closed" && <span className="text-xs font-bold text-[#8f83a8]">{tx.cardClosed}</span>}
+              {card.relation === "self" && <span className="text-xs font-bold text-[#8a9bc4]">{tx.cardYou}</span>}
+              {card.relation === "closed" && <span className="text-xs font-bold text-[#8a9bc4]">{tx.cardClosed}</span>}
               {card.relation === "none" && (
                 <button data-testid="player-card-add" disabled={busy} onClick={() => act(() => requestFriend(card.playerId))} className={`${btnMain} flex items-center gap-1.5`}>
                   <span aria-hidden className="text-base leading-none">+</span>👤 {tx.cardAdd}
                 </button>
               )}
-              {card.relation === "requested" && <span className="cursor-default rounded-xl border border-[#3b2d60] px-4 py-2.5 text-sm font-bold text-[#7ee2a8]">✓ {tx.cardRequested}</span>}
+              {card.relation === "requested" && <span className="cursor-default rounded-xl border border-[#2f4a82] px-4 py-2.5 text-sm font-bold text-[#7ee2a8]">✓ {tx.cardRequested}</span>}
               {card.relation === "incoming" && (
                 <button disabled={busy} onClick={() => act(() => respondFriend(card.playerId, true))} className={btnMain}>{tx.cardAccept}</button>
               )}
               {card.relation === "friend" && (
                 <>
-                  <span className="cursor-default rounded-xl border border-[#3b2d60] px-4 py-2.5 text-sm font-bold text-[#ddd5eb]">🤝 {tx.cardFriend}</span>
+                  <span className="cursor-default rounded-xl border border-[#2f4a82] px-4 py-2.5 text-sm font-bold text-[#dbe3f4]">🤝 {tx.cardFriend}</span>
                   {wait > 0 ? (
-                    <span className="self-center text-[11px] font-bold text-[#756b88]">{tx.waitUntil(waitText(wait))}</span>
+                    <span className="self-center text-[11px] font-bold text-[#7183ad]">{tx.waitUntil(waitText(wait))}</span>
                   ) : (
                     <button data-testid="player-card-gift" disabled={busy} onClick={() => void openGift()} className={`${btnMain} flex items-center gap-1.5`} aria-label={tx.send}>
                       🎁 {tx.cardGift}

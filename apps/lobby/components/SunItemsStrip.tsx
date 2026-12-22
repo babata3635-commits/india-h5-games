@@ -31,19 +31,19 @@ export default function SunItemsStrip({ gameId, items }: { gameId: string; items
     return list.length ? { item, min: Math.min(...list), tiered: new Set(list).size > 1 } : null;
   }).filter((r): r is { item: SunItem; min: number; tiered: boolean } => !!r);
   return (
-    <div data-testid="sun-items" className="mt-4 rounded-2xl border border-[#f6c453]/30 bg-gradient-to-r from-[#2a1d12] via-[#201528] to-[#17131f] p-4">
+    <div data-testid="sun-items" className="mt-4 rounded-2xl border border-[#ffc93c]/30 bg-gradient-to-r from-[#2a1d12] via-[#201528] to-[#14234a] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-black text-[#f6c453]"><SunMark /> {tx.title}</h2>
-        <button onClick={openRedeem} className="rounded-full border border-[#f6c453]/60 px-3 py-1.5 text-[11px] font-black text-[#f6c453] hover:bg-[#f6c453]/10">🎁 {tx.redeem}</button>
+        <h2 className="text-sm font-black text-[#ffc93c]"><SunMark /> {tx.title}</h2>
+        <button onClick={openRedeem} className="rounded-full border border-[#ffc93c]/60 px-3 py-1.5 text-[11px] font-black text-[#ffc93c] hover:bg-[#ffc93c]/10">🎁 {tx.redeem}</button>
       </div>
-      <p className="mt-1 text-xs leading-5 text-[#aaa0bf]">{tx.sub}</p>
+      <p className="mt-1 text-xs leading-5 text-[#a8b5d6]">{tx.sub}</p>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {rows.map((r) => (
-          <div key={r.item} className="flex items-center gap-2 rounded-xl border border-[#3b2d60] bg-[#17131f]/80 px-3 py-2">
+          <div key={r.item} className="flex items-center gap-2 rounded-xl border border-[#2f4a82] bg-[#14234a]/80 px-3 py-2">
             <span className="text-xl" aria-hidden>{ITEM_ICON[r.item]}</span>
             <span className="min-w-0">
               <span className="block truncate text-xs font-black text-white">{label[r.item]}</span>
-              <span className="block text-[11px] font-bold text-[#f6c453]"><SunMark /> {r.min.toLocaleString("en-IN")}{r.tiered ? ` ${tx.from}` : ""}</span>
+              <span className="block text-[11px] font-bold text-[#ffc93c]"><SunMark /> {r.min.toLocaleString("en-IN")}{r.tiered ? ` ${tx.from}` : ""}</span>
             </span>
           </div>
         ))}

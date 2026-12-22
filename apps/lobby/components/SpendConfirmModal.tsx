@@ -31,24 +31,24 @@ export default function SpendConfirmModal({ prompt, onClose }: { prompt: SpendPr
 
   return (
     <div className="fixed inset-0 z-[70] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={() => onClose(false)}>
-      <div role="dialog" aria-modal="true" aria-label={T.title} data-testid="spend-modal" className="relative w-full max-w-md rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#241634] to-[#120d19] p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#756b88] hover:text-white">×</button>
+      <div role="dialog" aria-modal="true" aria-label={T.title} data-testid="spend-modal" className="relative w-full max-w-md rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1c2c58] to-[#0f1a38] p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#7183ad] hover:text-white">×</button>
         <h2 className="text-xl font-black text-white">{T.title}</h2>
         <div className="mt-4 flex items-center gap-3 rounded-2xl bg-black/30 p-4">
           <span className="text-4xl" aria-hidden>{ITEM_ICON[prompt.item]}</span>
           <div>
             <div className="text-lg font-black text-white">{(ITEM_LABEL[lang] ?? ITEM_LABEL.en)[prompt.item]}</div>
-            {prompt.level !== undefined && <div className="text-xs font-bold text-[#aaa0bf]">{T.level(prompt.level)}</div>}
+            {prompt.level !== undefined && <div className="text-xs font-bold text-[#a8b5d6]">{T.level(prompt.level)}</div>}
           </div>
-          <div className="ml-auto text-2xl font-black tabular-nums text-[#f6c453]"><SunMark /> {fmt(prompt.price)}</div>
+          <div className="ml-auto text-2xl font-black tabular-nums text-[#ffc93c]"><SunMark /> {fmt(prompt.price)}</div>
         </div>
-        <dl className="mt-4 space-y-1.5 text-sm text-[#aaa0bf]">
+        <dl className="mt-4 space-y-1.5 text-sm text-[#a8b5d6]">
           <div className="flex justify-between"><dt>{T.balance}</dt><dd className="font-bold tabular-nums text-white"><SunMark /> {fmt(prompt.balance)}</dd></div>
           <div className="flex justify-between"><dt>{T.after}</dt><dd className="font-bold tabular-nums text-white"><SunMark /> {fmt(prompt.balance - prompt.price)}</dd></div>
         </dl>
         <div className="mt-5 flex gap-3">
-          <button onClick={() => onClose(false)} data-testid="spend-cancel" className="flex-1 rounded-xl border border-[#3b2d60] bg-[#241d31] py-3 text-sm font-black text-white">{T.cancel}</button>
-          <button autoFocus onClick={() => onClose(true)} data-testid="spend-confirm" className="flex-1 rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white"><SunText text={T.confirm(fmt(prompt.price))} /></button>
+          <button onClick={() => onClose(false)} data-testid="spend-cancel" className="flex-1 rounded-xl border border-[#2f4a82] bg-[#1e3160] py-3 text-sm font-black text-white">{T.cancel}</button>
+          <button autoFocus onClick={() => onClose(true)} data-testid="spend-confirm" className="flex-1 rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] py-3 text-sm font-black text-white"><SunText text={T.confirm(fmt(prompt.price))} /></button>
         </div>
       </div>
     </div>
