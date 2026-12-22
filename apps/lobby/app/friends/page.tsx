@@ -12,7 +12,7 @@ import { SunMark, SunText } from "@/components/SunMark";
 import { VipTag } from "@/components/VipBadge";
 import { Avatar, GiftModal, btnGhost, btnMain, fmt, waitText } from "@/components/FriendBits";
 
-const card = "rounded-3xl border border-[#3b2d60] bg-[#17131f] p-5";
+const card = "rounded-3xl border border-[#2f4a82] bg-[#14234a] p-5";
 
 export default function FriendsPage() {
   const { lang } = useI18n();
@@ -60,7 +60,7 @@ export default function FriendsPage() {
   }, [load]);
 
   if (!SERVER_WALLET) {
-    return <main className="mx-auto max-w-md px-4 py-20 text-center text-sm text-[#aaa0bf]"><div className="text-5xl">🤝</div><p className="mt-4">{tx.needServer}</p></main>;
+    return <main className="mx-auto max-w-md px-4 py-20 text-center text-sm text-[#a8b5d6]"><div className="text-5xl">🤝</div><p className="mt-4">{tx.needServer}</p></main>;
   }
 
   const name = (p: { name: string | null; code: string }) => p.name ?? `${tx.player} ${formatCode(p.code)}`;
@@ -87,14 +87,14 @@ export default function FriendsPage() {
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6">
       <h1 className="text-2xl font-black text-white">🤝 {tx.title}</h1>
-      <p className="mt-1 text-sm text-[#aaa0bf]">{tx.sub}</p>
+      <p className="mt-1 text-sm text-[#a8b5d6]">{tx.sub}</p>
       {loadErr && <p className="mt-4 text-sm font-bold text-[#ff7a9a]">{loadErr}</p>}
 
       {/* 我的好友码 */}
-      <section className="relative mt-5 overflow-hidden rounded-3xl border border-[#4a3770] bg-gradient-to-br from-[#2a1840] via-[#1a1226] to-[#120d19] p-5">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#f6c453]/15 blur-3xl" />
-        <div className="text-xs font-bold uppercase tracking-wider text-[#aaa0bf]">{tx.myCode}</div>
-        <div data-testid="my-friend-code" className="mt-1 font-mono text-3xl font-black tracking-[0.2em] text-[#f6c453]">{data ? formatCode(data.code) : "···· ····"}</div>
+      <section className="relative mt-5 overflow-hidden rounded-3xl border border-[#3d5c98] bg-gradient-to-br from-[#1d2f60] via-[#142250] to-[#0f1a38] p-5">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#ffc93c]/15 blur-3xl" />
+        <div className="text-xs font-bold uppercase tracking-wider text-[#a8b5d6]">{tx.myCode}</div>
+        <div data-testid="my-friend-code" className="mt-1 font-mono text-3xl font-black tracking-[0.2em] text-[#ffc93c]">{data ? formatCode(data.code) : "···· ····"}</div>
         <div className="mt-4 flex flex-wrap gap-2">
           <button className={btnGhost} disabled={!data} onClick={async () => {
             try { await navigator.clipboard.writeText(formatCode(data!.code)); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* 不支持剪贴板 */ }
@@ -110,7 +110,7 @@ export default function FriendsPage() {
         <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); find(); }}>
           <input data-testid="friend-add-input" value={addInput} maxLength={10} inputMode="numeric" autoComplete="off" spellCheck={false}
             onChange={(e) => { setAddInput(e.target.value.replace(/[^\d\s-]/g, "")); setAddMsg(null); }} placeholder={tx.addPh}
-            className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-2.5 font-mono text-sm tracking-widest text-white outline-none placeholder:font-sans placeholder:tracking-normal placeholder:text-[#756b88] focus:border-[#e755a7]" />
+            className="w-full rounded-xl border border-[#2f4a82] bg-[#0c1530] px-4 py-2.5 font-mono text-sm tracking-widest text-white outline-none placeholder:font-sans placeholder:tracking-normal placeholder:text-[#7183ad] focus:border-[#ff8a1f]" />
           <button data-testid="friend-add-submit" className={`${btnMain} shrink-0`}>🔍 {tx.search}</button>
         </form>
         {addMsg && <p data-testid={addMsg.ok ? "friend-add-ok" : "friend-add-error"} className={`mt-2 text-xs font-bold ${addMsg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}>{addMsg.text}</p>}
@@ -118,7 +118,7 @@ export default function FriendsPage() {
 
       {/* 收到的申请 */}
       {data && data.incoming.length > 0 && (
-        <section className={`${card} mt-4 border-[#f6c453]/40`}>
+        <section className={`${card} mt-4 border-[#ffc93c]/40`}>
           <h2 className="text-sm font-black text-white">{tx.incoming} <span className="ml-1 rounded-full bg-[#ff3d7f] px-2 text-[11px]">{data.incoming.length}</span></h2>
           <ul className="mt-3 space-y-2">
             {data.incoming.map((p) => (
@@ -137,12 +137,12 @@ export default function FriendsPage() {
 
       {/* 好友列表 */}
       <section className={`${card} mt-4`}>
-        <h2 className="text-sm font-black text-white">{tx.list} {data && <span className="text-[#756b88]">({data.friends.length})</span>}</h2>
+        <h2 className="text-sm font-black text-white">{tx.list} {data && <span className="text-[#7183ad]">({data.friends.length})</span>}</h2>
         {rules && !rules.enabled && <p className="mt-2 rounded-xl bg-[#ff7a9a]/10 p-3 text-xs font-bold text-[#ff7a9a]">{tx.disabled}</p>}
-        {rules && rules.enabled && playsLeft > 0 && <p data-testid="gift-need-plays" className="mt-2 rounded-xl bg-[#f6c453]/10 p-3 text-xs font-bold text-[#f6c453]">{tx.needPlays(playsLeft)}</p>}
-        {rules && rules.enabled && accountWait > 0 && <p className="mt-2 rounded-xl bg-[#f6c453]/10 p-3 text-xs font-bold text-[#f6c453]">{tx.newAccount(waitText(accountWait))}</p>}
-        {data && data.friends.length === 0 && <p className="mt-3 text-sm text-[#aaa0bf]">{tx.empty}</p>}
-        <ul className="mt-3 divide-y divide-[#29233a]">
+        {rules && rules.enabled && playsLeft > 0 && <p data-testid="gift-need-plays" className="mt-2 rounded-xl bg-[#ffc93c]/10 p-3 text-xs font-bold text-[#ffc93c]">{tx.needPlays(playsLeft)}</p>}
+        {rules && rules.enabled && accountWait > 0 && <p className="mt-2 rounded-xl bg-[#ffc93c]/10 p-3 text-xs font-bold text-[#ffc93c]">{tx.newAccount(waitText(accountWait))}</p>}
+        {data && data.friends.length === 0 && <p className="mt-3 text-sm text-[#a8b5d6]">{tx.empty}</p>}
+        <ul className="mt-3 divide-y divide-[#253a68]">
           {data?.friends.map((f) => {
             const wait = Math.max(f.canSendAt, rules?.accountReadyAt ?? 0) - now;
             return (
@@ -151,25 +151,25 @@ export default function FriendsPage() {
                 <Avatar code={f.code} level={f.level} avatar={f.avatar} />
                 <div className="min-w-0 flex-1">
                   <div className="flex min-w-0 items-center gap-1.5"><span className="truncate text-sm font-bold text-white">{name(f)}</span>{f.level != null && <VipTag level={f.level} height={14} />}</div>
-                  {f.name && <div className="font-mono text-[11px] text-[#756b88]">{formatCode(f.code)}</div>}
+                  {f.name && <div className="font-mono text-[11px] text-[#7183ad]">{formatCode(f.code)}</div>}
                 </div>
                 </button>
                 {removing === f.code ? (
                   <button className={`${btnGhost} text-[#ff7a9a]`} disabled={busy} onClick={() => { setRemoving(null); void act(() => removeFriend(f.code)); }}>{tx.removeConfirm}</button>
                 ) : (
-                  <button className="px-1 text-lg text-[#756b88] hover:text-white" aria-label={tx.remove} title={tx.remove} onClick={() => setRemoving(f.code)}>×</button>
+                  <button className="px-1 text-lg text-[#7183ad] hover:text-white" aria-label={tx.remove} title={tx.remove} onClick={() => setRemoving(f.code)}>×</button>
                 )}
                 {wait > 0 ? (
-                  <span className="shrink-0 text-[11px] font-bold text-[#756b88]">{tx.waitUntil(waitText(wait))}</span>
+                  <span className="shrink-0 text-[11px] font-bold text-[#7183ad]">{tx.waitUntil(waitText(wait))}</span>
                 ) : (
-                  <button data-testid="friend-gift" aria-label={tx.send} title={tx.send} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#f6c453] to-[#e755a7] text-xl shadow-[0_0_14px_rgba(246,196,83,.45)] disabled:opacity-40" disabled={!rules?.enabled || playsLeft > 0} onClick={() => setGift(f)}>🎁</button>
+                  <button data-testid="friend-gift" aria-label={tx.send} title={tx.send} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ffc93c] to-[#ff8a1f] text-xl shadow-[0_0_14px_rgba(255,201,60,.45)] disabled:opacity-40" disabled={!rules?.enabled || playsLeft > 0} onClick={() => setGift(f)}>🎁</button>
                 )}
               </li>
             );
           })}
         </ul>
         {rules && rules.enabled && (
-          <p className="mt-3 text-[11px] text-[#756b88]"><SunText text={tx.rules(fmt(rules.minAmount), fmt(rules.maxAmount), rules.dailySendCap ? fmt(rules.dailySendCap) : "∞")} /></p>
+          <p className="mt-3 text-[11px] text-[#7183ad]"><SunText text={tx.rules(fmt(rules.minAmount), fmt(rules.maxAmount), rules.dailySendCap ? fmt(rules.dailySendCap) : "∞")} /></p>
         )}
       </section>
 
@@ -182,7 +182,7 @@ export default function FriendsPage() {
               <li key={p.code} data-testid="friend-outgoing" className="flex items-center gap-3">
                 <button onClick={() => openPlayer(p.code)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                   <Avatar code={p.code} level={p.level} avatar={p.avatar} />
-                  <span className="min-w-0 flex-1 truncate text-sm text-[#ddd5eb]">{name(p)}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-[#dbe3f4]">{name(p)}</span>
                 </button>
                 <button className={btnGhost} disabled={busy} onClick={() => act(() => removeFriend(p.code))}>{tx.cancel}</button>
               </li>
@@ -195,11 +195,11 @@ export default function FriendsPage() {
       {recent.length > 0 && (
         <section className={`${card} mt-4`}>
           <h2 className="text-sm font-black text-white">{tx.recent}</h2>
-          <ul className="mt-2 divide-y divide-[#29233a]">
+          <ul className="mt-2 divide-y divide-[#253a68]">
             {recent.map((r) => (
               <li key={r.id} className="flex items-center gap-3 py-2 text-sm">
                 <span className="text-lg">{r.direction === "out" ? "🎁" : "🤝"}</span>
-                <span className="min-w-0 flex-1 truncate text-[#ddd5eb]">{r.direction === "out" ? tx.to : tx.from} {r.code ? name({ name: r.name, code: r.code }) : "—"}</span>
+                <span className="min-w-0 flex-1 truncate text-[#dbe3f4]">{r.direction === "out" ? tx.to : tx.from} {r.code ? name({ name: r.name, code: r.code }) : "—"}</span>
                 <span className={`font-black ${r.direction === "out" ? "text-[#ff7a9a]" : "text-[#7ee2a8]"}`}>{r.direction === "out" ? "−" : "+"}<SunMark />{fmt(r.amount)}</span>
               </li>
             ))}

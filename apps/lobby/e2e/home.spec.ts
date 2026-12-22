@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { dismissHowTo } from './helpers';
 
 /** 首页布局：轮播、自研精品、Top 5、分类。 */
 test.skip(!!process.env.SUN_API_E2E, '首页布局与钱包模式无关，只在本地钱包构建上跑一次');
@@ -52,7 +53,7 @@ test('category chips filter the catalog and search hides the hero', async ({ pag
   await expect(page.locator('main a[href="/game/sun-runner"]').first()).toBeVisible();
 });
 
-test('top 5 and the main grid show only originals; third-party games open from All games', async ({
+test('the catalogue is originals only: no third-party games, retired games are gone', async ({
   page,
 }) => {
   await page.goto('/');
@@ -62,7 +63,48 @@ test('top 5 and the main grid show only originals; third-party games open from A
     expect(href).not.toMatch(/\/game\/gm-/);
   }
   await expect(page.getByTestId('originals').locator('a[href^="/game/gm-"]')).toHaveCount(0);
-  await expect(page.getByTestId('external').locator('.game-card')).toHaveCount(0);
-  await page.getByTestId('show-external').click();
-  await expect(page.getByTestId('external').locator('a[href^="/game/gm-"]').first()).toBeVisible();
+  await expect(page.getByTestId('external')).toHaveCount(0);
+  await expect(page.locator('a[href^="/game/gm-"]')).toHaveCount(0);
+  for (const slug of ['runner', 'cricket'])
+    await expect(page.locator(`a[href="/game/${slug}"]`)).toHaveCount(0);
+  // 旧网址跳回首页
+  for (const slug of ['gm-96088', 'runner', 'cricket']) {
+    await page.goto(`/game/${slug}`);
+    await expect(page).toHaveURL(/\/$/);
+  }
+});
+
+test('revamp: no Key strip, play-reward bar or continue-playing on home; row arrows scroll', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.getByTestId('top5').locator('a[href^="/game/"]')).toHaveCount(5);
+  await expect(page.getByTestId('sun-strip')).toHaveCount(0);
+  await expect(page.getByText('Continue playing')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Redeem Key/ })).toHaveCount(0);
+  // 横排：一开始在最左，左箭头隐藏；点右箭头往右翻
+  const row = page.getByTestId('top5');
+  const scroller = row.locator('.snap-x');
+  await expect(row.getByTestId('row-prev')).toHaveCSS('opacity', '0');
+  if (await scroller.evaluate((el) => el.scrollWidth > el.clientWidth + 4)) {
+    await row.getByTestId('row-next').click();
+    await expect.poll(() => scroller.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50);
+    await expect(row.getByTestId('row-prev')).toHaveCSS('opacity', '1');
+  }
+});
+
+test('mobile game page: top-right button goes full screen and covers the ad bar', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'mobile', '只有手机端有这个按钮');
+  await page.goto('/game/bazaar');
+  await dismissHowTo(page);
+  await expect(page.getByTestId('fullscreen-tip')).toBeVisible();
+  await page.getByTestId('stage-fullscreen').click();
+  await expect(page.getByTestId('fullscreen-tip')).toHaveCount(0);
+  await expect(page.getByTestId('ad-banner')).toHaveCount(0);
+  await expect(page.getByTestId('stage-fullscreen')).toHaveAttribute('aria-pressed', 'true');
+  // 退出全屏后广告横幅回来
+  await page.getByTestId('stage-fullscreen').click();
+  await expect(page.getByTestId('ad-banner')).toBeVisible();
 });

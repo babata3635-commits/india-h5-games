@@ -35,7 +35,7 @@ function loadGoogle(): Promise<GoogleId | null> {
 type Channel = OtpChannel | "password";
 type Via = "sms" | "whatsapp";
 const formatId = (id: string) => `${id.slice(0, 4)} ${id.slice(4)}`;
-const inputCls = "w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]";
+const inputCls = "w-full rounded-xl border border-[#2f4a82] bg-[#0c1530] px-4 py-3 text-base text-white outline-none placeholder:text-[#7183ad] focus:border-[#ff8a1f]";
 
 /** 手机键盘弹出时窗口很矮，出错提示可能在下面看不到：一出现就滚进来 */
 const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
@@ -43,9 +43,9 @@ const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest"
 function PasswordInput({ onText, placeholder, autoComplete, name, autoFocus, t }: { onText: (v: string) => void; placeholder: string; autoComplete: string; name: string; autoFocus?: boolean; t: (k: "showPw" | "hidePw") => string }) {
   const [show, setShow] = useState(false);
   return (
-    <div className="flex overflow-hidden rounded-xl border border-[#3b2d60] bg-[#0f0b15] focus-within:border-[#e755a7]">
-      <SafeInput name={name} type={show ? "text" : "password"} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus={autoFocus} onText={onText} placeholder={placeholder} className="w-full bg-transparent px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88]" />
-      <button type="button" onClick={() => setShow((v) => !v)} className="px-3 text-xs font-black text-[#aaa0bf] hover:text-white">{show ? t("hidePw") : t("showPw")}</button>
+    <div className="flex overflow-hidden rounded-xl border border-[#2f4a82] bg-[#0c1530] focus-within:border-[#ff8a1f]">
+      <SafeInput name={name} type={show ? "text" : "password"} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus={autoFocus} onText={onText} placeholder={placeholder} className="w-full bg-transparent px-4 py-3 text-base text-white outline-none placeholder:text-[#7183ad]" />
+      <button type="button" onClick={() => setShow((v) => !v)} className="px-3 text-xs font-black text-[#a8b5d6] hover:text-white">{show ? t("hidePw") : t("showPw")}</button>
     </div>
   );
 }
@@ -234,34 +234,34 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     .filter((m) => !bind || (open.channel === "password" ? m === "password" : m !== "password"));
   // 正在一键建号时不能关：关了就看不到自动生成的密码了
   const quickBusy = quick && !created && !error;
-  const primaryBtn = "mt-4 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white shadow-[0_6px_24px_rgba(231,85,167,.35)] disabled:opacity-60";
+  const primaryBtn = "mt-4 w-full rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] py-3 text-sm font-black text-white shadow-[0_6px_24px_rgba(255,138,31,.35)] disabled:opacity-60";
 
   return (
     <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={created || quickBusy ? undefined : onClose} role="dialog" aria-modal="true" aria-label={bind ? t("bindTitle") : t("authTitle")}>
-      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#1f1730] to-[#120d19] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_0_60px_rgba(231,85,167,.25)] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#f6c453]/15 blur-3xl" />
-        <div className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-[#e755a7]/15 blur-3xl" />
-        <button onClick={onClose} disabled={quickBusy} aria-label="Close" className="absolute right-4 top-3 z-10 text-2xl text-[#756b88] hover:text-white">×</button>
+      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1a2a55] to-[#0f1a38] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_0_60px_rgba(255,138,31,.25)] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#ffc93c]/15 blur-3xl" />
+        <div className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-[#ff8a1f]/15 blur-3xl" />
+        <button onClick={onClose} disabled={quickBusy} aria-label="Close" className="absolute right-4 top-3 z-10 text-2xl text-[#7183ad] hover:text-white">×</button>
         <div className="relative">
-          <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#3b2d60] sm:hidden" />
+          <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#2f4a82] sm:hidden" />
           <div className="k24-logo text-2xl font-black tracking-[-.04em]">SunQQ</div>
           <h2 className="mt-3 text-xl font-black text-white">{bind ? t("bindTitle") : t("authTitle")}</h2>
-          {!bind && <p className="mt-1 text-sm font-bold text-[#f6c453]"><SunMark /> {t("authSubServer")}</p>}
+          {!bind && <p className="mt-1 text-sm font-bold text-[#ffc93c]"><SunMark /> {t("authSubServer")}</p>}
 
-          {(methods === undefined || quickBusy) && <div className="mt-6 h-28 animate-pulse rounded-2xl bg-[#17131f]" />}
+          {(methods === undefined || quickBusy) && <div className="mt-6 h-28 animate-pulse rounded-2xl bg-[#14234a]" />}
           {methods !== undefined && !formReady && !methods?.googleClientId && (
-            <p className="mt-6 rounded-xl border border-[#3b2d60] bg-[#0f0b15] p-4 text-sm text-[#aaa0bf]">{methods === null ? t("netError") : t("loginUnavailable")}</p>
+            <p className="mt-6 rounded-xl border border-[#2f4a82] bg-[#0c1530] p-4 text-sm text-[#a8b5d6]">{methods === null ? t("netError") : t("loginUnavailable")}</p>
           )}
 
           {created && (
             <div className="mt-5" data-testid="id-created">
               <p className="text-sm font-black text-white">🎉 {t("idCreatedTitle")}</p>
-              <div className="mt-3 rounded-2xl border border-[#f6c453]/50 bg-[#3a2408]/30 p-4 text-center">
+              <div className="mt-3 rounded-2xl border border-[#ffc93c]/50 bg-[#3a2408]/30 p-4 text-center">
                 {created.username && <div className="mb-3 text-lg font-black text-white" data-testid="created-username">@{created.username}</div>}
-                <div className="text-[11px] font-bold uppercase tracking-widest text-[#aaa0bf]">{t("loginIdLabel")}</div>
+                <div className="text-[11px] font-bold uppercase tracking-widest text-[#a8b5d6]">{t("loginIdLabel")}</div>
                 <div data-testid="created-id" className="mt-1 font-mono text-3xl font-black tracking-[.2em] text-white">{formatId(created.id)}</div>
-                <div className="mt-3 text-sm text-[#aaa0bf]">{t("passwordLabel")}: <span className="break-all font-mono font-black text-white" data-testid="created-password">{created.password}</span></div>
-                <button type="button" onClick={() => void copyId()} className="mt-3 rounded-full border border-[#f6c453]/60 px-4 py-1.5 text-xs font-black text-[#f6c453]">{copied ? `✓ ${t("copied")}` : t("copy")}</button>
+                <div className="mt-3 text-sm text-[#a8b5d6]">{t("passwordLabel")}: <span className="break-all font-mono font-black text-white" data-testid="created-password">{created.password}</span></div>
+                <button type="button" onClick={() => void copyId()} className="mt-3 rounded-full border border-[#ffc93c]/60 px-4 py-1.5 text-xs font-black text-[#ffc93c]">{copied ? `✓ ${t("copied")}` : t("copy")}</button>
               </div>
               <p className="mt-3 rounded-xl bg-[#2a1220] p-3 text-xs font-bold leading-5 text-[#ffb3c7]">⚠️ {t("idCreatedWarn")}</p>
               <button onClick={onClose} className={primaryBtn}>{t("savedIt")}</button>
@@ -271,18 +271,18 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
           {!created && !quickBusy && step === "enter" && formReady && open.channel !== "google" && (
             <>
               {tabs.length > 1 && (
-                <div className={`mt-5 grid rounded-xl bg-[#0f0b15] p-1 ${tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="tablist">
+                <div className={`mt-5 grid rounded-xl bg-[#0c1530] p-1 ${tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="tablist">
                   {tabs.map((m) => (
-                    <button key={m} role="tab" aria-selected={channel === m} onClick={() => { setChannel(m); setError(""); }} className={`rounded-lg py-2 text-sm font-black transition ${channel === m ? "bg-gradient-to-r from-[#f6c453] to-[#e755a7] text-white" : "text-[#aaa0bf]"}`}>{m === "password" ? "🔑 " : m === "phone" ? "📱 " : "✉️ "}{m === "password" ? t("tabId") : t(m)}</button>
+                    <button key={m} role="tab" aria-selected={channel === m} onClick={() => { setChannel(m); setError(""); }} className={`rounded-lg py-2 text-sm font-black transition ${channel === m ? "bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] text-white" : "text-[#a8b5d6]"}`}>{m === "password" ? "🔑 " : m === "phone" ? "📱 " : "✉️ "}{m === "password" ? t("tabId") : t(m)}</button>
                   ))}
                 </div>
               )}
               {channel === "password" ? (
                 <form key={pwMode} className="mt-4 space-y-3" onSubmit={submitPassword}>
                   {!bind && (
-                    <div className="grid grid-cols-2 border-b border-[#3b2d60]" role="tablist">
+                    <div className="grid grid-cols-2 border-b border-[#2f4a82]" role="tablist">
                       {(["create", "login"] as const).map((m) => (
-                        <button key={m} type="button" role="tab" aria-selected={pwMode === m} data-testid={`pw-mode-${m}`} onClick={() => { if (m === pwMode) return; setPwMode(m); setError(""); setPassword(""); }} className={`-mb-px border-b-2 py-2.5 text-sm font-black ${pwMode === m ? "border-[#f6c453] text-white" : "border-transparent text-[#8f83a8]"}`}>{m === "create" ? t("signUpNow") : t("logIn")}</button>
+                        <button key={m} type="button" role="tab" aria-selected={pwMode === m} data-testid={`pw-mode-${m}`} onClick={() => { if (m === pwMode) return; setPwMode(m); setError(""); setPassword(""); }} className={`-mb-px border-b-2 py-2.5 text-sm font-black ${pwMode === m ? "border-[#ffc93c] text-white" : "border-transparent text-[#8a9bc4]"}`}>{m === "create" ? t("signUpNow") : t("logIn")}</button>
                       ))}
                     </div>
                   )}
@@ -293,7 +293,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
                     </>
                   ) : (
                     <>
-                      <p className="text-xs leading-5 text-[#aaa0bf]">{bind ? t("addIdHint") : t("createIdHint")}</p>
+                      <p className="text-xs leading-5 text-[#a8b5d6]">{bind ? t("addIdHint") : t("createIdHint")}</p>
                       <SafeInput name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus initial={username} onText={(v) => { setUsername(v); setError(""); }} placeholder={t("usernamePh")} className={inputCls} />
                       <PasswordInput name="new-password" autoComplete="new-password" onText={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordPh")} t={t} />
                     </>
@@ -304,12 +304,12 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
               ) : (
               <form className="mt-4" onSubmit={(e) => void send(e, channel === "phone" && !methods?.phone ? "whatsapp" : "sms")}>
                 {channel === "phone" ? (
-                  <div className="flex overflow-hidden rounded-xl border border-[#3b2d60] bg-[#0f0b15] focus-within:border-[#e755a7]">
-                    <span className="grid place-items-center border-r border-[#3b2d60] px-3 text-sm font-black text-white">🇮🇳 +91</span>
-                    <SafeInput name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" autoFocus initial={phone} onText={setPhone} placeholder={t("phonePh")} className="w-full bg-transparent px-3 py-3 text-base text-white outline-none placeholder:text-[#756b88]" />
+                  <div className="flex overflow-hidden rounded-xl border border-[#2f4a82] bg-[#0c1530] focus-within:border-[#ff8a1f]">
+                    <span className="grid place-items-center border-r border-[#2f4a82] px-3 text-sm font-black text-white">🇮🇳 +91</span>
+                    <SafeInput name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" autoFocus initial={phone} onText={setPhone} placeholder={t("phonePh")} className="w-full bg-transparent px-3 py-3 text-base text-white outline-none placeholder:text-[#7183ad]" />
                   </div>
                 ) : (
-                  <SafeInput name="email" type="email" autoComplete="email" autoFocus initial={email} onText={setEmail} placeholder={t("emailPh")} className="w-full rounded-xl border border-[#3b2d60] bg-[#0f0b15] px-4 py-3 text-base text-white outline-none placeholder:text-[#756b88] focus:border-[#e755a7]" />
+                  <SafeInput name="email" type="email" autoComplete="email" autoFocus initial={email} onText={setEmail} placeholder={t("emailPh")} className="w-full rounded-xl border border-[#2f4a82] bg-[#0c1530] px-4 py-3 text-base text-white outline-none placeholder:text-[#7183ad] focus:border-[#ff8a1f]" />
                 )}
                 {error && <p role="alert" ref={reveal} className="mt-2 text-xs font-bold text-[#ff7a9a]">{error}</p>}
                 {channel === "phone" && methods?.phone && methods.whatsapp ? (
@@ -327,34 +327,34 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
 
           {step === "code" && otp && (
             <div className="mt-5">
-              <p className="text-sm text-[#aaa0bf]">{channel === "phone" && via === "whatsapp" ? t("otpSentWa") : t("otpSentTo")} <span className="font-black text-white">{otp.target}</span> <button onClick={() => { setStep("enter"); setError(""); }} className="ml-1 text-xs font-black text-[#ff6ec7]">{t("changeContact")}</button></p>
+              <p className="text-sm text-[#a8b5d6]">{channel === "phone" && via === "whatsapp" ? t("otpSentWa") : t("otpSentTo")} <span className="font-black text-white">{otp.target}</span> <button onClick={() => { setStep("enter"); setError(""); }} className="ml-1 text-xs font-black text-[#ff6ec7]">{t("changeContact")}</button></p>
               {otp.devCode && (
-                <button type="button" onClick={() => onCode(otp.devCode!)} className="mt-3 w-full rounded-lg border border-dashed border-[#f6c453]/60 bg-[#3a2408]/40 px-3 py-2 text-left text-xs font-bold text-[#f6c453]">🧪 {t("testModeCode")} <span className="font-mono text-sm tracking-[.3em] text-white">{otp.devCode}</span></button>
+                <button type="button" onClick={() => onCode(otp.devCode!)} className="mt-3 w-full rounded-lg border border-dashed border-[#ffc93c]/60 bg-[#3a2408]/40 px-3 py-2 text-left text-xs font-bold text-[#ffc93c]">🧪 {t("testModeCode")} <span className="font-mono text-sm tracking-[.3em] text-white">{otp.devCode}</span></button>
               )}
               <label className="relative mt-4 block" onClick={() => codeRef.current?.focus()}>
                 <span className="sr-only">{t("otpSentTo")}</span>
                 <input ref={codeRef} data-testid="otp-input" value={code} onChange={(e) => onCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="absolute inset-0 h-full w-full opacity-0" aria-invalid={!!error} />
                 <span className="grid grid-cols-6 gap-2" aria-hidden>
                   {Array.from({ length: 6 }, (_, i) => (
-                    <span key={i} className={`grid h-14 place-items-center rounded-xl border-2 bg-[#0f0b15] text-2xl font-black text-white transition ${error ? "border-[#ff7a9a]" : i === code.length ? "border-[#e755a7] shadow-[0_0_14px_rgba(231,85,167,.45)]" : code[i] ? "border-[#f6c453]/70" : "border-[#3b2d60]"}`}>{code[i] ?? ""}</span>
+                    <span key={i} className={`grid h-14 place-items-center rounded-xl border-2 bg-[#0c1530] text-2xl font-black text-white transition ${error ? "border-[#ff7a9a]" : i === code.length ? "border-[#ff8a1f] shadow-[0_0_14px_rgba(255,138,31,.45)]" : code[i] ? "border-[#ffc93c]/70" : "border-[#2f4a82]"}`}>{code[i] ?? ""}</span>
                   ))}
                 </span>
               </label>
               {error && <p role="alert" ref={reveal} className="mt-2 text-xs font-bold text-[#ff7a9a]">{error}</p>}
               <button disabled={busy || code.length !== 6} onClick={() => void finish(verifyOtp(otp.id, code))} className={primaryBtn}>{busy ? "…" : t("verify")}</button>
-              <button disabled={busy || cooldown > 0} onClick={() => void send()} className="mt-3 w-full text-center text-xs font-black text-[#aaa0bf] disabled:opacity-60">{cooldown > 0 ? fmt(t("resendIn"), { s: cooldown }) : `↻ ${t("resend")}`}</button>
+              <button disabled={busy || cooldown > 0} onClick={() => void send()} className="mt-3 w-full text-center text-xs font-black text-[#a8b5d6] disabled:opacity-60">{cooldown > 0 ? fmt(t("resendIn"), { s: cooldown }) : `↻ ${t("resend")}`}</button>
             </div>
           )}
 
           {!created && step === "enter" && methods?.googleClientId && (open.channel === "google" || !bind || !open.channel) && (
             <>
-              {formReady && open.channel !== "google" && <div className="my-4 flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-[#756b88]"><span className="h-px flex-1 bg-[#29233a]" />{t("or")}<span className="h-px flex-1 bg-[#29233a]" /></div>}
+              {formReady && open.channel !== "google" && <div className="my-4 flex items-center gap-3 text-[10px] font-bold uppercase tracking-widest text-[#7183ad]"><span className="h-px flex-1 bg-[#253a68]" />{t("or")}<span className="h-px flex-1 bg-[#253a68]" /></div>}
               <div ref={googleBox} className="flex min-h-11 w-full justify-center" aria-label={t("googleContinue")} />
             </>
           )}
 
-          <p className="mt-5 text-center text-[11px] leading-5 text-[#756b88]">
-            {t("termsPre")}<Link href="/terms" onClick={onClose} className="font-bold text-[#aaa0bf] underline">{t("termsOfService")}</Link>{t("termsAnd")}<Link href="/privacy" onClick={onClose} className="font-bold text-[#aaa0bf] underline">{t("privacyPolicy")}</Link>{t("termsPost")}
+          <p className="mt-5 text-center text-[11px] leading-5 text-[#7183ad]">
+            {t("termsPre")}<Link href="/terms" onClick={onClose} className="font-bold text-[#a8b5d6] underline">{t("termsOfService")}</Link>{t("termsAnd")}<Link href="/privacy" onClick={onClose} className="font-bold text-[#a8b5d6] underline">{t("privacyPolicy")}</Link>{t("termsPost")}
           </p>
         </div>
       </div>

@@ -24,9 +24,9 @@ export default function PopupAd({ cfg, onClose }: { cfg: On; onClose: () => void
 
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center bg-black/75 p-4" role="dialog" aria-modal="true" aria-label={t("adLabel")} data-testid="popup-ad">
-      <div className="relative w-full max-w-[360px] overflow-hidden rounded-2xl border border-white/15 bg-[#17131f] shadow-2xl">
+      <div className="relative w-full max-w-[360px] overflow-hidden rounded-2xl border border-white/15 bg-[#14234a] shadow-2xl">
         <div className="flex items-center justify-between px-3 py-2">
-          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#c5bbd4]">{t("adLabel")}</span>
+          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#c2cce2]">{t("adLabel")}</span>
           <button
             onClick={onClose}
             disabled={left > 0}
@@ -49,7 +49,7 @@ export default function PopupAd({ cfg, onClose }: { cfg: On; onClose: () => void
             title={t("adLabel")}
             sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
             referrerPolicy="no-referrer"
-            srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#17131f;color:#fff;display:flex;justify-content:center;align-items:center;min-height:100%}</style></head><body>${cfg.code}</body></html>`}
+            srcDoc={`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#14234a;color:#fff;display:flex;justify-content:center;align-items:center;min-height:100%}</style></head><body>${cfg.code}</body></html>`}
             className="block h-[min(60dvh,420px)] w-full border-0"
           />
         ) : null}

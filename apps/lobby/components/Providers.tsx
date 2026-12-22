@@ -26,11 +26,11 @@ function InstallGuide({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   return (
     <div className="fixed inset-0 z-[65] grid place-items-end bg-black/70 sm:place-items-center" onClick={onClose}>
-      <div className="w-full max-w-sm rounded-t-3xl border border-[#3b2d60] bg-[#17131f] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-sm rounded-t-3xl border border-[#2f4a82] bg-[#14234a] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="text-3xl">📲</div>
         <h3 className="mt-2 text-lg font-black text-white">{t("installTitle")}</h3>
-        <p className="mt-2 text-sm leading-6 text-[#aaa0bf]">{t("installGuide")}</p>
-        <button onClick={onClose} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white">{t("gotIt")}</button>
+        <p className="mt-2 text-sm leading-6 text-[#a8b5d6]">{t("installGuide")}</p>
+        <button onClick={onClose} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] py-3 text-sm font-black text-white">{t("gotIt")}</button>
       </div>
     </div>
   );
@@ -119,7 +119,7 @@ export default function Providers({ children }: { children: ReactNode }) {
         {redeem && <RedeemModal need={redeem.need} onClose={(redeemed) => { redeem.resolve?.(redeemed); setRedeem(null); }} />}
         {guide && <InstallGuide onClose={() => setGuide(false)} />}
         {shareOpen && <ShareSheet open={shareOpen} onClose={() => setShareOpen(null)} />}
-        {toastMsg && <div className="fixed inset-x-0 bottom-6 z-[80] mx-auto w-fit max-w-[90vw] rounded-full border border-[#3b2d60] bg-[#241d31] px-5 py-3 text-xs font-bold text-[#f6c453] shadow-2xl"><SunText text={toastMsg} /></div>}
+        {toastMsg && <div className="fixed inset-x-0 bottom-6 z-[80] mx-auto w-fit max-w-[90vw] rounded-full border border-[#2f4a82] bg-[#1e3160] px-5 py-3 text-xs font-bold text-[#ffc93c] shadow-2xl"><SunText text={toastMsg} /></div>}
         </PopupLayer>
       </UICtx.Provider>
     </I18nProvider>

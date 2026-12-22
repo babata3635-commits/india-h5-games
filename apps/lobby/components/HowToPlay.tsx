@@ -21,8 +21,8 @@ export const hasHowTo = (slug: string) => Boolean(HOWTO[slug]);
 
 function GestureIcon({ gesture, icon, accent }: { gesture: Gesture; icon: string; accent: string }) {
   return (
-    <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl border" style={{ borderColor: `${accent}66`, background: `radial-gradient(circle at 50% 35%, ${accent}40, #1a1324 75%)` }}>
-      {gesture === "sun" ? <span className="text-2xl text-[#f6c453]"><SunMark /></span> : <span className="text-2xl leading-none">{icon}</span>}
+    <div className="relative grid h-14 w-14 shrink-0 place-items-center rounded-2xl border" style={{ borderColor: `${accent}66`, background: `radial-gradient(circle at 50% 35%, ${accent}40, #172a55 75%)` }}>
+      {gesture === "sun" ? <span className="text-2xl text-[#ffc93c]"><SunMark /></span> : <span className="text-2xl leading-none">{icon}</span>}
       {gesture === "tap" && <span className="k24-ht-tap pointer-events-none absolute -bottom-1 -right-1 text-lg">👆</span>}
       {gesture === "swipe" && <span className="k24-ht-swipe pointer-events-none absolute -bottom-1 -right-1 text-lg">👆</span>}
       {gesture === "drag" && <span className="k24-ht-drag pointer-events-none absolute -bottom-1 -right-1 text-lg">✊</span>}
@@ -47,7 +47,7 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
   const cover = game.exclusive ? `/covers/${game.slug}.webp` : game.thumb;
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="k24-howto-title" className="k24-ht-in absolute inset-0 z-20 flex flex-col overflow-y-auto overscroll-contain" style={{ background: `linear-gradient(180deg, rgba(14,9,20,.55) 0%, rgba(14,9,20,.94) 34%, #0e0914 100%), url("${cover}") center top/cover` }}>
+    <div role="dialog" aria-modal="true" aria-labelledby="k24-howto-title" className="k24-ht-in absolute inset-0 z-20 flex flex-col overflow-y-auto overscroll-contain" style={{ background: `linear-gradient(180deg, rgba(10,18,44,.55) 0%, rgba(10,18,44,.94) 34%, #0b1430 100%), url("${cover}") center top/cover` }}>
       <style>{`
 @keyframes k24htIn{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
 .k24-ht-in{animation:k24htIn .28s ease-out}
@@ -59,7 +59,7 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
 .k24-ht-swipe{animation:k24htSwipe 1.3s ease-in-out infinite}
 @keyframes k24htDrag{0%{transform:translate(-14px,0);opacity:0}20%{opacity:1}80%{opacity:1}100%{transform:translate(4px,-6px);opacity:0}}
 .k24-ht-drag{animation:k24htDrag 1.5s ease-in-out infinite}
-@keyframes k24htPulse{0%,100%{box-shadow:0 0 0 0 rgba(246,196,83,.55)}50%{box-shadow:0 0 0 10px rgba(246,196,83,0)}}
+@keyframes k24htPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,201,60,.55)}50%{box-shadow:0 0 0 10px rgba(255,201,60,0)}}
 .k24-ht-cta{animation:k24htPulse 1.8s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.k24-ht-in,.k24-ht-step,.k24-ht-tap,.k24-ht-swipe,.k24-ht-drag,.k24-ht-cta{animation:none}}
 `}</style>
@@ -73,7 +73,7 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
 
         <ol className="mt-4 space-y-2.5">
           {howto.steps.map((s, i) => (
-            <li key={i} className="k24-ht-step flex items-center gap-3 rounded-2xl border border-white/10 bg-[#1a1324]/85 p-2.5 backdrop-blur" style={{ animationDelay: `${120 + i * 130}ms` }}>
+            <li key={i} className="k24-ht-step flex items-center gap-3 rounded-2xl border border-white/10 bg-[#172a55]/85 p-2.5 backdrop-blur" style={{ animationDelay: `${120 + i * 130}ms` }}>
               <GestureIcon gesture={s.gesture} icon={s.icon} accent={game.accent} />
               <div className="min-w-0">
                 <div className="text-[10px] font-black uppercase tracking-widest" style={{ color: game.accent }}>{tx.step} {i + 1}</div>
@@ -83,9 +83,9 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
           ))}
         </ol>
 
-        <p className="mt-3 text-center text-[11px] font-bold leading-snug text-[#c5bbd4]">{howto.wager ? tx.wagerNote : tx.sunNote}</p>
+        <p className="mt-3 text-center text-[11px] font-bold leading-snug text-[#c2cce2]">{howto.wager ? tx.wagerNote : tx.sunNote}</p>
 
-        <button data-testid="howto-play" onClick={onClose} className="k24-ht-cta mt-4 w-full rounded-full bg-gradient-to-r from-[#f6c453] to-[#ff9f43] py-3.5 text-base font-black text-[#1a1024] active:scale-[.98]">{tx.play}</button>
+        <button data-testid="howto-play" onClick={onClose} className="k24-ht-cta k24-candy mt-4 w-full py-3 text-lg active:scale-[.98]">{tx.play}</button>
       </div>
     </div>
   );
@@ -94,7 +94,7 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
 export function HowToButton({ onClick }: { onClick: () => void }) {
   const { lang } = useI18n();
   return (
-    <button onClick={onClick} className="shrink-0 whitespace-nowrap rounded-full bg-[#241d31] px-3.5 py-2 text-xs font-black text-[#f6c453] transition-colors hover:bg-[#2a2037]" aria-label={HOWTO_TEXT[lang === "hi" ? "hi" : "en"].reopen}>
+    <button onClick={onClick} className="shrink-0 whitespace-nowrap rounded-full bg-[#1e3160] px-3.5 py-2 text-xs font-black text-[#ffc93c] transition-colors hover:bg-[#243a6e]" aria-label={HOWTO_TEXT[lang === "hi" ? "hi" : "en"].reopen}>
       ?<span className="ml-1 hidden sm:inline">{HOWTO_TEXT[lang === "hi" ? "hi" : "en"].reopen}</span>
     </button>
   );

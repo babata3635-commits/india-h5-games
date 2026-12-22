@@ -14,9 +14,10 @@ import { VipAvatar, VipTag } from "@/components/VipBadge";
 import { setMusicOn, useMusicOff } from "@/lib/music";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 import { SunMark } from "@/components/SunMark";
+import SunBucket from "@/components/SunBucket";
 
 const STYLES = `
-.k24-logo{background:linear-gradient(90deg,#f6c453,#ff6ec7,#7c5cff,#38e1ff,#f6c453);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(255,110,199,.45))}
+.k24-logo{background:linear-gradient(90deg,#ffc93c,#ff6ec7,#7c5cff,#38e1ff,#ffc93c);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(255,110,199,.45))}
 @keyframes k24-flow{to{background-position:300% 0}}
 .k24-shimmer{position:relative;overflow:hidden}
 .k24-shimmer:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:k24-shine 2.6s ease-in-out infinite}
@@ -42,9 +43,9 @@ function SearchBox({ className = "" }: { className?: string }) {
     if (pathname !== home) router.push(q ? `${home}?q=${encodeURIComponent(q)}` : home);
   }
   return (
-    <form onSubmit={submit} className={`flex items-center gap-2 rounded-full border border-[#3b2d60] bg-[#17131f] px-4 focus-within:border-[#e755a7] ${className}`}>
-      <span className="text-[#f6c453]">⌕</span>
-      <input aria-label="Search games" value={q} onChange={(e) => change(e.target.value)} placeholder={t("search")} className="w-full bg-transparent py-2 text-sm text-white outline-none placeholder:text-[#756b88]" />
+    <form onSubmit={submit} className={`flex items-center gap-2 rounded-full border border-[#2f4a82] bg-[#14234a] px-4 focus-within:border-[#ff8a1f] ${className}`}>
+      <span className="text-[#ffc93c]">⌕</span>
+      <input aria-label="Search games" value={q} onChange={(e) => change(e.target.value)} placeholder={t("search")} className="w-full bg-transparent py-2 text-sm text-white outline-none placeholder:text-[#7183ad]" />
     </form>
   );
 }
@@ -78,7 +79,7 @@ export default function PortalHeader() {
   // 手机上页头已经很挤，音乐按钮放到搜索框那一行
   const muteBtn = (
     <button data-testid="mute-toggle" onClick={() => setMusicOn(musicOff)} aria-pressed={!musicOff} aria-label={musicOff ? t("musicOff") : t("musicOn")} title={musicOff ? t("musicOff") : t("musicOn")}
-      className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full border transition ${musicOff ? "border-[#3b2d60] text-[#7d7392]" : "border-[#f6c453]/70 text-[#f6c453] shadow-[0_0_12px_rgba(246,196,83,.35)]"}`}>
+      className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full border transition ${musicOff ? "border-[#2f4a82] text-[#7a88aa]" : "border-[#ffc93c]/70 text-[#ffc93c] shadow-[0_0_12px_rgba(255,201,60,.35)]"}`}>
       <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
         <path d="M9 17.5V6.2l10-2.2v11" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
         <ellipse cx="6.6" cy="17.6" rx="3" ry="2.4" /><ellipse cx="16.6" cy="15.4" rx="3" ry="2.4" />
@@ -88,7 +89,7 @@ export default function PortalHeader() {
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#29233a] bg-[#0f0b15]/90 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-[#253a68] bg-[#0c1530]/90 backdrop-blur-xl">
       <style>{STYLES}</style>
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <Link href={href("/")} className="flex shrink-0 items-center gap-2">
@@ -97,48 +98,46 @@ export default function PortalHeader() {
         </Link>
         <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
         <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <div className="flex min-w-0 items-center rounded-full border border-[#3b2d60] bg-[#17131f] p-1">
-            <span className="min-w-0 truncate px-2 text-xs font-black text-[#f6c453] sm:px-3" title={t("sunValue")}><SunMark /> <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
-            {PAY_ENABLED && <Link href="/recharge" className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#f6c453] to-[#e755a7] px-2.5 py-1 text-[11px] font-black text-white sm:px-3" aria-label={t("recharge")}><span className="sm:hidden">+</span><span className="hidden sm:inline">{t("recharge")}</span></Link>}
+          <SunBucket />
+          <div className="flex min-w-0 items-center rounded-full border border-[#2f4a82] bg-[#14234a] p-1">
+            <span className="min-w-0 truncate px-2 text-xs font-black text-[#ffc93c] sm:px-3" title={t("sunValue")}><SunMark /> <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
+            {PAY_ENABLED && <Link href="/recharge" className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-2.5 py-1 text-[11px] font-black text-white sm:px-3" aria-label={t("recharge")}><span className="sm:hidden">+</span><span className="hidden sm:inline">{t("recharge")}</span></Link>}
           </div>
-          <button onClick={openRedeem} className="k24-shimmer flex shrink-0 items-center rounded-full border-2 border-[#f6c453] bg-gradient-to-r from-[#3a2408] to-[#241d31] px-2.5 py-1.5 text-xs font-black text-[#f6c453] shadow-[0_0_22px_rgba(246,196,83,.55)]" aria-label={t("redeemKey")}>
-            <span className="relative">🎁<span className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-[#ff3d7f]" /></span>
-            <span className="ml-1 hidden min-[400px]:inline sm:hidden">Key</span><span className="ml-1 hidden sm:inline">{t("redeemKey")}</span>
-          </button>
+          {/* 顶部 Key 兑换按钮已去掉：兑换在个人中心和头像菜单里（改版第 9 条）。阳光桶接口好了放在余额旁边 */}
           <span className="hidden md:block">{muteBtn}</span>
           <div ref={langRef} className="relative">
-            <button onClick={() => setLangOpen((o) => !o)} className="shrink-0 whitespace-nowrap rounded-full border border-[#3b2d60] px-2.5 py-1.5 text-xs font-bold text-[#ddd5eb]" aria-label="Language"><span className="hidden sm:inline">🌐 </span>{current.short}</button>
+            <button onClick={() => setLangOpen((o) => !o)} className="shrink-0 whitespace-nowrap rounded-full border border-[#2f4a82] px-2.5 py-1.5 text-xs font-bold text-[#dbe3f4]" aria-label="Language"><span className="hidden sm:inline">🌐 </span>{current.short}</button>
             {langOpen && (
-              <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-xl border border-[#3b2d60] bg-[#17131f] shadow-2xl">
+              <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-xl border border-[#2f4a82] bg-[#14234a] shadow-2xl">
                 {LANGS.map((l) => (
-                  <button key={l.id} onClick={() => { switchLang(l.id); setLangOpen(false); }} className={`block w-full px-4 py-2.5 text-left text-sm font-bold ${l.id === lang ? "bg-[#241d31] text-[#f6c453]" : "text-[#ddd5eb] hover:bg-[#241d31]"}`}>{l.label}</button>
+                  <button key={l.id} onClick={() => { switchLang(l.id); setLangOpen(false); }} className={`block w-full px-4 py-2.5 text-left text-sm font-bold ${l.id === lang ? "bg-[#1e3160] text-[#ffc93c]" : "text-[#dbe3f4] hover:bg-[#1e3160]"}`}>{l.label}</button>
                 ))}
               </div>
             )}
           </div>
           {user ? (
             <div ref={menuRef} className="relative">
-              <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-1.5 rounded-full border border-[#3b2d60] bg-[#17131f] py-1 pl-1 pr-2">
-                {vip ? <VipAvatar level={vip.level} size={28}>{user.avatar}</VipAvatar> : <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#e755a7] text-sm">{user.avatar}</span>}
-                <span className="text-[10px] text-[#aaa0bf]">▾</span>
+              <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-1.5 rounded-full border border-[#2f4a82] bg-[#14234a] py-1 pl-1 pr-2">
+                {vip ? <VipAvatar level={vip.level} size={28}>{user.avatar}</VipAvatar> : <span className="grid h-7 w-7 place-items-center rounded-full bg-gradient-to-br from-[#7c5cff] to-[#ff8a1f] text-sm">{user.avatar}</span>}
+                <span className="text-[10px] text-[#a8b5d6]">▾</span>
               </button>
               {menu && (
-                <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-[#3b2d60] bg-[#17131f] shadow-2xl">
-                  <div className="border-b border-[#29233a] px-4 py-3">
+                <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-[#2f4a82] bg-[#14234a] shadow-2xl">
+                  <div className="border-b border-[#253a68] px-4 py-3">
                     <div className="flex items-center gap-1.5"><span className="truncate text-sm font-black text-white">{user.nickname}</span>{vip && <VipTag level={vip.level} height={16} />}</div>
-                    <div className="text-[10px] text-[#756b88]">{t("uid")} {user.uid}</div>
+                    <div className="text-[10px] text-[#7183ad]">{t("uid")} {user.uid}</div>
                   </div>
-                  <Link href="/profile" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">👤 {t("profile")}</Link>
-                  {SERVER_WALLET && <Link href="/friends" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">🤝 {friendsText(lang).menu}</Link>}
-                  {PAY_ENABLED && <Link href="/recharge" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]"><SunMark /> {t("rechargeCenter")}</Link>}
-                  <button onClick={() => { setMenu(false); openRedeem(); }} className="block w-full px-4 py-2.5 text-left text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">🎁 {t("redeemKey")}</button>
-                  <a href={SUPPORT_MAILTO} onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#ddd5eb] hover:bg-[#241d31]">✉️ {t("helpFeedback")}</a>
-                  <button onClick={() => { setMenu(false); backend.signOut(); }} className="block w-full border-t border-[#29233a] px-4 py-2.5 text-left text-sm font-bold text-[#ff7a9a] hover:bg-[#241d31]">{t("logout")}</button>
+                  <Link href="/profile" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#dbe3f4] hover:bg-[#1e3160]">👤 {t("profile")}</Link>
+                  {SERVER_WALLET && <Link href="/friends" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#dbe3f4] hover:bg-[#1e3160]">🤝 {friendsText(lang).menu}</Link>}
+                  {PAY_ENABLED && <Link href="/recharge" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#dbe3f4] hover:bg-[#1e3160]"><SunMark /> {t("rechargeCenter")}</Link>}
+                  <button onClick={() => { setMenu(false); openRedeem(); }} className="block w-full px-4 py-2.5 text-left text-sm font-bold text-[#dbe3f4] hover:bg-[#1e3160]">🎁 {t("redeemKey")}</button>
+                  <a href={SUPPORT_MAILTO} onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#dbe3f4] hover:bg-[#1e3160]">✉️ {t("helpFeedback")}</a>
+                  <button onClick={() => { setMenu(false); backend.signOut(); }} className="block w-full border-t border-[#253a68] px-4 py-2.5 text-left text-sm font-bold text-[#ff7a9a] hover:bg-[#1e3160]">{t("logout")}</button>
                 </div>
               )}
             </div>
           ) : (
-            <button onClick={() => openAuth()} aria-label={t("login")} className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0f0b15] hover:bg-[#f6c453]">
+            <button onClick={() => openAuth()} aria-label={t("login")} className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0c1530] hover:bg-[#ffc93c]">
               <span className="hidden sm:inline">{t("login")}</span>
               <svg viewBox="0 0 24 24" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
             </button>

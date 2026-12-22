@@ -29,12 +29,12 @@ export const metadata: Metadata = {
     other: process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION } : undefined,
   },
 };
-export const viewport: Viewport = { themeColor: "#0f0b15", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0c1530", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="bg-[#0f0b15]">
+      <body className="bg-[#0c1530]">
         <Providers>
           <PortalHeader />
           {children}
