@@ -23,6 +23,7 @@
 | `games/jod`     | Laddu Jod（滑动合成）              | 5194     | `revive`（递增价）、`extra_moves`（+5 步）、`skip_level`                                            |
 | `games/kancha`  | Kancha Blast（弹珠打砖）           | 5195     | `revive`（递增价）、`extra_moves`（+5 弹珠）、`skip_level`                                          |
 | `games/bazaar`  | Bazaar Jodi（叠牌三消）            | 5200     | `hint`（吸铁石）、`reroll`（洗牌）、`extra_moves`（移出到推车）、`revive`（递增价）、`skip_level`   |
+| `games/bhoot`   | Bhoot Bhagao（肉鸽守城射击） | 5201     | `extra_moves`（补给箱）、`shield`（护墙）、`reroll`（换技能卡，递增价）、`revive`（递增价）、`skip_level` |
 | `games/shaadi`  | Shaadi Sajao（合成 + 订单 + 装修） | 5203     | `extra_moves`（+100 体力）、`hint`（魔法棒）、`reroll`（换订单）、`skip_level`（直接完成装修）      |
 | `games/jet`     | Jugaad Jet（竖版飞机射击）         | 5197     | `revive`（递增价）、`extra_moves`（+2 烟花筒炸弹）、`skip_level`                                    |
 | `games/sadak`   | Sadak Rush（伪 3D 摩托竞速）       | 5198     | `shield`（防撞一次）、`extra_moves`（氮气加满）、`revive`（无尽模式加 20 秒，递增价）、`skip_level` |
