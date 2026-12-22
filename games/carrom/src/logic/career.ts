@@ -170,9 +170,9 @@ export function defaultDifficulty(rankId: number): Difficulty {
   return lv === 'easy' ? 'low' : lv === 'normal' ? 'mid' : 'high';
 }
 
-/** 难度 → 对手等级：低 easy、中 normal、高 hard（单人对局不再用 ustad）。奖杯按对手等级给（TROPHY_WIN）。 */
+/** 难度 → 对手等级：低 easy、中 normal、高 ustad。奖杯按对手等级给（TROPHY_WIN）。 */
 export function rivalFor(rankId: number, d: Difficulty = defaultDifficulty(rankId)): AiLevel {
-  return d === 'low' ? 'easy' : d === 'mid' ? 'normal' : 'hard';
+  return d === 'low' ? 'easy' : d === 'mid' ? 'normal' : 'ustad';
 }
 
 export function newSave(): CarromSave {
