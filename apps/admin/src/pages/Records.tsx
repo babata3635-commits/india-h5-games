@@ -162,8 +162,7 @@ export function RecordsSettings({ conn }: PageProps) {
           <section className="card">
             <h2>阳光消耗榜（已改成记录榜）</h2>
             <p className="muted small">
-              到停止时间时，日榜和周榜最后结算一次（周榜只算到停止时间），之后不再发奖。已经发出的奖励
-              Key 30 天内照常能在个人中心领。 奖励额度和发奖记录还在「排行榜奖励」页。
+              消耗榜已取消，过了停止时间就不再结算、不再发奖。奖励额度和发奖记录还在「排行榜奖励」页。
             </p>
             <p>
               {rec.spendStopAt > 0
