@@ -13,13 +13,13 @@ registerParty({
   play: 'Game',
   background: (s) =>
     s.add
-      .image(s.scale.width / 2, s.scale.height / 2, 'bg_board')
+      .image(s.scale.width / 2, s.scale.height / 2, 'bg_board_1')
       .setDisplaySize(s.scale.width, s.scale.height),
 });
 
 void startGame({
   ...GAME_CONFIG,
-  backgroundColor: '#7a2a4d',
+  backgroundColor: '#6e3a1c',
   scenes: [BootScene, MenuScene, GameScene, PauseScene, PartyScene, RaceScene],
   resizable: ['Menu'],
 });

@@ -245,6 +245,7 @@
     "close": "Close call!"
   },
   "match3": {
+    "combo": "Combo",
     "movesLeft": "Moves",
     "goal": "Goal",
     "goals": {
@@ -257,8 +258,8 @@
       "chili": "chillies",
       "marigold": "marigolds",
       "mango": "mangoes",
-      "leaf": "leaves",
-      "drop": "peacock drops",
+      "leaf": "paan leaves",
+      "drop": "blue pots",
       "brinjal": "brinjals"
     },
     "tut": {

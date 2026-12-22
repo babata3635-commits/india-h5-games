@@ -1,0 +1,38 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 71,
+  "version": 2,
+  "difficulty": "easy",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      "jjjjjjj",
+      "j.....j",
+      "#.....#",
+      "##...##",
+      "##...##",
+      "#.....#",
+      "j.....j",
+      "jjjjjjj"
+    ]
+  },
+  "colors": 5,
+  "moves": 40,
+  "goals": [
+    {
+      "type": "jelly"
+    }
+  ],
+  "stars": [
+    5400,
+    9600,
+    11700
+  ],
+  "sim": {
+    "bot": "best-move",
+    "runs": 60,
+    "botWinRate": 0.7833333333333333,
+    "botMedianMoves": 24
+  }
+}

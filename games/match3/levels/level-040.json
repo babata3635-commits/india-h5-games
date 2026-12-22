@@ -1,0 +1,45 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 40,
+  "version": 2,
+  "difficulty": "super_hard",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      ".......",
+      "......."
+    ]
+  },
+  "colors": 6,
+  "moves": 23,
+  "goals": [
+    {
+      "type": "collect",
+      "tile": "chili",
+      "count": 26
+    },
+    {
+      "type": "collect",
+      "tile": "brinjal",
+      "count": 26
+    }
+  ],
+  "stars": [
+    4400,
+    6500,
+    8000
+  ],
+  "sim": {
+    "bot": "best-move",
+    "runs": 60,
+    "botWinRate": 0.5166666666666667,
+    "botMedianMoves": 23
+  }
+}
