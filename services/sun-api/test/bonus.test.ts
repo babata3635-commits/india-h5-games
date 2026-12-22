@@ -159,6 +159,7 @@ describe('弹窗广告配置', () => {
     expect(Object.keys(all.json)).toEqual([
       'bonus',
       'economy',
+      'tasks',
       'ads',
       'hype',
       'tracking',

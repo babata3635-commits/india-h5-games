@@ -9,6 +9,7 @@ import HeroBanner from "@/components/HeroBanner";
 import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
 import ScrollRow from "@/components/ScrollRow";
 import { MobileRecordBoard } from "@/components/RecordBoardSlots";
+import { TaskHallEntry } from "@/components/TaskHall";
 import { TASK_HALL, RECORD_BOARD } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { recordPlay } from "@/lib/store";
@@ -41,9 +42,6 @@ function SectionHead({ title, sub, action }: { title: ReactNode; sub?: string; a
     </div>
   );
 }
-
-/** 任务大厅做好后在这里接入；开关在 lib/features.ts */
-function TaskHallEntry() { return null; }
 
 function RankCard({ game, rank }: { game: GameDefinition; rank: number }) {
   const { lang, cat, href } = useI18n();
@@ -111,7 +109,7 @@ export default function Home() {
     <main className="mx-auto max-w-7xl px-3 pb-16 pt-3 sm:px-6 sm:pt-6">
       {!query && <HeroBanner />}
 
-      {/* 任务大厅入口：做好之前不显示（见 lib/features.ts） */}
+      {/* 任务大厅入口（只在接了 sun-api 时显示，见 lib/features.ts） */}
       {!query && TASK_HALL && <TaskHallEntry />}
       {!query && <HypeTicker />}
 

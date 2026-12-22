@@ -169,6 +169,48 @@ export const DEFAULT_RECORD_GAMES: RecordGame[] = [
   { id: 'blocks', by: 'score' },
 ];
 
+/** 任务大厅里「看视频」用的一个视频（先用短剧站已有的视频，地址由运营在后台填）。 */
+export interface TaskVideo {
+  id: string;
+  /** 视频文件地址（https，mp4） */
+  url: string;
+  /** 封面图（https，可空） */
+  poster: string;
+  title: string;
+  /** 看完后跳转的地址（https，可空） */
+  link: string;
+  /** 视频时长（秒，后台填地址时自动识别）：达到 videoMinSec 算长视频，不到的算短视频 */
+  sec: number;
+  enabled: boolean;
+}
+
+/** 任务大厅（docs/contracts/tasks.md）。每日登录的金额在 economy.dailyLogin。 */
+export interface TaskSettings {
+  /** 看一次长视频（时长 ≥ videoMinSec）的奖励 */
+  videoReward: number;
+  /** 长视频看满多少秒才能领 */
+  videoMinSec: number;
+  /** 看完一次短视频（时长 < videoMinSec，要看完整条）的奖励 */
+  videoShortReward: number;
+  /** 每人每天最多几次（长短合计）。0 = 关掉这个任务 */
+  videoPerDay: number;
+  /** 当天累计看满 count 次另给 reward，每档每天领一次 */
+  videoGoals: { count: number; reward: number }[];
+  /** 游客也能看视频领奖励（默认不能，推动注册） */
+  videoGuests: boolean;
+  videos: TaskVideo[];
+  /** 邀请一个好友（对方注册并玩满 inviteMinPlays 局）的奖励。0 = 关掉 */
+  inviteReward: number;
+  /** 每人每天最多领几个邀请奖励（超出的留到第二天领） */
+  invitePerDay: number;
+  inviteMinPlays: number;
+  /** 被邀请人账号建立多久之内才能绑定邀请人（防止老账号互刷） */
+  inviteMaxAgeHours: number;
+  /** 双方用过同一个 IP（默认关）/ 同一台设备（默认开）就不发 */
+  inviteBlockSameIp: boolean;
+  inviteBlockSameDevice: boolean;
+}
+
 export const DEFAULTS = {
   bonus: { guestStart: 10_000, register: 50_000, perIpPerDay: 3 } as BonusSettings,
   economy: {
@@ -187,6 +229,25 @@ export const DEFAULTS = {
     partyFee: false,
     partyXp: false,
   } as EconomySettings,
+  tasks: {
+    videoReward: 20_000,
+    videoMinSec: 30,
+    videoShortReward: 10_000,
+    videoPerDay: 30,
+    videoGoals: [
+      { count: 5, reward: 50_000 },
+      { count: 10, reward: 100_000 },
+    ],
+    videoGuests: false,
+    videos: [],
+    inviteReward: 50_000,
+    invitePerDay: 5,
+    inviteMinPlays: 3,
+    inviteMaxAgeHours: 72,
+    // 用户 2026-12-22 定：默认只查同设备。印度手机网络很多人共用 IP，会误伤真实好友
+    inviteBlockSameIp: false,
+    inviteBlockSameDevice: true,
+  } as TaskSettings,
   ads: {
     enabled: false,
     onEnterGame: true,
@@ -289,6 +350,42 @@ function parseCreatives(list: unknown): AdCreative[] {
   });
 }
 
+function parseGoals(list: unknown, perDay: number): TaskSettings['videoGoals'] {
+  if (!Array.isArray(list) || list.length > 10) throw bad('videoGoals must be a list (max 10)');
+  const goals = list.map((g, i) => {
+    const x = (g ?? {}) as Record<string, unknown>;
+    return {
+      // 档位不能超过每天次数，否则永远达不到
+      count: intIn(x.count, `videoGoals[${i}].count`, 1, Math.max(1, perDay)),
+      reward: intIn(x.reward, `videoGoals[${i}].reward`, 1, 10_000_000),
+    };
+  });
+  if (new Set(goals.map((g) => g.count)).size !== goals.length)
+    throw bad('videoGoals must have different counts');
+  return goals.sort((a, b) => a.count - b.count);
+}
+
+function parseVideos(list: unknown): TaskVideo[] {
+  if (!Array.isArray(list) || list.length > 50) throw bad('videos must be a list (max 50)');
+  const seen = new Set<string>();
+  return list.map((c, i) => {
+    const x = (c ?? {}) as Record<string, unknown>;
+    let id = typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) ? x.id : `v${i + 1}`;
+    while (seen.has(id)) id = `${id}-${i + 1}`;
+    seen.add(id);
+    const title = typeof x.title === 'string' ? x.title.trim().slice(0, 80) : '';
+    return {
+      id,
+      url: httpsUrl(x.url, `videos[${i}].url`),
+      poster: httpsUrl(x.poster, `videos[${i}].poster`, true),
+      title,
+      link: httpsUrl(x.link, `videos[${i}].link`, true),
+      sec: intIn(x.sec ?? 30, `videos[${i}].sec`, 5, 7200),
+      enabled: x.enabled === undefined ? true : boolOf(x.enabled, `videos[${i}].enabled`),
+    };
+  });
+}
+
 /** 校验后台提交的设置，返回要存的完整对象。 */
 export function parseSetting(key: SettingKey, v: unknown): Record<string, unknown> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('value must be an object');
@@ -323,6 +420,23 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       feeExempt: [...new Set(list as string[])],
       partyFee: boolOf(o.partyFee, 'partyFee'),
       partyXp: boolOf(o.partyXp, 'partyXp'),
+    };
+  }
+  if (key === 'tasks') {
+    return {
+      videoReward: intIn(o.videoReward, 'videoReward', 0, 10_000_000),
+      videoMinSec: intIn(o.videoMinSec, 'videoMinSec', 5, 600),
+      videoShortReward: intIn(o.videoShortReward, 'videoShortReward', 0, 10_000_000),
+      videoPerDay: intIn(o.videoPerDay, 'videoPerDay', 0, 500),
+      videoGoals: parseGoals(o.videoGoals, Number(o.videoPerDay)),
+      videoGuests: boolOf(o.videoGuests, 'videoGuests'),
+      videos: parseVideos(o.videos),
+      inviteReward: intIn(o.inviteReward, 'inviteReward', 0, 10_000_000),
+      invitePerDay: intIn(o.invitePerDay, 'invitePerDay', 0, 1000),
+      inviteMinPlays: intIn(o.inviteMinPlays, 'inviteMinPlays', 0, 100),
+      inviteMaxAgeHours: intIn(o.inviteMaxAgeHours, 'inviteMaxAgeHours', 1, 24 * 90),
+      inviteBlockSameIp: boolOf(o.inviteBlockSameIp, 'inviteBlockSameIp'),
+      inviteBlockSameDevice: boolOf(o.inviteBlockSameDevice, 'inviteBlockSameDevice'),
     };
   }
   if (key === 'hype') {
