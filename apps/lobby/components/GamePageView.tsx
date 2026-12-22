@@ -3,7 +3,6 @@ import Link from "next/link";
 import { allGames, type GameDefinition } from "@/data/games";
 import GameStage from "@/components/GameStage";
 import GameInfoBlock from "@/components/GameInfoBlock";
-import PlayTimer from "@/components/PlayTimer";
 import { gameJsonLd, hasHindi, isIndexable, type SeoLang } from "@/lib/seo";
 import { categoryPageFor } from "@/lib/categories";
 
@@ -25,7 +24,6 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
       {gameJsonLd(game, lang).map((ld, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       ))}
-      <PlayTimer />
 
       {/* First screen: items bar + stage — playable without scrolling.
           Everything else (back link, copy, poster, actions, FAQ) sits below. */}
