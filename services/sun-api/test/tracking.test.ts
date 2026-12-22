@@ -70,10 +70,17 @@ describe('归因与埋点', () => {
       token: g.token,
       body: {
         attribution: FB_ATTR,
-        events: [{ name: 'first_open' }, { name: 'game_start', game: 'chakka' }],
+        events: [
+          { name: 'first_open' },
+          { name: 'game_start', game: 'chakka' },
+          { name: 'howto_done' },
+          { name: 'step_play' },
+          { name: 'step_move1' },
+          { name: 'step_move5' },
+        ],
       },
     });
-    expect(r.json).toEqual({ ok: true, counted: 2 });
+    expect(r.json).toEqual({ ok: true, counted: 6 });
     // 第二次带了别的来源：不覆盖
     await t.call('POST', '/track', {
       token: g.token,

@@ -114,6 +114,8 @@ export class GameScene extends Phaser.Scene {
   private aiToken = 0;
   private drag: 'none' | 'slider' | 'aim' = 'none';
   /** 第一次玩的玩家：打出第一杆前循环演示“从母子往后拉、松手”。 */
+  /** 这局自己打出的杆数（统计新玩家停在哪） */
+  private myShots = 0;
   private demoOn = false;
   /** pull = 第一杆演示往后拉；slide = 第二杆演示在滑轨上左右滑母子。 */
   private demoMode: 'pull' | 'slide' = 'pull';
@@ -160,6 +162,7 @@ export class GameScene extends Phaser.Scene {
         first: this.me,
       });
     this.ended = false;
+    this.myShots = 0;
     this.busy = false;
     this.aiRunning = false;
     this.holdAi = false;
@@ -236,6 +239,7 @@ export class GameScene extends Phaser.Scene {
     this.refresh();
     if (this.net) this.startNet();
     else {
+      SunSDK.reportStep('play');
       // 第一次玩：不再先弹一大段文字规则（主页有 Rules 按钮），直接在棋盘上演示第一杆怎么打；
       // 打出第一杆后，下一杆再演示一次左右滑母子。各只出现一次（存档 aimed / slid）。
       const sv = loadSave();
@@ -767,6 +771,9 @@ export class GameScene extends Phaser.Scene {
       this.refresh();
       return;
     }
+    this.myShots++;
+    if (this.myShots === 1) SunSDK.reportStep('move1');
+    if (this.myShots === 5) SunSDK.reportStep('move5');
     this.play(shoot(this.s, shot));
     vibrate(15);
     this.refresh();

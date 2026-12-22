@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import GuestGate from "@/components/GuestGate";
 import { GUEST_GATE_ON, GUEST_SECONDS, addGuestSeconds, checkLevelProgress, gateMode, guestLimitReached, guestSeconds, type GateMode } from "@/lib/guest-gate";
-import type { ProgressPayload, SpendPrompt } from "@khelo/sun-sdk";
+import type { PlayStep, ProgressPayload, SpendPrompt } from "@khelo/sun-sdk";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import { SunMark } from "@/components/SunMark";
 import HowToPlay, { HowToButton, hasHowTo, hasSeenHowTo, markHowToSeen } from "@/components/HowToPlay";
@@ -26,6 +26,7 @@ import { allGames } from "@/data/games";
 import Link from "next/link";
 import { recordAdShown, recordRoundDone, shouldShowAd, type AdTrigger } from "@/lib/ads";
 import { track } from "@/lib/track";
+import { beginSteps, recordStep } from "@/lib/play-steps";
 
 function useTheater() {
   const [theater, setTheater] = useState(false);
@@ -75,7 +76,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const guided = hasHowTo(game.slug);
   const [howto, setHowto] = useState(false);
   useEffect(() => { if (guided && !hasSeenHowTo(game.slug)) setHowto(true); }, [guided, game.slug]);
-  const closeHowto = useCallback(() => { markHowToSeen(game.slug); setHowto(false); }, [game.slug]);
+  const closeHowto = useCallback(() => { if (!hasSeenHowTo(game.slug)) beginSteps(game.slug); markHowToSeen(game.slug); setHowto(false); }, [game.slug]);
 
   // 游客试玩限制（见 lib/guest-gate.ts）
   const { t } = useI18n();
@@ -193,6 +194,8 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     window.setTimeout(() => tryAd("over"), 1200); // 让结算画面先出来
   }, [tryAd, game.slug]);
 
+  const onStep = useCallback((s: PlayStep) => recordStep(game.slug, s), [game.slug]);
+
   // 埋点：游戏加载好算开始一局（每次打开游戏页记一次）
   const startedRef = useRef("");
   useEffect(() => {
@@ -273,7 +276,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             )}
             {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
             {gated && <GuestGate mode={gateShown} onRedeem={gateShown === "sun" ? gateRedeem : undefined} />}
-            {showGame && <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onOutOfSun={onOutOfSun} paused={gated || ad} />}
+            {showGame && <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} paused={gated || ad} />}
           </div>
           {panelOn && <MoreGamesPanel games={moreGames} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}
           </div>

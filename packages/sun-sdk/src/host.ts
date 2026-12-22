@@ -1,4 +1,5 @@
 import {
+  PLAY_STEPS,
   PROTOCOL_VERSION,
   kindOf,
   makeEnvelope,
@@ -9,11 +10,13 @@ import {
   type ErrorCode,
   type InitPayload,
   type InitResult,
+  type PlayStep,
   type ProgressPayload,
   type ResponsePayload,
   type RoundPayload,
   type SpendOkResult,
   type SpendPayload,
+  type StepPayload,
 } from './protocol';
 import {
   SUN_ITEMS,
@@ -54,6 +57,7 @@ export interface SunHostOptions {
   onBalance?(balance: number): void;
   onProgress?(p: ProgressPayload): void;
   onGameOver?(p: ProgressPayload): void;
+  onStep?(step: PlayStep): void;
   onError?(e: unknown): void;
   /**
    * 建好 SunHost 就马上去拿登录、余额、价格、开局（默认 true），不等游戏发 init。
@@ -155,6 +159,11 @@ export class SunHost {
         case 'progress':
           this.opts.onProgress?.(msg.payload as ProgressPayload);
           break;
+        case 'step': {
+          const step = (msg.payload as StepPayload | undefined)?.step;
+          if (step && PLAY_STEPS.includes(step)) this.opts.onStep?.(step);
+          break;
+        }
         case 'gameOver':
           await this.onGameOver(msg.payload as ProgressPayload);
           break;

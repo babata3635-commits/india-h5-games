@@ -221,7 +221,7 @@ export function trackPage(path: string) {
 
 // ---------------- 埋点 ----------------
 
-export type TrackName = "first_open" | "game_start" | "game_over" | "engaged" | "share" | "login" | "sign_up" | "redeem";
+export type TrackName = "first_open" | "game_start" | "game_over" | "howto_done" | "step_play" | "step_move1" | "step_move5" | "engaged" | "share" | "login" | "sign_up" | "redeem";
 type Params = { game?: string; value?: number; method?: string; id?: string };
 
 const newId = (name: string) => `${name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;

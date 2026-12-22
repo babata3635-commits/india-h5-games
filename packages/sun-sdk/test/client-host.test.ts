@@ -130,6 +130,26 @@ describe('SunSDK <-> SunHost', () => {
     );
   });
 
+  it('reports play steps to the host and drops unknown ones', async () => {
+    const [hostCh, gameCh] = memoryChannelPair();
+    const onStep = vi.fn();
+    const host = new SunHost({
+      gameId: 'demo',
+      channel: hostCh,
+      wallet: new MockWallet(),
+      ui: { confirmSpend: async () => true, promptRedeem: async () => false },
+      onStep,
+    });
+    const sdk = new SunSDKClient({ channel: gameCh });
+    await sdk.init({ gameId: 'demo' });
+    sdk.reportStep('play');
+    sdk.reportStep('nope' as never);
+    sdk.reportStep('move1');
+    await new Promise((r) => setTimeout(r, 5));
+    expect(onStep.mock.calls).toEqual([['play'], ['move1']]);
+    host.destroy();
+  });
+
   it('host can push balance and pause/resume', async () => {
     const { sdk, host } = setup();
     await sdk.init({ gameId: 'demo' });

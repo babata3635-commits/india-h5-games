@@ -14,6 +14,7 @@ import {
   type Channel,
   type Envelope,
   type InitResult,
+  type PlayStep,
   type ResponsePayload,
   type RoundPayload,
   type SpendOkResult,
@@ -416,6 +417,11 @@ export class SunSDKClient {
 
   reportProgress(p: { level: number; score: number; cleared?: number }) {
     this.channel?.send(makeEnvelope('progress', p));
+  }
+
+  /** 报告新玩家走到了哪一步（统计流失用）。可以重复报，大厅每台设备只记一次。 */
+  reportStep(step: PlayStep) {
+    this.channel?.send(makeEnvelope('step', { step }));
   }
 
   gameOver(p: { level: number; score: number; cleared?: number }) {
