@@ -1,0 +1,980 @@
+{
+ "size": [
+  720,
+  1280
+ ],
+ "board": {
+  "stage": [
+   14,
+   288,
+   692,
+   900
+  ],
+  "ambient": [
+   {
+    "type": "lights",
+    "points": [
+     [
+      0,
+      136
+     ],
+     [
+      180,
+      176
+     ],
+     [
+      360,
+      186
+     ],
+     [
+      540,
+      176
+     ],
+     [
+      720,
+      146
+     ]
+    ],
+    "note": "远处灯串闪烁（4 条，y≈120/210/300/390）"
+   },
+   {
+    "type": "garland_sway",
+    "rect": [
+     0,
+     0,
+     720,
+     110
+    ],
+    "note": "顶部花环轻轻摆动"
+   },
+   {
+    "type": "dust",
+    "rect": [
+     60,
+     120,
+     600,
+     1100
+    ],
+    "note": "暖色光尘慢慢上浮"
+   },
+   {
+    "type": "petals",
+    "rect": [
+     0,
+     -40,
+     720,
+     40
+    ],
+    "note": "偶尔飘落花瓣（橙/黄）"
+   }
+  ]
+ },
+ "chapters": {
+  "1": {
+   "bg": "venue_1",
+   "atlas": "c1",
+   "pieces": [
+    {
+     "id": "c1_1",
+     "key": "toran",
+     "x": 360,
+     "y": 356,
+     "depth": 20,
+     "scale": 1,
+     "w": 260,
+     "h": 150
+    },
+    {
+     "id": "c1_2",
+     "key": "rangoli",
+     "x": 360,
+     "y": 1020,
+     "depth": 30,
+     "scale": 1,
+     "w": 440,
+     "h": 170
+    },
+    {
+     "id": "c1_3",
+     "key": "diyas",
+     "x": 360,
+     "y": 1210,
+     "depth": 90,
+     "scale": 1,
+     "w": 660,
+     "h": 100
+    },
+    {
+     "id": "c1_4",
+     "key": "pillar_garland",
+     "x": 70,
+     "y": 450,
+     "depth": 25,
+     "scale": 1,
+     "w": 90,
+     "h": 480,
+     "mirror": {
+      "x": 650,
+      "y": 450
+     }
+    },
+    {
+     "id": "c1_5",
+     "key": "jhula",
+     "x": 566,
+     "y": 800,
+     "depth": 50,
+     "scale": 1,
+     "w": 230,
+     "h": 360
+    },
+    {
+     "id": "c1_6",
+     "key": "gaddi",
+     "x": 160,
+     "y": 870,
+     "depth": 55,
+     "scale": 1,
+     "w": 260,
+     "h": 150
+    },
+    {
+     "id": "c1_7",
+     "key": "tea_table",
+     "x": 370,
+     "y": 838,
+     "depth": 45,
+     "scale": 1,
+     "w": 200,
+     "h": 160
+    },
+    {
+     "id": "c1_8",
+     "key": "lights",
+     "x": 360,
+     "y": 210,
+     "depth": 10,
+     "scale": 1,
+     "w": 720,
+     "h": 150
+    }
+   ],
+   "ambient": [
+    {
+     "type": "lights",
+     "rect": [
+      0,
+      140,
+      720,
+      120
+     ],
+     "note": "串灯（c1_8）闪烁，未装时也可用墙上点点暖光"
+    },
+    {
+     "type": "flame",
+     "points": [
+      [
+       300,
+       1190
+      ],
+      [
+       420,
+       1190
+      ]
+     ],
+     "note": "diya 火苗（c1_3 每个 diya 上方）轻轻跳动"
+    },
+    {
+     "type": "birds",
+     "rect": [
+      0,
+      30,
+      720,
+      200
+     ],
+     "note": "黄昏天空飞鸟"
+    },
+    {
+     "type": "petals",
+     "rect": [
+      0,
+      0,
+      720,
+      1280
+     ],
+     "note": "金盏花瓣飘落"
+    }
+   ]
+  },
+  "2": {
+   "bg": "venue_2",
+   "atlas": "c2",
+   "pieces": [
+    {
+     "id": "c2_1",
+     "key": "haldi_stool",
+     "x": 360,
+     "y": 860,
+     "depth": 50,
+     "scale": 1,
+     "w": 330,
+     "h": 170
+    },
+    {
+     "id": "c2_2",
+     "key": "drapes",
+     "x": 360,
+     "y": 330,
+     "depth": 15,
+     "scale": 1,
+     "w": 720,
+     "h": 640
+    },
+    {
+     "id": "c2_3",
+     "key": "marigold_curtain",
+     "x": 360,
+     "y": 470,
+     "depth": 20,
+     "scale": 1,
+     "w": 300,
+     "h": 300
+    },
+    {
+     "id": "c2_4",
+     "key": "brass_planter",
+     "x": 110,
+     "y": 830,
+     "depth": 45,
+     "scale": 1,
+     "w": 180,
+     "h": 240
+    },
+    {
+     "id": "c2_5",
+     "key": "haldi_jars",
+     "x": 340,
+     "y": 1090,
+     "depth": 70,
+     "scale": 1,
+     "w": 260,
+     "h": 170
+    },
+    {
+     "id": "c2_6",
+     "key": "umbrella",
+     "x": 600,
+     "y": 700,
+     "depth": 40,
+     "scale": 1,
+     "w": 300,
+     "h": 440
+    },
+    {
+     "id": "c2_7",
+     "key": "banana_leaves",
+     "x": 100,
+     "y": 1100,
+     "depth": 80,
+     "scale": 1,
+     "w": 220,
+     "h": 300
+    },
+    {
+     "id": "c2_8",
+     "key": "photo_frame",
+     "x": 590,
+     "y": 1080,
+     "depth": 60,
+     "scale": 1,
+     "w": 240,
+     "h": 320
+    }
+   ],
+   "ambient": [
+    {
+     "type": "petals",
+     "rect": [
+      0,
+      0,
+      720,
+      1280
+     ],
+     "note": "黄色花瓣 + 姜黄粉末粒子"
+    },
+    {
+     "type": "bunting",
+     "points": [
+      [
+       0,
+       250
+      ],
+      [
+       360,
+       290
+      ],
+      [
+       720,
+       250
+      ]
+     ],
+     "note": "屋檐彩旗飘动"
+    },
+    {
+     "type": "sway",
+     "target": "c2_6",
+     "note": "大伞流苏摆动"
+    },
+    {
+     "type": "butterflies",
+     "rect": [
+      0,
+      600,
+      720,
+      500
+     ]
+    }
+   ]
+  },
+  "3": {
+   "bg": "venue_3",
+   "atlas": "c3",
+   "pieces": [
+    {
+     "id": "c3_1",
+     "key": "tent",
+     "x": 360,
+     "y": 140,
+     "depth": 10,
+     "scale": 1,
+     "w": 720,
+     "h": 280
+    },
+    {
+     "id": "c3_2",
+     "key": "floor_mat",
+     "x": 360,
+     "y": 940,
+     "depth": 40,
+     "scale": 1,
+     "w": 520,
+     "h": 220
+    },
+    {
+     "id": "c3_3",
+     "key": "lanterns",
+     "x": 360,
+     "y": 380,
+     "depth": 20,
+     "scale": 1,
+     "w": 660,
+     "h": 260
+    },
+    {
+     "id": "c3_4",
+     "key": "painted_table",
+     "x": 520,
+     "y": 1110,
+     "depth": 75,
+     "scale": 1,
+     "w": 260,
+     "h": 200
+    },
+    {
+     "id": "c3_5",
+     "key": "flower_swing",
+     "x": 130,
+     "y": 690,
+     "depth": 30,
+     "scale": 1,
+     "w": 220,
+     "h": 420
+    },
+    {
+     "id": "c3_6",
+     "key": "parasols",
+     "x": 360,
+     "y": 290,
+     "depth": 15,
+     "scale": 1,
+     "w": 720,
+     "h": 240
+    },
+    {
+     "id": "c3_7",
+     "key": "bangle_stall",
+     "x": 580,
+     "y": 720,
+     "depth": 35,
+     "scale": 1,
+     "w": 260,
+     "h": 280
+    },
+    {
+     "id": "c3_8",
+     "key": "flower_cart",
+     "x": 180,
+     "y": 1110,
+     "depth": 70,
+     "scale": 1,
+     "w": 280,
+     "h": 200
+    }
+   ],
+   "ambient": [
+    {
+     "type": "lanterns_glow",
+     "target": "c3_3",
+     "note": "灯笼呼吸发光 + 轻摆"
+    },
+    {
+     "type": "fireflies",
+     "rect": [
+      0,
+      400,
+      720,
+      700
+     ]
+    },
+    {
+     "type": "sway",
+     "target": "c3_5",
+     "note": "花秋千轻轻荡"
+    },
+    {
+     "type": "petals",
+     "rect": [
+      0,
+      0,
+      720,
+      1280
+     ]
+    }
+   ]
+  },
+  "4": {
+   "bg": "venue_4",
+   "atlas": "c4",
+   "pieces": [
+    {
+     "id": "c4_1",
+     "key": "backdrop",
+     "x": 360,
+     "y": 390,
+     "depth": 15,
+     "scale": 1,
+     "w": 480,
+     "h": 420
+    },
+    {
+     "id": "c4_2",
+     "key": "dance_floor",
+     "x": 360,
+     "y": 1000,
+     "depth": 30,
+     "scale": 1,
+     "w": 560,
+     "h": 240
+    },
+    {
+     "id": "c4_3",
+     "key": "dj_console",
+     "x": 120,
+     "y": 820,
+     "depth": 50,
+     "scale": 1,
+     "w": 220,
+     "h": 150
+    },
+    {
+     "id": "c4_4",
+     "key": "stage_lights",
+     "x": 360,
+     "y": 190,
+     "depth": 12,
+     "scale": 1,
+     "w": 720,
+     "h": 300
+    },
+    {
+     "id": "c4_5",
+     "key": "couple_sofa",
+     "x": 360,
+     "y": 610,
+     "depth": 40,
+     "scale": 1,
+     "w": 280,
+     "h": 190
+    },
+    {
+     "id": "c4_6",
+     "key": "chandelier",
+     "x": 360,
+     "y": 160,
+     "depth": 13,
+     "scale": 1,
+     "w": 220,
+     "h": 280
+    },
+    {
+     "id": "c4_7",
+     "key": "flower_column",
+     "x": 610,
+     "y": 830,
+     "depth": 45,
+     "scale": 1,
+     "w": 140,
+     "h": 380
+    },
+    {
+     "id": "c4_8",
+     "key": "confetti",
+     "x": 140,
+     "y": 1150,
+     "depth": 80,
+     "scale": 1,
+     "w": 220,
+     "h": 220
+    }
+   ],
+   "ambient": [
+    {
+     "type": "spotlight_sweep",
+     "target": "c4_4",
+     "note": "舞台灯光柱左右扫"
+    },
+    {
+     "type": "disco_tiles",
+     "target": "c4_2",
+     "note": "舞池地砖轮流亮"
+    },
+    {
+     "type": "confetti",
+     "rect": [
+      0,
+      0,
+      720,
+      900
+     ]
+    },
+    {
+     "type": "twinkle",
+     "rect": [
+      0,
+      60,
+      720,
+      450
+     ],
+     "note": "背景星点闪烁"
+    }
+   ]
+  },
+  "5": {
+   "bg": "venue_5",
+   "atlas": "c5",
+   "pieces": [
+    {
+     "id": "c5_1",
+     "key": "car",
+     "x": 380,
+     "y": 960,
+     "depth": 60,
+     "scale": 1,
+     "w": 380,
+     "h": 220
+    },
+    {
+     "id": "c5_2",
+     "key": "band",
+     "x": 150,
+     "y": 1120,
+     "depth": 75,
+     "scale": 1,
+     "w": 260,
+     "h": 220
+    },
+    {
+     "id": "c5_3",
+     "key": "lamp_post",
+     "x": 640,
+     "y": 860,
+     "depth": 45,
+     "scale": 1,
+     "w": 130,
+     "h": 420,
+     "mirror": {
+      "x": 80,
+      "y": 830
+     }
+    },
+    {
+     "id": "c5_4",
+     "key": "fireworks",
+     "x": 360,
+     "y": 180,
+     "depth": 5,
+     "scale": 1,
+     "w": 600,
+     "h": 320
+    },
+    {
+     "id": "c5_5",
+     "key": "gate_arch",
+     "x": 360,
+     "y": 560,
+     "depth": 20,
+     "scale": 1,
+     "w": 520,
+     "h": 460
+    },
+    {
+     "id": "c5_6",
+     "key": "petal_carpet",
+     "x": 360,
+     "y": 1030,
+     "depth": 25,
+     "scale": 1,
+     "w": 520,
+     "h": 500
+    },
+    {
+     "id": "c5_7",
+     "key": "banner",
+     "x": 360,
+     "y": 340,
+     "depth": 18,
+     "scale": 1,
+     "w": 600,
+     "h": 150
+    },
+    {
+     "id": "c5_8",
+     "key": "welcome_sign",
+     "x": 600,
+     "y": 1130,
+     "depth": 80,
+     "scale": 1,
+     "w": 200,
+     "h": 240
+    }
+   ],
+   "ambient": [
+    {
+     "type": "fireworks",
+     "rect": [
+      60,
+      40,
+      600,
+      360
+     ],
+     "note": "烟花绽放（c5_4 装上后更多）"
+    },
+    {
+     "type": "bunting",
+     "points": [
+      [
+       100,
+       610
+      ],
+      [
+       360,
+       640
+      ],
+      [
+       620,
+       610
+      ]
+     ],
+     "note": "拱门彩旗飘"
+    },
+    {
+     "type": "lanterns_glow",
+     "points": [
+      [
+       80,
+       700
+      ],
+      [
+       640,
+       700
+      ]
+     ]
+    },
+    {
+     "type": "petals",
+     "rect": [
+      140,
+      760,
+      440,
+      520
+     ],
+     "note": "花瓣地毯上空飘花瓣"
+    }
+   ]
+  },
+  "6": {
+   "bg": "venue_6",
+   "atlas": "c6",
+   "pieces": [
+    {
+     "id": "c6_1",
+     "key": "mandap_roof",
+     "x": 360,
+     "y": 470,
+     "depth": 20,
+     "scale": 1,
+     "w": 540,
+     "h": 360
+    },
+    {
+     "id": "c6_2",
+     "key": "mandap_pillars",
+     "x": 160,
+     "y": 760,
+     "depth": 30,
+     "scale": 1,
+     "w": 70,
+     "h": 380,
+     "mirror": {
+      "x": 560,
+      "y": 760
+     }
+    },
+    {
+     "id": "c6_3",
+     "key": "lamp_stands",
+     "x": 60,
+     "y": 880,
+     "depth": 50,
+     "scale": 1,
+     "w": 120,
+     "h": 240,
+     "mirror": {
+      "x": 660,
+      "y": 880
+     }
+    },
+    {
+     "id": "c6_4",
+     "key": "flower_aisle",
+     "x": 360,
+     "y": 1100,
+     "depth": 40,
+     "scale": 1,
+     "w": 480,
+     "h": 360
+    },
+    {
+     "id": "c6_5",
+     "key": "guest_chairs",
+     "x": 150,
+     "y": 1060,
+     "depth": 60,
+     "scale": 1,
+     "w": 260,
+     "h": 260,
+     "mirror": {
+      "x": 570,
+      "y": 1060
+     }
+    },
+    {
+     "id": "c6_6",
+     "key": "drapes",
+     "x": 360,
+     "y": 450,
+     "depth": 22,
+     "scale": 1,
+     "w": 600,
+     "h": 380
+    },
+    {
+     "id": "c6_7",
+     "key": "hanging_flowers",
+     "x": 360,
+     "y": 380,
+     "depth": 25,
+     "scale": 1,
+     "w": 400,
+     "h": 180
+    },
+    {
+     "id": "c6_8",
+     "key": "petal_bowl",
+     "x": 360,
+     "y": 840,
+     "depth": 35,
+     "scale": 1,
+     "w": 200,
+     "h": 120
+    }
+   ],
+   "ambient": [
+    {
+     "type": "flame",
+     "points": [
+      [
+       60,
+       790
+      ],
+      [
+       660,
+       790
+      ],
+      [
+       360,
+       820
+      ]
+     ],
+     "note": "黄铜灯台和花瓣碗里的火苗"
+    },
+    {
+     "type": "lights",
+     "rect": [
+      0,
+      470,
+      720,
+      60
+     ],
+     "note": "远处串灯闪烁"
+    },
+    {
+     "type": "twinkle",
+     "rect": [
+      0,
+      0,
+      720,
+      400
+     ]
+    },
+    {
+     "type": "petals",
+     "rect": [
+      140,
+      600,
+      440,
+      680
+     ]
+    }
+   ]
+  },
+  "7": {
+   "bg": "venue_7",
+   "atlas": "c7",
+   "pieces": [
+    {
+     "id": "c7_1",
+     "key": "entrance_arch",
+     "x": 360,
+     "y": 530,
+     "depth": 20,
+     "scale": 1,
+     "w": 380,
+     "h": 540
+    },
+    {
+     "id": "c7_2",
+     "key": "buffet",
+     "x": 170,
+     "y": 830,
+     "depth": 45,
+     "scale": 1,
+     "w": 300,
+     "h": 160
+    },
+    {
+     "id": "c7_3",
+     "key": "throne",
+     "x": 360,
+     "y": 700,
+     "depth": 30,
+     "scale": 1,
+     "w": 300,
+     "h": 260
+    },
+    {
+     "id": "c7_4",
+     "key": "chandelier",
+     "x": 360,
+     "y": 160,
+     "depth": 10,
+     "scale": 1,
+     "w": 260,
+     "h": 320
+    },
+    {
+     "id": "c7_5",
+     "key": "centerpieces",
+     "x": 360,
+     "y": 1090,
+     "depth": 70,
+     "scale": 1,
+     "w": 700,
+     "h": 260
+    },
+    {
+     "id": "c7_6",
+     "key": "dessert_tower",
+     "x": 600,
+     "y": 860,
+     "depth": 50,
+     "scale": 1,
+     "w": 140,
+     "h": 260
+    },
+    {
+     "id": "c7_7",
+     "key": "photo_wall",
+     "x": 632,
+     "y": 600,
+     "depth": 25,
+     "scale": 1,
+     "w": 170,
+     "h": 230
+    },
+    {
+     "id": "c7_8",
+     "key": "fireworks",
+     "x": 360,
+     "y": 220,
+     "depth": 5,
+     "scale": 1,
+     "w": 720,
+     "h": 300
+    }
+   ],
+   "ambient": [
+    {
+     "type": "fireworks",
+     "rect": [
+      0,
+      60,
+      720,
+      320
+     ],
+     "note": "窗外夜空烟花"
+    },
+    {
+     "type": "crystal_glint",
+     "target": "c7_4",
+     "note": "吊灯水晶闪光"
+    },
+    {
+     "type": "flame",
+     "target": "c7_5",
+     "note": "桌上蜡烛"
+    },
+    {
+     "type": "dust",
+     "rect": [
+      0,
+      200,
+      720,
+      900
+     ],
+     "note": "金色光尘"
+    }
+   ]
+  }
+ }
+}

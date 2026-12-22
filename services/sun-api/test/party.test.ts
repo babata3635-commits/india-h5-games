@@ -1,6 +1,8 @@
 import { PARTY_GAMES } from '../src/party/games';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Game } from '../../../games/blocks/src/logic/blocks';
+import { raceBotMove } from '../../../games/shaadi/src/logic/bot';
+import { RaceGame as ShaadiRace } from '../../../games/shaadi/src/logic/race';
 import { legalMoves, current } from '../../../games/goti/src/logic/rules';
 import { chooseShot } from '../../../games/carrom/src/logic/ai';
 import type { MatchState as CarromState } from '../../../games/carrom/src/logic/rules';
@@ -547,5 +549,41 @@ describe('好友房间接口', () => {
     const r = await t.call('POST', '/party/ticket', { token, body: {}, env: { PARTY: undefined } });
     expect(r.status).toBe(503);
     expect(r.json.error).toBe('PARTY_UNAVAILABLE');
+  });
+});
+
+describe('Shaadi Sajao 限时比分（服务端重放）', () => {
+  it('服务端按种子重放每一步，分数和客户端一致；非法步拒绝', () => {
+    const now = 10_000;
+    const st = newRoom('ABCDEH', 'shaadi', A, now);
+    connect(st, A, now);
+    connect(st, B, now);
+    expect(msgs(handle(st, A.pid, { t: 'start' }, now), 'race:start')).toHaveLength(2);
+    const t0 = st.race!.startAt;
+    const local = new ShaadiRace(st.race!.seed);
+    let n = 0;
+    for (; n < 300; n++) {
+      const mv = raceBotMove(local)!;
+      expect(local.apply(mv)).toBe(true);
+      const out = handle(st, A.pid, { t: 'place', n, mv }, t0 + n * 100);
+      expect(msgs(out, 'race:score')[0]).toMatchObject({ pid: A.pid, score: local.score });
+    }
+    expect(local.score).toBeGreaterThan(0);
+    expect(st.race!.seats[A.pid]!.score).toBe(local.score);
+    // 没凑齐的订单 / 越界的格子：拒绝，服务端步数不变
+    for (const mv of [
+      [2, 9],
+      [0, 0, 999],
+      [1, -1],
+    ]) {
+      const bad = handle(st, A.pid, { t: 'place', n, mv }, t0 + 40_000);
+      expect(msgs(bad, 'race:reject')[0]).toMatchObject({ n });
+    }
+    // 休眠后（内存清空）照样能接着校验
+    const copy: RoomState = JSON.parse(JSON.stringify(st));
+    const mv = raceBotMove(local)!;
+    local.apply(mv);
+    const out = handle(copy, A.pid, { t: 'place', n, mv }, t0 + 41_000);
+    expect(msgs(out, 'race:score')[0]).toMatchObject({ score: local.score });
   });
 });

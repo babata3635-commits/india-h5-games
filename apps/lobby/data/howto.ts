@@ -78,6 +78,21 @@ export const HOWTO: Record<string, HowTo> = {
       sunTip("Keep pests out of the garden. Use Sun for a water bucket, a revive or a skip.", "कीड़ों को बग़ीचे से दूर रखें। Sun से पानी की बाल्टी, रिवाइव या स्किप लें।"),
     ],
   },
+  shaadi: {
+    steps: [
+      { gesture: "tap", icon: "🧺", en: "Tap a basket, oven or trunk to make wedding things. Each tap uses 1 energy.", hi: "शादी का सामान बनाने के लिए टोकरी, भट्टी या संदूक पर टैप करें। हर टैप में 1 एनर्जी लगती है।" },
+      { gesture: "drag", icon: "💐", en: "Drag two of the same together to merge them into something grander. Deliver orders for stars.", hi: "दो एक जैसी चीज़ों को खींचकर मिलाएँ, बनेगी और शानदार चीज़। ऑर्डर पूरे करके सितारे पाएँ।" },
+      sunTip("Spend stars to decorate the wedding. Out of energy? Sun gives +100 energy or a magic wand.", "सितारों से शादी सजाएँ। एनर्जी ख़त्म? Sun से +100 एनर्जी या जादुई छड़ी लें।"),
+    ],
+  },
+  bhoot: {
+    steps: [
+      { gesture: "drag", icon: "👻", en: "Slide left and right to move the cannon. It fires by itself at the ghosts.", hi: "तोप चलाने के लिए बाएँ-दाएँ खिसकाएँ। गोली भूतों पर अपने-आप चलती है।" },
+      { gesture: "tap", icon: "🃏", en: "Chase ghosts to level up, then pick 1 of 3 skills. Don't let them break your wall!", hi: "भूत भगाकर लेवल बढ़ाएँ, फिर 3 में से 1 स्किल चुनें। दीवार टूटने न दें!" },
+      { gesture: "watch", icon: "✨", en: "Max a skill to merge it with another. Merge two evolutions for a giant Maha skill.", hi: "स्किल फ़ुल करके दूसरी से मर्ज करें। दो मर्ज मिलाकर विशाल महा स्किल बनाएँ।" },
+      sunTip("Golden elites drop chests. Use Sun for supplies, a wall shield, new cards or a revive.", "सुनहरे एलीट संदूक गिराते हैं। Sun से सामान, दीवार कवच, नए पत्ते या रिवाइव लें।"),
+    ],
+  },
   jet: {
     steps: [
       { gesture: "drag", icon: "✈️", en: "Drag anywhere to fly. Your jet fires fireworks by itself.", hi: "उड़ने के लिए कहीं भी खींचें। जेट अपने-आप आतिशबाज़ी चलाता है।" },
@@ -90,6 +105,14 @@ export const HOWTO: Record<string, HowTo> = {
       { gesture: "tap", icon: "🏍️", en: "Hold the left or right side of the screen to steer around the traffic.", hi: "ट्रैफ़िक से बचने के लिए स्क्रीन का बायाँ या दायाँ हिस्सा दबाए रखें।" },
       { gesture: "tap", icon: "⚡", en: "Pass close to vehicles and ride behind rivals to fill nitro, then tap NITRO. Finish in the top 3!", hi: "गाड़ियों के पास से निकलें और राइडर्स के पीछे चलकर नाइट्रो भरें, फिर NITRO दबाएँ। टॉप 3 में आएँ!" },
       sunTip("Use Sun for a crash shield, a full nitro tank, more time in Endless or a skip.", "Sun से क्रैश शील्ड, पूरा नाइट्रो, एंडलेस में ज़्यादा समय या स्किप लें।"),
+    ],
+  },
+  bazaar: {
+    steps: [
+      { gesture: "tap", icon: "🛍️", en: "Tap any item that isn't covered. It drops into the tray at the bottom.", hi: "जो चीज़ ढकी न हो उस पर टैप करें। वह नीचे की ट्रे में आ जाएगी।" },
+      { gesture: "watch", icon: "✨", en: "Three of the same in the tray pack away. Quick matches build a combo for more points.", hi: "ट्रे में तीन एक जैसी होते ही हट जाती हैं। जल्दी-जल्दी जोड़ी बनाओ, कॉम्बो से ज़्यादा पॉइंट मिलेंगे।" },
+      { gesture: "watch", icon: "🧺", en: "Clear every item to win. If all 7 slots fill up without a match, the round is over.", hi: "सारी चीज़ें हटाकर जीतें। सातों खाने बिना जोड़ी के भर गए तो राउंड ख़त्म।" },
+      sunTip("Undo is free. Stuck? Use Sun for a Magnet, Shuffle, the Cart or a revive.", "अनडू मुफ़्त है। अटक गए? Sun से चुंबक, फेरबदल, ठेला या रिवाइव लें।"),
     ],
   },
   carrom: {

@@ -1,0 +1,361 @@
+{
+  "bhoot": {
+    "title1": "Bhoot",
+    "title2": "Bhagao!",
+    "codex": "Merge Book",
+    "codexCount": "{n} of {m} merges discovered",
+    "codexHint": "Max the first skill and own the second to merge them. Merge two evolutions for a Maha skill. Tap any icon.",
+    "notYet": "Not made yet",
+    "chLocked": "Clear stage {n} to open this chapter",
+    "startCards": "Free starting skills: {n}",
+    "tutorial": "Slide left and right to move the cannon. It fires by itself!",
+    "horde": "Ghost rush!",
+    "elite": "Golden elite!",
+    "segment": "Round {n}",
+    "combo": "Bhagao!",
+    "jam": "Cannon jammed!",
+    "wallLow": "The wall is breaking!",
+    "bossDown": "Boss chased away!",
+    "noItem": "None left. Golden elites drop chests!",
+    "lost": "The wall broke!",
+    "reviveBody": "Repair the wall to 60%, clear the ghosts near it and keep your skills.",
+    "tip": "Tip: spend gold in the Workshop, and pick skills that merge.",
+    "kills": "Ghosts chased",
+    "gold": "Gold",
+    "merged": "{n} merges this run",
+    "noMerge": "No merges this run. Check the Merge Book!",
+    "pick": {
+      "level": "Level {n}! Pick a skill",
+      "start": "Pick a starting skill",
+      "tohfa": "Gift box! Pick a skill",
+      "merge": "Merge ready!",
+      "sub": "Max a skill, then merge it into something bigger",
+      "new": "NEW",
+      "ready": "Merges!",
+      "more": "{n} to go",
+      "empty": "Your skills will show up here",
+      "reroll": "New cards · {n} free",
+      "rerollSun": "New cards",
+      "evo": "Merged!",
+      "maha": "MAHA MERGE!",
+      "first": "New in your Merge Book"
+    },
+    "ch": {
+      "gali": "Purani Gali",
+      "imli": "Imli Forest",
+      "talab": "Misty Pond",
+      "haveli": "Old Haveli",
+      "mela": "Night Mela"
+    },
+    "boss": {
+      "imli": "Imli Pret",
+      "nani": "Bhootni Nani",
+      "pehelwan": "Pehelwan Pishach",
+      "raja": "Raja Bhoot",
+      "dhundh": "Dhundh Daitya"
+    },
+    "it": {
+      "ladi": "Patakha Ladi!",
+      "barf": "Freeze!",
+      "kavach": "Wall shield!",
+      "josh": "Double fire!",
+      "chumbak": "Magnet!",
+      "chai": "Chai! Wall repaired",
+      "tohfa": "Gift: free skill",
+      "patti": "+1 free reroll"
+    },
+    "sk": {
+      "agni": {
+        "n": "Agni",
+        "d": "Hits set ghosts on fire"
+      },
+      "kulfi": {
+        "n": "Kulfi",
+        "d": "Hits chill and slow ghosts"
+      },
+      "bijli": {
+        "n": "Bijli",
+        "d": "Hits can spark chain lightning"
+      },
+      "lahsun": {
+        "n": "Lahsun",
+        "d": "Hits leave a stinky garlic cloud"
+      },
+      "rai": {
+        "n": "Rai Split",
+        "d": "Shots split into mustard seeds"
+      },
+      "donali": {
+        "n": "Do-Nali",
+        "d": "+1 shot in every volley"
+      },
+      "nimbu": {
+        "n": "Nimbu Teer",
+        "d": "Shots pierce one more ghost"
+      },
+      "tappa": {
+        "n": "Tappa",
+        "d": "Shots bounce to another ghost"
+      },
+      "tez": {
+        "n": "Tez Haath",
+        "d": "Fire faster"
+      },
+      "mirchi": {
+        "n": "Mirchi Power",
+        "d": "More damage"
+      },
+      "teekha": {
+        "n": "Teekha",
+        "d": "More and bigger critical hits"
+      },
+      "jugnu": {
+        "n": "Jugnu",
+        "d": "Fireflies circle you and zap ghosts"
+      },
+      "patang": {
+        "n": "Patang",
+        "d": "A kite drops firecrackers"
+      },
+      "namak": {
+        "n": "Namak Rekha",
+        "d": "A salt line burns and slows ghosts"
+      },
+      "dhol": {
+        "n": "Dhol",
+        "d": "Drum beats push ghosts back"
+      },
+      "deewar": {
+        "n": "Deewar",
+        "d": "Stronger wall, and repairs it"
+      },
+      "lepa": {
+        "n": "Lepa",
+        "d": "The wall slowly repairs itself"
+      },
+      "chai": {
+        "n": "Chai Break",
+        "d": "Repair the wall by 25%"
+      },
+      "anaar": {
+        "n": "Anaar",
+        "d": "Fire fountains! Seeds burn and ghosts explode"
+      },
+      "toofan": {
+        "n": "Toofan",
+        "d": "Lightning shatters frozen ghosts"
+      },
+      "garaj": {
+        "n": "Garaj",
+        "d": "Thunder strikes the toughest ghost"
+      },
+      "chutney": {
+        "n": "Chutney",
+        "d": "Splashes pools of boiling chutney"
+      },
+      "tadka": {
+        "n": "Tadka",
+        "d": "Critical hits burst into a ring of seeds"
+      },
+      "chaunali": {
+        "n": "Chaunali",
+        "d": "Every volley fires twice"
+      },
+      "barchhi": {
+        "n": "Barchhi",
+        "d": "A lemon spear cuts through the whole lane"
+      },
+      "gilli": {
+        "n": "Gilli",
+        "d": "A giant ball that hits harder every bounce"
+      },
+      "jhund": {
+        "n": "Jugnu Jhund",
+        "d": "Double the fireflies, now poisonous"
+      },
+      "baazi": {
+        "n": "Patang Baazi",
+        "d": "Three kites in the sky"
+      },
+      "nagada": {
+        "n": "Dhol Nagada",
+        "d": "Salty beats hurt, slow and push"
+      },
+      "sendha": {
+        "n": "Sendha",
+        "d": "Salt crystals burst out along the wall"
+      },
+      "aatish": {
+        "n": "Aatishbaazi",
+        "d": "A sky full of rockets rains on the ghosts"
+      },
+      "barfani": {
+        "n": "Barfani Toofan",
+        "d": "A storm of hail and thunder"
+      },
+      "jungle": {
+        "n": "Jugnu Jungle",
+        "d": "A firefly storm sweeps the whole lane"
+      },
+      "topkhana": {
+        "n": "Topkhana",
+        "d": "A giant beam that follows your cannon"
+      },
+      "mela": {
+        "n": "Patang Mela",
+        "d": "Kites go wild with crackers and giant balls"
+      },
+      "kila": {
+        "n": "Kila",
+        "d": "A crystal fortress pushes everyone back"
+      }
+    },
+    "trait": {
+      "shuruaat": {
+        "n": "First Night",
+        "d": "Little ghosts are at the gate. Chase them off!"
+      },
+      "chotli_aayi": {
+        "n": "Chotli Arrives",
+        "d": "New: Chotli, quick and zigzagging"
+      },
+      "mini_imli": {
+        "n": "Baby Tree",
+        "d": "Mini boss: a little Imli Pret"
+      },
+      "matka_aaya": {
+        "n": "Pot Heads",
+        "d": "New: Matka Bhoot. Break the pot first"
+      },
+      "bheed": {
+        "n": "Crowded Gali",
+        "d": "Extra ghost rushes tonight"
+      },
+      "boss_imli": {
+        "n": "Imli Pret",
+        "d": "Boss: throws pods and calls owls"
+      },
+      "ullu_raat": {
+        "n": "Owl Night",
+        "d": "New: Ullu flocks, small and fast"
+      },
+      "matka_qatar": {
+        "n": "Pot Parade",
+        "d": "Rows and rows of clay pots"
+      },
+      "mini_nani": {
+        "n": "Little Nani",
+        "d": "Mini boss: a tiny Bhootni Nani"
+      },
+      "lamboo_aaya": {
+        "n": "Tall Trouble",
+        "d": "New: Lamboo, slow, tough, big bite"
+      },
+      "do_elite": {
+        "n": "Double Elite",
+        "d": "Golden elites come in pairs"
+      },
+      "boss_nani": {
+        "n": "Bhootni Nani",
+        "d": "Boss: watch for her rolling-pin charge"
+      },
+      "gubbara_mela": {
+        "n": "Balloon Night",
+        "d": "New: Gubbara pops into three ghosts"
+      },
+      "tez_hawa": {
+        "n": "Fast Wind",
+        "d": "Every ghost is quicker, but weaker"
+      },
+      "mini_pehelwan": {
+        "n": "Little Wrestler",
+        "d": "Mini boss: a small Pehelwan"
+      },
+      "thooki_taal": {
+        "n": "Bubble Pond",
+        "d": "New: Thooki spits bubbles from far"
+      },
+      "gubbara_barish": {
+        "n": "Balloon Rain",
+        "d": "Balloons and owls everywhere"
+      },
+      "boss_pehelwan": {
+        "n": "Pehelwan Pishach",
+        "d": "Boss: his stomp jams your cannon"
+      },
+      "lalten_gali": {
+        "n": "Lantern Lane",
+        "d": "New: Lalten Pret shields its friends"
+      },
+      "kavach_fauj": {
+        "n": "Shield Army",
+        "d": "Lanterns guard pots and tall ghosts"
+      },
+      "mini_raja": {
+        "n": "Little King",
+        "d": "Mini boss: a small Raja Bhoot"
+      },
+      "jhaadu_dal": {
+        "n": "Broom Squad",
+        "d": "New: Jhaadu flies side to side"
+      },
+      "jhaadu_toofan": {
+        "n": "Broom Storm",
+        "d": "Brooms, brooms and more brooms"
+      },
+      "boss_raja": {
+        "n": "Raja Bhoot",
+        "d": "Boss: he teleports and calls guards"
+      },
+      "lamboo_baraat": {
+        "n": "Tall Baraat",
+        "d": "A parade of Lamboos"
+      },
+      "elite_mela": {
+        "n": "Elite Mela",
+        "d": "Golden elites, golden chests"
+      },
+      "mini_dhundh": {
+        "n": "Little Fog",
+        "d": "Mini boss: a small Dhundh Daitya"
+      },
+      "ullu_baadh": {
+        "n": "Endless Rush",
+        "d": "One ghost rush after another"
+      },
+      "sab_milke": {
+        "n": "All Together",
+        "d": "Every ghost in town is here"
+      },
+      "boss_dhundh": {
+        "n": "Dhundh Daitya",
+        "d": "Final boss: ghosts hide in his fog"
+      }
+    },
+    "kk": {
+      "tope": {
+        "n": "Tope",
+        "d": "Damage"
+      },
+      "tez": {
+        "n": "Tez Haath",
+        "d": "Fire rate"
+      },
+      "deewar": {
+        "n": "Deewar",
+        "d": "Wall health"
+      },
+      "taleem": {
+        "n": "Taleem",
+        "d": "XP"
+      }
+    }
+  },
+  "games": {
+    "bhoot": {
+      "name": "Bhoot Bhagao",
+      "short": "Chase the ghosts, merge your skills, save the wall!",
+      "store": "Naughty ghosts are floating down the gali and only your chilli cannon stands on the wall. Slide to move, the cannon fires by itself. Chase ghosts to level up and pick one of three skills each time: fire, kulfi ice, lightning, garlic clouds, kites, fireflies, drums and more. Max a skill and merge it into one of 12 evolutions, then merge two evolutions into one of 6 Maha skills that light up the whole screen. Golden elites drop chests full of power-ups. 30 stages in 5 night-time worlds, 5 giant bosses, a permanent Workshop, a Merge Book to complete, Endless mode and Friends Battle. Use Sun for supplies, a wall shield, new cards, a revive or to skip a stage."
+    }
+  }
+}

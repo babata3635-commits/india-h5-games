@@ -2200,6 +2200,112 @@
           "price": 6000
         }
       ]
+    },
+    "bazaar": {
+      "gameId": "bazaar",
+      "items": [
+        {
+          "item": "hint",
+          "price": 1500
+        },
+        {
+          "item": "reroll",
+          "price": 1500
+        },
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "revive",
+          "price": 8000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "price": 10000
+        }
+      ]
+    },
+    "shaadi": {
+      "gameId": "shaadi",
+      "items": [
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "hint",
+          "price": 3000
+        },
+        {
+          "item": "reroll",
+          "price": 1000
+        },
+        {
+          "item": "skip_level",
+          "price": 8000
+        }
+      ]
+    },
+    "bhoot": {
+      "gameId": "bhoot",
+      "items": [
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "shield",
+          "price": 2000
+        },
+        {
+          "item": "reroll",
+          "price": 6000
+        },
+        {
+          "item": "reroll",
+          "level": 1,
+          "price": 1500
+        },
+        {
+          "item": "reroll",
+          "level": 2,
+          "price": 3000
+        },
+        {
+          "item": "reroll",
+          "level": 3,
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "price": 8000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 4000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 8000
+        },
+        {
+          "item": "skip_level",
+          "price": 10000
+        }
+      ]
     }
   },
   "limits": {
@@ -2231,7 +2337,19 @@
       "sadak.revive": 2,
       "carrom.hint": 5,
       "carrom.reroll": 3,
-      "carrom.revive": 2
+      "carrom.revive": 2,
+      "bazaar.hint": 5,
+      "bazaar.reroll": 3,
+      "bazaar.extra_moves": 3,
+      "bazaar.revive": 2,
+      "shaadi.extra_moves": 5,
+      "shaadi.hint": 5,
+      "shaadi.reroll": 10,
+      "shaadi.skip_level": 3,
+      "bhoot.extra_moves": 3,
+      "bhoot.shield": 3,
+      "bhoot.reroll": 3,
+      "bhoot.revive": 2
     },
     "dailySpendCapSun": 60000,
     "gameLimits": [
@@ -2324,6 +2442,24 @@
         "maxScorePerSec": 10,
         "maxScoreBase": 3000,
         "maxLevel": 12
+      },
+      {
+        "gameId": "bazaar",
+        "maxScorePerSec": 120,
+        "maxScoreBase": 4000,
+        "maxLevel": 999
+      },
+      {
+        "gameId": "shaadi",
+        "maxScorePerSec": 20,
+        "maxScoreBase": 2000000,
+        "maxLevel": 9999
+      },
+      {
+        "gameId": "bhoot",
+        "maxScorePerSec": 60,
+        "maxScoreBase": 3500,
+        "maxLevel": 30
       }
     ]
   }

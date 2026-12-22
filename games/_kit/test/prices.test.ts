@@ -63,6 +63,20 @@ const USED: Record<string, Array<{ item: PriceItem['item']; levels?: [number, nu
     { item: 'extra_moves' },
     { item: 'skip_level', levels: [1, 999] },
   ],
+  bazaar: [
+    { item: 'hint' },
+    { item: 'reroll' },
+    { item: 'extra_moves' },
+    { item: 'revive', levels: [1, 2] },
+    { item: 'skip_level', levels: [1, 999] },
+  ],
+  bhoot: [
+    { item: 'extra_moves' },
+    { item: 'shield' },
+    { item: 'reroll', levels: [1, 3] },
+    { item: 'revive', levels: [1, 2] },
+    { item: 'skip_level', levels: [1, 30] },
+  ],
   diya: [
     { item: 'hint', levels: [1, 30] },
     { item: 'extra_moves', levels: [1, 30] },

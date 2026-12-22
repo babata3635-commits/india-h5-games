@@ -1,4 +1,5 @@
 import { Game as BlocksGame } from '../../../../games/blocks/src/logic/blocks';
+import { RACE_MAX_MOVES, RaceGame as ShaadiRace } from '../../../../games/shaadi/src/logic/race';
 import { carromRules } from './carrom';
 
 /**
@@ -35,6 +36,19 @@ const blocksRules: RaceRules<BlocksGame> = {
   score: (g) => g.score,
   over: (g) => g.over,
   maxMoves: 600,
+};
+
+/**
+ * Shaadi Sajao（合成 + 订单）：同种子同棋盘同订单序列，生成器按步数冷却，比交付订单得分。
+ * move：[0, from, to] 拖动 / [1, cell] 点生成器 / [2, slot] 交订单 / [3, cell] 卖掉。
+ * 合法性（整数、范围、长度）都在 RaceGame.apply 里查。
+ */
+const shaadiRules: RaceRules<ShaadiRace> = {
+  create: (seed) => new ShaadiRace(seed),
+  apply: (g, m) => g.apply(m),
+  score: (g) => g.score,
+  over: (g) => g.over,
+  maxMoves: RACE_MAX_MOVES,
 };
 
 /**
@@ -83,12 +97,21 @@ export const PARTY_GAMES: Record<string, PartyGameDef> = {
     race: blocksRules,
     durations: [120, 60, 180],
   },
+  shaadi: {
+    kind: 'race',
+    minPlayers: 2,
+    maxPlayers: 6,
+    race: shaadiRules,
+    durations: [120, 60, 180],
+  },
   goti: { kind: 'ludo', minPlayers: 2, maxPlayers: 4 },
   carrom: { kind: 'turns', minPlayers: 2, maxPlayers: 2, turns: carromRules },
   // 客户端报分（上限按 game_limits 放宽一倍；好友对战不发奖励）
   kancha: scored(80, 8000),
   jod: scored(800, 40000),
+  bazaar: scored(240, 8000),
   jet: scored(200, 2000),
+  bhoot: scored(120, 7000, [180, 120, 60]),
   sadak: scored(80, 4000),
   chakka: scored(4, 80),
   runner: scored(180, 4000),

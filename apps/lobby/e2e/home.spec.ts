@@ -8,7 +8,10 @@ test('home shows first-party games with real artwork in hero, originals and top 
 }) => {
   await page.goto('/');
   const hero = page.locator('.k24-hero');
-  await expect(hero.locator('[data-slide="sun-runner"] a[href="/game/sun-runner"]')).toBeAttached();
+  await expect(hero.locator('[data-slide="bazaar"] a[href="/game/bazaar"]')).toBeAttached();
+  // 12-22 用户定：轮播去掉 Goti Raja、Qila Guard、Bagh Bachao、Chakka Champs、Sun Runner（网格里还在）
+  for (const slug of ['goti', 'qila', 'bagh', 'chakka', 'sun-runner'])
+    await expect(hero.locator(`[data-slide="${slug}"]`)).toHaveCount(0);
   // 第一张横幅立即加载；后面的滑到才加载
   const banner = hero.locator('[data-slide] img').first();
   await expect

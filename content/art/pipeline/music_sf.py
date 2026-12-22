@@ -361,6 +361,10 @@ TRACKS = {
               lead="shehnai", leadB="strings", leadB_vel=78, harm="accordion"),
     "bagh": g("bagh", ACT, bpm=118, root=64, mode="kafi", seed=97, progA=[0, 6, 3, 0], progB=[3, 6, 0, 4],
               lead="sitar", leadB="shehnai", leadB_vel=80, harm="accordion"),
+    # 俏皮的夜晚冒险：小调 + 马林巴/拨弦，节奏跟动作类一样有劲
+    "bhoot": g("bhoot", ACT, bpm=122, root=62, mode="minor", seed=211, progA=[0, 5, 3, 4], progB=[3, 6, 2, 4],
+               lead="marimba", leadB="sitar", leadB_vel=90, harm="pizz", harm_vel=78, counter="celesta", counter_vel=52,
+               double_last=True),
     # light festive: puzzle, merge, board, card
     "jod": g("jod", LIGHT, bpm=104, root=65, seed=17, progA=[0, 5, 3, 4], progB=[3, 4, 2, 5], lead="dulcimer",
              leadB="flute", counter="kalimba"),
