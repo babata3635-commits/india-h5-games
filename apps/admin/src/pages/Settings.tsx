@@ -144,7 +144,7 @@ export function Settings({ conn }: PageProps) {
                   checked={ads.onEnterGame}
                   onChange={(e) => setAds({ ...ads, onEnterGame: e.target.checked })}
                 />{' '}
-                进游戏时弹
+                进游戏时弹（新玩家玩完第一局后才开始）
               </label>
               <label className="check">
                 <input
@@ -152,7 +152,7 @@ export function Settings({ conn }: PageProps) {
                   checked={ads.onGameOver}
                   onChange={(e) => setAds({ ...ads, onGameOver: e.target.checked })}
                 />{' '}
-                一局结束时弹
+                一局结束时弹（第二局起）
               </label>
               <label className="check">
                 <input

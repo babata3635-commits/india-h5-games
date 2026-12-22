@@ -24,7 +24,7 @@ import MoreGamesPanel from "@/components/MoreGamesPanel";
 import { houseSlides, rotate, slidesFor } from "@/lib/screen-ads";
 import { allGames } from "@/data/games";
 import Link from "next/link";
-import { recordAdShown, shouldShowAd, type AdTrigger } from "@/lib/ads";
+import { recordAdShown, recordRoundDone, shouldShowAd, type AdTrigger } from "@/lib/ads";
 import { track } from "@/lib/track";
 
 function useTheater() {
@@ -189,6 +189,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   useEffect(() => () => settle(false), [game.slug, settle]);
   const onGameOver = useCallback(() => {
     track("game_over", { game: game.slug });
+    recordRoundDone();
     window.setTimeout(() => tryAd("over"), 1200); // 让结算画面先出来
   }, [tryAd, game.slug]);
 
@@ -207,10 +208,13 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     enteredRef.current = game.slug;
     let timer = 0;
     void (isGuest ? claimGuestStartBonus() : Promise.resolve(false)).then((granted) => {
-      timer = window.setTimeout(() => tryAd("enter"), granted ? 3300 : 800);
+      timer = window.setTimeout(() => {
+        tryAd("enter");
+        if (!sdk) recordRoundDone(); // 外部游戏不报"一局结束"：进过一次算一局
+      }, granted ? 3300 : 800);
     });
     return () => window.clearTimeout(timer);
-  }, [loaded, howto, isGuest, game.slug, tryAd]);
+  }, [loaded, howto, isGuest, game.slug, sdk, tryAd]);
   // 外部游戏没法暂停，额度用完就卸掉；自研游戏只暂停，登录后接着玩
   const showGame = !gated || (!blockedAtStart && sdk);
 
