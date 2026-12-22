@@ -2235,6 +2235,27 @@
           "price": 10000
         }
       ]
+    },
+    "shaadi": {
+      "gameId": "shaadi",
+      "items": [
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "hint",
+          "price": 3000
+        },
+        {
+          "item": "reroll",
+          "price": 1000
+        },
+        {
+          "item": "skip_level",
+          "price": 8000
+        }
+      ]
     }
   },
   "limits": {
@@ -2270,7 +2291,11 @@
       "bazaar.hint": 5,
       "bazaar.reroll": 3,
       "bazaar.extra_moves": 3,
-      "bazaar.revive": 2
+      "bazaar.revive": 2,
+      "shaadi.extra_moves": 5,
+      "shaadi.hint": 5,
+      "shaadi.reroll": 10,
+      "shaadi.skip_level": 3
     },
     "dailySpendCapSun": 60000,
     "gameLimits": [
@@ -2369,6 +2394,12 @@
         "maxScorePerSec": 120,
         "maxScoreBase": 4000,
         "maxLevel": 999
+      },
+      {
+        "gameId": "shaadi",
+        "maxScorePerSec": 20,
+        "maxScoreBase": 2000000,
+        "maxLevel": 9999
       }
     ]
   }

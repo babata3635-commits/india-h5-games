@@ -8,6 +8,7 @@ sun-api 用 Cloudflare Durable Objects（类 `PartyRoom`，绑定 `PARTY`）实�
 - 比分类：在 `services/sun-api/src/party/games.ts` 实现 `RaceRules`（给定种子完全确定的纯逻辑：create / apply / score / over），加进 `PARTY_GAMES`。
   游戏里 `registerParty({...})`、菜单放 `openFriendsBattle(scene)` 按钮、菜单 create 开头 `autoJoin(this, roomFromUrl())`，
   对局场景 `init({ party: true })` 时用 `getParty().follow(cb)` 收 `race:*` 消息，每步发 `{ t: 'place', n, mv }`。参考 `games/blocks`。
+  已接：blocks、shaadi（`games/shaadi/src/logic/race.ts`，mv = `[0,from,to]` 拖动 / `[1,cell]` 点生成器 / `[2,slot]` 交订单 / `[3,cell]` 卖）。
 - 报分类（动作 / 益智 / 塔防，服务器不重放）：`PARTY_GAMES` 里加 `scored(perSec, base)`（分数上限 = base + perSec × 已用秒数，按 game_limits 放宽一倍），
   游戏对局场景 `create` 里 `data.party` 为真时 `startRace(this, { onStop, barY })`，用 `race.seed` 布置关卡，分数变了 `race.report(score)`，
   自己结束了 `race.finish(score)`；计时条、对手分数、倒计时、结算、再来一局都在 kit 叠加场景 `Race`（`games/_kit/src/race.ts`）里。

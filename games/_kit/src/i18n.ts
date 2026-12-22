@@ -24,6 +24,17 @@ for (const [path, tree] of Object.entries(files)) {
   tables[lang] = flatten(tree);
 }
 
+/**
+ * 游戏自带的大段文案（剧情对白等）：放在 games/<slug>/i18n/<lang>.json，由游戏在启动前登记。
+ * 不放进 content/i18n，免得每款游戏的包都带上别的游戏的文案。
+ */
+export function addStrings(files: Record<string, Tree>) {
+  for (const [path, tree] of Object.entries(files)) {
+    const l = path.split('/').pop()!.replace('.json', '');
+    tables[l] = { ...tables[l], ...flatten(tree) };
+  }
+}
+
 export const FALLBACK_LANG = 'en';
 
 export function pickLang(candidates: readonly string[], available: readonly string[]): string {

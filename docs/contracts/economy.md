@@ -54,6 +54,7 @@
 | `kancha`  | 关卡号 1–999（`revive` 由服务端按本局次数数）                                                                          | `revive`、`extra_moves`（+5 颗弹珠）、`skip_level`                                                                |
 | `bazaar`  | 关卡号 1–999（`revive` 由服务端按本局次数数）                                                                          | `hint`（吸铁石）、`reroll`（洗牌）、`extra_moves`（移到推车）、`revive`、`skip_level`                             |
 | `jet`     | 关卡号 1–999（`revive` 由服务端按本局次数数）                                                                          | `revive`、`extra_moves`（+2 个烟花筒炸弹）、`skip_level`                                                          |
+| `shaadi`  | 无关卡，道具都不带 level；上报的 level = 当前章节号（第二季起接着编）                                                  | `extra_moves`（+100 体力）、`hint`（魔法棒 +1）、`reroll`（换一张订单）、`skip_level`（直接完成当前装修）         |
 | `sadak`   | 关卡号 1–999（`revive` 由服务端按本局次数数）                                                                          | `shield`（防撞一次）、`extra_moves`（氮气加满）、`revive`（无尽模式时间用完加 20 秒）、`skip_level`               |
 | `carrom`  | 段位 1–12（`revive` 由服务端按本局次数数）                                                                             | `hint`（高手瞄准线，每局 5 次）、`reroll`（重打上一杆，每局 3 次）、`revive`（输了把对方最后一子摆回，每局 2 次） |
 | `goti`    | 段位 1–12（结算后的段位；`revive` 由服务端按本局次数数）                                                               | `reroll`（重掷骰子）、`shield`（护盾 3 回合）、`revive`（被吃的棋子放回原位）                                     |

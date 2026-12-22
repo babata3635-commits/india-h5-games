@@ -1,4 +1,5 @@
 import { Game as BlocksGame } from '../../../../games/blocks/src/logic/blocks';
+import { RACE_MAX_MOVES, RaceGame as ShaadiRace } from '../../../../games/shaadi/src/logic/race';
 import { carromRules } from './carrom';
 
 /**
@@ -35,6 +36,19 @@ const blocksRules: RaceRules<BlocksGame> = {
   score: (g) => g.score,
   over: (g) => g.over,
   maxMoves: 600,
+};
+
+/**
+ * Shaadi Sajao（合成 + 订单）：同种子同棋盘同订单序列，生成器按步数冷却，比交付订单得分。
+ * move：[0, from, to] 拖动 / [1, cell] 点生成器 / [2, slot] 交订单 / [3, cell] 卖掉。
+ * 合法性（整数、范围、长度）都在 RaceGame.apply 里查。
+ */
+const shaadiRules: RaceRules<ShaadiRace> = {
+  create: (seed) => new ShaadiRace(seed),
+  apply: (g, m) => g.apply(m),
+  score: (g) => g.score,
+  over: (g) => g.over,
+  maxMoves: RACE_MAX_MOVES,
 };
 
 /**
@@ -81,6 +95,13 @@ export const PARTY_GAMES: Record<string, PartyGameDef> = {
     minPlayers: 2,
     maxPlayers: 6,
     race: blocksRules,
+    durations: [120, 60, 180],
+  },
+  shaadi: {
+    kind: 'race',
+    minPlayers: 2,
+    maxPlayers: 6,
+    race: shaadiRules,
     durations: [120, 60, 180],
   },
   goti: { kind: 'ludo', minPlayers: 2, maxPlayers: 4 },
