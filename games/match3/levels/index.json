@@ -148,5 +148,305 @@
     "id": 30,
     "file": "level-030.json",
     "difficulty": "super_hard"
+  },
+  {
+    "id": 31,
+    "file": "level-031.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 32,
+    "file": "level-032.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 33,
+    "file": "level-033.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 34,
+    "file": "level-034.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 35,
+    "file": "level-035.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 36,
+    "file": "level-036.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 37,
+    "file": "level-037.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 38,
+    "file": "level-038.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 39,
+    "file": "level-039.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 40,
+    "file": "level-040.json",
+    "difficulty": "super_hard"
+  },
+  {
+    "id": 41,
+    "file": "level-041.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 42,
+    "file": "level-042.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 43,
+    "file": "level-043.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 44,
+    "file": "level-044.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 45,
+    "file": "level-045.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 46,
+    "file": "level-046.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 47,
+    "file": "level-047.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 48,
+    "file": "level-048.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 49,
+    "file": "level-049.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 50,
+    "file": "level-050.json",
+    "difficulty": "super_hard"
+  },
+  {
+    "id": 51,
+    "file": "level-051.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 52,
+    "file": "level-052.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 53,
+    "file": "level-053.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 54,
+    "file": "level-054.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 55,
+    "file": "level-055.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 56,
+    "file": "level-056.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 57,
+    "file": "level-057.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 58,
+    "file": "level-058.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 59,
+    "file": "level-059.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 60,
+    "file": "level-060.json",
+    "difficulty": "super_hard"
+  },
+  {
+    "id": 61,
+    "file": "level-061.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 62,
+    "file": "level-062.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 63,
+    "file": "level-063.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 64,
+    "file": "level-064.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 65,
+    "file": "level-065.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 66,
+    "file": "level-066.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 67,
+    "file": "level-067.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 68,
+    "file": "level-068.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 69,
+    "file": "level-069.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 70,
+    "file": "level-070.json",
+    "difficulty": "super_hard"
+  },
+  {
+    "id": 71,
+    "file": "level-071.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 72,
+    "file": "level-072.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 73,
+    "file": "level-073.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 74,
+    "file": "level-074.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 75,
+    "file": "level-075.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 76,
+    "file": "level-076.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 77,
+    "file": "level-077.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 78,
+    "file": "level-078.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 79,
+    "file": "level-079.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 80,
+    "file": "level-080.json",
+    "difficulty": "super_hard"
+  },
+  {
+    "id": 81,
+    "file": "level-081.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 82,
+    "file": "level-082.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 83,
+    "file": "level-083.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 84,
+    "file": "level-084.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 85,
+    "file": "level-085.json",
+    "difficulty": "hard"
+  },
+  {
+    "id": 86,
+    "file": "level-086.json",
+    "difficulty": "easy"
+  },
+  {
+    "id": 87,
+    "file": "level-087.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 88,
+    "file": "level-088.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 89,
+    "file": "level-089.json",
+    "difficulty": "normal"
+  },
+  {
+    "id": 90,
+    "file": "level-090.json",
+    "difficulty": "super_hard"
   }
 ]

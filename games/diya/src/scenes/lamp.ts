@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ambient, vignette } from '../../../_kit/src/fx2';
 
 /** 油灯芯在 diya_on 帧里的位置（相对帧中心，未缩放）。 */
 export const WICK = { x: 44, y: -8 };
@@ -44,5 +45,9 @@ export function addBackground(scene: Phaser.Scene) {
   const { width: W, height: H } = scene.scale;
   const bg = scene.add.image(W / 2, 0, 'bg_night').setOrigin(0.5, 0);
   bg.setScale(Math.max(W / bg.width, H / bg.height));
+  // 环境动画：院子里的萤火和光尘
+  ambient(scene, 'fireflies', { count: 10, depth: 1 });
+  ambient(scene, 'dust', { count: 14, depth: 1, colors: [0xffd9a0] });
+  vignette(scene, { strength: 0.16 });
   return bg;
 }
