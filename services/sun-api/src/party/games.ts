@@ -88,6 +88,7 @@ export const PARTY_GAMES: Record<string, PartyGameDef> = {
   // 客户端报分（上限按 game_limits 放宽一倍；好友对战不发奖励）
   kancha: scored(80, 8000),
   jod: scored(800, 40000),
+  bazaar: scored(240, 8000),
   jet: scored(200, 2000),
   sadak: scored(80, 4000),
   chakka: scored(4, 80),

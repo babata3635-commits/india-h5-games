@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>kit fx2 demo</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #1d2b53;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        font-family: system-ui, sans-serif;
+      }
+      #game {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+      }
+      #menu {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 6px;
+        background: rgba(29, 43, 83, 0.82);
+        z-index: 5;
+      }
+      #menu button {
+        font: 600 12px system-ui;
+        padding: 6px 8px;
+        border: 0;
+        border-radius: 8px;
+        background: #ffc93c;
+        color: #1d2b53;
+      }
+      #menu.hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="menu"></div>
+    <script type="module" src="./fx2-demo.ts"></script>
+  </body>
+</html>

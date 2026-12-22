@@ -218,6 +218,11 @@
       "name": "Carrom Adda",
       "short": "Flick the striker, pocket your coins and cover the Queen!",
       "store": "Pull back the striker, aim and flick to send your white coins into the corner pockets of a real wooden carrom board. Every coin you sink lets you shoot again. Grab the red Queen and cover it with your next coin for a big bonus, but watch out: a striker in the pocket is a foul. Play against neighbourhood rivals who get sharper as you climb 12 ranks from Naya Khiladi to Carrom Ustad. Classic with 9 coins each or Quick with 5. Use Sun for a pro aim hint, to retake a bad shot or for one more chance when you lose."
+    },
+    "bazaar": {
+      "name": "Bazaar Jodi",
+      "short": "Tap three of a kind and clear the bazaar!",
+      "store": "The bazaar is piled high with spices, sweets, bangles, toys and more, stacked in layers. Tap any item that isn't covered and it drops into your 7-slot tray. Three of the same pack away with a sparkle; fill the tray without a match and the round is over. Covered items, gold items, baskets, ice and brass locks keep 999 stages fresh, and every 10th is a Bada Bazaar. Clear stage 10 to unlock Mela Rush for an endless high score, or battle friends on the same bazaar. Magnet, Shuffle and the Cart help when you're stuck, Undo is free, and new players get one of each on the house."
     }
   },
   "runner": {
@@ -1006,6 +1011,51 @@
       "network": "Can't connect. Check your internet and try again.",
       "badCode": "Enter the 6-character room code.",
       "otherGame": "This room code is for a different game."
+    }
+  },
+  "bazaar": {
+    "tutorial": "Tap 3 of the same item to pack them away!",
+    "continue": "Welcome back! Your game is just as you left it.",
+    "gotIt": "Got it!",
+    "combo": "COMBO",
+    "rush": "Mela Rush",
+    "rushOver": "Mela over",
+    "waveN": "Wave {n}",
+    "waveBonus": "+{n} wave bonus",
+    "fullTitle": "Tray full!",
+    "stuckTitle": "All locked up!",
+    "reviveBody": "Move 3 items onto the cart and keep shopping.",
+    "reviveStuck": "Open every lock that's showing and keep going.",
+    "freeRevive": "Free revive",
+    "starTip": "Win without helpers for 3 stars",
+    "lockTip": "Locked! Clear {n} more sets to open it.",
+    "raceTip": "Same bazaar for everyone. Clear the most!",
+    "unsolvable": "Even a shuffle can't fix this tray. Try the cart!",
+    "gift": {
+      "title": "Welcome gift!",
+      "body": "1 free Magnet, Shuffle, Cart and Revive. Free helpers are used before Sun.",
+      "starTitle": "{n} stars!",
+      "starBody": "Every 30 stars earns you a free helper."
+    },
+    "teach": {
+      "title": "New in the bazaar!",
+      "hidden": "Covered items show only cloth. Clear what's on top to flip them.",
+      "gold": "Gold items match like any other, but pay a +50 bonus.",
+      "tokri": "A basket is a stack: only the top item can be picked. The number shows how many are left.",
+      "ice": "Ice takes two taps. The first one cracks it.",
+      "lock": "A lock opens after you clear as many sets as its number while it's showing."
+    },
+    "why": {
+      "over": "This round is over",
+      "noUndos": "No undos left on this stage",
+      "undo": "Nothing to undo",
+      "magnet": "Nothing for the magnet to pull",
+      "shuffle": "Nothing left to shuffle",
+      "trayEmpty": "The tray is empty",
+      "cartFull": "The cart is full",
+      "revive": "Revive is offered when your tray fills up",
+      "limit": "Used up for this stage",
+      "noSun": "Open the game from the lobby to use Sun"
     }
   }
 }
