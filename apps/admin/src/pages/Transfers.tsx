@@ -11,6 +11,8 @@ interface Settings {
   dailyReceiveCap: number;
   friendMinHours: number;
   accountMinHours: number;
+  senderMinHours: number;
+  senderMinPlays: number;
   maxFriends: number;
   requestsPerDay: number;
   paidSunTransferable: number;
@@ -39,6 +41,8 @@ const FIELDS: { key: keyof Settings; label: string; hint: string }[] = [
   { key: 'dailyReceiveCap', label: '每人每天最多收到', hint: 'Sun，0 = 不限' },
   { key: 'friendMinHours', label: '成为好友多久后才能转', hint: '小时' },
   { key: 'accountMinHours', label: '账号注册多久后才能转/收', hint: '小时' },
+  { key: 'senderMinHours', label: '转出方账号注册多久后才能转出', hint: '小时，0 = 不限' },
+  { key: 'senderMinPlays', label: '转出方至少玩完多少局才能转出', hint: '0 = 不限' },
   { key: 'maxFriends', label: '每人最多好友数', hint: '' },
   { key: 'requestsPerDay', label: '每人每天最多发好友申请', hint: '' },
 ];
