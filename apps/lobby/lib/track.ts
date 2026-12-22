@@ -191,6 +191,8 @@ export function initPixels(c: TrackingConfig | undefined) {
   if (google.length) loadGoogle(google);
   if (/^[A-Z0-9]{10,30}$/.test(c.tiktokPixelId)) loadTikTok(c.tiktokPixelId);
   if (lastPage) trackPage(lastPage);
+  // 配置到之前发生的事件（二次打开时游戏从缓存加载，常比配置先到）现在补发
+  for (const send of early.splice(0)) send();
 }
 
 /** 告诉像素这是哪个账号（Meta/TikTok 会自己做哈希，服务端回传用同一个账号 ID 的 SHA-256 对上）。 */
@@ -224,8 +226,16 @@ type Params = { game?: string; value?: number; method?: string; id?: string };
 
 const newId = (name: string) => `${name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
+/** 像素配置还没到时先存着的事件，initPixels 时补发；像素没开就一直不发 */
+const early: (() => void)[] = [];
+
 function pixelEvent(name: TrackName, p: Params, eventId: string) {
-  if (!started || !cfg.enabled || quietPath(location.pathname)) return;
+  if (quietPath(location.pathname)) return;
+  if (!started) {
+    if (early.length < 20) early.push(() => pixelEvent(name, p, eventId));
+    return;
+  }
+  if (!cfg.enabled) return;
   if (p.game && getGame(p.game)?.category === "Prediction") return;
   const win = w();
   const meta = (ev: string, data: Record<string, unknown> = {}, custom = false) =>
