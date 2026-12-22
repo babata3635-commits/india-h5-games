@@ -1,17 +1,17 @@
 "use client";
-// 游客试玩限制：没登录（游客）玩到一定程度后，挡住游戏、要求注册/登录才能继续。
-// - 有关卡的游戏：通关第 2 关后（游戏报"已通关 2 关"或"开始第 3 关"）就挡住。
-// - 没有关卡的自研游戏（无尽跑酷、对战、竞猜）：游客第一次启动游戏送的 Sun 花完（要花 Sun 时余额不够）就挡住。
-//   有关卡的游戏 Sun 花完也一样挡住。
-// - 外部游戏（不经阳光 SDK，没法知道花 Sun）：每款游戏累计试玩 5 分钟后挡住。
-// 登录后（游客升级成注册账号，余额和存档都保留）立刻解除，游戏接着玩。
+// 游客注册提示：没登录（游客）玩到一定程度后弹出，说明不注册会少什么。可以一键注册，也可以继续以游客身份玩。
+// - 有关卡的游戏：通关第 2 关后（游戏报"已通关 2 关"或"开始第 3 关"）提示，每次进游戏最多提示一次。
+//   提示过之后游客要用道具（花 Sun）就要先注册（items）。
+// - 所有自研游戏：游客要花 Sun 但余额不够时提示；不注册就当作取消这次花费，游戏接着玩。
+// - 外部游戏（不经阳光 SDK）：每款游戏累计玩 5 分钟后提示，每次进游戏最多提示一次。
+// 注册后（游客升级成注册账号，余额和存档都保留）游戏接着玩。
 // 只在浏览器本地计数，是拉新提示，不是安全限制。构建时设 NEXT_PUBLIC_GUEST_GATE=off 可整体关闭。
 import type { ProgressPayload } from "@khelo/sun-sdk";
 
 export const GUEST_GATE_ON = process.env.NEXT_PUBLIC_GUEST_GATE !== "off";
-/** 有关卡的游戏：游客最多通关几关 */
+/** 有关卡的游戏：游客通关几关后提示注册 */
 export const GUEST_MAX_LEVELS = 2;
-/** 外部游戏：游客每款最多玩多少秒 */
+/** 外部游戏：游客每款玩多少秒后提示注册 */
 export const GUEST_SECONDS = 5 * 60;
 
 /**
@@ -22,6 +22,8 @@ const LEVEL_GAMES = new Set(["match3", "diya", "rang", "cricket", "jod", "kancha
 
 /** levels = 按关卡；sun = 送的 Sun 花完为止；time = 按时长（外部游戏） */
 export type GateMode = "levels" | "sun" | "time";
+/** 提示的原因；items = 游客提示过之后还想用道具 */
+export type GateReason = GateMode | "items";
 export const gateMode = (slug: string, sdk = true): GateMode => (LEVEL_GAMES.has(slug) ? "levels" : sdk ? "sun" : "time");
 
 const HIT = (slug: string) => `k24_guest_gate:${slug}`;
@@ -34,7 +36,7 @@ function write(key: string, v: string) {
   try { localStorage.setItem(key, v); } catch { /* 无痕模式：不记 */ }
 }
 
-/** 这款游戏的游客额度是否已经用完（之前已经被挡过，或试玩时间已满）。 */
+/** 这款游戏的游客额度是否已经用完（之前已经提示过，或试玩时间已满）。 */
 export function guestLimitReached(slug: string, sdk = true): boolean {
   const mode = gateMode(slug, sdk);
   if (mode === "levels") return read(HIT(slug)) === "1";

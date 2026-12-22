@@ -137,4 +137,4 @@ SDK 把 `spend` 的结果转换成 `{ ok:true, ticket, balance }` / `{ ok:false,
 
 `step`（可选，只做统计）：新玩家走到了哪一步，`play` 开始第一局、`move1` / `move5` 自己走完第 1 / 5 步，用 `SunSDK.reportStep()` 报。可以重复报，大厅每台设备只记第一款游戏、每步一次。目前只有 carrom 报。
 
-`progress` / `gameOver` 的 `cleared`（可选）：玩家累计已通过的关卡数。有关卡的游戏应该报，大厅的游客试玩限制（apps/lobby/lib/guest-gate.ts）据此在通关第 2 关后要求登录；不报时按 `level > 2` 判断。
+`progress` / `gameOver` 的 `cleared`（可选）：玩家累计已通过的关卡数。有关卡的游戏应该报，大厅的游客试玩限制（apps/lobby/lib/guest-gate.ts）据此在通关第 2 关后提示注册（可以继续以游客身份玩）；不报时按 `level > 2` 判断。

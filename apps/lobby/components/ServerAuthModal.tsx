@@ -50,6 +50,12 @@ function PasswordInput({ onText, placeholder, autoComplete, name, autoFocus, t }
   );
 }
 
+/** 一键注册用的随机密码：8 位小写字母和数字，去掉容易看错的 0 o 1 l i */
+function randomPassword(): string {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  return Array.from(crypto.getRandomValues(new Uint32Array(8)), (n) => abc[n % abc.length]).join("");
+}
+
 const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 
 export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onClose: () => void }) {
@@ -57,7 +63,8 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   const { toast } = useUI();
   const bind = open.mode === "bind";
   const [methods, setMethods] = useState<AuthMethods | null | undefined>(undefined);
-  const [channel, setChannel] = useState<Channel>(open.channel === "email" ? "email" : open.channel === "password" ? "password" : "phone");
+  const quick = !!open.quick && !bind;
+  const [channel, setChannel] = useState<Channel>(quick ? "password" : open.channel === "email" ? "email" : open.channel === "password" ? "password" : "phone");
   const [pwMode, setPwMode] = useState<"login" | "create">("create");
   const [loginId, setLoginId] = useState("");
   const [username, setUsername] = useState("");
@@ -78,12 +85,21 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
 
   useEffect(() => { void authMethods().then((m) => {
     setMethods(m);
-    if (!m || open.channel) return;
+    if (!m || open.channel || quick) return;
     // 默认：有手机 / 邮箱验证码就用它，否则用 ID + 密码（不依赖服务商，总是可用）
     if (m.phone || m.whatsapp) setChannel("phone");
     else if (m.email) setChannel("email");
     else if (m.password) setChannel("password");
   }); }, []);
+
+  // 一键注册：打开就建号；失败（例如没网、注册太频繁）退回普通注册表单并显示原因
+  const quickSent = useRef(false);
+  useEffect(() => {
+    if (!quick || quickSent.current) return;
+    quickSent.current = true;
+    const pw = randomPassword();
+    void finish(passwordRegister(pw), pw);
+  }, [quick]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -125,7 +141,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     }
   }
 
-  async function finish(p: Promise<SignIn | ApiFail>) {
+  async function finish(p: Promise<SignIn | ApiFail>, pw = password) {
     setBusy(true);
     setError("");
     const r = await p;
@@ -138,7 +154,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     }
     if (r.loginId && channel === "password") {
       // 新建了 ID：先让玩家记下 ID 再关窗口
-      setCreated({ id: r.loginId, username: cleanUsername(username), password });
+      setCreated({ id: r.loginId, username: cleanUsername(username), password: pw });
       if (r.merged > 0) celebrate(r.merged);
       toast(r.linked ? t("authLinked") : r.upgraded ? t("authUpgraded") : t("authCreated"));
       return;
@@ -170,7 +186,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
 
   async function copyId() {
     if (!created) return;
-    try { await navigator.clipboard.writeText(created.id); setCopied(true); window.setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
+    try { await navigator.clipboard.writeText(`SunQQ\n${t("loginIdLabel")}: ${created.id}\n${t("passwordLabel")}: ${created.password}`); setCopied(true); window.setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
   }
 
   async function send(e?: FormEvent, how: Via = via) {
@@ -216,21 +232,23 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   const tabs = (["password", "phone", "email"] as const)
     .filter((m) => methods && (m === "password" ? !!methods.password : m === "phone" ? phoneReady : methods.email))
     .filter((m) => !bind || (open.channel === "password" ? m === "password" : m !== "password"));
+  // 正在一键建号时不能关：关了就看不到自动生成的密码了
+  const quickBusy = quick && !created && !error;
   const primaryBtn = "mt-4 w-full rounded-xl bg-gradient-to-r from-[#f6c453] to-[#e755a7] py-3 text-sm font-black text-white shadow-[0_6px_24px_rgba(231,85,167,.35)] disabled:opacity-60";
 
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={bind ? t("bindTitle") : t("authTitle")}>
+    <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={created || quickBusy ? undefined : onClose} role="dialog" aria-modal="true" aria-label={bind ? t("bindTitle") : t("authTitle")}>
       <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#1f1730] to-[#120d19] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_0_60px_rgba(231,85,167,.25)] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#f6c453]/15 blur-3xl" />
         <div className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-[#e755a7]/15 blur-3xl" />
-        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 z-10 text-2xl text-[#756b88] hover:text-white">×</button>
+        <button onClick={onClose} disabled={quickBusy} aria-label="Close" className="absolute right-4 top-3 z-10 text-2xl text-[#756b88] hover:text-white">×</button>
         <div className="relative">
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#3b2d60] sm:hidden" />
           <div className="k24-logo text-2xl font-black tracking-[-.04em]">SunQQ</div>
           <h2 className="mt-3 text-xl font-black text-white">{bind ? t("bindTitle") : t("authTitle")}</h2>
           {!bind && <p className="mt-1 text-sm font-bold text-[#f6c453]"><SunMark /> {t("authSubServer")}</p>}
 
-          {methods === undefined && <div className="mt-6 h-28 animate-pulse rounded-2xl bg-[#17131f]" />}
+          {(methods === undefined || quickBusy) && <div className="mt-6 h-28 animate-pulse rounded-2xl bg-[#17131f]" />}
           {methods !== undefined && !formReady && !methods?.googleClientId && (
             <p className="mt-6 rounded-xl border border-[#3b2d60] bg-[#0f0b15] p-4 text-sm text-[#aaa0bf]">{methods === null ? t("netError") : t("loginUnavailable")}</p>
           )}
@@ -250,7 +268,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
             </div>
           )}
 
-          {!created && step === "enter" && formReady && open.channel !== "google" && (
+          {!created && !quickBusy && step === "enter" && formReady && open.channel !== "google" && (
             <>
               {tabs.length > 1 && (
                 <div className={`mt-5 grid rounded-xl bg-[#0f0b15] p-1 ${tabs.length === 3 ? "grid-cols-3" : "grid-cols-2"}`} role="tablist">
