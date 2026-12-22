@@ -949,7 +949,10 @@
       "low": "Easy",
       "mid": "Medium",
       "high": "Hard"
-    }
+    },
+    "demoPull": "Pull back",
+    "demoRelease": "Let go!",
+    "demoSlide": "Slide to move the striker"
   },
   "party": {
     "battle": "Friends Battle",

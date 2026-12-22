@@ -19,4 +19,5 @@ void startGame({
   backgroundColor: '#17303f',
   scenes: [BootScene, MenuScene, GameScene, PauseScene, PartyScene],
   resizable: ['Menu'],
+  windowEvents: false,
 });
