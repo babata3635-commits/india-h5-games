@@ -158,6 +158,9 @@ function loadMeta(id: string) {
   win.fbq = n;
   win._fbq ??= n;
   addScript("https://connect.facebook.net/en_US/fbevents.js");
+  // 关掉 Meta 的"自动事件"（自动记按钮点击、页面元数据）：它们不经过 pixelEvent，
+  // 会在竞猜页面上照样发出去。我们要的事件都是手动发的，不受影响。必须在 init 之前设置。
+  win.fbq("set", "autoConfig", false, id);
   win.fbq("init", id);
 }
 
