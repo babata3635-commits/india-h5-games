@@ -206,12 +206,13 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     if (guest || modalOpen) return;
     setHit(null);
     settle(true);
-  }, [guest, modalOpen, settle]);
+    if (adAfterGate.current) { adAfterGate.current = false; tryAd("over"); }
+  }, [guest, modalOpen, settle, tryAd]);
   useEffect(() => () => settle(false), [game.slug, settle]);
   const onGameOver = useCallback(() => {
     track("game_over", { game: game.slug });
     recordRoundDone();
-    window.setTimeout(() => { if (gatedRef.current) adAfterGate.current = true; else tryAd("over"); }, 1200); // 让结算画面先出来
+    window.setTimeout(() => { if (gatedRef.current || (!guestRef.current && modalRef.current)) adAfterGate.current = true; else tryAd("over"); }, 1200); // 让结算画面先出来
   }, [tryAd, game.slug]);
 
   const onStep = useCallback((s: PlayStep) => recordStep(game.slug, s), [game.slug]);
