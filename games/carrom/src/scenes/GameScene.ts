@@ -20,7 +20,7 @@ import {
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
-import { SOLO_PARAMS, chooseShot, hintShot } from '../logic/ai';
+import { chooseShot, hintShot, soloOpts } from '../logic/ai';
 import { applyResult, rankOf, resultOf, rivalFor } from '../logic/career';
 import { BASE_X_MAX, BASE_X_MIN, MIN_POWER, POCKETS, STRIKER_ID } from '../logic/physics';
 import {
@@ -1239,11 +1239,12 @@ export class GameScene extends Phaser.Scene {
     this.aiSliding = true;
     this.refresh();
     const lead = this.s.players[this.opp].bag.length - this.s.players[this.me].bag.length;
-    const choice = chooseShot(this.s, this.s.players[this.opp].level ?? 'normal', {
+    const level = this.s.players[this.opp].level ?? 'normal';
+    // 高档试算多：慢手机上给到 500ms，别因为超时只算了一半而变弱
+    const choice = chooseShot(this.s, level, {
       seed: this.s.shotNo,
-      maxMs: 300,
-      lead,
-      params: SOLO_PARAMS[this.s.players[this.opp].level ?? 'normal'],
+      maxMs: 500,
+      ...soloOpts(level, lead),
     });
     const st = this.s.board.discs[STRIKER_ID]!;
     const from = st.x;
