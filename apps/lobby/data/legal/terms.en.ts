@@ -9,7 +9,7 @@ const terms: LegalDoc = {
       id: "about",
       title: "1. About these Terms",
       body: [
-        "SunQQ (the \"Platform\") is operated by **{{COMPANY}}**, a company registered in India with its registered office at {{ADDRESS}} (\"we\", \"us\", \"our\").",
+        "SunQQ (the \"Platform\") is operated by **{{COMPANY}}**, a limited liability company registered in the United States with its principal office at {{ADDRESS}} (\"we\", \"us\", \"our\").",
         "By creating an account, logging in as a guest, redeeming a Game Key, making a purchase or playing any game on the Platform, you agree to these Terms of Service and to our Privacy Policy. If you do not agree, please do not use the Platform.",
         "These Terms are an electronic record under the Information Technology Act, 2000 and the rules made under it, and do not need a physical or digital signature.",
       ],

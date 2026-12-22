@@ -74,6 +74,14 @@ describe("pixel events before the config arrives", () => {
     expect(sent()).toEqual(["PageView", "ViewContent"]);
   });
 
+  it("turns off Meta automatic events before init (they would also fire on prediction pages)", async () => {
+    const { m } = await setup();
+    m.initPixels(on);
+    const q = ((window as unknown as { fbq: { queue: unknown[][] } }).fbq.queue).map((e) => e.slice(0, 3));
+    expect(q[0]).toEqual(["set", "autoConfig", false]);
+    expect(q[1]).toEqual(["init", "1234567890"]);
+  });
+
   it("sends nothing when tracking is off", async () => {
     const { m, sent } = await setup();
     m.track("game_start", { game: "carrom" });

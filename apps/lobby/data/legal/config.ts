@@ -6,9 +6,9 @@ export const LEGAL_DRAFT = true;
 
 export const LEGAL_VALUES = {
   /** 运营主体的法定名称，例如 "XYZ Games Private Limited" */
-  COMPANY: "[COMPANY LEGAL NAME]",
-  /** 公司注册地址 */
-  ADDRESS: "[REGISTERED OFFICE ADDRESS, INDIA]",
+  COMPANY: "Sunshine Robotics Technology LLC",
+  /** 公司注册/总部地址（用户 12-22 给的 Organization Address） */
+  ADDRESS: "3190 Bonita Road 156, Chula Vista, CA 91910, USA",
   /** 公司注册号（CIN）或其他登记号 */
   CIN: "[CIN / REGISTRATION NUMBER]",
   /** 客服邮箱 */
