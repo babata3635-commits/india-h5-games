@@ -41,6 +41,12 @@ export interface ProgressPayload {
   /** 可选：玩家累计已通过的关卡数（有关卡的游戏报，大厅的游客试玩限制用） */
   cleared?: number;
 }
+/** 新玩家走到了哪一步（只做统计）：play 开始第一局，move1 / move5 自己走完第 1 / 5 步 */
+export const PLAY_STEPS = ['play', 'move1', 'move5'] as const;
+export type PlayStep = (typeof PLAY_STEPS)[number];
+export interface StepPayload {
+  step: PlayStep;
+}
 
 // 大厅 → 游戏
 export interface InitResult {
@@ -85,6 +91,7 @@ export type GameToHostType =
   | 'spend'
   | 'progress'
   | 'gameOver'
+  | 'step'
   | 'round'
   | 'reveal'
   | 'openRedeem'

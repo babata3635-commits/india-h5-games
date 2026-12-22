@@ -3,21 +3,21 @@
 // component games are no longer part of the catalog but stay supported.
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import type { ProgressPayload, SpendPrompt } from "@khelo/sun-sdk";
+import type { PlayStep, ProgressPayload, SpendPrompt } from "@khelo/sun-sdk";
 const Game2048 = dynamic(() => import("@/components/games/Game2048"), { ssr: false });
 const SuperSixCricket = dynamic(() => import("@/components/games/SuperSixCricket"), { ssr: false, loading: () => <div className="grid aspect-[3/4] w-full place-items-center text-sm text-white/70">Loading…</div> });
 const SuperOverPredictor = dynamic(() => import("@/components/games/SuperOverPredictor"), { ssr: false, loading: () => <div className="grid aspect-[3/4] w-full place-items-center text-sm text-white/70">Loading…</div> });
 
 const SunGameFrame = dynamic(() => import("@/components/SunGameFrame"), { ssr: false });
 
-type Props = { component?: string; iframeUrl?: string; devUrl?: string; sdkGameId?: string; title: string; onLoad?: () => void; onProgress?: (p: ProgressPayload) => void; onGameOver?: (p: ProgressPayload) => void; onOutOfSun?: (prompt: SpendPrompt | null) => Promise<boolean> | null; paused?: boolean };
+type Props = { component?: string; iframeUrl?: string; devUrl?: string; sdkGameId?: string; title: string; onLoad?: () => void; onProgress?: (p: ProgressPayload) => void; onGameOver?: (p: ProgressPayload) => void; onStep?: (step: PlayStep) => void; onOutOfSun?: (prompt: SpendPrompt | null) => Promise<boolean> | null; paused?: boolean };
 
-export default function GameRenderer({ component, iframeUrl, devUrl, sdkGameId, title, onLoad, onProgress, onGameOver, onOutOfSun, paused }: Props) {
+export default function GameRenderer({ component, iframeUrl, devUrl, sdkGameId, title, onLoad, onProgress, onGameOver, onStep, onOutOfSun, paused }: Props) {
   if (component === "super-six-cricket") return <SuperSixCricket />;
   if (component === "super-over-predictor") return <SuperOverPredictor />;
   if (component === "2048") return <Game2048 />;
   // 自研游戏：通过阳光 SDK 和大厅通信
-  if (sdkGameId && iframeUrl) return <SunGameFrame gameId={sdkGameId} iframeUrl={iframeUrl} devUrl={devUrl} title={title} onLoad={onLoad} onProgress={onProgress} onGameOver={onGameOver} onOutOfSun={onOutOfSun} paused={paused} />;
+  if (sdkGameId && iframeUrl) return <SunGameFrame gameId={sdkGameId} iframeUrl={iframeUrl} devUrl={devUrl} title={title} onLoad={onLoad} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} paused={paused} />;
   return <ExternalFrame title={title} src={iframeUrl} onLoad={onLoad} />;
 }
 

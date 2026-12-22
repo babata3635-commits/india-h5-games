@@ -4,7 +4,7 @@
 // 游戏只报"要买什么道具"，价格由钱包后端决定，确认弹窗和余额不足引导都在大厅完成。
 // 它取代了原来的 GameBridge.tsx + khelo-bridge.js（那一版由游戏自己报 Sun 数额）。
 import { useEffect, useRef } from "react";
-import { SunHost, iframeChannel, type ProgressPayload, type SpendPrompt } from "@khelo/sun-sdk";
+import { SunHost, iframeChannel, type PlayStep, type ProgressPayload, type SpendPrompt } from "@khelo/sun-sdk";
 import { useI18n } from "@/lib/i18n";
 import { getBalance, useStore } from "@/lib/store";
 import { saveScope } from "@/lib/save-scope";
@@ -16,6 +16,8 @@ type Props = {
   onProgress?: (p: ProgressPayload) => void;
   /** 一局结束（弹窗广告用） */
   onGameOver?: (p: ProgressPayload) => void;
+  /** 新玩家走到了哪一步（统计用） */
+  onStep?: (step: PlayStep) => void;
   /**
    * 要花 Sun 但余额不够（prompt 有值）、或游戏要打开兑换窗口（prompt 为 null）时先问大厅。
    * 返回 null = 照常弹兑换窗口；返回 Promise = 大厅自己处理（游客：挡住要求注册），
@@ -32,7 +34,7 @@ function scopeWithToken(): string {
   return (/^v\d+\.[^.]+\./.test(tok) ? "t:" : "n:") + saveScope();
 }
 
-export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, onGameOver, onOutOfSun, paused = false }: Props) {
+export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, onGameOver, onStep, onOutOfSun, paused = false }: Props) {
   const ui = useUI();
   const { lang } = useI18n();
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -49,6 +51,8 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   onProgressRef.current = onProgress;
   const onGameOverRef = useRef(onGameOver);
   onGameOverRef.current = onGameOver;
+  const onStepRef = useRef(onStep);
+  onStepRef.current = onStep;
   const onOutOfSunRef = useRef(onOutOfSun);
   onOutOfSunRef.current = onOutOfSun;
   // 换了账号（登录、登出、注册别的号）就重新加载游戏，让游戏读新账号自己的存档
@@ -87,6 +91,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
       },
       onProgress: (p) => onProgressRef.current?.(p),
       onGameOver: (p) => { onProgressRef.current?.(p); onGameOverRef.current?.(p); },
+      onStep: (s) => onStepRef.current?.(s),
       onError: (e) => console.warn("[khelo24] SunHost error", e),
     });
     hostRef.current = host;

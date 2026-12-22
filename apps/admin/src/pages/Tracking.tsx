@@ -44,6 +44,11 @@ const istDay = (offsetDays = 0) =>
 const COLS: { key: string; name: string; value?: boolean }[] = [
   { key: 'first_open', name: '新访客' },
   { key: 'game_start', name: '开局' },
+  { key: 'howto_done', name: '关掉说明' },
+  { key: 'step_play', name: '开始第一局' },
+  { key: 'step_move1', name: '第1杆' },
+  { key: 'step_move5', name: '第5杆' },
+  { key: 'game_over', name: '玩完局数' },
   { key: 'engaged', name: '玩满3局' },
   { key: 'sign_up', name: '注册' },
   { key: 'redeem', name: '兑换次数' },

@@ -34,17 +34,21 @@ https://sunqq.app/game/chakka?utm_source=facebook&utm_medium=paid_social&utm_cam
 
 ## 记了哪些事件
 
-| 事件                              | 谁记              | Meta                       | TikTok               | GA4 / Google Ads                 | 服务端回传 |
-| --------------------------------- | ----------------- | -------------------------- | -------------------- | -------------------------------- | ---------- |
-| 页面浏览                          | 大厅              | PageView                   | page                 | page_view                        | —          |
-| first_open 新访客（每台设备一次） | 大厅              | —                          | —                    | —                                | —          |
-| game_start 开局                   | 大厅              | ViewContent                | ViewContent          | game_start                       | —          |
-| game_over 一局结束                | 大厅              | —                          | —                    | level_end                        | —          |
-| engaged 玩满 3 局                 | 大厅              | PlayedThreeGames（自定义） | —                    | engaged_player + Ads 转化        | ✅         |
-| share 分享                        | 大厅              | Share（自定义）            | —                    | share                            | —          |
-| sign_up 注册/游客升级             | **服务端** + 像素 | CompleteRegistration       | CompleteRegistration | sign_up + Ads 转化               | ✅         |
-| redeem 兑换 Key                   | **服务端** + 像素 | RedeemKey（自定义）        | SubmitForm           | earn_virtual_currency + Ads 转化 | ✅         |
+| 事件                                              | 谁记              | Meta                       | TikTok               | GA4 / Google Ads                 | 服务端回传 |
+| ------------------------------------------------- | ----------------- | -------------------------- | -------------------- | -------------------------------- | ---------- |
+| 页面浏览                                          | 大厅              | PageView                   | page                 | page_view                        | —          |
+| first_open 新访客（每台设备一次）                 | 大厅              | —                          | —                    | —                                | —          |
+| game_start 开局                                   | 大厅              | ViewContent                | ViewContent          | game_start                       | —          |
+| game_over 一局结束                                | 大厅              | —                          | —                    | level_end                        | —          |
+| howto_done 关掉玩法说明（新玩家）                 | 大厅              | —                          | —                    | —                                | —          |
+| step_play 开始第一局（新玩家）                    | 大厅              | —                          | —                    | —                                | —          |
+| step_move1 / step_move5 走完第 1 / 5 步（新玩家） | 大厅              | —                          | —                    | —                                | —          |
+| engaged 玩满 3 局                                 | 大厅              | PlayedThreeGames（自定义） | —                    | engaged_player + Ads 转化        | ✅         |
+| share 分享                                        | 大厅              | Share（自定义）            | —                    | share                            | —          |
+| sign_up 注册/游客升级                             | **服务端** + 像素 | CompleteRegistration       | CompleteRegistration | sign_up + Ads 转化               | ✅         |
+| redeem 兑换 Key                                   | **服务端** + 像素 | RedeemKey（自定义）        | SubmitForm           | earn_virtual_currency + Ads 转化 | ✅         |
 
+- 新玩家漏斗（howto_done → step_play → step_move1 → step_move5）只统计每台设备第一款打开的游戏，每步一次，只进自己的报表，不发广告平台。step_* 目前只有克朗棋报。
 - 像素和服务端回传用同一个事件 ID（注册 `signup-<账号ID>`，兑换 `redeem-<兑换编号>`），平台自动去重。
 - 回传给平台的用户标识是账号 ID 的 SHA-256、IP、浏览器 UA、点击 ID（fbc/ttclid）和像素 cookie（_fbp/_ga/_ttp）；不发昵称、手机号、邮箱、余额。
 - **竞猜游戏（Prediction 分类）页面不发任何像素事件**，避免广告账户被判成博彩站。

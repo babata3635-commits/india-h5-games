@@ -17,6 +17,11 @@ export const CLIENT_EVENTS = [
   'first_open',
   'game_start',
   'game_over',
+  // 新玩家漏斗（每台设备一次，见 apps/lobby/lib/play-steps.ts）
+  'howto_done',
+  'step_play',
+  'step_move1',
+  'step_move5',
   'engaged',
   'share',
   'login',
