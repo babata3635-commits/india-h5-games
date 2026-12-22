@@ -206,77 +206,80 @@ export function TaskSettings({ conn }: PageProps) {
               />{' '}
               游客也能看视频领奖励（不勾 = 先注册才能领）
             </label>
-            <table>
-              <thead>
-                <tr>
-                  <th>标题</th>
-                  <th>视频地址（https，mp4）</th>
-                  <th>时长（秒）</th>
-                  <th>封面（可空）</th>
-                  <th>看完跳转（可空）</th>
-                  <th>启用</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {t.videos.map((v, i) => (
-                  <tr key={v.id}>
-                    <td>
-                      <input
-                        value={v.title}
-                        onChange={(e) => setVideo(i, { title: e.target.value })}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        value={v.url}
-                        onChange={(e) => setVideo(i, { url: e.target.value.trim() })}
-                        onBlur={() => void detect(v.id, v.url)}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        inputMode="numeric"
-                        style={{ width: 70 }}
-                        value={v.sec}
-                        onChange={(e) => setVideo(i, { sec: num(e.target.value) })}
-                      />
-                      <span className="muted small">
-                        {v.sec >= t.videoMinSec ? fmt(t.videoReward) : fmt(t.videoShortReward)} Sun
-                      </span>
-                    </td>
-                    <td>
-                      <input
-                        value={v.poster}
-                        onChange={(e) => setVideo(i, { poster: e.target.value.trim() })}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        value={v.link}
-                        onChange={(e) => setVideo(i, { link: e.target.value.trim() })}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="checkbox"
-                        checked={v.enabled}
-                        onChange={(e) => setVideo(i, { enabled: e.target.checked })}
-                      />
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="link"
-                        onClick={() => setT({ ...t, videos: t.videos.filter((_, j) => j !== i) })}
-                      >
-                        删除
-                      </button>
-                    </td>
+            <div style={{ overflowX: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>标题</th>
+                    <th>视频地址（https，mp4）</th>
+                    <th>时长（秒）</th>
+                    <th>封面（可空）</th>
+                    <th>看完跳转（可空）</th>
+                    <th>启用</th>
+                    <th />
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {t.videos.map((v, i) => (
+                    <tr key={v.id}>
+                      <td>
+                        <input
+                          value={v.title}
+                          onChange={(e) => setVideo(i, { title: e.target.value })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          value={v.url}
+                          onChange={(e) => setVideo(i, { url: e.target.value.trim() })}
+                          onBlur={() => void detect(v.id, v.url)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          inputMode="numeric"
+                          style={{ width: 70 }}
+                          value={v.sec}
+                          onChange={(e) => setVideo(i, { sec: num(e.target.value) })}
+                        />
+                        <span className="muted small">
+                          {v.sec >= t.videoMinSec ? fmt(t.videoReward) : fmt(t.videoShortReward)}{' '}
+                          Sun
+                        </span>
+                      </td>
+                      <td>
+                        <input
+                          value={v.poster}
+                          onChange={(e) => setVideo(i, { poster: e.target.value.trim() })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          value={v.link}
+                          onChange={(e) => setVideo(i, { link: e.target.value.trim() })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={v.enabled}
+                          onChange={(e) => setVideo(i, { enabled: e.target.checked })}
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="link"
+                          onClick={() => setT({ ...t, videos: t.videos.filter((_, j) => j !== i) })}
+                        >
+                          删除
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <button
               type="button"
               onClick={() =>
@@ -300,8 +303,8 @@ export function TaskSettings({ conn }: PageProps) {
               + 加一个视频
             </button>
             <p className="muted small">
-              任意尺寸都行：竖版、横版、方形都按原比例完整显示，不裁切。建议 H.264 MP4、35–60 秒、5
-              MB 左右。按顺序轮着放，同一个人先放没看过的。
+              任意尺寸都行：竖版、横版、方形都按原比例完整显示，不裁切。建议 H.264 MP4、5 MB
+              左右，填好地址会自动识别时长。按顺序轮着放，同一个人先放没看过的。
             </p>
           </section>
 
