@@ -38,7 +38,7 @@ import {
   type RoundBtn,
 } from './art';
 import { buildAmbient } from './ambient';
-import { LAYOUT, chapterLoaded, loadChapter, type Piece } from './assets';
+import { LAYOUT, chapterLoaded, loadChapter, releaseChapters, type Piece } from './assets';
 import { playDialog, storyLines } from './dialog';
 import { Finger } from './finger';
 import { Hud } from './hud';
@@ -124,6 +124,7 @@ export class VenueScene extends Phaser.Scene {
       this.buildWorld();
       this.makeTitle();
       this.makeCard();
+      releaseChapters(this, this.chapter);
       this.refreshButtons();
       this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tick() });
       reportProgress();
@@ -1040,6 +1041,8 @@ export class VenueScene extends Phaser.Scene {
     this.makeTitle();
     this.makeCard();
     this.hud.sync(false);
+    // 幕布还合着，上一章的画面已经拆掉：这时释放它的图
+    releaseChapters(this, next);
     this.tweens.add({
       targets: card,
       scale: 0,

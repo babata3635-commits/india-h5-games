@@ -76,3 +76,25 @@ export function loadChapter(scene: Phaser.Scene, ch: number, done: () => void) {
   scene.load.once(Phaser.Loader.Events.COMPLETE, done);
   scene.load.start();
 }
+
+/**
+ * 释放 keep 以外各章的背景和装修图集（每章解码后约 16MB，全留着低配手机吃不消）。
+ * 再次进入时重新加载，走浏览器缓存。还被画面上的物体引用的先不动，免得渲染时报错，下次换章再放。
+ */
+export function releaseChapters(scene: Phaser.Scene, keep: number) {
+  const used = new Set<string>();
+  const walk = (list: Phaser.GameObjects.GameObject[]) => {
+    for (const o of list) {
+      const key = (o as Phaser.GameObjects.Image).texture?.key;
+      if (key) used.add(key);
+      if (o instanceof Phaser.GameObjects.Container) walk(o.list);
+    }
+  };
+  walk(scene.children.list);
+  for (const ch of Object.keys(LAYOUT.chapters)) {
+    if (Number(ch) === keep) continue;
+    for (const key of [`venue_${ch}`, `c${ch}`]) {
+      if (scene.textures.exists(key) && !used.has(key)) scene.textures.remove(key);
+    }
+  }
+}
