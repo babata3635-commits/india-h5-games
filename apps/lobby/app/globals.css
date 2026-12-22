@@ -23,7 +23,7 @@ button,input { font:inherit; }
 .k24-hero-stage:hover .k24-hero-bar { animation-play-state: paused; }
 /* Top 5 的大号描边名次 */
 .k24-rank { font-style:italic; font-weight:900; line-height:.8; color:transparent; -webkit-text-stroke:2px #ffc93c; text-shadow:0 0 22px rgba(255,201,60,.35); }
-.k24-rank-1 { color:#ffc93c; -webkit-text-stroke:0; }
+/* 名次 1–5 统一样式（用户 12-22：原来 1 实心、2–5 空心不统一；用户要都用空心） */
 /* VIP 徽章动效（VIP3 起）。系统开了"减少动态"时静止。 */
 @keyframes vip-sheen { 0%,55% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(110px) skewX(-20deg); } }
 .vip-sheen { animation: vip-sheen 2.8s ease-in-out infinite; }

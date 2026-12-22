@@ -9,7 +9,7 @@ import { recordPlay } from "@/lib/store";
 import { SunIcon } from "@/components/GameCard";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 import { HeroRecordBoard } from "@/components/RecordBoardSlots";
-import { FEATURED_SLUGS, HERO_HIDDEN_SLUGS, featuredFirst, isNewGame } from "@/lib/game-art";
+import { HERO_HIDDEN_SLUGS, featuredFirst, isNewGame } from "@/lib/game-art";
 
 type Slide = {
   key: string;
@@ -30,39 +30,6 @@ type Slide = {
 const DURATION = 5500;
 
 /** 活动横幅的插画：Key 换阳光 */
-function KeyArt() {
-  return (
-    <svg viewBox="0 0 400 300" className="h-full w-full" aria-hidden>
-      <defs>
-        <radialGradient id="ka-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#ff6ec7" stopOpacity=".6" /><stop offset="1" stopColor="#ff6ec7" stopOpacity="0" /></radialGradient>
-        <linearGradient id="ka-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff2b0" /><stop offset=".5" stopColor="#ffc93d" /><stop offset="1" stopColor="#f08a1c" /></linearGradient>
-        <linearGradient id="ka-card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7c3bd6" /><stop offset="1" stopColor="#ff8a1f" /></linearGradient>
-      </defs>
-      <circle cx="230" cy="150" r="150" fill="url(#ka-glow)" />
-      <g transform="rotate(-10 230 150)">
-        <rect x="120" y="78" width="220" height="140" rx="18" fill="url(#ka-card)" stroke="#2a0f3d" strokeWidth="5" />
-        <rect x="120" y="104" width="220" height="26" fill="#2a0f3d" opacity=".55" />
-        <rect x="140" y="150" width="96" height="12" rx="6" fill="#fff" opacity=".85" />
-        <rect x="140" y="172" width="150" height="10" rx="5" fill="#fff" opacity=".45" />
-        <rect x="140" y="190" width="60" height="10" rx="5" fill="#fff" opacity=".45" />
-      </g>
-      <g transform="rotate(28 250 170)" stroke="#5a2a00" strokeWidth="5" strokeLinejoin="round">
-        <path d="M262 160h92v18h-14v16h-18v-16h-14v16h-18v-16h-28z" fill="url(#ka-gold)" />
-        <circle cx="232" cy="169" r="38" fill="url(#ka-gold)" />
-        <circle cx="222" cy="169" r="12" fill="#2a0f3d" />
-      </g>
-      {[[108, 62, 20], [338, 232, 24], [92, 222, 15]].map(([x, y, r]) => (
-        <g key={`${x}`} stroke="#5a2a00" strokeWidth="3.5">
-          <circle cx={x} cy={y} r={r} fill="url(#ka-gold)" />
-          <circle cx={x} cy={y} r={r * 0.45} fill="#fff6c8" stroke="none" />
-        </g>
-      ))}
-      {[[70, 130], [360, 90], [300, 40], [180, 258]].map(([x, y]) => <path key={`${x}`} d={`M${x} ${y - 9}l3 6 6 3-6 3-3 6-3-6-6-3 6-3z`} fill="#fff" opacity=".9" />)}
-    </svg>
-  );
-}
-
-/** 活动横幅的插画：首充阳光堆 */
 function CoinArt() {
   const coin = (x: number, y: number, r: number, k: string) => (
     <g key={k} stroke="#6b3200" strokeWidth="4">
@@ -116,13 +83,10 @@ export default function HeroBanner() {
   });
   const originals = featuredFirst(forShell(allGames, inApp).filter((g) => g.exclusive && g.banner && !HERO_HIDDEN_SLUGS.includes(g.slug))).map(gameSlide);
   const promos: Slide[] = [
-    { key: "drama", badge: t("heroDramaBadge"), title: t("heroDramaTitle"), sub: t("heroDramaSub"), cta: t("heroDramaCta"), href: "/recharge#redeem", glow: "#ff6ec7", bg: "linear-gradient(120deg,#2a0f3d 0%,#5a1f6e 50%,#1a0f2b 100%)", art: <KeyArt /> },
     { key: "first", badge: t("heroFirstBadge"), title: t("heroFirstTitle"), sub: t("heroFirstSub"), cta: t("heroFirstCta"), href: "/recharge", glow: "#ffc93c", bg: "linear-gradient(120deg,#3a1f0c 0%,#7a2f3a 50%,#1d2b53 100%)", art: <CoinArt /> },
   ];
-  // 自研游戏在前，短剧 Key 活动插在第二张之后，首充放最后
-  // 主推游戏连续排在最前，短剧 Key 活动插在前三张后面（主推多于 3 款时不把活动挤到太后）
-  const lead = Math.min(3, Math.max(2, FEATURED_SLUGS.length));
-  const slides: Slide[] = [...originals.slice(0, lead), promos[0], ...originals.slice(lead), ...(PAY_ENABLED ? [promos[1]] : [])];
+  // 12-22 用户：首页的 Key 兑换海报下掉（兑换只留在个人中心）
+  const slides: Slide[] = [...originals, ...(PAY_ENABLED ? [promos[0]] : [])];
   const n = slides.length;
   const go = (d: number) => setIndex((i) => (i + d + n) % n);
 

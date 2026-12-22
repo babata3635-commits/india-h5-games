@@ -15,6 +15,7 @@ import { setMusicOn, useMusicOff } from "@/lib/music";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 import { SunMark } from "@/components/SunMark";
 import SunBucket from "@/components/SunBucket";
+import { compactSun } from "@/lib/compact-sun";
 
 const STYLES = `
 .k24-logo{background:linear-gradient(90deg,#ffc93c,#ff6ec7,#7c5cff,#38e1ff,#ffc93c);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(255,110,199,.45))}
@@ -24,7 +25,7 @@ const STYLES = `
 @keyframes k24-shine{60%,100%{transform:translateX(120%)}}
 `;
 
-function SearchBox({ className = "" }: { className?: string }) {
+function SearchBox({ className = "", autoFocus = false }: { className?: string; autoFocus?: boolean }) {
   const { t, href } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
@@ -45,7 +46,7 @@ function SearchBox({ className = "" }: { className?: string }) {
   return (
     <form onSubmit={submit} className={`flex items-center gap-2 rounded-full border border-[#2f4a82] bg-[#14234a] px-4 focus-within:border-[#ff8a1f] ${className}`}>
       <span className="text-[#ffc93c]">⌕</span>
-      <input aria-label="Search games" value={q} onChange={(e) => change(e.target.value)} placeholder={t("search")} className="w-full bg-transparent py-2 text-sm text-white outline-none placeholder:text-[#7183ad]" />
+      <input autoFocus={autoFocus} aria-label="Search games" value={q} onChange={(e) => change(e.target.value)} placeholder={t("search")} className="w-full bg-transparent py-2 text-sm text-white outline-none placeholder:text-[#7183ad]" />
     </form>
   );
 }
@@ -75,6 +76,17 @@ export default function PortalHeader() {
   const current = LANGS.find((l) => l.id === lang) || LANGS[0];
   // 游戏页手机端不要搜索那一行（游戏框上方放广告栏），把位置让给游戏
   const onGamePage = /^(\/hi)?\/game\//.test(usePathname() || "");
+  // 手机端搜索收成一个图标，点开才展开搜索框（网址里带了搜索词时默认展开）
+  const [searchOpen, setSearchOpen] = useState(false);
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("q")) setSearchOpen(true); }, []);
+
+  // 钱包余额胶囊。wide：手机第二行，占满半行，数字写全
+  const wallet = (wide = false) => (
+    <div className={`flex min-w-0 items-center rounded-full border border-[#2f4a82] bg-[#14234a] p-1 ${wide ? "h-[38px] flex-1 justify-between" : ""}`}>
+      <span className={`min-w-0 px-2 text-xs font-black text-[#ffc93c] sm:px-3 ${wide ? "whitespace-nowrap text-sm" : "truncate"}`} title={t("sunValue")}><SunMark /> <span data-testid={wide ? "header-balance-m" : "header-balance"} title={balance.toLocaleString("en-IN")}>{compactSun(balance)}</span></span>
+      {PAY_ENABLED && <Link href="/recharge" className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-2.5 py-1 text-[11px] font-black text-white sm:px-3" aria-label={t("recharge")}><span className="sm:hidden">+</span><span className="hidden sm:inline">{t("recharge")}</span></Link>}
+    </div>
+  );
 
   // 手机上页头已经很挤，音乐按钮放到搜索框那一行
   const muteBtn = (
@@ -94,17 +106,23 @@ export default function PortalHeader() {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <Link href={href("/")} className="flex shrink-0 items-center gap-2">
           <img src="/icons/icon.svg" alt="" width={38} height={38} className="h-[38px] w-[38px] drop-shadow-[0_0_9px_rgba(155,92,255,.85)]" />
-          <span className="k24-logo hidden text-xl font-black tracking-[-.04em] sm:block">SunQQ</span>
+          {/* 手机首页等页面也显示 SunQQ 字样（12-22 用户要求）；游戏页手机端只放图标，把位置给阳光桶和余额 */}
+          <span className={`k24-logo text-xl font-black tracking-[-.04em] ${onGamePage ? "hidden sm:block" : ""}`}>SunQQ</span>
         </Link>
         <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
         <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <SunBucket />
-          <div className="flex min-w-0 items-center rounded-full border border-[#2f4a82] bg-[#14234a] p-1">
-            <span className="min-w-0 truncate px-2 text-xs font-black text-[#ffc93c] sm:px-3" title={t("sunValue")}><SunMark /> <span data-testid="header-balance">{balance.toLocaleString("en-IN")}</span></span>
-            {PAY_ENABLED && <Link href="/recharge" className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-2.5 py-1 text-[11px] font-black text-white sm:px-3" aria-label={t("recharge")}><span className="sm:hidden">+</span><span className="hidden sm:inline">{t("recharge")}</span></Link>}
+          {/* 电脑端（和手机游戏页）阳光桶、余额在第一行；手机其他页面在第二行，各占一半 */}
+          <div className={`min-w-0 items-center gap-1.5 sm:gap-2 ${onGamePage ? "flex" : "hidden md:flex"}`}>
+            <SunBucket />
+            {wallet()}
           </div>
+          {!onGamePage && (
+            <button type="button" onClick={() => setSearchOpen((o) => !o)} aria-expanded={searchOpen} aria-label={t("search")} data-testid="search-toggle" className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border md:hidden ${searchOpen ? "border-[#ffc93c]/70 text-[#ffc93c]" : "border-[#2f4a82] text-[#dbe3f4]"}`}>
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+            </button>
+          )}
           {/* 顶部 Key 兑换按钮已去掉：兑换在个人中心和头像菜单里（改版第 9 条）。阳光桶接口好了放在余额旁边 */}
-          <span className="hidden md:block">{muteBtn}</span>
+          <span className={onGamePage ? "hidden md:block" : "block"}>{muteBtn}</span>
           <div ref={langRef} className="relative">
             <button onClick={() => setLangOpen((o) => !o)} className="shrink-0 whitespace-nowrap rounded-full border border-[#2f4a82] px-2.5 py-1.5 text-xs font-bold text-[#dbe3f4]" aria-label="Language"><span className="hidden sm:inline">🌐 </span>{current.short}</button>
             {langOpen && (
@@ -144,7 +162,15 @@ export default function PortalHeader() {
           )}
         </div>
       </div>
-      {!onGamePage && <div className="flex items-center gap-2 px-3 pb-3 md:hidden"><SearchBox className="flex-1" />{muteBtn}</div>}
+      {!onGamePage && (
+        <div className="md:hidden">
+          <div className="flex items-center gap-2 px-3 pb-2.5" data-testid="header-wallet-row">
+            <SunBucket wide />
+            {wallet(true)}
+          </div>
+          {searchOpen && <div className="px-3 pb-3"><SearchBox className="w-full" autoFocus /></div>}
+        </div>
+      )}
     </header>
   );
 }
