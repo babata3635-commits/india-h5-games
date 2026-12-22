@@ -7,6 +7,8 @@ export type AuthOpen = { mode: "login" | "bind"; channel?: "password" | "phone" 
 export type UIContext = {
   openAuth: (opts?: AuthOpen) => void;
   openRedeem: () => void;
+  /** 打开任务大厅（每日登录、看视频、邀请好友） */
+  openTasks: () => void;
   install: () => void;
   toast: (message: string) => void;
   /** 统一扣费确认弹窗（阳光 SDK 用）。true = 玩家确认。 */
@@ -25,6 +27,7 @@ export type UIContext = {
 export const UICtx = createContext<UIContext>({
   openAuth: () => {},
   openRedeem: () => {},
+  openTasks: () => {},
   install: () => {},
   toast: () => {},
   confirmSpend: async () => false,

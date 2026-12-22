@@ -134,6 +134,41 @@ export interface EconomySettings {
   partyXp: boolean;
 }
 
+/** 任务大厅里「看视频」用的一个视频（先用短剧站已有的视频，地址由运营在后台填）。 */
+export interface TaskVideo {
+  id: string;
+  /** 视频文件地址（https，mp4） */
+  url: string;
+  /** 封面图（https，可空） */
+  poster: string;
+  title: string;
+  /** 看完后「去看完整剧」跳转的地址（https，可空） */
+  link: string;
+  enabled: boolean;
+}
+
+/** 任务大厅（docs/contracts/tasks.md）。每日登录的金额在 economy.dailyLogin。 */
+export interface TaskSettings {
+  /** 看一次视频的奖励。0 = 关掉这个任务 */
+  videoReward: number;
+  videoPerDay: number;
+  /** 看满多少秒才能领 */
+  videoMinSec: number;
+  /** 游客也能看视频领奖励（默认不能，推动注册） */
+  videoGuests: boolean;
+  videos: TaskVideo[];
+  /** 邀请一个好友（对方注册并玩满 inviteMinPlays 局）的奖励。0 = 关掉 */
+  inviteReward: number;
+  /** 每人每天最多领几个邀请奖励（超出的留到第二天领） */
+  invitePerDay: number;
+  inviteMinPlays: number;
+  /** 被邀请人账号建立多久之内才能绑定邀请人（防止老账号互刷） */
+  inviteMaxAgeHours: number;
+  /** 双方用过同一个 IP / 同一台设备就不发 */
+  inviteBlockSameIp: boolean;
+  inviteBlockSameDevice: boolean;
+}
+
 export const DEFAULTS = {
   bonus: { guestStart: 10_000, register: 50_000, perIpPerDay: 3 } as BonusSettings,
   economy: {
@@ -152,6 +187,19 @@ export const DEFAULTS = {
     partyFee: false,
     partyXp: false,
   } as EconomySettings,
+  tasks: {
+    videoReward: 20_000,
+    videoPerDay: 5,
+    videoMinSec: 30,
+    videoGuests: false,
+    videos: [],
+    inviteReward: 50_000,
+    invitePerDay: 5,
+    inviteMinPlays: 3,
+    inviteMaxAgeHours: 72,
+    inviteBlockSameIp: true,
+    inviteBlockSameDevice: true,
+  } as TaskSettings,
   ads: {
     enabled: false,
     onEnterGame: true,
@@ -249,6 +297,26 @@ function parseCreatives(list: unknown): AdCreative[] {
   });
 }
 
+function parseVideos(list: unknown): TaskVideo[] {
+  if (!Array.isArray(list) || list.length > 50) throw bad('videos must be a list (max 50)');
+  const seen = new Set<string>();
+  return list.map((c, i) => {
+    const x = (c ?? {}) as Record<string, unknown>;
+    let id = typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) ? x.id : `v${i + 1}`;
+    while (seen.has(id)) id = `${id}-${i + 1}`;
+    seen.add(id);
+    const title = typeof x.title === 'string' ? x.title.trim().slice(0, 80) : '';
+    return {
+      id,
+      url: httpsUrl(x.url, `videos[${i}].url`),
+      poster: httpsUrl(x.poster, `videos[${i}].poster`, true),
+      title,
+      link: httpsUrl(x.link, `videos[${i}].link`, true),
+      enabled: x.enabled === undefined ? true : boolOf(x.enabled, `videos[${i}].enabled`),
+    };
+  });
+}
+
 /** 校验后台提交的设置，返回要存的完整对象。 */
 export function parseSetting(key: SettingKey, v: unknown): Record<string, unknown> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('value must be an object');
@@ -283,6 +351,21 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       feeExempt: [...new Set(list as string[])],
       partyFee: boolOf(o.partyFee, 'partyFee'),
       partyXp: boolOf(o.partyXp, 'partyXp'),
+    };
+  }
+  if (key === 'tasks') {
+    return {
+      videoReward: intIn(o.videoReward, 'videoReward', 0, 10_000_000),
+      videoPerDay: intIn(o.videoPerDay, 'videoPerDay', 0, 100),
+      videoMinSec: intIn(o.videoMinSec, 'videoMinSec', 5, 600),
+      videoGuests: boolOf(o.videoGuests, 'videoGuests'),
+      videos: parseVideos(o.videos),
+      inviteReward: intIn(o.inviteReward, 'inviteReward', 0, 10_000_000),
+      invitePerDay: intIn(o.invitePerDay, 'invitePerDay', 0, 1000),
+      inviteMinPlays: intIn(o.inviteMinPlays, 'inviteMinPlays', 0, 100),
+      inviteMaxAgeHours: intIn(o.inviteMaxAgeHours, 'inviteMaxAgeHours', 1, 24 * 90),
+      inviteBlockSameIp: boolOf(o.inviteBlockSameIp, 'inviteBlockSameIp'),
+      inviteBlockSameDevice: boolOf(o.inviteBlockSameDevice, 'inviteBlockSameDevice'),
     };
   }
   if (key === 'hype') {

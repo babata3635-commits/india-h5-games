@@ -90,6 +90,16 @@ import { authPartner, issueKey, issueStatus, type PartnerConfig } from './partne
 import { grantBonus } from './bonus';
 import { claimDaily, endPlay, refundPlay, startPlay, walletView } from './economy';
 import {
+  bindInvite,
+  claimDailyTask,
+  claimInvites,
+  claimVideo,
+  cleanDev,
+  startVideo,
+  taskList,
+  touchMarks,
+} from './tasks';
+import {
   SETTING_KEYS,
   getSetting,
   publicAds,
@@ -347,6 +357,8 @@ export function createApp() {
     '/v1/bonus/*',
     '/v1/play/*',
     '/v1/daily/*',
+    '/v1/tasks',
+    '/v1/tasks/*',
   ])
     app.use(p, auth);
 
@@ -597,6 +609,56 @@ export function createApp() {
     const now = Date.now();
     await enforce(c.env.DB, `daily:user:${c.get('userId')}`, 20, 60, now);
     return c.json(await claimDaily(c.env, c.get('userId'), now));
+  });
+
+  // ---------- 任务大厅（docs/contracts/tasks.md） ----------
+
+  /** 任务列表和进度。?dev= 是大厅算的设备摘要（防刷比对用，可省）。 */
+  app.get('/v1/tasks', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    await touchMarks(c.env, userId, ip(c), cleanDev(c.req.query('dev')), now);
+    return c.json(await taskList(c.env, userId, now));
+  });
+
+  app.post('/v1/tasks/daily/claim', async (c) => {
+    const now = Date.now();
+    await enforce(c.env.DB, `daily:user:${c.get('userId')}`, 20, 60, now);
+    return c.json(await claimDailyTask(c.env, c.get('userId'), now));
+  });
+
+  app.post('/v1/tasks/video/start', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const b = await body(c);
+    await enforce(c.env.DB, `task-video:user:${userId}`, 20, 600, now);
+    return c.json(await startVideo(c.env, userId, b.videoId, now));
+  });
+
+  app.post('/v1/tasks/video/claim', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const b = await body(c);
+    await enforce(c.env.DB, `task-claim:user:${userId}`, 30, 60, now);
+    return c.json(await claimVideo(c.env, userId, str(b.watchId, 'watchId', 100), now));
+  });
+
+  /** 新账号绑定邀请人（落地链接带 ?inv=<玩家ID>） */
+  app.post('/v1/tasks/invite/bind', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const b = await body(c);
+    await enforce(c.env.DB, `task-bind:ip:${ip(c)}`, 30, 3600, now);
+    await touchMarks(c.env, userId, ip(c), cleanDev(b.dev), now);
+    return c.json(await bindInvite(c.env, userId, b.code, now));
+  });
+
+  app.post('/v1/tasks/invite/claim', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    await enforce(c.env.DB, `task-claim:user:${userId}`, 30, 60, now);
+    await touchMarks(c.env, userId, ip(c), undefined, now);
+    return c.json(await claimInvites(c.env, userId, now));
   });
 
   // ---------- 开局（收开局费：先阳光桶，后钱包） ----------

@@ -1,0 +1,265 @@
+import { useEffect, useState } from 'react';
+import { api, fmt } from '../api';
+import { Status, useLoad, type PageProps } from './common';
+
+// 任务大厅：看视频、邀请好友的奖励和次数，以及看视频用的视频列表。
+// 存在 sun-api 的 app_settings 表（key = tasks），保存后立即生效。约定见 docs/contracts/tasks.md。
+// 每日登录的金额在「经营参数」页，注册奖励在「运营设置」页。
+
+interface Video {
+  id: string;
+  url: string;
+  poster: string;
+  title: string;
+  link: string;
+  enabled: boolean;
+}
+
+interface Tasks {
+  videoReward: number;
+  videoPerDay: number;
+  videoMinSec: number;
+  videoGuests: boolean;
+  videos: Video[];
+  inviteReward: number;
+  invitePerDay: number;
+  inviteMinPlays: number;
+  inviteMaxAgeHours: number;
+  inviteBlockSameIp: boolean;
+  inviteBlockSameDevice: boolean;
+}
+
+type NumKey = { [K in keyof Tasks]: Tasks[K] extends number ? K : never }[keyof Tasks];
+
+const num = (s: string) => Number(s.replace(/[,_\s]/g, '')) || 0;
+
+function NumField({
+  t,
+  k,
+  label,
+  hint,
+  set,
+}: {
+  t: Tasks;
+  k: NumKey;
+  label: string;
+  hint?: string;
+  set: (t: Tasks) => void;
+}) {
+  return (
+    <label>
+      {label}
+      <input
+        inputMode="numeric"
+        value={fmt(t[k])}
+        onChange={(e) => set({ ...t, [k]: num(e.target.value) })}
+      />
+      {hint && <span className="muted small">{hint}</span>}
+    </label>
+  );
+}
+
+export function TaskSettings({ conn }: PageProps) {
+  const load = useLoad<{ tasks: Tasks }>(conn, '/admin/settings');
+  const [t, setT] = useState<Tasks | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    if (load.data) setT(load.data.tasks);
+  }, [load.data]);
+
+  const setVideo = (i: number, patch: Partial<Video>) =>
+    t && setT({ ...t, videos: t.videos.map((v, j) => (j === i ? { ...v, ...patch } : v)) });
+
+  const save = async () => {
+    if (!t) return;
+    setMsg(null);
+    try {
+      const saved = await api<Tasks>(conn, 'PUT', '/admin/settings/tasks', t);
+      setT(saved);
+      setMsg({ ok: true, text: '已保存，立即生效' });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    }
+  };
+
+  const live = t ? t.videos.filter((v) => v.enabled && v.url).length : 0;
+
+  return (
+    <>
+      <Status {...load} />
+      {t && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+        >
+          <section className="card">
+            <h2>看视频</h2>
+            <p className="muted small">
+              玩家在任务大厅点开视频，看满规定秒数后领奖励（进钱包）。没有启用的视频时，这个任务不显示。
+              {live > 0 ? ` 现在启用 ${live} 个视频。` : ' 现在没有启用的视频。'}
+            </p>
+            <div className="tiles">
+              <NumField
+                t={t}
+                k="videoReward"
+                label="看一次的奖励"
+                hint="Sun，0 = 关闭"
+                set={setT}
+              />
+              <NumField t={t} k="videoPerDay" label="每人每天最多几次" set={setT} />
+              <NumField t={t} k="videoMinSec" label="看满多少秒" hint="秒，5–600" set={setT} />
+            </div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={t.videoGuests}
+                onChange={(e) => setT({ ...t, videoGuests: e.target.checked })}
+              />{' '}
+              游客也能看视频领奖励（不勾 = 先注册才能领）
+            </label>
+            <table>
+              <thead>
+                <tr>
+                  <th>标题</th>
+                  <th>视频地址（https，mp4）</th>
+                  <th>封面（可空）</th>
+                  <th>看完跳转（可空）</th>
+                  <th>启用</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {t.videos.map((v, i) => (
+                  <tr key={v.id}>
+                    <td>
+                      <input
+                        value={v.title}
+                        onChange={(e) => setVideo(i, { title: e.target.value })}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        value={v.url}
+                        onChange={(e) => setVideo(i, { url: e.target.value.trim() })}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        value={v.poster}
+                        onChange={(e) => setVideo(i, { poster: e.target.value.trim() })}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        value={v.link}
+                        onChange={(e) => setVideo(i, { link: e.target.value.trim() })}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={v.enabled}
+                        onChange={(e) => setVideo(i, { enabled: e.target.checked })}
+                      />
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => setT({ ...t, videos: t.videos.filter((_, j) => j !== i) })}
+                      >
+                        删除
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <button
+              type="button"
+              onClick={() =>
+                setT({
+                  ...t,
+                  videos: [
+                    ...t.videos,
+                    {
+                      id: `v${Date.now().toString(36)}`,
+                      url: '',
+                      poster: '',
+                      title: '',
+                      link: '',
+                      enabled: true,
+                    },
+                  ],
+                })
+              }
+            >
+              + 加一个视频
+            </button>
+            <p className="muted small">
+              任意尺寸都行：竖版、横版、方形都按原比例完整显示，不裁切。建议 H.264 MP4、35–60 秒、5
+              MB 左右。按顺序轮着放，同一个人先放没看过的。
+            </p>
+          </section>
+
+          <section className="card">
+            <h2>邀请好友</h2>
+            <p className="muted small">
+              注册玩家在任务大厅复制邀请链接（带自己的玩家
+              ID）。新账号从链接进来后绑定邀请人，对方注册并玩满规定局数后，邀请人在任务大厅领奖励。双方用过同一个
+              IP 或同一台设备（最近 30 天）就作废。
+            </p>
+            <div className="tiles">
+              <NumField
+                t={t}
+                k="inviteReward"
+                label="邀请一人的奖励"
+                hint="Sun，0 = 关闭"
+                set={setT}
+              />
+              <NumField
+                t={t}
+                k="invitePerDay"
+                label="每人每天最多领几个"
+                hint="多的留到第二天"
+                set={setT}
+              />
+              <NumField t={t} k="inviteMinPlays" label="对方要玩满几局" set={setT} />
+              <NumField
+                t={t}
+                k="inviteMaxAgeHours"
+                label="新账号多少小时内能绑定"
+                hint="防止老账号互刷"
+                set={setT}
+              />
+            </div>
+            <div className="row">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={t.inviteBlockSameIp}
+                  onChange={(e) => setT({ ...t, inviteBlockSameIp: e.target.checked })}
+                />{' '}
+                同 IP 不算
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={t.inviteBlockSameDevice}
+                  onChange={(e) => setT({ ...t, inviteBlockSameDevice: e.target.checked })}
+                />{' '}
+                同设备不算
+              </label>
+            </div>
+            <div className="row">
+              <button type="submit">保存</button>
+              {msg && <span className={msg.ok ? 'ok' : 'error'}>{msg.text}</span>}
+            </div>
+          </section>
+        </form>
+      )}
+    </>
+  );
+}
