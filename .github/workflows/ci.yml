@@ -30,6 +30,9 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # 已下架的演示游戏 Sun Runner 只在测试构建里保留，e2e 拿它当样例
+      NEXT_PUBLIC_DEMO_GAME: 'on'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -51,6 +54,7 @@ jobs:
       SUN_API_E2E: http://127.0.0.1:8787
       # 充值默认关闭；这个任务打开它来测试支付流程
       NEXT_PUBLIC_PAY_ENABLED: 'true'
+      NEXT_PUBLIC_DEMO_GAME: 'on'
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
