@@ -1,0 +1,38 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 44,
+  "version": 2,
+  "difficulty": "normal",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      ".......",
+      "b.....b",
+      ".b.#.b.",
+      "..###..",
+      "..###..",
+      "..b#b..",
+      ".b...b.",
+      "b.....b"
+    ]
+  },
+  "colors": 5,
+  "moves": 28,
+  "goals": [
+    {
+      "type": "crate"
+    }
+  ],
+  "stars": [
+    3300,
+    5300,
+    6400
+  ],
+  "sim": {
+    "bot": "best-move",
+    "runs": 60,
+    "botWinRate": 0.85,
+    "botMedianMoves": 14
+  }
+}

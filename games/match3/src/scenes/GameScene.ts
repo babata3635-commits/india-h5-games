@@ -1,6 +1,18 @@
 import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
-import { burst, confetti, fadeIn, floatText, goto } from '../../../_kit/src/fx';
+import { burst, confetti, fadeIn, floatText, goto, hitStop } from '../../../_kit/src/fx';
+import {
+  ambient,
+  bigWin,
+  comboBanner,
+  comboEdge,
+  flyTo,
+  impact,
+  loseFx,
+  punch,
+  ring,
+  vignette,
+} from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
 import { getParty } from '../../../_kit/src/party';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
@@ -15,7 +27,6 @@ import {
   makePanel,
   popIn,
   spendButton,
-  starRow,
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
@@ -33,7 +44,11 @@ import {
 import { LEVELS, clearedCount, recordWin } from '../levels';
 
 const CELL = 92;
-const TILE_SCALE = 0.68;
+const TILE_SCALE = 0.7;
+/** 六种图块的主色：消除时的花瓣、光环按它染色 */
+const TILE_TINT = [0xf02d2d, 0xff9f1c, 0xffc21a, 0x3fb04a, 0x2d7bea, 0x7b3fc9];
+/** 每 10 关换一套厨房背景：白天 → 黄昏 → 夜晚 */
+export const bgKey = (level: number) => `bg_board_${Math.floor((level - 1) / 10) % 3}`;
 const MAX_EXTRA_MOVES = 3;
 
 interface TileView {
@@ -73,7 +88,8 @@ export class GameScene extends Phaser.Scene {
 
   private movesText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
-  private scoreBar!: Phaser.GameObjects.Rectangle;
+  private scoreBar!: Phaser.GameObjects.Image;
+  private edge!: ReturnType<typeof comboEdge>;
   private barW = 0;
   private barStars: Phaser.GameObjects.Image[] = [];
   private goalViews: GoalView[] = [];
@@ -117,11 +133,22 @@ export class GameScene extends Phaser.Scene {
     this.shownScore = 0;
     this.movesBought = 0;
 
-    this.add.image(W / 2, H / 2, 'bg_board').setDisplaySize(W, H);
+    this.add.image(W / 2, H / 2, bgKey(this.levelId)).setDisplaySize(W, H);
+    const night = bgKey(this.levelId) !== 'bg_board_0';
+    ambient(this, 'dust', { count: 14, depth: 45, colors: [night ? 0xffd9a0 : 0xfff4dc] });
+    if (night)
+      ambient(this, 'fireflies', {
+        area: { x: 0, y: 40, width: W, height: 240 },
+        count: 8,
+        depth: 1,
+      });
+    else ambient(this, 'petals', { count: 6, depth: 45, colors: [0xff9f1c, 0xffc21a, 0xf2542d] });
+    vignette(this, { strength: 0.18 });
+    this.edge = comboEdge(this, 0);
 
     const bw = this.board.cols * CELL;
     const bh = this.board.rows * CELL;
-    const hudBottom = 330;
+    const hudBottom = 334;
     const chipsTop = H - 210;
     this.ox = (W - bw) / 2;
     this.oy = hudBottom + Math.max(16, (chipsTop - hudBottom - bh) / 2);
@@ -150,10 +177,9 @@ export class GameScene extends Phaser.Scene {
   private buildBoard(bw: number, bh: number) {
     const b = this.board;
     // 棋盘底板
-    const plate = this.add.graphics();
-    plate
-      .fillStyle(0x1d2b53, 0.28)
-      .fillRoundedRect(this.ox - 14, this.oy - 8, bw + 28, bh + 28, 30);
+    this.add
+      .image(this.ox + bw / 2, this.oy + bh / 2 + 6, 'match3', 'board_tray')
+      .setDisplaySize(bw + 56, bh + 68);
     for (let r = 0; r < b.rows; r++)
       for (let c = 0; c < b.cols; c++) {
         const cl = b.cells[r]![c]!;
@@ -161,11 +187,11 @@ export class GameScene extends Phaser.Scene {
         const { x, y } = this.cellXY(r, c);
         this.add
           .image(x, y, 'match3', (r + c) % 2 ? 'cell_dark' : 'cell_light')
-          .setDisplaySize(CELL, CELL);
+          .setDisplaySize(CELL - 2, CELL - 2);
         if (cl.jelly) {
           this.jellyViews.set(
             this.k({ r, c }),
-            this.add.image(x, y, 'match3', 'jelly').setDisplaySize(CELL, CELL).setAlpha(0.92),
+            this.add.image(x, y, 'match3', 'jelly').setDisplaySize(CELL - 4, CELL - 4),
           );
         }
       }
@@ -233,13 +259,13 @@ export class GameScene extends Phaser.Scene {
     const b = this.board;
     // 好友比分：顶部一行给比分条，不能暂停、不用 Sun 道具
     if (!this.race) {
-      sunPill(this, 20, 56);
-      label(this, W / 2, 56, t('common.level', { level: levelId, n: levelId }), { size: 40 });
-      iconButton(this, W - 58, 56, 'btn_pause', () => this.openPause(), 72);
+      sunPill(this, 20, 50);
+      label(this, W / 2, 50, t('common.level', { level: levelId, n: levelId }), { size: 40 });
+      iconButton(this, W - 58, 50, 'btn_pause', () => this.openPause(), 72);
     }
 
-    const card = this.add.container(W / 2, 208);
-    card.add(makePanel(this, 680, 212));
+    const card = this.add.container(W / 2, 196);
+    card.add(this.add.image(0, 6, 'match3', 'hud_card'));
     // 步数
     card.add(
       label(this, -262, -70, t('match3.movesLeft'), {
@@ -271,9 +297,8 @@ export class GameScene extends Phaser.Scene {
     this.barW = 400;
     const bx = -90;
     const by = 62;
-    const track = this.add.graphics();
-    track.fillStyle(0x1d2b53, 0.16).fillRoundedRect(bx - 4, by - 13, this.barW + 8, 26, 13);
-    this.scoreBar = this.add.rectangle(bx, by, 1, 18, 0xff9f1c).setOrigin(0, 0.5);
+    const track = this.add.image(bx + this.barW / 2, by, 'match3', 'bar_track');
+    this.scoreBar = this.add.image(bx, by, 'match3', 'bar_fill').setOrigin(0, 0.5);
     card.add([track, this.scoreBar]);
     const max = b.level.stars[2] * 1.08;
     b.level.stars.forEach((s) => {
@@ -299,7 +324,9 @@ export class GameScene extends Phaser.Scene {
       if (left === 0 && !g.done) {
         g.done = true;
         if (!instant) {
-          this.tweens.add({ targets: [g.icon, g.text], scale: '*=1.3', duration: 160, yoyo: true });
+          punch(g.icon, 0.3);
+          const m = g.icon.getWorldTransformMatrix();
+          ring(this, m.tx, m.ty, { color: 0x5bba47, from: 20, to: 80, ms: 420, depth: 60 });
           Sfx.play('sun_gain', { volume: 0.5 });
         }
       }
@@ -311,13 +338,15 @@ export class GameScene extends Phaser.Scene {
     const max = b.level.stars[2] * 1.08;
     const apply = (v: number) => {
       this.scoreText.setText(num(v));
-      this.scoreBar.width = Math.max(1, Math.min(1, v / max) * this.barW);
+      this.scoreBar.setCrop(0, 0, Math.max(1, Math.min(1, v / max) * this.barW), 20);
       b.level.stars.forEach((s, i) => {
         const st = this.barStars[i]!;
         if (v >= s && st.frame.name !== 'star') {
           st.setFrame('star');
           if (!instant) {
-            this.tweens.add({ targets: st, scale: 0.7, duration: 160, yoyo: true });
+            punch(st, 0.6);
+            const m = st.getWorldTransformMatrix();
+            ring(this, m.tx, m.ty, { color: 0xffc93c, from: 10, to: 60, ms: 380, depth: 60 });
             Sfx.play('sun_gain', { volume: 0.45, rate: 1.1 + i * 0.15 });
           }
         }
@@ -494,7 +523,7 @@ export class GameScene extends Phaser.Scene {
     const { x, y } = this.cellXY(p.r, p.c);
     this.selRing.setPosition(x, y).setVisible(true);
     const v = this.viewAt(p);
-    if (v) this.tweens.add({ targets: v.box, scale: 1.12, duration: 80, yoyo: true });
+    if (v) punch(v.box, 0.14, 180);
   }
 
   private bindInput() {
@@ -588,7 +617,10 @@ export class GameScene extends Phaser.Scene {
     }
     if (b.movesLeft <= 0) {
       this.ended = true;
-      await this.wait(300);
+      const fx = loseFx(this, { ms: 700 });
+      await this.wait(850);
+      fx.restore(240);
+      await this.wait(260);
       this.showFail();
       return;
     }
@@ -598,6 +630,7 @@ export class GameScene extends Phaser.Scene {
 
   private async play(res: TurnResult) {
     for (const step of res.steps) await this.playStep(step);
+    this.edge.update(0);
     if (res.shuffled) {
       toast(this, t('match3.noMoves'), 1400);
       // 洗牌：颜色变了，刷新贴图并转一圈
@@ -622,16 +655,14 @@ export class GameScene extends Phaser.Scene {
     const bh = this.board.rows * CELL;
     if (b.kind === 'h' || b.kind === 'v') {
       const horizontal = b.kind === 'h';
-      const r = this.add
-        .rectangle(
-          horizontal ? this.ox + bw / 2 : x,
-          horizontal ? y : this.oy + bh / 2,
-          horizontal ? bw + 40 : CELL * 0.7,
-          horizontal ? CELL * 0.7 : bh + 40,
-          0xffffff,
-          0.95,
-        )
-        .setBlendMode(Phaser.BlendModes.ADD);
+      const r = this.add.rectangle(
+        horizontal ? this.ox + bw / 2 : x,
+        horizontal ? y : this.oy + bh / 2,
+        horizontal ? bw + 40 : CELL * 0.7,
+        horizontal ? CELL * 0.7 : bh + 40,
+        0xfff2a0,
+        0.95,
+      );
       this.fxLayer.add(r);
       r.setScale(horizontal ? 0.1 : 1, horizontal ? 1 : 0.1);
       this.tweens.add({ targets: r, scaleX: 1, scaleY: 1, duration: 120, ease: 'Quad.Out' });
@@ -655,11 +686,12 @@ export class GameScene extends Phaser.Scene {
         ease: 'Quad.Out',
         onComplete: () => ring.destroy(),
       });
-      this.cameras.main.shake(160, b.kind === 'bomb' ? 0.006 : 0.012);
+      impact(this, x, y, { color: 0xffc93c, power: b.kind === 'bomb' ? 1.3 : 2, depth: 60 });
+      if (b.kind !== 'bomb') hitStop(this, 80);
     } else if (b.kind === 'rainbow') {
       const g = this.add.graphics();
       this.fxLayer.add(g);
-      g.lineStyle(6, 0xffffff, 0.9);
+      g.lineStyle(7, 0xfff2a0, 0.95);
       for (const p of b.targets ?? []) {
         const q = this.cellXY(p.r, p.c);
         g.lineBetween(x, y, q.x, q.y);
@@ -693,19 +725,43 @@ export class GameScene extends Phaser.Scene {
       });
     }
 
-    // 消除
+    // 消除：预备（一组一起鼓起来）→ 爆发（光环 + 花瓣）→ 余韵（飘字、飞向目标）
+    const doomed = step.cleared
+      .map((cl) => this.views.get(cl.tile.id))
+      .filter((v): v is TileView => !!v);
+    if (doomed.length) {
+      for (const v of doomed) {
+        this.tweens.killTweensOf(v.box);
+        this.tweens.add({ targets: v.box, scale: 1.16, duration: 80, ease: 'Quad.Out' });
+      }
+      await this.wait(80);
+    }
+    step.groups.forEach((g, gi) => {
+      const cx = g.cells.reduce((a, p) => a + p.c, 0) / g.cells.length;
+      const cy = g.cells.reduce((a, p) => a + p.r, 0) / g.cells.length;
+      impact(this, this.ox + cx * CELL + CELL / 2, this.oy + cy * CELL + CELL / 2, {
+        color: TILE_TINT[g.color] ?? 0xffc93c,
+        power: Math.min(1.6, 0.5 + g.cells.length * 0.12 + step.depth * 0.08),
+        depth: 55,
+        noShake: gi > 0 || (g.cells.length < 4 && step.depth < 3),
+      });
+    });
+    const collectIcons = new Map<number, GoalView>();
+    for (const gv of this.goalViews)
+      if (gv.goal.type === 'collect' && !gv.done)
+        collectIcons.set(TILE_NAMES.indexOf(gv.goal.tile), gv);
+    let flown = 0;
     for (const cl of step.cleared) {
       const v = this.views.get(cl.tile.id);
       if (!v) continue;
       this.views.delete(cl.tile.id);
       const { x, y } = this.cellXY(cl.at.r, cl.at.c);
-      this.tweens.killTweensOf(v.box);
       this.tweens.add({
         targets: v.box,
         scale: 0,
-        angle: 90,
-        duration: 190,
-        ease: 'Back.In',
+        angle: 40,
+        duration: 170,
+        ease: 'Cubic.In',
         onComplete: () => v.box.destroy(),
       });
       burst(
@@ -713,11 +769,38 @@ export class GameScene extends Phaser.Scene {
         x,
         y,
         'match3',
-        4,
-        { speed: { min: 60, max: 220 }, lifespan: 320, scale: { start: 0.3, end: 0 } },
-        60,
-        'fx_spark',
+        5,
+        {
+          tint: TILE_TINT[cl.tile.color] ?? 0xffc93c,
+          speed: { min: 90, max: 260 },
+          lifespan: 420,
+          scale: { start: 0.7, end: 0 },
+          rotate: { min: 0, max: 360 },
+          gravityY: 500,
+        },
+        56,
+        'fx_petal',
       );
+      // 收集目标：图块飞到上方的目标图标
+      const gv = collectIcons.get(cl.tile.color);
+      if (gv && flown < 8) {
+        flown += 1;
+        const m = gv.icon.getWorldTransformMatrix();
+        flyTo(
+          this,
+          { x, y },
+          { x: m.tx, y: m.ty },
+          {
+            texture: 'match3',
+            frame: `tile_${TILE_NAMES[cl.tile.color]}`,
+            count: 1,
+            size: 56,
+            ms: 480,
+            depth: 70,
+            onEach: () => punch(gv.icon, 0.18, 160),
+          },
+        );
+      }
     }
     for (const p of step.jelly) {
       const jv = this.jellyViews.get(this.k(p));
@@ -730,6 +813,8 @@ export class GameScene extends Phaser.Scene {
           duration: 260,
           onComplete: () => jv.destroy(),
         });
+        const q = this.cellXY(p.r, p.c);
+        ring(this, q.x, q.y, { color: 0xf2609c, from: 24, to: 70, ms: 340, depth: 54 });
       }
     }
     for (const cr of step.crates) {
@@ -784,10 +869,15 @@ export class GameScene extends Phaser.Scene {
         },
       );
     }
-    const praise = ['', '', '', 'good', 'great', 'amazing', 'masala'][Math.min(6, step.depth)];
+    // 连锁：连击字越来越大、屏幕边缘越来越暖；第 4 层起再加一句夸奖
+    if (step.depth >= 2 && step.groups.length + step.blasts.length > 0) {
+      comboBanner(this, step.depth, { y: this.oy - 34, label: t('match3.combo') });
+      this.edge.update(step.depth);
+    }
+    const praise = ['', '', '', '', 'great', 'amazing', 'masala'][Math.min(6, step.depth)];
     if (praise) {
       const { width: W } = this.scale;
-      floatText(this, W / 2, this.oy - 6, t(`match3.praise.${praise}`), {
+      floatText(this, W / 2, this.oy + 90, t(`match3.praise.${praise}`), {
         size: 64,
         color: '#FFC93C',
         hold: 600,
@@ -802,6 +892,7 @@ export class GameScene extends Phaser.Scene {
       const v = this.makeView(cr.tile, x, y);
       v.box.setScale(0);
       this.tweens.add({ targets: v.box, scale: 1, duration: 240, ease: 'Back.Out' });
+      ring(this, x, y, { color: 0xfff2a0, from: 16, to: 96, ms: 420, depth: 58 });
       burst(
         this,
         x,
@@ -860,8 +951,8 @@ export class GameScene extends Phaser.Scene {
     this.board.addMoves(5);
     this.refreshHud();
     Sfx.play('sun_spend');
-    floatText(this, 98, 200, '+5', { size: 72, color: '#7B4FC9' });
-    this.tweens.add({ targets: this.movesText, scale: 1.4, duration: 180, yoyo: true });
+    floatText(this, 98, 190, '+5', { size: 72, color: '#7B4FC9' });
+    punch(this.movesText, 0.4);
   }
 
   private async buyHint() {
@@ -932,17 +1023,16 @@ export class GameScene extends Phaser.Scene {
         maxWidth: 520,
       }),
     );
-    panel.add(starRow(this, 0, -110, stars, 120, true));
-    panel.add(label(this, 0, 10, t('common.score'), { size: 28, color: '#5a6690', stroke: false }));
+    panel.add(label(this, 0, 36, t('common.score'), { size: 28, color: '#5a6690', stroke: false }));
     panel.add(
-      label(this, 0, 66, num(this.board.score), { size: 84, color: '#F2542D', stroke: false }),
+      label(this, 0, 88, num(this.board.score), { size: 80, color: '#F2542D', stroke: false }),
     );
     const last = this.levelId >= LEVELS.length;
     panel.add(
       makeButton(
         this,
         0,
-        190,
+        206,
         last ? t('common.home') : t('common.next_level'),
         () => goto(this, last ? 'Menu' : 'Game', { level: this.levelId + 1 }),
         { width: 330, height: 110, icon: last ? 'btn_home' : 'btn_play' },
@@ -952,15 +1042,24 @@ export class GameScene extends Phaser.Scene {
       iconButton(
         this,
         -230,
-        190,
+        206,
         'btn_retry',
         () => goto(this, 'Game', { level: this.levelId }),
         84,
       ),
     );
-    panel.add(iconButton(this, 230, 190, 'btn_home', () => goto(this, 'Menu'), 84));
+    panel.add(iconButton(this, 230, 206, 'btn_home', () => goto(this, 'Menu'), 84));
     popIn(this, panel);
-    this.time.delayedCall(700, () => confetti(this, 90));
+    this.time.delayedCall(260, () =>
+      bigWin(this, {
+        stars,
+        x: W / 2,
+        y: H / 2 - 96,
+        size: 104,
+        depth: 305,
+        onStar: (i) => Sfx.play('sun_gain', { volume: 0.6, rate: 1 + i * 0.18 }),
+      }),
+    );
   }
 
   private showFail() {

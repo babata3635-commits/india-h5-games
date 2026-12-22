@@ -1,0 +1,40 @@
+{
+  "$schema": "./level.schema.json",
+  "id": 66,
+  "version": 2,
+  "difficulty": "easy",
+  "board": {
+    "rows": 8,
+    "cols": 7,
+    "grid": [
+      ".......",
+      ".......",
+      "#.....#",
+      "##...##",
+      "##...##",
+      "#.....#",
+      ".......",
+      "......."
+    ]
+  },
+  "colors": 5,
+  "moves": 30,
+  "goals": [
+    {
+      "type": "collect",
+      "tile": "mango",
+      "count": 41
+    }
+  ],
+  "stars": [
+    5500,
+    8300,
+    10000
+  ],
+  "sim": {
+    "bot": "best-move",
+    "runs": 60,
+    "botWinRate": 0.85,
+    "botMedianMoves": 23
+  }
+}
