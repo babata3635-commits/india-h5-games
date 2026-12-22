@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { dismissHowTo } from './helpers';
 
 // 游客注册提示（lib/guest-gate.ts）：可以一键注册，也可以继续以游客身份玩。
@@ -10,27 +10,6 @@ const seed = () => (e: Record<string, string>) => {
   for (const [k, v] of Object.entries(e)) localStorage.setItem(k, v);
   sessionStorage.setItem('seeded', '1');
 };
-
-// 外部游戏（GameMonetize）：测试里不连外网，换成一个空页面
-const EXT = 'gm-96088';
-async function stubExternal(page: Page) {
-  await page.route('https://html5.gamemonetize.co/**', (r) =>
-    r.fulfill({ contentType: 'text/html', body: '<html><body>external game</body></html>' }),
-  );
-}
-
-test('外部游戏按时长：到时间提示注册，可以继续以游客身份玩', async ({ page }) => {
-  await stubExternal(page);
-  await page.addInitScript(seed(), { [`k24_guest_time:${EXT}`]: '295' });
-  await page.goto(`/game/${EXT}`);
-  await expect(page.getByTestId('guest-gate')).toBeVisible({ timeout: 40_000 });
-  await expect(page.getByTestId('guest-gate')).toHaveAttribute('data-mode', 'time');
-  await expect(page.getByTestId('guest-timer')).toHaveCount(0);
-  await page.getByTestId('guest-gate-skip').click();
-  await expect(page.locator('iframe[title]')).toHaveCount(1);
-  await page.waitForTimeout(2500); // 这次进游戏不再提示
-  await expect(page.getByTestId('guest-gate')).toHaveCount(0);
-});
 
 test('没关卡的自研游戏不限时间：Sun 不够时挡住，可以用 Key 继续', async ({ page }) => {
   await page.addInitScript(seed(), { 'k24_guest_time:sun-runner': '999' });

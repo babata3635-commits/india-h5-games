@@ -12,9 +12,8 @@ pnpm build && pnpm --filter @khelo/lobby e2e   # 冒烟测试（Playwright）
 | 类型 | 说明 | 能不能花 Sun |
 |---|---|---|
 | 自研游戏（`sdkGameId` 有值） | `games/<slug>` 构建后自托管在 `/games/<slug>/`，用 `components/SunGameFrame.tsx` 加载 | 能，通过阳光 SDK |
-| GameMonetize（`type: "external"`） | iframe 嵌入第三方地址 | 不能 |
 
-自研游戏在 `data/games.ts` 的 `exclusiveGames` 里登记。
+目录里只有自研游戏，在 `data/games.ts` 的 `exclusiveGames` 里登记（50 款 GameMonetize 外接游戏已在 12-22 删除）。下架一款游戏：把 slug 加进 `data/retired.json` 的 `games`，旧网址会自动跳回首页，构建也不再发布它。
 
 ## 阳光 SDK 在大厅这一侧
 

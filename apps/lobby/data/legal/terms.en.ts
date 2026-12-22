@@ -144,10 +144,10 @@ const terms: LegalDoc = {
     },
     {
       id: "third-party",
-      title: "10. Third-party games and ads",
+      title: "10. Third-party ads and links",
       body: [
-        "Some games on the Platform are provided by third parties such as GameMonetize and are shown inside our site. These games may display advertisements and may collect information as described in their own terms and privacy policies. Sun cannot be used in third-party games.",
-        "We do not control and are not responsible for third-party games, ads, websites or services, including their content, availability or data practices.",
+        "All games on the Platform are made by SunQQ. The Platform may show advertisements and links to third-party websites or services, which may collect information as described in their own terms and privacy policies.",
+        "We do not control and are not responsible for third-party ads, websites or services, including their content, availability or data practices.",
       ],
     },
     {

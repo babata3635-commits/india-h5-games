@@ -52,7 +52,7 @@ test('category chips filter the catalog and search hides the hero', async ({ pag
   await expect(page.locator('main a[href="/game/sun-runner"]').first()).toBeVisible();
 });
 
-test('top 5 and the main grid show only originals; third-party games open from All games', async ({
+test('the catalogue is originals only: no third-party games, retired games are gone', async ({
   page,
 }) => {
   await page.goto('/');
@@ -62,7 +62,13 @@ test('top 5 and the main grid show only originals; third-party games open from A
     expect(href).not.toMatch(/\/game\/gm-/);
   }
   await expect(page.getByTestId('originals').locator('a[href^="/game/gm-"]')).toHaveCount(0);
-  await expect(page.getByTestId('external').locator('.game-card')).toHaveCount(0);
-  await page.getByTestId('show-external').click();
-  await expect(page.getByTestId('external').locator('a[href^="/game/gm-"]').first()).toBeVisible();
+  await expect(page.getByTestId('external')).toHaveCount(0);
+  await expect(page.locator('a[href^="/game/gm-"]')).toHaveCount(0);
+  for (const slug of ['runner', 'cricket'])
+    await expect(page.locator(`a[href="/game/${slug}"]`)).toHaveCount(0);
+  // 旧网址跳回首页
+  for (const slug of ['gm-96088', 'runner', 'cricket']) {
+    await page.goto(`/game/${slug}`);
+    await expect(page).toHaveURL(/\/$/);
+  }
 });
