@@ -244,14 +244,15 @@ export class MenuScene extends Phaser.Scene {
         fontSize: 36,
         icon: style === 'primary' ? 'btn_play' : undefined,
       });
-    mode(
-      'classic',
-      t('carrom.classic'),
-      t('carrom.classicSub'),
-      resume ? 'secondary' : 'primary',
-      y,
-    );
-    mode('quick', t('carrom.quick'), t('carrom.quickSub'), 'secondary', y + 112);
+    // 还没打完过一局的新玩家：快速 5 子放在第一位、做主按钮（一局短，先让人打完一局）
+    const lead = resume ? 'secondary' : 'primary';
+    if (save.matches === 0) {
+      mode('quick', t('carrom.quick'), t('carrom.quickSub'), lead, y);
+      mode('classic', t('carrom.classic'), t('carrom.classicSub'), 'secondary', y + 112);
+    } else {
+      mode('classic', t('carrom.classic'), t('carrom.classicSub'), lead, y);
+      mode('quick', t('carrom.quick'), t('carrom.quickSub'), 'secondary', y + 112);
+    }
 
     sunPill(this, 20, 62);
     audioButtons(this, W - 56, 62, 72);
