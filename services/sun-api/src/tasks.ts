@@ -14,7 +14,7 @@ import { getSetting, type TaskSettings, type TaskVideo } from './settings';
  *   流水 ref = task-video:<userId>:<day>:<第几次>，并发重复领也只成一次。
  *   当天累计看满几次另有达标奖（videoGoals），ref = task-video-goal:<userId>:<day>:<档位>。
  * - 邀请：新账号带邀请人的玩家 ID 调 bind；对方注册并玩满 inviteMinPlays 局后，邀请人来领。
- *   流水 ref = task-invite:<被邀请人>，每个被邀请人只发一次。领的时候比对双方用过的 IP/设备，重合就作废。
+ *   流水 ref = task-invite:<被邀请人>，每个被邀请人只发一次。领的时候比对双方用过的设备（IP 默认不查），重合就作废。
  */
 
 const VIDEO_NOTE = 'task-video';

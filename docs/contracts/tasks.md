@@ -16,7 +16,7 @@
 
 防刷：
 
-- 邀请：被邀请人必须是 72 小时内的新账号（`inviteMaxAgeHours`），一个账号只能绑一次邀请人；领取时比对双方最近 30 天用过的 IP 和设备，重合就作废（`referrals.status = 'rejected'`）。IPv6 只比前 64 位。IP、设备只存 HMAC。
+- 邀请：被邀请人必须是 72 小时内的新账号（`inviteMaxAgeHours`），一个账号只能绑一次邀请人；领取时比对双方最近 30 天用过的设备，重合就作废；同 IP 检查默认关（`inviteBlockSameIp`，用户 2026-12-22 定），后台可打开（`referrals.status = 'rejected'`）。IPv6 只比前 64 位。IP、设备只存 HMAC。
 - 看视频：服务端记开始时间，没满秒数领不了；同一时间只有一次观看有效（开新的会顶掉没领的）；流水 ref `task-video:<用户>:<日>:<第几次>`，并发重复领只成一次。
 
 ## 接口（都要登录 token）

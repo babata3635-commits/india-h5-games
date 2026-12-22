@@ -312,8 +312,8 @@ export function TaskSettings({ conn }: PageProps) {
             <h2>邀请好友</h2>
             <p className="muted small">
               注册玩家在任务大厅复制邀请链接（带自己的玩家
-              ID）。新账号从链接进来后绑定邀请人，对方注册并玩满规定局数后，邀请人在任务大厅领奖励。双方用过同一个
-              IP 或同一台设备（最近 30 天）就作废。
+              ID）。新账号从链接进来后绑定邀请人，对方注册并玩满规定局数后，邀请人在任务大厅领奖励。双方最近
+              30 天用过同一台设备就作废；同 IP 默认不查，因为手机网络常常很多人共用一个 IP。
             </p>
             <div className="tiles">
               <NumField

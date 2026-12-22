@@ -292,7 +292,23 @@ describe('邀请好友', () => {
     expect(l.friends[0].status).toBe('paid');
   });
 
-  it('同 IP 的不算，作废后不再出现', async () => {
+  it('默认不查同 IP：共用网络、不同设备的好友照常发', async () => {
+    const ip = freshIp();
+    const inviter = await registered();
+    const code = (await tasks(inviter, ip, freshDev())).json.invite.code;
+    const g = await t.guest();
+    await t.call('POST', '/tasks/invite/bind', {
+      token: g.token,
+      ip,
+      body: { code, dev: freshDev() },
+    });
+    await play(await upgrade(g), 3);
+    const c = await t.call('POST', '/tasks/invite/claim', { token: inviter.token, ip });
+    expect(c.json).toMatchObject({ granted: 1, amount: 50_000, rejected: 0 });
+  });
+
+  it('后台打开同 IP 检查后，同 IP 的不算，作废后不再出现', async () => {
+    await putTasks({ inviteBlockSameIp: true });
     const ip = freshIp();
     const inviter = await registered();
     const code = (await tasks(inviter, ip)).json.invite.code;

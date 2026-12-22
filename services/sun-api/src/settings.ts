@@ -171,7 +171,7 @@ export interface TaskSettings {
   inviteMinPlays: number;
   /** 被邀请人账号建立多久之内才能绑定邀请人（防止老账号互刷） */
   inviteMaxAgeHours: number;
-  /** 双方用过同一个 IP / 同一台设备就不发 */
+  /** 双方用过同一个 IP（默认关）/ 同一台设备（默认开）就不发 */
   inviteBlockSameIp: boolean;
   inviteBlockSameDevice: boolean;
 }
@@ -209,7 +209,8 @@ export const DEFAULTS = {
     invitePerDay: 5,
     inviteMinPlays: 3,
     inviteMaxAgeHours: 72,
-    inviteBlockSameIp: true,
+    // 用户 2026-12-22 定：默认只查同设备。印度手机网络很多人共用 IP，会误伤真实好友
+    inviteBlockSameIp: false,
     inviteBlockSameDevice: true,
   } as TaskSettings,
   ads: {
