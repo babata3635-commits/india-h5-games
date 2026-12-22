@@ -21,11 +21,8 @@ function bucketNow(b: Bucket, receivedAt: number, now = Date.now()) {
   return Math.min(b.cap, b.amount + Math.floor(((now - receivedAt) / 60000) * b.perMin));
 }
 
-// 阳光桶图标（用户 12-22 说原来的桶像垃圾桶，重画）。三个候选，里面的光随存量升降：
-// jar = 装着太阳光的玻璃罐（默认）、matka = 印度陶罐、gem = 太阳能量宝石。
-// 候选定下来之前可在浏览器控制台 localStorage.k24_bucket_icon = "matka" 预览，定了以后删掉其余两个。
-type IconKind = "jar" | "matka" | "gem";
-const DEFAULT_ICON: IconKind = "jar";
+// 阳光桶图标：装着太阳光的玻璃罐（用户 12-22 从玻璃罐/陶罐/宝石三个候选里定了玻璃罐；原来的桶像垃圾桶）。
+// 罐里的光随存量升降，满了顶上冒出小太阳。
 let uid = 0;
 
 function Rays({ cx, cy, r }: { cx: number; cy: number; r: number }) {
@@ -39,13 +36,9 @@ function Rays({ cx, cy, r }: { cx: number; cy: number; r: number }) {
   );
 }
 
-export function BucketIcon({ ratio, kind, className = "h-7 w-7" }: { ratio: number; kind?: IconKind; className?: string }) {
+
+export function BucketIcon({ ratio, className = "h-7 w-7" }: { ratio: number; className?: string }) {
   const [id] = useState(() => `k24b${uid++}`);
-  const [picked, setPicked] = useState<IconKind>(kind ?? DEFAULT_ICON);
-  useEffect(() => {
-    if (kind) return;
-    try { const k = localStorage.getItem("k24_bucket_icon"); if (k === "jar" || k === "matka" || k === "gem") setPicked(k); } catch { /* private mode */ }
-  }, [kind]);
   const r = Math.max(0, Math.min(1, ratio));
   const ink = "#1d2b53";
   const glow = (
@@ -53,47 +46,6 @@ export function BucketIcon({ ratio, kind, className = "h-7 w-7" }: { ratio: numb
       <stop offset="0" stopColor="#fff6b0" /><stop offset=".45" stopColor="#ffd23f" /><stop offset="1" stopColor="#ff8a1f" />
     </linearGradient>
   );
-  if (picked === "matka") {
-    // 陶罐：赭红圆肚 + 窄口 + 白色花纹带；罐口往外冒光，罐肚上的"光窗"随存量升降
-    const body = "M7.2 9.2C4.2 10.6 3.4 13.6 4.2 16.4c.9 3 3.9 4.8 7.8 4.8s6.9-1.8 7.8-4.8c.8-2.8 0-5.8-3-7.2z";
-    const top = 21 - r * 11.6;
-    return (
-      <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} aria-hidden>
-        <defs>{glow}
-          <radialGradient id={`${id}c`} cx=".35" cy=".3" r=".8"><stop offset="0" stopColor="#e8875a" /><stop offset=".55" stopColor="#c2571a" /><stop offset="1" stopColor="#7a2e2a" /></radialGradient>
-          <clipPath id={`${id}k`}><path d={body} /></clipPath>
-          <radialGradient id={`${id}h`} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#ffe27a" stopOpacity=".95" /><stop offset="1" stopColor="#ffb02e" stopOpacity="0" /></radialGradient>
-        </defs>
-        {r > 0.05 && <ellipse cx="12" cy="6.6" rx={4 + r * 3} ry={2.4 + r * 2} fill={`url(#${id}h)`} />}
-        <path d={body} fill={`url(#${id}c)`} />
-        <g clipPath={`url(#${id}k)`}>
-          <rect x="3" y={top} width="18" height="14" fill={`url(#${id}g)`} opacity=".92" />
-          <path d="M3 13.6h18" stroke="#fff4dc" strokeWidth="1.3" strokeDasharray="1.4 1.2" opacity=".85" />
-          <path d="M3 15.5h18" stroke="#7a2e2a" strokeWidth=".7" opacity=".5" />
-        </g>
-        <path d={body} fill="none" stroke={ink} strokeWidth="1.5" />
-        <path d="M8 6.4h8l-.8 2.8H8.8z" fill="#b14d22" stroke={ink} strokeWidth="1.4" strokeLinejoin="round" />
-        <rect x="7.2" y="5.2" width="9.6" height="1.9" rx=".95" fill="#e8875a" stroke={ink} strokeWidth="1.3" />
-        <ellipse cx="7.8" cy="12.6" rx="1.2" ry="2" fill="#fff" opacity=".35" transform="rotate(25 7.8 12.6)" />
-      </svg>
-    );
-  }
-  if (picked === "gem") {
-    // 太阳宝石：六边形水晶，切面 + 里面的光从下往上填
-    const out = "M12 2.6 19.6 7v10L12 21.4 4.4 17V7z";
-    const top = 21.4 - r * 18.8;
-    return (
-      <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} aria-hidden>
-        <defs>{glow}<clipPath id={`${id}k`}><path d={out} /></clipPath></defs>
-        <path d={out} fill="#2a4a8a" />
-        <g clipPath={`url(#${id}k)`}><rect x="3" y={top} width="18" height="20" fill={`url(#${id}g)`} /></g>
-        <path d="M12 2.6 15.6 9H8.4zM8.4 9 4.4 7M15.6 9l4-2M8.4 9 12 21.4 15.6 9M8.4 9 4.4 17M15.6 9l4 8" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth=".8" strokeLinejoin="round" />
-        <path d="M12 2.6 15.6 9H8.4z" fill="#fff" opacity=".28" />
-        <path d={out} fill="none" stroke={ink} strokeWidth="1.5" strokeLinejoin="round" />
-        {r > 0.95 && <path d="M19.6 2.4l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" fill="#fff7c2" />}
-      </svg>
-    );
-  }
   // 玻璃罐：金色盖子 + 透明罐身，里面是会发光的太阳液体，满了顶上冒出小太阳
   const jar = "M7 8.2h10c1.2 0 2 .9 2 2v8.2c0 1.6-1.3 2.8-2.8 2.8H7.8C6.3 21.2 5 20 5 18.4v-8.2c0-1.1.9-2 2-2z";
   const top = 21.2 - r * 12.4;
