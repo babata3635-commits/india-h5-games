@@ -12,7 +12,7 @@ import { backend } from "@/lib/backend";
 import { VipAvatar, VipTag } from "@/components/VipBadge";
 import { cleanUsername, passwordOk, usernameProblem } from "@/lib/auth-rules";
 import { SafeInput } from "@/components/SafeInput";
-import { VipCard } from "@/components/VipCard";
+import { RankCard } from "@/components/RankCard";
 import { LeaderRewards } from "@/components/LeaderRewards";
 import { getAccountUser, getBalance, getVip, getFavorites, getHistory, getTransactions, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
 import { SunMark, SunText } from "@/components/SunMark";
@@ -348,7 +348,7 @@ export default function ProfilePage() {
         </section>
       )}
 
-      <VipCard vip={vip} onLogin={guest ? () => openAuth({ mode: "login" }) : undefined} />
+      <RankCard rank={vip} onLogin={guest ? () => openAuth({ mode: "login" }) : undefined} />
 
       {SERVER_WALLET && registered && <LeaderRewards />}
 
