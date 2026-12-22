@@ -251,7 +251,9 @@ test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和
   await expect(page.getByLabel('Search games').locator('visible=true')).toHaveCount(mobile ? 0 : 1);
   await expect(page.getByRole('button', { name: /Theater/ })).toBeVisible({ visible: !mobile });
   // 全屏：电脑端是文字按钮；手机端右上角是图标按钮（改版第 12 条，取代原来的 ? 玩法说明）
-  await expect(page.getByRole('button', { name: /Full screen/ }).locator('visible=true')).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: /Full screen/ }).locator('visible=true'),
+  ).toHaveCount(1);
   await expect(page.getByTestId('stage-fullscreen')).toBeVisible({ visible: mobile });
   // 竞猜游戏页也放（用户 12-21 定：所有游戏页统一显示）
   await page.goto('/game/hilo');
