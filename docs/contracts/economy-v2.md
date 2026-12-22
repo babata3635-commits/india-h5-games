@@ -6,25 +6,23 @@
 
 ## 0. 一图看懂
 
-| 钱袋                | 来源                                                   | 上限                             | 用途                                 | 能否送好友           |
-| ------------------- | ------------------------------------------------------ | -------------------------------- | ------------------------------------ | -------------------- |
-| **阳光桶** `bucket` | 自动恢复（每分钟 +100，离线也恢复）                    | 3 万起，随军衔变大（最高 10 万） | **只能付开局费**                     | 不能                 |
-| **钱包** `balance`  | Key 兑换、奖励（注册/每日登录/任务）、竞猜赢、好友赠送 | 无                               | 开局费（桶不够时补）、道具、竞猜下注 | 只有"非绑定"部分能送 |
+| 钱袋                | 来源                                                   | 上限                             | 用途                                 | 能否送好友         |
+| ------------------- | ------------------------------------------------------ | -------------------------------- | ------------------------------------ | ------------------ |
+| **阳光桶** `bucket` | 自动恢复（每分钟 +100，离线也恢复）                    | 3 万起，随军衔变大（最高 10 万） | **只能付开局费**                     | 不能               |
+| **钱包** `balance`  | Key 兑换、奖励（注册/每日登录/任务）、竞猜赢、好友赠送 | 无                               | 开局费（桶不够时补）、道具、竞猜下注 | 能（只有桶不能送） |
 
 - 开局费 5000：**先扣桶，桶不够的部分扣钱包**。道具和竞猜下注只扣钱包，价格不变。
 - 竞猜游戏（`hilo`、`rally`、`mines`、`drop` 及其 `-max`）**不收开局费**。
 - **好友对战不收开局费、不给经验、不记成绩**（用户 2026-12-22 定）。收费和给经验是两个独立开关（`partyFee`、`partyXp`，默认都关）。
 - 每个账号（含游客）前 3 局免费。开局后 15 秒内可退还（加载失败、误点）。
-- 钱包里的**绑定阳光** `bound`：奖励得来的部分。照常能花，但不能送好友；用它下注赢回来的也按比例是绑定的。
 - 所有数值都在后台「经营参数」（settings key `economy`）里改，下面写的是默认值。
 
 ## 1. `GET /v1/wallet`（扩展，旧字段都保留）
 
 ```jsonc
 {
-  "balance": 128000, // 钱包（含绑定部分），和以前同义
+  "balance": 128000, // 钱包，和以前同义；全部可以送好友（受互转限额约束）
   "stars": 12, // 旧字段，保留
-  "bound": 50000, // 钱包里不能送好友的部分；transferable = balance - bound
   "bucket": {
     "amount": 24300, // 现在桶里有多少（服务端已按时间算好）
     "cap": 30000, // 该玩家的上限（随军衔）
@@ -130,14 +128,15 @@
 
 ## 3. 奖励
 
-- 注册奖励默认改为 50,000（`bonus.register`），游客首启 10,000 不变。两者都进钱包并记为绑定。
-- **每日登录** `POST /v1/daily/claim`（只给注册账号）：`{ granted: true, amount: 10000, balance, bound, nextAt }` 或 `{ granted: false, reason: "already" | "guest" | "disabled", nextAt }`。印度时间 0 点刷新。是否可领看 `/v1/wallet` 的 `daily`。
-- 任务大厅以后的奖励（看视频、邀请）发放时走同一个内部函数 `grantBound()`（`services/sun-api/src/economy.ts`），自动记为绑定。任务大厅组不要自己写 `UPDATE users SET balance`。
+- 注册奖励默认改为 50,000（`bonus.register`），游客首启 10,000 不变。两者都进钱包。
+- **每日登录** `POST /v1/daily/claim`（只给注册账号）：`{ granted: true, amount: 10000, balance, nextAt }` 或 `{ granted: false, reason: "already" | "guest" | "disabled", nextAt }`。印度时间 0 点刷新。是否可领看 `/v1/wallet` 的 `daily`。
+- 任务大厅以后的奖励（看视频、邀请）发放时走同一个内部函数 `grantReward()`（`services/sun-api/src/economy.ts`），它负责幂等和写流水。任务大厅组不要自己写 `UPDATE users SET balance`。
 - 已取消：在线时长产出（`sessions/end` 的 `sunEarned` 恒为 0，字段保留）。
 
 ## 4. 好友赠送
 
-`GET /v1/friends` 的 `transfer.transferable` 现在 = `balance - bound`（再减去原有的充值限制）。绑定不足时 `POST /v1/transfers` 返回 `TRANSFER_FUNDS`（已有错误码）。新增门槛：转出方账号满 7 天且玩满 20 局（settings `transfers.minAccountDays`、`minPlays`），不满足返回已有的 `TRANSFER_TOO_EARLY` 类错误，`details.reason` 为 `account_age` 或 `plays`。
+- 用户 2026-12-22 定：钱包里的阳光都能送好友（奖励得来的、竞猜赢的也能）；**阳光桶不能送**。`GET /v1/friends` 的 `transfer.transferable` 含义不变。
+- 新增门槛（防小号领奖励再转走）：转出方账号满 7 天（`transfers.accountMinHours` 默认改为 168）且玩满 20 局（`transfers.minPlays`）。不满足返回已有的 `TRANSFER_TOO_SOON`，玩的局数不够时 `details` 带 `reason: "plays"`、`plays`、`minPlays`。
 
 ## 5. SDK（游戏 ↔ 大厅）
 
@@ -184,10 +183,10 @@
 
 ## 7. 数据迁移（`0026_economy_v2.sql`）
 
-- `users` 加列：`bucket`（NULL = 满）、`bucket_at`、`bound`、`xp`、`free_plays_used`、`daily_claimed_day`。不重建 `ledger`。
+- `users` 加列：`bucket`（NULL = 满）、`bucket_at`、`xp`、`free_plays_used`、`xp_day`。不重建 `ledger`。
 - 新表 `plays`、`game_bests`。
-- 老玩家经验 = max(累计消耗 ÷ 100, 原等级对应的新门槛)，**不降级**。老玩家现有余额全部算非绑定。
-- 改版前注册的账号每人补 30,000（和新注册 5 万看齐），记为绑定，流水 `bonus` / `register-topup:<userId>`。
+- 老玩家经验 = 累计消耗 ÷ 100（各级旧门槛换算后都不低于新门槛），**不降级**。
+- 改版前注册的账号每人补 30,000（和新注册 5 万看齐），流水 `bonus` / `register-topup:<userId>`。
 - 开局费走钱包的部分记流水 `type = 'spend'`、`item = 'play'`、`ref = playId`；退还记 `adjust` / `refund:<playId>`。桶的部分只记在 `plays` 表。
 
 ## 规则来源
@@ -197,4 +196,5 @@
 ## 变更记录
 
 - 2026-12-22 初稿。
+- 2026-12-22 钱包里的都能送好友，取消"绑定阳光"。
 - 2026-12-22 好友对战不收费、不给经验（`party`、`partyFee`、`partyXp`）。
