@@ -13,6 +13,7 @@
 
 - 开局费 5000：**先扣桶，桶不够的部分扣钱包**。道具和竞猜下注只扣钱包，价格不变。
 - 竞猜游戏（`hilo`、`rally`、`mines`、`drop` 及其 `-max`）**不收开局费**。
+- **好友对战不收开局费、不给经验、不记成绩**（用户 2026-12-22 定）。收费和给经验是两个独立开关（`partyFee`、`partyXp`，默认都关）。
 - 每个账号（含游客）前 3 局免费。开局后 15 秒内可退还（加载失败、误点）。
 - 钱包里的**绑定阳光** `bound`：奖励得来的部分。照常能花，但不能送好友；用它下注赢回来的也按比例是绑定的。
 - 所有数值都在后台「经营参数」（settings key `economy`）里改，下面写的是默认值。
@@ -87,6 +88,8 @@
 }
 ```
 
+好友对战：请求多带 `"party": "<房间码>"`。服务端核对该房间存在且玩家在房间里，通过后 `fee = 0`、`xp.earned = 0`，响应带 `"party": true`；核对不过按普通局收费。
+
 错误：`INSUFFICIENT`（`details: { fee, bucket, balance, nextPlayAt }`，`nextPlayAt` = 只靠桶恢复到够开一局的时间）；`BAD_REQUEST`（竞猜游戏或未知 `gameId` 不能开局）；`FORBIDDEN`（封禁）。
 
 ### `POST /v1/play/refund`　`{ "playId" }`
@@ -146,7 +149,7 @@
 | 游戏 → 大厅 | `play` | `{ op: "end", score, level, cleared? }` | 10 秒           |
 
 - 游戏端：`const r = await SunSDK.startPlay({ level })` → `{ ok: true, fee, free }` 或 `{ ok: false, reason: 'insufficient' | 'cancelled' | 'error' }`；**`ok` 为 true 才能开始这一局**。结束时 `SunSDK.endPlay({ score, level, cleared })`（现有 `gameOver` 会自动调用它，游戏不用改结束逻辑）。
-- 每个游戏在"开始一局"的地方调用一次：有关卡的游戏每进一关（含失败重开）一次；无尽类每开一局一次；好友对战双方各一次。
+- 每个游戏在"开始一局"的地方调用一次：有关卡的游戏每进一关（含失败重开）一次；无尽类每开一局一次；好友对战也调用（SDK 自动带上房间码，不收费）。
 - 余额不够时大厅弹"阳光不够"面板（显示桶多久恢复够、去任务大厅、兑换 Key），游戏只需处理 `ok: false` 回到菜单。免费局和桶够付时不弹确认框，直接开始。
 - 大厅在游戏页卸载、且距开局不到 15 秒时自动调 `play/refund`。
 - `init` 的结果新增 `play: { fee, freeLeft }`，游戏可在开始按钮上显示"☀5,000"或"Free"。`balance` 仍是钱包余额（不含桶）。
@@ -172,6 +175,8 @@
   "xpRecord": 50,
   "xpFirstDaily": 200,
   "feeExempt": ["hilo", "rally", "mines", "drop"],
+  "partyFee": false,
+  "partyXp": false,
 }
 ```
 
@@ -192,3 +197,4 @@
 ## 变更记录
 
 - 2026-12-22 初稿。
+- 2026-12-22 好友对战不收费、不给经验（`party`、`partyFee`、`partyXp`）。
