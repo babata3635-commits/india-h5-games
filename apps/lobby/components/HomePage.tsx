@@ -8,6 +8,7 @@ import GameCard, { CardBadges, GameCover } from "@/components/GameCard";
 import HeroBanner from "@/components/HeroBanner";
 import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
 import ScrollRow from "@/components/ScrollRow";
+import { MobileRecordBoard } from "@/components/RecordBoardSlots";
 import { TaskHallEntry } from "@/components/TaskHall";
 import { TASK_HALL, RECORD_BOARD } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
@@ -41,9 +42,6 @@ function SectionHead({ title, sub, action }: { title: ReactNode; sub?: string; a
     </div>
   );
 }
-
-/** 游戏记录榜做好后在这里接入；开关在 lib/features.ts */
-function RecordBoard() { return null; }
 
 function RankCard({ game, rank }: { game: GameDefinition; rank: number }) {
   const { lang, cat, href } = useI18n();
@@ -140,8 +138,8 @@ export default function Home() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{originals.map((g, i) => <GameCard key={g.slug} game={g} eager={i < 6} />)}</div>
           </section>
 
-          {/* 游戏记录榜：做好之前不显示（手机默认折叠） */}
-          {RECORD_BOARD && <RecordBoard />}
+          {/* 游戏记录榜（手机端，默认折叠；电脑端在横幅右侧） */}
+          {RECORD_BOARD && <MobileRecordBoard />}
 
           {/* 外接游戏：默认收起 */}
           {external.length > 0 && (

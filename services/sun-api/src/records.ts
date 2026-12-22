@@ -1,0 +1,166 @@
+import { fixPlayerIds } from './player-id';
+import { getSetting, type RecordGame } from './settings';
+import { ApiError } from './errors';
+import { vipLevels } from './vip';
+
+/**
+ * 游戏记录榜（改版第 5 批，取代阳光消耗榜；docs/contracts/records.md）。
+ * - 数据来自 game_bests（经营核心 v2 的 /v1/play/end 写入，分数已按 game_limits 核对，好友对战不记）。
+ * - 每款游戏一个榜，按后台配置的 by 排：level = 最高关，score = 最高分；同分时先达到的排前面。
+ * - 只排注册账号；游客、已注销、被禁用/拉黑（未到期）的账号不上榜（和消耗榜一样）。
+ * - 只做荣誉，不发奖（分数是游戏前端报的，有作弊风险，用户 12-22 同意先不发奖）。
+ * - 不返回 userId，只给 8 位玩家 ID（点开资料卡）、昵称、头像、军衔。
+ */
+
+export type RecordEntry = {
+  rank: number;
+  playerId: string | null;
+  name: string | null;
+  avatar: string | null;
+  level: number | null;
+  value: number;
+  at: number;
+  isMe: boolean;
+};
+export type RecordBoard = {
+  game: string;
+  by: RecordGame['by'];
+  /** 上榜人数（有成绩的注册玩家） */
+  players: number;
+  updatedAt: number;
+  top: RecordEntry[];
+  /**
+   * 带 token 时才有：自己的最好成绩。游客也有成绩（注册后直接上榜），但 rank 为 null、registered 为 false。
+   * 没玩过：value = 0、rank = null。
+   */
+  me: { rank: number | null; value: number; registered: boolean } | null;
+};
+
+const col = (by: RecordGame['by']) =>
+  by === 'level'
+    ? { v: 'b.best_level', at: 'COALESCE(b.level_at, b.updated_at)' }
+    : { v: 'b.best_score', at: 'COALESCE(b.score_at, b.updated_at)' };
+
+/** 可上榜的账号（?2 = 现在，判断封禁是否到期） */
+const ELIGIBLE = `p.registered_at IS NOT NULL AND p.deleted_at IS NULL
+  AND (u.status = 'active' OR (u.ban_until IS NOT NULL AND u.ban_until <= ?2))`;
+
+export async function recordGames(db: D1Database) {
+  const s = await getSetting(db, 'records');
+  return { games: s.games, topN: s.topN };
+}
+
+type TopRow = {
+  user_id: string;
+  v: number;
+  at: number;
+  nickname: string | null;
+  avatar: string | null;
+  code: string | null;
+};
+type Cached = {
+  at: number;
+  by: RecordGame['by'];
+  rows: TopRow[];
+  players: number;
+  levels: Record<string, number | null>;
+};
+const cache = new WeakMap<D1Database, Map<string, Cached>>();
+
+/** 后台改了配置后清缓存 */
+export function clearRecordCache(db: D1Database) {
+  cache.delete(db);
+}
+
+async function loadTop(db: D1Database, game: RecordGame, topN: number, now: number, ttlMs: number) {
+  let byGame = cache.get(db);
+  if (!byGame) cache.set(db, (byGame = new Map()));
+  const hit = byGame.get(game.id);
+  if (hit && hit.by === game.by && hit.rows.length <= topN && now - hit.at < ttlMs) return hit;
+  const c = col(game.by);
+  const from = `FROM game_bests b
+      JOIN profiles p ON p.user_id = b.user_id
+      JOIN users u ON u.id = b.user_id
+      LEFT JOIN friend_codes fc ON fc.user_id = b.user_id
+     WHERE b.game_id = ?1 AND ${c.v} > 0 AND ${ELIGIBLE}`;
+  const [top, count] = await Promise.all([
+    db
+      .prepare(
+        `SELECT b.user_id, ${c.v} AS v, ${c.at} AS at, p.nickname, p.avatar, fc.code ${from}
+         ORDER BY v DESC, at ASC, b.user_id
+         LIMIT ${topN}`,
+      )
+      .bind(game.id, now)
+      .all<TopRow>(),
+    db.prepare(`SELECT COUNT(*) AS n ${from}`).bind(game.id, now).first<{ n: number }>(),
+  ]);
+  const rows = top.results;
+  // 点名字能打开资料卡：每人都要有玩家 ID
+  await fixPlayerIds(db, rows, (r) => r.user_id, now);
+  const levels = await vipLevels(
+    db,
+    rows.map((r) => r.user_id),
+  );
+  const out: Cached = { at: now, by: game.by, rows, players: Number(count?.n ?? 0), levels };
+  byGame.set(game.id, out);
+  return out;
+}
+
+export async function getRecordBoard(
+  db: D1Database,
+  opts: { gameId: string; now: number; ttlSec: number; userId?: string | null },
+): Promise<RecordBoard> {
+  const { gameId, now, userId } = opts;
+  const s = await getSetting(db, 'records');
+  const game = s.games.find((g) => g.id === gameId);
+  if (!game) throw new ApiError('NOT_FOUND', 'this game has no record board');
+  let t = await loadTop(db, game, s.topN, now, opts.ttlSec * 1000);
+
+  // 自己的成绩和名次每次现算（前 N 名有缓存，刚破纪录时缓存里还是旧成绩）
+  let me: RecordBoard['me'] = null;
+  if (userId) {
+    const c = col(game.by);
+    const r = await db
+      .prepare(
+        `SELECT (SELECT ${c.v} FROM game_bests b WHERE b.user_id = ?3 AND b.game_id = ?1) AS v,
+                (SELECT ${c.at} FROM game_bests b WHERE b.user_id = ?3 AND b.game_id = ?1) AS at,
+                EXISTS (SELECT 1 FROM profiles p JOIN users u ON u.id = p.user_id
+                         WHERE p.user_id = ?3 AND ${ELIGIBLE}) AS registered`,
+      )
+      .bind(game.id, now, userId)
+      .first<{ v: number | null; at: number | null; registered: number }>();
+    const value = Number(r?.v ?? 0);
+    const registered = !!r?.registered;
+    let rank: number | null = null;
+    if (registered && value > 0) {
+      const above = await db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM game_bests b
+             JOIN profiles p ON p.user_id = b.user_id
+             JOIN users u ON u.id = b.user_id
+            WHERE b.game_id = ?1 AND ${ELIGIBLE} AND b.user_id <> ?3
+              AND (${c.v} > ?4 OR (${c.v} = ?4 AND (${c.at} < ?5 OR (${c.at} = ?5 AND b.user_id < ?3))))`,
+        )
+        .bind(game.id, now, userId, value, Number(r?.at ?? now))
+        .first<{ n: number }>();
+      rank = Number(above?.n ?? 0) + 1;
+    }
+    me = { rank, value, registered };
+    // 自己该在前 N 名里、缓存却还没更新：马上重读一次
+    const cached = t.rows.find((x) => x.user_id === userId);
+    if (rank !== null && rank <= s.topN && Number(cached?.v ?? 0) !== value)
+      t = await loadTop(db, game, s.topN, now, -1);
+  }
+
+  const top = t.rows.map((r, i) => ({
+    rank: i + 1,
+    playerId: r.code,
+    name: r.nickname,
+    avatar: r.avatar,
+    level: t.levels[r.user_id] ?? null,
+    value: Number(r.v),
+    at: Number(r.at),
+    isMe: !!userId && r.user_id === userId,
+  }));
+  return { game: game.id, by: game.by, players: t.players, updatedAt: t.at, top, me };
+}

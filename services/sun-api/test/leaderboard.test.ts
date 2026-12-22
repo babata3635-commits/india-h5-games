@@ -5,6 +5,8 @@ import { ADMIN, setup, type T } from './helpers';
 let t: T;
 beforeAll(async () => {
   t = await setup({ OTP_TEST_MODE: 'true', LEADERBOARD_CACHE_SEC: '0' });
+  // 迁移 0028 把消耗榜停止时间设成了跑迁移当天结束；这里测停止前的老行为
+  await t.db.prepare(`DELETE FROM app_settings WHERE key = 'records'`).run();
 });
 afterAll(() => t.dispose());
 

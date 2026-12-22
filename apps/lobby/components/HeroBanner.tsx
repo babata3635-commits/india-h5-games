@@ -8,7 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { recordPlay } from "@/lib/store";
 import { SunIcon } from "@/components/GameCard";
 import { PAY_ENABLED } from "@/lib/pay-flag";
-import SpendLeaderboard from "@/components/SpendLeaderboard";
+import { HeroRecordBoard } from "@/components/RecordBoardSlots";
 import { FEATURED_SLUGS, HERO_HIDDEN_SLUGS, featuredFirst, isNewGame } from "@/lib/game-art";
 
 type Slide = {
@@ -178,8 +178,8 @@ export default function HeroBanner() {
         </div>
       </div>
 
-      {/* 右侧（手机在横幅下面）：阳光消耗排行榜前八 */}
-      <SpendLeaderboard className="lg:h-[396px]" />
+      {/* 右侧：游戏记录榜（电脑端；手机端在首页自研游戏下面，见 HomePage） */}
+      <HeroRecordBoard />
     </section>
   );
 }

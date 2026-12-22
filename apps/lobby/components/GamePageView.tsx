@@ -3,6 +3,7 @@ import Link from "next/link";
 import { allGames, type GameDefinition } from "@/data/games";
 import GameStage from "@/components/GameStage";
 import GameInfoBlock from "@/components/GameInfoBlock";
+import { GameRecordBoard } from "@/components/RecordBoardSlots";
 import AppShellGuard from "@/components/AppShellGuard";
 import { isWager } from "@/lib/app-shell";
 import { gameJsonLd, hasHindi, isIndexable, type SeoLang } from "@/lib/seo";
@@ -31,6 +32,8 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
       {/* First screen: items bar + stage — playable without scrolling.
           Everything else (back link, copy, poster, actions, FAQ) sits below. */}
       <GameStage game={game} />
+      {/* 游戏记录榜（有记录榜的游戏才显示；手机折叠） */}
+      {game.sdkGameId && <GameRecordBoard gameId={game.sdkGameId} />}
 
       {/* Below the stage: breadcrumb, actions, poster, copy, FAQ */}
       <nav aria-label="Breadcrumb" className="mx-auto max-w-6xl pt-2">

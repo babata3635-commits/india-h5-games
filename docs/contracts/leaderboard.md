@@ -1,5 +1,7 @@
 # 阳光消耗排行榜和名次奖励
 
+> **已停止（2026-12-22 改版）**：首页换成了游戏记录榜（`records.md`）。到 `records.spendStopAt` 时最后结算一次日榜和周榜（周榜只算到停止时间），之后不再发奖；已发的奖励 Key 30 天内照常可领。接口保留。
+
 ## 榜单
 
 `GET /v1/leaderboard/spend?period=day|week`：公开接口，不登录也能看。默认 `day`。

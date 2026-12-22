@@ -134,6 +134,41 @@ export interface EconomySettings {
   partyXp: boolean;
 }
 
+/**
+ * 游戏记录榜（改版第 5 批，docs/contracts/records.md）。后台「记录榜」页修改。
+ * 先放 12 款（用户 12-22 定"先 12 款，以后按热门调整"）。by = 按什么排：
+ * level = 最高关（闯关类、段位类），score = 最高分（单局得分可比的）。
+ */
+export interface RecordGame {
+  id: string;
+  by: 'level' | 'score';
+}
+export interface RecordsSettings {
+  games: RecordGame[];
+  /** 每个榜显示前几名 */
+  topN: number;
+  /**
+   * 阳光消耗榜停止结算的时间（ms，印度时间某天 0 点）。0 = 还没停。
+   * 到点时最后结算一次日榜和周榜（周榜只算到这个时间），之后不再发奖。迁移 0028 设为跑迁移当天结束。
+   */
+  spendStopAt: number;
+}
+
+export const DEFAULT_RECORD_GAMES: RecordGame[] = [
+  { id: 'jet', by: 'level' },
+  { id: 'sadak', by: 'level' },
+  { id: 'carrom', by: 'level' },
+  { id: 'chakka', by: 'score' },
+  { id: 'bhoot', by: 'level' },
+  { id: 'shaadi', by: 'level' },
+  { id: 'bazaar', by: 'level' },
+  { id: 'qila', by: 'level' },
+  { id: 'bagh', by: 'level' },
+  { id: 'kancha', by: 'level' },
+  { id: 'jod', by: 'level' },
+  { id: 'blocks', by: 'score' },
+];
+
 /** 任务大厅里「看视频」用的一个视频（先用短剧站已有的视频，地址由运营在后台填）。 */
 export interface TaskVideo {
   id: string;
@@ -248,6 +283,11 @@ export const DEFAULTS = {
     metaTestCode: '',
     tiktokTestCode: '',
   } as TrackingSettings,
+  records: {
+    games: DEFAULT_RECORD_GAMES,
+    topN: 10,
+    spendStopAt: 0,
+  } as RecordsSettings,
   banner: {
     enabled: true,
     showToRegistered: true,
@@ -441,6 +481,26 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       serverSide: boolOf(o.serverSide, 'serverSide'),
       metaTestCode: id('metaTestCode', /^[A-Za-z0-9]{3,30}$/, 'like TEST12345'),
       tiktokTestCode: id('tiktokTestCode', /^[A-Za-z0-9]{3,30}$/, 'like TEST12345'),
+    };
+  }
+  if (key === 'records') {
+    const list = o.games;
+    if (!Array.isArray(list) || list.length < 1 || list.length > 40)
+      throw bad('games must be a list of 1–40 games');
+    const seen = new Set<string>();
+    const games = list.map((g, i) => {
+      const x = (g ?? {}) as Record<string, unknown>;
+      if (typeof x.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(x.id))
+        throw bad(`games[${i}].id is not a game id`);
+      if (x.by !== 'level' && x.by !== 'score') throw bad(`games[${i}].by must be level or score`);
+      if (seen.has(x.id)) throw bad(`${x.id} is listed twice`);
+      seen.add(x.id);
+      return { id: x.id, by: x.by };
+    });
+    return {
+      games,
+      topN: intIn(o.topN, 'topN', 3, 50),
+      spendStopAt: intIn(o.spendStopAt, 'spendStopAt', 0, 4_102_444_800_000),
     };
   }
   const creatives = parseCreatives(o.creatives);

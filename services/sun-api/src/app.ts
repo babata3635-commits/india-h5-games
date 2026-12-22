@@ -145,6 +145,7 @@ import {
   settleDue,
   settleIfDue,
 } from './leaderboard';
+import { clearRecordCache, getRecordBoard, recordGames } from './records';
 import { adjust, getUserOr404, guestLogin, redeemKey, spend } from './wallet';
 
 export type Ctx = {
@@ -760,6 +761,26 @@ export function createApp() {
     return c.json(board);
   });
 
+  /** 游戏记录榜：有哪些游戏、各按什么排（公开）。规则见 src/records.ts、docs/contracts/records.md。 */
+  app.get('/v1/records', async (c) => {
+    c.header('cache-control', 'public, max-age=60');
+    return c.json(await recordGames(c.env.DB));
+  });
+
+  /** 某款游戏的记录榜前 N 名（公开）；带 token 时多返回自己的最好成绩和名次 me。 */
+  app.get('/v1/records/:game', async (c) => {
+    const t = await readAuth(c).catch(() => null);
+    const ttl = Number(c.env.LEADERBOARD_CACHE_SEC ?? 60);
+    const board = await getRecordBoard(c.env.DB, {
+      gameId: c.req.param('game'),
+      now: Date.now(),
+      ttlSec: Number.isFinite(ttl) && ttl >= 0 ? ttl : 60,
+      userId: t?.userId ?? null,
+    });
+    c.header('cache-control', 'no-store');
+    return c.json(board);
+  });
+
   /** 我的排行榜奖励（专属兑换 Key，带明文，只给本人）。 */
   app.get('/v1/me/rewards', async (c) =>
     c.json({ rewards: await myRewards(c.env.DB, c.get('userId'), Date.now()) }),
@@ -1287,6 +1308,7 @@ export function createApp() {
     const key = c.req.param('key') as SettingKey;
     if (!SETTING_KEYS.includes(key)) throw new ApiError('NOT_FOUND', 'unknown setting');
     const v = await putSetting(c.env.DB, key, await body(c), Date.now());
+    if (key === 'records') clearRecordCache(c.env.DB);
     await audit(c, `settings.${key}`, v);
     return c.json(v);
   });

@@ -1,11 +1,12 @@
 "use client";
-// 个人中心「排行榜奖励」：日榜 / 周榜前八名拿到的专属兑换 Key，可一键领取或复制 Key。
+// 个人中心「排行榜奖励」：消耗榜（已停，改成游戏记录榜）日榜 / 周榜前八名拿到的专属兑换 Key，可一键领取或复制 Key。
+// 消耗榜停了以后不会再有新奖励：没有奖励的人不显示这一块。
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { claimReward, fetchMyRewards, type LeaderReward } from "@/lib/leaderboard";
 import { SunMark } from "@/components/SunMark";
-import { GiftIcon } from "@/components/SpendLeaderboard";
+import { GiftIcon } from "@/components/BoardBits";
 
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 const MEDAL = ["#FFD54A", "#C9D3E3", "#E99A62"];
@@ -30,7 +31,7 @@ export function LeaderRewards() {
     try { await navigator.clipboard.writeText(code); toast(t("lbCopied")); } catch { /* 不支持剪贴板：Key 本来就显示着 */ }
   }
 
-  if (list === null) return null;
+  if (list === null || list.length === 0) return null;
   return (
     <section className="mt-4 rounded-3xl border border-[#2f4a82] bg-[#14234a] p-4 sm:p-5" data-testid="leader-rewards">
       <h2 className="flex items-center gap-2 text-sm font-black text-white"><GiftIcon className="text-lg" />{t("lbRewardsTitle")}</h2>

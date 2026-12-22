@@ -163,6 +163,7 @@ describe('弹窗广告配置', () => {
       'ads',
       'hype',
       'tracking',
+      'records',
       'banner',
     ]);
   });
