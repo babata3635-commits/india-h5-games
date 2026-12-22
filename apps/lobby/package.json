@@ -10,8 +10,7 @@
     "start": "next start --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "e2e": "playwright test",
-    "games:fetch": "node scripts/fetch-gamemonetize.mjs"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@khelo/sun-rounds": "workspace:*",

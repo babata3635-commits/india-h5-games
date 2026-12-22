@@ -45,11 +45,20 @@ if (existsSync(gamesDir)) {
   }
 }
 
+// 已下架的游戏（apps/lobby/data/retired.json）不再发布到线上
+const retired = new Set(
+  JSON.parse(readFileSync(path.join(root, 'apps/lobby/data/retired.json'), 'utf8')).games,
+);
+
 let copied = 0;
 for (const s of sources) {
   const dist = path.join(s.dir, 'dist');
   const slug = s.slug ?? gameIdOf(s.dir);
   if (!slug) continue;
+  if (retired.has(slug)) {
+    console.log(`[collect-games] skip ${slug}: retired`);
+    continue;
+  }
   if (!existsSync(path.join(dist, 'index.html'))) {
     console.warn(`[collect-games] skip ${slug}: no dist/ (run "pnpm build" first)`);
     continue;
