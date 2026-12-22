@@ -16,7 +16,7 @@ export const TIMEOUTS = {
   round: 20_000,
   party: 15_000,
   /** 开局：余额不够时含玩家看「阳光不够」面板的时间 */
-  play: 60_000,
+  play: 600_000, // 大厅可能正开着“Sun 不够”的弹窗等玩家操作
   playEnd: 10_000,
 } as const;
 
