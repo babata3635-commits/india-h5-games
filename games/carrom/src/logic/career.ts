@@ -25,7 +25,7 @@ export interface RankDef {
 export const RANKS: readonly RankDef[] = [
   { id: 0, name: 'Naya Khiladi', trophies: 0, rival: 'easy' },
   { id: 1, name: 'Gali Ka Sher', trophies: 40, rival: 'easy' },
-  { id: 2, name: 'Mohalla Champ', trophies: 100, rival: 'easy' },
+  { id: 2, name: 'Mohalla Champ', trophies: 100, rival: 'normal' },
   { id: 3, name: 'Chai Tapri Star', trophies: 180, rival: 'normal' },
   { id: 4, name: 'Nishane Baaz', trophies: 280, rival: 'normal' },
   { id: 5, name: 'Adda Ka Dada', trophies: 400, rival: 'normal' },
@@ -156,6 +156,23 @@ export interface CarromSave {
   bestStreak: number;
   /** 未打完的对局（续玩），没有为 null。 */
   resume: MatchState | null;
+  /** 玩家在主页选的难度；没选过为 undefined（按段位给默认）。 */
+  difficulty?: Difficulty;
+}
+
+/** 主页的难度：低 / 中 / 高。 */
+export type Difficulty = 'low' | 'mid' | 'high';
+export const DIFFICULTIES: readonly Difficulty[] = ['low', 'mid', 'high'];
+
+/** 没选过难度时按段位给默认：和 RANKS 的对手等级一致。 */
+export function defaultDifficulty(rankId: number): Difficulty {
+  const lv = rivalForRank(rankId);
+  return lv === 'easy' ? 'low' : lv === 'normal' ? 'mid' : 'high';
+}
+
+/** 难度 → 对手等级：低 easy、中 normal、高 ustad。奖杯按对手等级给（TROPHY_WIN）。 */
+export function rivalFor(rankId: number, d: Difficulty = defaultDifficulty(rankId)): AiLevel {
+  return d === 'low' ? 'easy' : d === 'mid' ? 'normal' : 'ustad';
 }
 
 export function newSave(): CarromSave {

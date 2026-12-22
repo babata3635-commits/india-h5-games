@@ -79,11 +79,11 @@ export interface AiParams {
 
 export const AI_PARAMS: Readonly<Record<AiLevel, AiParams>> = {
   easy: {
-    maxSims: 10,
-    angleNoise: 0.036,
-    powerNoise: 0.16,
-    xNoise: 5,
-    blunder: 0.25,
+    maxSims: 20,
+    angleNoise: 0.03,
+    powerNoise: 0.14,
+    xNoise: 3.5,
+    blunder: 0.18,
     blunderMul: 2.5,
     bank: true,
     robust: 0,
@@ -139,6 +139,11 @@ export interface AiOpts {
   maxMs?: number;
   /** false = 不加瞄准噪声（提示道具 / 测试用）。 */
   noise?: boolean;
+  /**
+   * 跟手：出手方领先对手几个子（可为负）。传了就按比分调手感：领先时手更抖、落后时更稳，
+   * 让单人对局咬得更紧（每个子 ±15%，夹在 0.85–1.6 倍）。不传 = 不调（好友对战代打就不传）。
+   */
+  lead?: number;
 }
 
 export type ShotKind = 'direct' | 'bank' | 'nudge';
@@ -503,6 +508,16 @@ function now(): number {
 }
 
 /**
+ * 单人对局（主页低 / 中 / 高）在 AI_PARAMS 之上的微调。目标：低档（easy）新手玩家胜率约 60%，
+ * 中档（normal）普通玩家约 40%，高档用 ustad 原参数，普通玩家约 15%。
+ * 只在单人对局传进 chooseShot（opts.params）；好友对战代打不用，仍是原来的 normal。
+ */
+export const SOLO_PARAMS: Readonly<Partial<Record<AiLevel, Partial<AiParams>>>> = {
+  easy: { maxSims: 8, angleNoise: 0.05, powerNoise: 0.23, xNoise: 7, blunder: 0.32, bank: false },
+  normal: { maxSims: 27, angleNoise: 0.022, powerNoise: 0.115, xNoise: 2.8, blunder: 0.14 },
+};
+
+/**
  * 给当前出手方选一杆。level 默认取该座位的等级（人类座位按 normal）。
  * 不改动 s。返回的 shot 可以直接传给 shoot / playShot。
  */
@@ -514,6 +529,13 @@ export function chooseShot(
   const P = s.turn;
   const prm: AiParams = { ...AI_PARAMS[level], ...opts.params };
   if (opts.maxSims !== undefined) prm.maxSims = opts.maxSims;
+  if (opts.lead !== undefined) {
+    const f = Math.min(1.6, Math.max(0.85, 1 + 0.15 * opts.lead));
+    prm.angleNoise *= f;
+    prm.powerNoise *= f;
+    prm.xNoise *= f;
+    prm.blunder = Math.min(0.5, prm.blunder * f);
+  }
   const rng = makeRng(mixSeed((s.seed ^ (opts.seed ?? 0)) >>> 0, s.shotNo * 2 + P + 1));
   // 四个均匀数之和 ≈ 正态，σ=1
   const gauss = () => (rng.next() + rng.next() + rng.next() + rng.next() - 2) * Math.sqrt(3);

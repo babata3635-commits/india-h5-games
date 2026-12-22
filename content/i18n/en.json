@@ -943,7 +943,13 @@
     "points": "+{n} board points",
     "trophyUp": "+{n} trophies",
     "trophyDown": "{n} trophies",
-    "promoted": "Promoted to {rank}!"
+    "promoted": "Promoted to {rank}!",
+    "diff": {
+      "title": "Rival",
+      "low": "Easy",
+      "mid": "Medium",
+      "high": "Hard"
+    }
   },
   "party": {
     "battle": "Friends Battle",
