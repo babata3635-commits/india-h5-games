@@ -1,4 +1,5 @@
-// 大厅封面/横幅/海报：Bazaar Jodi（用游戏素材拼）。横幅不写标题（大厅自己叠文字），封面和海报带 Logo。
+// 大厅封面/横幅/海报：Bazaar Jodi（用游戏素材拼）。横幅不写标题（大厅自己叠文字）；封面标题和其他自研游戏统一
+// （Baloo 2 粗体大写、白字 + 金字、深蓝描边，压在下方），海报带 Logo。
 // 用法：node lobby.cjs <png目录> <字体目录> <输出目录>   输出 PNG，再由 pack_lobby.py 转 WebP。
 const { chromium } = require('playwright');
 const fs = require('fs'); const path = require('path');
@@ -9,7 +10,9 @@ const css = `@font-face{font-family:B;src:url(data:font/woff2;base64,${font})}
 html,body{margin:0}.stage{position:relative;overflow:hidden}.stage img,.t{position:absolute}
 .t img{position:absolute;left:0;top:0}
 .glow{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,233,140,.8) 0%,rgba(255,233,140,0) 70%)}
-.tag{position:absolute;left:50%;transform:translateX(-50%);font-family:B;font-weight:800;color:#FFC93C;background:#1D2B53;border-radius:999px;white-space:nowrap;letter-spacing:1px}`;
+.tag{position:absolute;left:50%;transform:translateX(-50%);font-family:B;font-weight:800;color:#FFC93C;background:#1D2B53;border-radius:999px;white-space:nowrap;letter-spacing:1px}
+.title{position:absolute;left:0;right:0;text-align:center;font-family:B;font-weight:800;line-height:.86;color:#fff;white-space:nowrap;
+-webkit-text-stroke:14px #1D2B53;paint-order:stroke fill;filter:drop-shadow(0 8px 0 #1D2B53) drop-shadow(0 0 26px rgba(255,190,90,.55))}`;
 const sh = 'filter:drop-shadow(0 8px 6px rgba(20,14,58,.45))';
 // 一张牌（牌面 + 货物），w = 牌宽；dim = 被压住
 const tile = (kind, x, y, w, { rot = 0, dim = false, gold = false, back = false } = {}) => {
@@ -52,7 +55,7 @@ const pages = {
     <div class="glow" style="left:180px;top:20px;width:440px;height:440px"></div>
     ${pile(170, 40, 84, L3, K1)}
     ${tile('sweets_01', 610, 150, 104, { rot: 12 })}${tile('sweets_01', 650, 250, 104, { rot: -6 })}${tile('sweets_01', 590, 300, 104, { rot: 4 })}
-    ${logo(180, 372, 440)}` },
+    <div class="title" style="top:452px;font-size:100px">BAZAAR <span style="color:#FFC93C">JODI</span></div>` },
   banner: { W: 1600, H: 800, bg: bg(1, 'center 22%'), html: () => `${dark('90deg', .85, 0)}
     <div class="glow" style="left:860px;top:40px;width:680px;height:680px"></div>
     ${pile(880, 40, 128, L3, K1.slice(3).concat(K1.slice(0, 3)))}

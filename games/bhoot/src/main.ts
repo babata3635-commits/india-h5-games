@@ -1,3 +1,4 @@
+import './strings';
 import { GAME_CONFIG } from '../game.config';
 import { startGame } from '../../_kit/src/boot';
 import { PartyScene } from '../../_kit/src/partyui';

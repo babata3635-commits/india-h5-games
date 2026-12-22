@@ -7,7 +7,7 @@ import { recordPlay } from "@/lib/store";
 import { SunIcon } from "@/components/GameCard";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 import SpendLeaderboard from "@/components/SpendLeaderboard";
-import { FEATURED_SLUGS, featuredFirst } from "@/lib/game-art";
+import { FEATURED_SLUGS, HERO_HIDDEN_SLUGS, featuredFirst, isNewGame } from "@/lib/game-art";
 
 type Slide = {
   key: string;
@@ -101,7 +101,7 @@ export default function HeroBanner() {
 
   const gameSlide = (g: GameDefinition): Slide => ({
     key: g.slug,
-    badge: `SunQQ ${t("originalBadge")} · ${cat(g.category)}`,
+    badge: `${isNewGame(g.slug) ? `${t("newBadge")} · ` : ""}SunQQ ${t("originalBadge")} · ${cat(g.category)}`,
     title: lang === "hi" ? g.hindiTitle : g.title,
     sub: lang === "en" ? g.tagline || g.description : lang === "hi" ? g.hindiDescription : g.tagline || g.description,
     cta: t("heroCupCta"),
@@ -111,7 +111,7 @@ export default function HeroBanner() {
     thumb: g.thumb,
     onClick: () => recordPlay({ slug: g.slug, title: g.title, thumb: g.thumb }),
   });
-  const originals = featuredFirst(allGames.filter((g) => g.exclusive && g.banner)).map(gameSlide);
+  const originals = featuredFirst(allGames.filter((g) => g.exclusive && g.banner && !HERO_HIDDEN_SLUGS.includes(g.slug))).map(gameSlide);
   const promos: Slide[] = [
     { key: "drama", badge: t("heroDramaBadge"), title: t("heroDramaTitle"), sub: t("heroDramaSub"), cta: t("heroDramaCta"), href: "/recharge#redeem", glow: "#ff6ec7", bg: "linear-gradient(120deg,#2a0f3d 0%,#5a1f6e 50%,#1a0f2b 100%)", art: <KeyArt /> },
     { key: "first", badge: t("heroFirstBadge"), title: t("heroFirstTitle"), sub: t("heroFirstSub"), cta: t("heroFirstCta"), href: "/recharge", glow: "#f6c453", bg: "linear-gradient(120deg,#3a1f0c 0%,#7a2f3a 50%,#1a1024 100%)", art: <CoinArt /> },

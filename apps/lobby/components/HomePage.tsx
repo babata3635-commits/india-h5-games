@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { allGames as games, type GameDefinition } from "@/data/games";
-import GameCard, { GameCover, OriginalBadge } from "@/components/GameCard";
+import GameCard, { CardBadges, GameCover } from "@/components/GameCard";
 import HeroBanner from "@/components/HeroBanner";
 import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
 import PlayProgress from "@/components/PlayProgress";
@@ -51,7 +51,7 @@ function RankCard({ game, rank }: { game: GameDefinition; rank: number }) {
     <Link href={href(`/game/${game.slug}`)} onClick={() => recordPlay({ slug: game.slug, title: game.title, thumb: game.thumb })} className="group relative block w-[214px] shrink-0 snap-start pl-[42px] sm:w-[250px]">
       <span className="relative block overflow-hidden rounded-2xl ring-1 ring-white/10 shadow-[0_10px_30px_rgba(0,0,0,.45)]">
         <GameCover game={game} className="aspect-[4/3]" eager />
-        {game.exclusive && <OriginalBadge className="absolute right-2 top-2" />}
+        <CardBadges game={game} className="absolute right-2 top-2" end />
         <PlayingBadge game={game} className="absolute bottom-2 right-2" />
       </span>
       {/* 名次压在封面左下角，不挡标题 */}
