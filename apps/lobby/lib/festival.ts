@@ -1,0 +1,99 @@
+"use client";
+// 节日活动·砸金蛋（docs/contracts/festival.md）。后台「节日活动」开着时首页 logo 旁出现入口，关着时什么都不显示。
+// 结果由 sun-api 决定并直接发进钱包，这里只调接口、同步页头余额。
+import { useEffect, useState } from "react";
+import { usePromo } from "@/lib/promo";
+import { SERVER_WALLET, currentToken, publishWallet, refreshWallet, setServerBalance, sunApi } from "@/lib/server-wallet";
+import { deviceDigest } from "@/lib/tasks";
+
+export type FestivalPrize = { id: string; nameEn: string; nameHi: string; kind: "sun"; amount: number; pct?: number; big: boolean };
+export type FestivalState =
+  | { active: false; phase?: string }
+  | {
+      active: true; test?: boolean; eventId: string; titleEn: string; titleHi: string; endAt: number | null; serverNow: number;
+      registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; playsToNext: number; nextAt: number;
+      prizes: FestivalPrize[];
+    };
+export type DrawResult =
+  | { ok: true; prize: FestivalPrize; balance: number; hammers: number; drawn: number; perDay: number }
+  | { ok: false; reason: "sign_up" | "no_hammer" | "limit" | "device" | "busy" };
+
+const EVT = "k24:festival";
+let cache: FestivalState | null = null;
+let cacheToken: string | null = null;
+let fetchedAt = 0;
+let inflight: Promise<FestivalState | null> | null = null;
+
+function set(next: FestivalState) {
+  cache = next;
+  cacheToken = currentToken();
+  fetchedAt = Date.now();
+  window.dispatchEvent(new CustomEvent(EVT, { detail: next }));
+}
+
+/** 拉一次我的活动状态。出错返回 null（入口照旧，不弹错）。 */
+export function refreshFestival(): Promise<FestivalState | null> {
+  if (!SERVER_WALLET || !currentToken()) return Promise.resolve(null);
+  inflight ??= (async () => {
+    try {
+      const dev = await deviceDigest();
+      const s = await sunApi<FestivalState>("GET", `/festival${dev ? `?dev=${dev}` : ""}`);
+      set(s);
+      return s;
+    } catch (e) {
+      console.warn("[sunqq] festival refresh failed", e);
+      return null;
+    } finally {
+      inflight = null;
+    }
+  })();
+  return inflight;
+}
+
+export async function drawFestival(): Promise<DrawResult> {
+  const r = await sunApi<DrawResult>("POST", "/festival/draw", {});
+  if (r.ok) {
+    setServerBalance(r.balance);
+    publishWallet({ balance: r.balance });
+    if (cache?.active) set({ ...cache, hammers: r.hammers, drawn: r.drawn });
+    void refreshWallet();
+  }
+  return r;
+}
+
+/** 我的活动状态（没登录、没开活动时为 null）。stale 秒内不重复拉。 */
+export function useFestivalState(staleSec = 20): FestivalState | null {
+  const [s, setS] = useState<FestivalState | null>(cache);
+  useEffect(() => {
+    const on = (e: Event) => setS((e as CustomEvent<FestivalState>).detail);
+    const onWallet = () => { if (currentToken() !== cacheToken) void refreshFestival(); };
+    window.addEventListener(EVT, on);
+    window.addEventListener("sun:wallet", onWallet);
+    if (!cache || currentToken() !== cacheToken || Date.now() - fetchedAt > staleSec * 1000) void refreshFestival();
+    return () => { window.removeEventListener(EVT, on); window.removeEventListener("sun:wallet", onWallet); };
+  }, [staleSec]);
+  return s;
+}
+
+/**
+ * 首页入口要不要显示、显示什么。活动开着：所有人都看得到（没登录也看得到，点开提示注册）。
+ * 活动关着但后台填了测试账号：登录的人去问一下，只有测试账号拿到 active。
+ */
+export function useFestivalEntry(): { show: false } | { show: true; titleEn: string; titleHi: string; hammers: number } {
+  const flag = usePromo()?.festival;
+  const need = SERVER_WALLET && !!flag && (flag.active || !!flag.testers);
+  const [s, setS] = useState<FestivalState | null>(cache);
+  useEffect(() => {
+    if (!need) return;
+    const on = (e: Event) => setS((e as CustomEvent<FestivalState>).detail);
+    const onWallet = () => { if (currentToken() !== cacheToken) void refreshFestival(); };
+    window.addEventListener(EVT, on);
+    window.addEventListener("sun:wallet", onWallet);
+    if (!cache || currentToken() !== cacheToken || Date.now() - fetchedAt > 20_000) void refreshFestival();
+    return () => { window.removeEventListener(EVT, on); window.removeEventListener("sun:wallet", onWallet); };
+  }, [need]);
+  if (!need) return { show: false };
+  if (s?.active) return { show: true, titleEn: s.titleEn, titleHi: s.titleHi, hammers: s.hammers };
+  if (flag.active) return { show: true, titleEn: flag.titleEn ?? "", titleHi: flag.titleHi ?? "", hammers: 0 };
+  return { show: false };
+}

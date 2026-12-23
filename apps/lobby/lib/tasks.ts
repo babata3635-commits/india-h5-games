@@ -26,7 +26,7 @@ let cache: TaskList | null = null;
 let cacheToken: string | null = null;
 
 /** 设备摘要（防刷用：邀请双方是不是同一台设备）。只发摘要，不发游客账号的设备 ID 原文。 */
-async function deviceDigest(): Promise<string | undefined> {
+export async function deviceDigest(): Promise<string | undefined> {
   try {
     const id = localStorage.getItem("k24_device_id");
     if (!id || !crypto.subtle) return undefined;

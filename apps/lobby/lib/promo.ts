@@ -25,7 +25,9 @@ export type AdsConfig =
 export type BannerConfig = { enabled: false } | { enabled: true; showToRegistered: boolean; rotateSec: number; creatives: AdCreative[]; side: AdCreative[] };
 /** 还没拉到配置（或本地钱包没有服务端）时：开着、放自家游戏图 */
 export const DEFAULT_BANNER: BannerConfig = { enabled: true, showToRegistered: true, rotateSec: 5, creatives: [], side: [] };
-export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig; tracking?: TrackingConfig; banner?: BannerConfig };
+/** 节日活动（后台「节日活动」）：active = 现在开着；testers = 有测试账号，登录的人要再问一次 /v1/festival */
+export type FestivalFlag = { active: boolean; testers?: boolean; eventId?: string; titleEn?: string; titleHi?: string; endAt?: number | null };
+export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig; tracking?: TrackingConfig; banner?: BannerConfig; festival?: FestivalFlag };
 
 const EMPTY: Promo = { bonus: { guestStart: 0, register: 0 }, ads: { enabled: false }, hype: { enabled: false } };
 let cached: Promo | null = null;

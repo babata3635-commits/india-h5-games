@@ -1,0 +1,334 @@
+import { uuid } from './crypto';
+import { dayOf, getEco } from './economy';
+import { type Env } from './env';
+import { ApiError } from './errors';
+import { getSetting, type FestivalPrize, type FestivalSettings } from './settings';
+
+/**
+ * 节日活动·砸金蛋（docs/contracts/festival.md）。和其他模块只有三处接触：
+ * 读 plays 表算锤子、读 user_marks 比对设备、往 ledger 写 bonus 流水加钱包。自己的数据只在 festival_draws。
+ *
+ * - 锤子不单独存：今天的锤子 = min(每天上限, 白送 + 今天玩完的局数 ÷ 每几局一把) − 今天已砸次数。
+ *   只算玩满 minPlaySec 秒、没退还、不是好友对战、不是竞猜的局（局数是前端上报的，所以不看分数，只看时长）。
+ * - 砸一次 = 一个 D1 batch：写 festival_draws（UNIQUE(活动, 用户, 日, 第几次) 挡住连点和并发；
+ *   库存、全站当天预算也在这条语句里再核一次）→ 写 ledger → 加余额。第一条没写进去，后两条都不生效。
+ * - 抽到的奖没货了或超了当天预算，换成保底奖（不限量里最小的那个）。保底奖不受预算限制，所以预算是"大奖闸门"。
+ */
+
+const NOTE = 'festival';
+const MARK_WINDOW_MS = 30 * 86_400_000;
+
+/** 现在这个人能不能参加。test = 后台填的测试账号，不看开关和时间。 */
+export function phaseOf(s: FestivalSettings, now: number) {
+  if (!s.enabled) return 'off' as const;
+  if (s.startAt && now < s.startAt) return 'soon' as const;
+  if (s.endAt && now >= s.endAt) return 'ended' as const;
+  return 'live' as const;
+}
+
+/** 保底奖：不限量的奖里金额最小的。parseSetting 保证至少有一个。 */
+export const fallbackPrize = (s: FestivalSettings) =>
+  s.prizes.filter((p) => p.stock === 0).sort((a, b) => a.amount - b.amount)[0] ?? s.prizes[0]!;
+
+/** 按概率抽一个。r 是 [0, 1) 的随机数。 */
+export function pickPrize(prizes: FestivalPrize[], r: number): FestivalPrize {
+  let at = Math.floor(r * 10_000);
+  for (const p of prizes) {
+    at -= Math.round(p.pct * 100);
+    if (at < 0) return p;
+  }
+  return prizes[prizes.length - 1]!;
+}
+
+function random01() {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return a[0]! / 2 ** 32;
+}
+
+const publicPrizes = (s: FestivalSettings) =>
+  s.prizes.map((p) => ({
+    id: p.id,
+    nameEn: p.nameEn,
+    nameHi: p.nameHi,
+    kind: p.kind,
+    amount: p.amount,
+    pct: p.pct,
+    big: p.big,
+  }));
+
+/** 放进 /v1/promo 的一小段：大厅靠它决定要不要显示入口。出错时调用方按 active:false 处理。 */
+export async function publicFestival(db: D1Database, now: number) {
+  const s = await getSetting(db, 'festival');
+  const phase = phaseOf(s, now);
+  // testers：有测试账号时让大厅去问一下 /v1/festival（只有测试账号会拿到 active）
+  if (phase !== 'live') return { active: false, testers: s.testIds.length > 0 };
+  return {
+    active: true,
+    testers: false,
+    eventId: s.eventId,
+    titleEn: s.titleEn,
+    titleHi: s.titleHi,
+    endAt: s.endAt || null,
+  };
+}
+
+async function isTester(db: D1Database, s: FestivalSettings, userId: string) {
+  if (!s.testIds.length) return false;
+  const r = await db
+    .prepare('SELECT code FROM friend_codes WHERE user_id = ?')
+    .bind(userId)
+    .first<{ code: string | null }>();
+  return !!r?.code && s.testIds.includes(String(r.code));
+}
+
+interface Counts {
+  plays: number;
+  drawn: number;
+}
+
+async function countsToday(
+  env: Env,
+  s: FestivalSettings,
+  userId: string,
+  day: { day: number; start: number },
+): Promise<Counts> {
+  const eco = await getSetting(env.DB, 'economy');
+  const exempt = eco.feeExempt.flatMap((g) => [g, `${g}-max`]);
+  const marks = exempt.map(() => '?').join(',');
+  const since = Math.max(day.start, s.startAt || 0);
+  const [p, d] = await env.DB.batch<{ n: number }>([
+    env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM plays
+       WHERE user_id = ? AND ended_at >= ? AND refunded_at IS NULL AND party = 0
+         AND ended_at - started_at >= ?
+         ${exempt.length ? `AND game_id NOT IN (${marks})` : ''}`,
+    ).bind(userId, since, eco.minPlaySec * 1000, ...exempt),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM festival_draws WHERE event_id = ? AND user_id = ? AND day = ?`,
+    ).bind(s.eventId, userId, day.day),
+  ]);
+  return { plays: p?.results[0]?.n ?? 0, drawn: d?.results[0]?.n ?? 0 };
+}
+
+const earnedOf = (s: FestivalSettings, plays: number) =>
+  Math.min(s.hammersPerDay, s.freeHammers + Math.floor(plays / s.playsPerHammer));
+
+/** GET /v1/festival：活动内容、奖池和概率、我今天的锤子。 */
+export async function festivalState(env: Env, userId: string, now: number) {
+  const db = env.DB;
+  const s = await getSetting(db, 'festival');
+  let phase: 'off' | 'soon' | 'ended' | 'live' = phaseOf(s, now);
+  const test = phase !== 'live' && (await isTester(db, s, userId));
+  if (test) phase = 'live';
+  if (phase !== 'live') return { active: false as const, phase, startAt: s.startAt || null };
+  const u = await getEco(db, userId);
+  const d = dayOf(env, now);
+  const c = await countsToday(env, s, userId, d);
+  const earned = earnedOf(s, c.plays);
+  const allowed = !!u.registered || !s.registeredOnly;
+  const toNext =
+    earned >= s.hammersPerDay ? 0 : s.playsPerHammer - (c.plays % s.playsPerHammer || 0);
+  return {
+    active: true as const,
+    test,
+    eventId: s.eventId,
+    titleEn: s.titleEn,
+    titleHi: s.titleHi,
+    endAt: s.endAt || null,
+    serverNow: now,
+    registered: !!u.registered,
+    allowed,
+    hammers: allowed ? Math.max(0, earned - c.drawn) : 0,
+    drawn: c.drawn,
+    perDay: s.hammersPerDay,
+    playsPerHammer: s.playsPerHammer,
+    /** 再玩几局得下一把；今天的锤子已经拿满时为 0 */
+    playsToNext: toNext,
+    nextAt: d.next,
+    prizes: publicPrizes(s),
+  };
+}
+
+/** 同一台设备今天有没有别的账号砸过 */
+async function deviceUsed(
+  db: D1Database,
+  s: FestivalSettings,
+  userId: string,
+  day: number,
+  now: number,
+) {
+  const r = await db
+    .prepare(
+      `SELECT 1 FROM user_marks x JOIN user_marks y ON y.kind = x.kind AND y.value = x.value
+       WHERE x.user_id = ?1 AND x.kind = 'dev' AND x.seen_at >= ?2 AND y.user_id != ?1 AND y.seen_at >= ?2
+         AND EXISTS (SELECT 1 FROM festival_draws f WHERE f.event_id = ?3 AND f.day = ?4 AND f.user_id = y.user_id)
+       LIMIT 1`,
+    )
+    .bind(userId, now - MARK_WINDOW_MS, s.eventId, day)
+    .first();
+  return !!r;
+}
+
+/** 写一次砸蛋。返回 false = 没写进去（这个次数被并发占了，或库存/预算在这一瞬间用完了）。 */
+async function writeDraw(
+  db: D1Database,
+  s: FestivalSettings,
+  userId: string,
+  day: number,
+  seq: number,
+  prize: FestivalPrize,
+  rolled: string | null,
+  guard: boolean,
+  now: number,
+): Promise<number | null> {
+  const ref = `${NOTE}:${s.eventId}:${userId}:${day}:${seq}`;
+  const [ins, , upd] = await db.batch<{ balance: number }>([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO festival_draws (id, event_id, user_id, day, seq, prize_id, kind, amount, rolled, created_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10
+         WHERE EXISTS (SELECT 1 FROM users WHERE id = ?3 AND status = 'active')
+           AND NOT EXISTS (SELECT 1 FROM ledger WHERE type = 'bonus' AND ref = ?13)
+           AND (?11 = 0 OR (SELECT COUNT(*) FROM festival_draws WHERE event_id = ?2 AND prize_id = ?6) < ?11)
+           AND (?12 = 0 OR (SELECT COALESCE(SUM(amount), 0) FROM festival_draws
+                            WHERE event_id = ?2 AND day = ?4 AND kind = 'sun') + ?8 <= ?12)`,
+      )
+      .bind(
+        uuid(),
+        s.eventId,
+        userId,
+        day,
+        seq,
+        prize.id,
+        prize.kind,
+        prize.amount,
+        rolled,
+        now,
+        guard ? prize.stock : 0,
+        guard ? s.dailyBudget : 0,
+        ref,
+      ),
+    db
+      .prepare(
+        `INSERT INTO ledger (user_id, type, amount, balance_after, ref, note, created_at)
+         SELECT id, 'bonus', ?2, balance + ?2, ?3, ?4, ?5 FROM users WHERE id = ?1 AND changes() = 1`,
+      )
+      .bind(userId, prize.amount, ref, NOTE, now),
+    db
+      .prepare(
+        `UPDATE users SET balance = balance + ?2 WHERE id = ?1 AND changes() = 1 RETURNING balance`,
+      )
+      .bind(userId, prize.amount),
+  ]);
+  const balance = upd?.results[0]?.balance;
+  return ins?.meta.changes && balance !== undefined ? balance : null;
+}
+
+/** POST /v1/festival/draw：用一把锤子砸一次。 */
+export async function festivalDraw(env: Env, userId: string, now: number) {
+  const db = env.DB;
+  const s = await getSetting(db, 'festival');
+  if (phaseOf(s, now) !== 'live' && !(await isTester(db, s, userId)))
+    throw new ApiError('FORBIDDEN', 'the event is not running');
+  const u = await getEco(db, userId);
+  if (u.status !== 'active') throw new ApiError('FORBIDDEN', 'account is not active');
+  if (s.registeredOnly && !u.registered) return { ok: false as const, reason: 'sign_up' };
+  const d = dayOf(env, now);
+  const c = await countsToday(env, s, userId, d);
+  if (earnedOf(s, c.plays) - c.drawn <= 0)
+    return {
+      ok: false as const,
+      reason: c.drawn >= s.hammersPerDay ? 'limit' : 'no_hammer',
+      nextAt: d.next,
+    };
+  if (s.oneDevice && c.drawn === 0 && (await deviceUsed(db, s, userId, d.day, now)))
+    return { ok: false as const, reason: 'device' };
+
+  const rolled = pickPrize(s.prizes, random01());
+  const fallback = fallbackPrize(s);
+  const seq = c.drawn + 1;
+  let prize = rolled;
+  let balance = await writeDraw(db, s, userId, d.day, seq, prize, null, true, now);
+  if (balance === null && rolled.id !== fallback.id) {
+    // 没货或超预算：换保底奖再写一次。次数已被并发占掉时这次也写不进去
+    prize = fallback;
+    balance = await writeDraw(db, s, userId, d.day, seq, prize, rolled.id, false, now);
+  } else if (balance === null) {
+    balance = await writeDraw(db, s, userId, d.day, seq, prize, null, false, now);
+  }
+  if (balance === null) return { ok: false as const, reason: 'busy' };
+  const earned = earnedOf(s, c.plays);
+  return {
+    ok: true as const,
+    prize: {
+      id: prize.id,
+      nameEn: prize.nameEn,
+      nameHi: prize.nameHi,
+      kind: prize.kind,
+      amount: prize.amount,
+      big: prize.big,
+    },
+    balance,
+    hammers: Math.max(0, earned - seq),
+    drawn: seq,
+    perDay: s.hammersPerDay,
+  };
+}
+
+// ---------- 后台 ----------
+
+/** 后台「节日活动」页的数字：今天发了多少、每个奖出了几个。 */
+export async function festivalStats(env: Env, now: number) {
+  const db = env.DB;
+  const s = await getSetting(db, 'festival');
+  const d = dayOf(env, now);
+  const [today, all, byPrize] = await db.batch<Record<string, number | string>>([
+    db
+      .prepare(
+        `SELECT COUNT(*) AS draws, COUNT(DISTINCT user_id) AS players, COALESCE(SUM(amount), 0) AS sun
+         FROM festival_draws WHERE event_id = ? AND day = ?`,
+      )
+      .bind(s.eventId, d.day),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS draws, COUNT(DISTINCT user_id) AS players, COALESCE(SUM(amount), 0) AS sun
+         FROM festival_draws WHERE event_id = ?`,
+      )
+      .bind(s.eventId),
+    db
+      .prepare(
+        `SELECT prize_id, COUNT(*) AS n FROM festival_draws WHERE event_id = ? GROUP BY prize_id`,
+      )
+      .bind(s.eventId),
+  ]);
+  const out: Record<string, number> = {};
+  for (const r of byPrize?.results ?? []) out[String(r.prize_id)] = Number(r.n);
+  return {
+    eventId: s.eventId,
+    phase: phaseOf(s, now),
+    serverNow: now,
+    dailyBudget: s.dailyBudget,
+    today: today?.results[0] ?? { draws: 0, players: 0, sun: 0 },
+    total: all?.results[0] ?? { draws: 0, players: 0, sun: 0 },
+    byPrize: out,
+  };
+}
+
+/** 最近的中奖记录（当前这一期）。 */
+export async function festivalDraws(env: Env, limit: number, bigOnly: boolean) {
+  const s = await getSetting(env.DB, 'festival');
+  const big = s.prizes.filter((p) => p.big).map((p) => p.id);
+  if (bigOnly && !big.length) return { items: [] };
+  const r = await env.DB.prepare(
+    `SELECT f.id, f.user_id AS userId, c.code AS playerId, p.nickname, f.prize_id AS prizeId,
+            f.amount, f.rolled, f.created_at AS at
+     FROM festival_draws f LEFT JOIN profiles p ON p.user_id = f.user_id
+       LEFT JOIN friend_codes c ON c.user_id = f.user_id
+     WHERE f.event_id = ? ${bigOnly ? `AND f.prize_id IN (${big.map(() => '?').join(',')})` : ''}
+     ORDER BY f.created_at DESC LIMIT ?`,
+  )
+    .bind(s.eventId, ...(bigOnly ? big : []), limit)
+    .all();
+  return { items: r.results };
+}

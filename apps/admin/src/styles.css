@@ -364,3 +364,22 @@ tr.total td {
   padding: 4px 12px 8px;
   margin: 12px 0;
 }
+
+/* 节日活动页：参数格子里的输入框跟着格子宽，奖池表格的输入框收窄，一屏放得下 */
+.fest-form {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  align-items: end;
+}
+.fest-form input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.fest-prizes td {
+  padding: 6px 6px;
+}
+.fest-prizes input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
