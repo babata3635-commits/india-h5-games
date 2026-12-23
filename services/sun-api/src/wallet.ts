@@ -125,17 +125,17 @@ export async function redeemKey(
     // 4) VIP 加赠：单独一笔 bonus 流水（ref = vip:<redemptionId>），加赠为 0 时不写
     db
       .prepare(
-        `UPDATE users SET balance = balance + (SELECT amount * ?3 / 100 FROM keys WHERE redemption_id = ?2)
-         WHERE id = ?1 AND ?3 > 0 AND EXISTS (SELECT 1 FROM keys WHERE redemption_id = ?2 AND owner_user_id IS NULL AND amount * ?3 / 100 > 0)
+        `UPDATE users SET balance = balance + (SELECT CAST(amount * ?3 / 100 AS INTEGER) FROM keys WHERE redemption_id = ?2)
+         WHERE id = ?1 AND ?3 > 0 AND EXISTS (SELECT 1 FROM keys WHERE redemption_id = ?2 AND owner_user_id IS NULL AND CAST(amount * ?3 / 100 AS INTEGER) > 0)
          RETURNING balance`,
       )
       .bind(userId, redemptionId, bonusPct),
     db
       .prepare(
         `INSERT INTO ledger (user_id, type, amount, balance_after, ref, item, note, created_at)
-         SELECT u.id, 'bonus', k.amount * ?3 / 100, u.balance, 'vip:' || ?2, 'vip', ?4, ?5
+         SELECT u.id, 'bonus', CAST(k.amount * ?3 / 100 AS INTEGER), u.balance, 'vip:' || ?2, 'vip', ?4, ?5
          FROM keys k JOIN users u ON u.id = ?1
-         WHERE k.redemption_id = ?2 AND k.owner_user_id IS NULL AND ?3 > 0 AND k.amount * ?3 / 100 > 0`,
+         WHERE k.redemption_id = ?2 AND k.owner_user_id IS NULL AND ?3 > 0 AND CAST(k.amount * ?3 / 100 AS INTEGER) > 0`,
       )
       .bind(userId, redemptionId, bonusPct, `${vip?.key ?? 'rank'} +${bonusPct}%`, now),
   ]);
@@ -266,7 +266,7 @@ export async function spend(env: Env, userId: string, input: SpendInput, now: nu
       ),
     db
       .prepare(
-        `UPDATE users SET balance = balance - ?3, xp = xp + (?3 * ?4) / 1000
+        `UPDATE users SET balance = balance - ?3, xp = xp + CAST((?3 * ?4) / 1000 AS INTEGER)
          WHERE id = ?1 AND EXISTS (SELECT 1 FROM orders WHERE id = ?2)
          RETURNING balance, xp`,
       )

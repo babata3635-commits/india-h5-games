@@ -344,8 +344,8 @@ function money(
       // 下注和买道具一样给经验（用户定：竞猜也算，不设限制）。比例直接读设置表，省一次往返
       .prepare(
         `UPDATE users SET balance = balance - ?2 + ?3,
-           xp = xp + (?2 * COALESCE((SELECT json_extract(value, '$.xpPer1000') FROM app_settings
-                                     WHERE key = 'economy'), ${DEFAULTS.economy.xpPer1000})) / 1000
+           xp = xp + CAST((?2 * COALESCE((SELECT json_extract(value, '$.xpPer1000') FROM app_settings
+                                     WHERE key = 'economy'), ${DEFAULTS.economy.xpPer1000})) / 1000 AS INTEGER)
          WHERE id = ?1 AND ${cond}`,
       )
       .bind(userId, step.debit, step.payout),
