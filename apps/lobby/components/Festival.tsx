@@ -6,6 +6,8 @@ import { SunMark } from "@/components/SunMark";
 import { useBackClose } from "@/lib/back-close";
 import { drawFestival, refreshFestival, useFestivalEntry, useFestivalState, type FestivalPrize } from "@/lib/festival";
 import { useI18n } from "@/lib/i18n";
+import { usePromo } from "@/lib/promo";
+import { currentToken } from "@/lib/server-wallet";
 import { useUI } from "@/lib/ui";
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
@@ -178,7 +180,10 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
   };
   const reset = () => { setPrize(null); setStage("idle"); };
 
-  const title = live ? ((hi ? live.titleHi : live.titleEn) || live.titleEn) : "";
+  // 第一次来、还没有账号（连游客账号都没有）的人：接口问不到状态，直接请他注册，不能卡在"重试"
+  const flag = usePromo()?.festival;
+  const noAccount = !live && !currentToken() && !!flag?.active;
+  const title = live ? ((hi ? live.titleHi : live.titleEn) || live.titleEn) : noAccount ? ((hi ? flag?.titleHi : flag?.titleEn) || flag?.titleEn || "") : "";
   const canSmash = !!live && live.allowed && live.hammers > 0 && stage === "idle";
   return (
     <div className="fixed inset-0 z-[70] grid place-items-end bg-black/80 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose}>
@@ -190,7 +195,13 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
           <button onClick={onClose} aria-label={tx.close} className="k24-round-btn relative z-10 text-lg">×</button>
         </div>
         {live?.test && <p className="mt-1 text-[11px] font-bold text-[#ff9db5]">{tx.test}</p>}
-        {!live ? (
+        {noAccount ? (
+          <div className="pb-2 pt-4 text-center" data-testid="festival-status">
+            <Egg className="mx-auto h-[150px] w-[120px] opacity-70 saturate-50" />
+            <p className="mt-3 text-sm font-bold text-white">{tx.signup}</p>
+            <button onClick={signup} data-testid="festival-signup" className="mt-2 rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-8 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00]"><span className="text-base font-black">{tx.signupBtn}</span></button>
+          </div>
+        ) : !live ? (
           <div className="py-16 text-center text-sm text-[#b9c3e6]">
             {failed || s ? <button onClick={load} className="rounded-full border border-[#ffc93c]/60 px-5 py-2 font-bold text-[#ffc93c]"><span>{tx.retry}</span></button> : "…"}
           </div>
