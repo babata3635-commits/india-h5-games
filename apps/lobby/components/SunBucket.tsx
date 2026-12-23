@@ -110,9 +110,9 @@ export default function SunBucket({ wide = false }: { wide?: boolean }) {
   return (
     <div ref={boxRef} className={`relative min-w-0 ${wide ? "flex-1" : ""}`}>
       <button type="button" onClick={(e) => { setPopTop(window.innerWidth < 640 ? Math.round(e.currentTarget.getBoundingClientRect().bottom + 8) : undefined); setOpen((o) => !o); }} data-testid="sun-bucket" aria-label={`${tx.title} ${amount}/${b.cap}`} className={`flex min-w-0 items-center gap-1.5 rounded-full border border-[#2f4a82] bg-[#14234a] py-1 pl-1 pr-2.5 ${wide ? "w-full" : ""}`}>
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_55%,rgba(255,201,60,.35),rgba(255,201,60,0)_70%)]"><BucketIcon ratio={ratio} className="h-7 w-7" /></span>
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full sm:h-8 sm:w-8 bg-[radial-gradient(circle_at_50%_55%,rgba(255,201,60,.35),rgba(255,201,60,0)_70%)]"><BucketIcon ratio={ratio} className="h-6 w-6 sm:h-7 sm:w-7" /></span>
         <span className={`min-w-0 ${wide ? "flex-1" : ""}`}>
-          <span className={`block h-1.5 overflow-hidden rounded-full bg-[#0c1530] ring-1 ring-[#2f4a82] ${wide ? "w-full" : "w-12 sm:w-20"}`}>
+          <span className={`block h-1.5 overflow-hidden rounded-full bg-[#0c1530] ring-1 ring-[#2f4a82] ${wide ? "w-full" : "w-9 sm:w-20"}`}>
             <span className="block h-full rounded-full bg-gradient-to-r from-[#ffd166] to-[#ff9f1c] transition-[width] duration-700" style={{ width: `${Math.round(ratio * 100)}%` }} />
           </span>
           <span className="mt-0.5 block whitespace-nowrap text-[10px] font-black leading-none text-[#ffc93c]">

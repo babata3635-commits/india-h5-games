@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactSun } from "./compact-sun";
+import { compactSun, walletSun } from "./compact-sun";
 
 describe("compactSun", () => {
   it("uses K / L / Cr and never rounds up", () => {
@@ -11,5 +11,15 @@ describe("compactSun", () => {
     expect(compactSun(150_000)).toBe("1.5L");
     expect(compactSun(1_234_567)).toBe("12.3L");
     expect(compactSun(23_000_000)).toBe("2.3Cr");
+  });
+});
+
+describe("walletSun", () => {
+  it("shows the full number below 10 lakh", () => {
+    expect(walletSun(5000)).toBe("5,000");
+    expect(walletSun(9_99_999)).toBe("9,99,999");
+    expect(walletSun(1_234_567)).toBe("12.3L");
+    expect(walletSun(99_999, 100_000)).toBe("99,999");
+    expect(walletSun(9_87_654, 100_000)).toBe("9.8L");
   });
 });

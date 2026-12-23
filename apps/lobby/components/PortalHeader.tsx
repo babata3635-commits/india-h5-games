@@ -15,7 +15,7 @@ import { setMusicOn, useMusicOff } from "@/lib/music";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 import { SunMark } from "@/components/SunMark";
 import SunBucket from "@/components/SunBucket";
-import { compactSun } from "@/lib/compact-sun";
+import { walletSun } from "@/lib/compact-sun";
 
 const STYLES = `
 .k24-logo{background:linear-gradient(90deg,#ffc93c,#ff6ec7,#7c5cff,#38e1ff,#ffc93c);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:k24-flow 6s linear infinite;filter:drop-shadow(0 0 10px rgba(255,110,199,.45))}
@@ -90,8 +90,8 @@ export default function PortalHeader() {
 
   // 钱包余额胶囊。wide：手机第二行，占满半行，数字写全
   const wallet = (wide = false) => (
-    <div className={`flex min-w-0 items-center rounded-full border border-[#2f4a82] bg-[#14234a] p-1 ${wide ? "h-[38px] flex-1 justify-between" : ""}`}>
-      <span className={`min-w-0 px-2 text-xs font-black text-[#ffc93c] sm:px-3 ${wide ? "whitespace-nowrap text-sm" : "truncate"}`} title={t("sunValue")}><SunMark /> <span data-testid={wide ? "header-balance-m" : "header-balance"} title={balance.toLocaleString("en-IN")}>{compactSun(balance)}</span></span>
+    <div className={`flex items-center rounded-full border border-[#2f4a82] bg-[#14234a] p-1 ${wide ? "h-[38px] min-w-0 flex-1 justify-between" : "shrink-0"}`}>
+      <span className={`min-w-0 px-2 text-xs font-black text-[#ffc93c] sm:px-3 ${wide ? "text-sm" : ""} whitespace-nowrap`} title={t("sunValue")}><SunMark /> <span data-testid={wide ? "header-balance-m" : "header-balance"} title={balance.toLocaleString("en-IN")}>{onGamePage && !wide ? <><span className="md:hidden">{walletSun(balance, 100_000)}</span><span className="hidden md:inline">{walletSun(balance)}</span></> : walletSun(balance)}</span></span>
       {PAY_ENABLED && <Link href="/recharge" className="whitespace-nowrap rounded-full bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-2.5 py-1 text-[11px] font-black text-white sm:px-3" aria-label={t("recharge")}><span className="sm:hidden">+</span><span className="hidden sm:inline">{t("recharge")}</span></Link>}
     </div>
   );

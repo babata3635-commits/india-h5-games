@@ -8,3 +8,8 @@ export function compactSun(n: number): string {
   if (v < 10_000_000) return `${cut(v / 100_000)}L`;
   return `${cut(v / 10_000_000)}Cr`;
 }
+
+/** 钱包余额：少于 10 L（10,00,000）写完整数字（印度分组），到 10 L 以上才缩写（用户 12-22：数字太短显得空）。fullBelow 给位置更紧的地方用 */
+export function walletSun(n: number, fullBelow = 1_000_000): string {
+  return n < fullBelow ? Math.max(0, Math.floor(n)).toLocaleString("en-IN") : compactSun(n);
+}
