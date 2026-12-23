@@ -18,7 +18,7 @@ const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w
 /** 现在桶里该有多少：服务端给的数量 + 收到以后按每分钟速度自己走 */
 function bucketNow(b: Bucket, receivedAt: number, now = Date.now()) {
   if (b.amount >= b.cap) return b.cap;
-  return Math.min(b.cap, b.amount + Math.floor(((now - receivedAt) / 60000) * b.perMin));
+  return Math.min(b.cap, b.amount + Math.floor((Math.max(0, now - receivedAt) / 60000) * b.perMin));
 }
 
 // 阳光桶图标：装着太阳光的玻璃罐（用户 12-22 从玻璃罐/陶罐/宝石三个候选里定了玻璃罐；原来的桶像垃圾桶）。
