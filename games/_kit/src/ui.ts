@@ -367,22 +367,31 @@ export function itemChip(
   });
 }
 
+/** 每个场景当前那条提示的清理函数：新提示出来时先撤掉旧的，两行字不会叠在一起。 */
+const activeToast = new WeakMap<Phaser.Scene, () => void>();
+
 /** 屏幕中下方的一行提示，自动消失。 */
 export function toast(scene: Phaser.Scene, str: string, ms = 1800) {
+  activeToast.get(scene)?.();
   const { width: W, height: H } = scene.scale;
   const tx = label(scene, W / 2, H * 0.8, str, { size: 34, wrap: W - 120 }).setDepth(990);
   const bg = scene.add
     .rectangle(W / 2, H * 0.8, tx.width + 56, tx.height + 28, 0x101a36, 0.82)
     .setDepth(989);
-  scene.tweens.add({
+  const drop = () => {
+    tx.destroy();
+    bg.destroy();
+  };
+  const fade = scene.tweens.add({
     targets: [tx, bg],
     alpha: 0,
     delay: ms,
     duration: 300,
-    onComplete: () => {
-      tx.destroy();
-      bg.destroy();
-    },
+    onComplete: drop,
+  });
+  activeToast.set(scene, () => {
+    fade.remove();
+    drop();
   });
 }
 
