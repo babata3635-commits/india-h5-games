@@ -43,7 +43,10 @@ const STATE = {
   prizes: PRIZES,
 };
 
-async function open(page: Page, o: { festival?: object; state?: object; lang?: string }) {
+async function open(
+  page: Page,
+  o: { festival?: object; state?: object; lang?: string; draw?: object },
+) {
   await page.addInitScript((l) => localStorage.setItem('k24_lang', l), o.lang ?? 'en');
   await page.route('**/v1/promo', (r) =>
     r.fulfill({
@@ -57,6 +60,7 @@ async function open(page: Page, o: { festival?: object; state?: object; lang?: s
   await page.route('**/v1/festival/draw', (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
     draws++;
+    if (o.draw) return r.fulfill({ headers: CORS, json: o.draw });
     return r.fulfill({
       headers: CORS,
       json: {
@@ -203,4 +207,109 @@ test('第一次来、还没有账号：点金蛋直接提示注册，不卡在�
   await page.getByTestId('festival-entry').click();
   await expect(page.getByTestId('festival-modal')).toContainText('Golden Egg');
   await expect(page.getByTestId('festival-signup')).toBeVisible();
+});
+
+// ---------- 实物奖 ----------
+
+const TOY = {
+  id: 'toy',
+  nameEn: 'Sunny plush toy',
+  nameHi: 'सनी सॉफ्ट टॉय',
+  kind: 'item',
+  amount: 0,
+  pct: 1,
+  big: true,
+};
+const CLAIM = { id: 'c1', prizeEn: TOY.nameEn, prizeHi: TOY.nameHi, status: 'pending', at: 1 };
+
+/** 模拟领奖记录接口：记下玩家交上来的地址，之后列表里就是 submitted */
+async function claims(page: Page, first: object[]) {
+  const st: { items: Record<string, unknown>[]; sent: Record<string, unknown> | null } = {
+    items: first as Record<string, unknown>[],
+    sent: null,
+  };
+  await page.route('**/v1/festival/claims', (r) =>
+    r.fulfill({ headers: CORS, json: { items: st.items } }),
+  );
+  await page.route('**/v1/festival/claims/*/address', (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    st.sent = r.request().postDataJSON();
+    st.items = st.items.map((c) => ({ ...c, ...st.sent, status: 'submitted' }));
+    return r.fulfill({ headers: CORS, json: { ok: true, status: 'submitted' } });
+  });
+  return st;
+}
+
+test('砸中实物：不加阳光，填收货信息，我的奖品里看得到', async ({ page }) => {
+  const st = await claims(page, [CLAIM]);
+  await open(page, {
+    festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
+    state: { ...STATE, hammers: 1, prizes: [...PRIZES, TOY] },
+    draw: { ok: true, prize: TOY, claimId: 'c1', balance: 123456, hammers: 0, drawn: 1, perDay: 3 },
+  });
+  await page.getByTestId('festival-entry').click();
+  await page.getByTestId('festival-egg').click();
+  await expect(page.getByTestId('festival-prize')).toContainText('Sunny plush toy');
+  await expect(page.getByTestId('festival-prize')).not.toContainText('+0');
+  // 没填地址：入口红点提醒
+  await expect(page.getByTestId('festival-dot')).toHaveText('!');
+  await page.getByTestId('festival-fill').click();
+  const form = page.getByTestId('festival-address');
+  await expect(form).toContainText('Sunny plush toy');
+  await expect(form.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+    'href',
+    /\/privacy/,
+  );
+
+  // 没填全：本地就拦住，不发请求
+  await page.getByTestId('festival-addr-name').fill('Asha Devi');
+  await page.getByTestId('festival-addr-save').click();
+  await expect(page.getByTestId('festival-addr-error')).toContainText('phone');
+  expect(st.sent).toBeNull();
+
+  await page.getByTestId('festival-addr-phone').fill('98765 43210');
+  await page.getByTestId('festival-addr-line1').fill('12 MG Road');
+  await page.getByTestId('festival-addr-city').fill('Pune');
+  await page.getByTestId('festival-addr-state').fill('Maharashtra');
+  await page.getByTestId('festival-addr-pin').fill('411001');
+  await page.getByTestId('festival-addr-save').click();
+  await expect(page.getByTestId('festival-claim')).toHaveAttribute('data-status', 'submitted');
+  expect(st.sent).toMatchObject({ name: 'Asha Devi', line1: '12 MG Road', pin: '411001' });
+  await expect(page.getByTestId('festival-claim')).toContainText('12 MG Road');
+  await expect(page.getByTestId('festival-claim-edit')).toHaveText('Edit details');
+  // 返回金蛋
+  await page.getByTestId('festival-claims-back').click();
+  await expect(page.getByTestId('festival-egg')).toBeVisible();
+});
+
+test('活动结束后：还有没领完的实物，入口留着，点开是我的奖品', async ({ page }) => {
+  await claims(page, [
+    CLAIM,
+    { ...CLAIM, id: 'c2', prizeEn: 'Cricket cap', status: 'shipped', tracking: 'DL123456' },
+  ]);
+  await open(page, {
+    festival: { active: false, testers: true },
+    state: { active: false, phase: 'ended', pendingClaims: 1, openClaims: 2 },
+  });
+  await expect(page.getByTestId('festival-dot')).toHaveText('!');
+  await page.getByTestId('festival-entry').click();
+  const modal = page.getByTestId('festival-modal');
+  await expect(modal).toContainText('My prizes');
+  await expect(modal.getByTestId('festival-egg')).toHaveCount(0);
+  await expect(modal.getByTestId('festival-claim')).toHaveCount(2);
+  await expect(modal).toContainText('DL123456');
+  await expect(modal.getByTestId('festival-claim-edit')).toHaveCount(1);
+});
+
+test('印地语：实物和表单都是印地语', async ({ page }) => {
+  await claims(page, [CLAIM]);
+  await open(page, {
+    lang: 'hi',
+    festival: { active: false, testers: true },
+    state: { active: false, phase: 'ended', pendingClaims: 1, openClaims: 1 },
+  });
+  await page.getByTestId('festival-entry').click();
+  await expect(page.getByTestId('festival-claim')).toContainText('सनी सॉफ्ट टॉय');
+  await page.getByTestId('festival-claim-edit').click();
+  await expect(page.getByTestId('festival-address')).toContainText('पिन कोड');
 });

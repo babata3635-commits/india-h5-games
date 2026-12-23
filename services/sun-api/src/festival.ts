@@ -29,7 +29,9 @@ export function phaseOf(s: FestivalSettings, now: number) {
 
 /** 保底奖：不限量的奖里金额最小的。parseSetting 保证至少有一个。 */
 export const fallbackPrize = (s: FestivalSettings) =>
-  s.prizes.filter((p) => p.stock === 0).sort((a, b) => a.amount - b.amount)[0] ?? s.prizes[0]!;
+  s.prizes
+    .filter((p) => p.stock === 0 && p.kind === 'sun')
+    .sort((a, b) => a.amount - b.amount)[0] ?? s.prizes[0]!;
 
 /** 按概率抽一个。r 是 [0, 1) 的随机数。 */
 export function pickPrize(prizes: FestivalPrize[], r: number): FestivalPrize {
@@ -63,7 +65,9 @@ export async function publicFestival(db: D1Database, now: number) {
   const s = await getSetting(db, 'festival');
   const phase = phaseOf(s, now);
   // testers：有测试账号时让大厅去问一下 /v1/festival（只有测试账号会拿到 active）
-  if (phase !== 'live') return { active: false, testers: s.testIds.length > 0 };
+  // 活动结束（或关掉）后，中了实物的人还要回来填收货信息、看发货状态：奖池里有实物时也让大厅问一下
+  const hasItems = phase !== 'soon' && s.prizes.some((p) => p.kind === 'item');
+  if (phase !== 'live') return { active: false, testers: s.testIds.length > 0 || hasItems };
   return {
     active: true,
     testers: false,
@@ -136,7 +140,15 @@ export async function festivalState(env: Env, userId: string, now: number) {
   let phase: 'off' | 'soon' | 'ended' | 'live' = phaseOf(s, now);
   const test = phase !== 'live' && (await isTester(db, s, userId));
   if (test) phase = 'live';
-  if (phase !== 'live') return { active: false as const, phase, startAt: s.startAt || null };
+  if (phase !== 'live')
+    return {
+      active: false as const,
+      phase,
+      startAt: s.startAt || null,
+      // 活动不开时，还没处理完的实物奖（等填地址、等发货）仍让玩家进得来
+      pendingClaims: await pendingClaims(db, userId),
+      openClaims: await openClaims(db, userId),
+    };
   const u = await getEco(db, userId);
   const d = dayOf(env, now);
   const c = await countsToday(env, s, userId, d);
@@ -166,6 +178,9 @@ export async function festivalState(env: Env, userId: string, now: number) {
     videosPerHammer: s.videosPerHammer,
     videosToNext,
     nextAt: d.next,
+    /** 我中的实物奖里还没填收货信息的有几个（入口红点、弹窗提醒用） */
+    pendingClaims: await pendingClaims(db, userId),
+    openClaims: await openClaims(db, userId),
     prizes: publicPrizes(s),
   };
 }
@@ -201,8 +216,9 @@ async function writeDraw(
   rolled: string | null,
   guard: boolean,
   now: number,
-): Promise<number | null> {
+): Promise<{ balance: number; id: string } | null> {
   const ref = `${NOTE}:${s.eventId}:${userId}:${day}:${seq}`;
+  const id = uuid();
   const [ins, , upd] = await db.batch<{ balance: number }>([
     db
       .prepare(
@@ -215,7 +231,7 @@ async function writeDraw(
                             WHERE event_id = ?2 AND day = ?4 AND kind = 'sun') + ?8 <= ?12)`,
       )
       .bind(
-        uuid(),
+        id,
         s.eventId,
         userId,
         day,
@@ -229,20 +245,33 @@ async function writeDraw(
         guard ? s.dailyBudget : 0,
         ref,
       ),
-    db
-      .prepare(
-        `INSERT INTO ledger (user_id, type, amount, balance_after, ref, note, created_at)
-         SELECT id, 'bonus', ?2, balance + ?2, ?3, ?4, ?5 FROM users WHERE id = ?1 AND changes() = 1`,
-      )
-      .bind(userId, prize.amount, ref, NOTE, now),
-    db
-      .prepare(
-        `UPDATE users SET balance = balance + ?2 WHERE id = ?1 AND changes() = 1 RETURNING balance`,
-      )
-      .bind(userId, prize.amount),
+    ...(prize.kind === 'item'
+      ? [
+          // 实物：不动钱包，写一条绑定账号的领取记录，等玩家填收货信息
+          db
+            .prepare(
+              `INSERT INTO festival_claims (id, event_id, user_id, prize_id, prize_en, prize_hi, created_at, updated_at)
+               SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7 WHERE changes() = 1`,
+            )
+            .bind(id, s.eventId, userId, prize.id, prize.nameEn, prize.nameHi, now),
+          db.prepare(`SELECT balance FROM users WHERE id = ?1 AND changes() = 1`).bind(userId),
+        ]
+      : [
+          db
+            .prepare(
+              `INSERT INTO ledger (user_id, type, amount, balance_after, ref, note, created_at)
+               SELECT id, 'bonus', ?2, balance + ?2, ?3, ?4, ?5 FROM users WHERE id = ?1 AND changes() = 1`,
+            )
+            .bind(userId, prize.amount, ref, NOTE, now),
+          db
+            .prepare(
+              `UPDATE users SET balance = balance + ?2 WHERE id = ?1 AND changes() = 1 RETURNING balance`,
+            )
+            .bind(userId, prize.amount),
+        ]),
   ]);
   const balance = upd?.results[0]?.balance;
-  return ins?.meta.changes && balance !== undefined ? balance : null;
+  return ins?.meta.changes && balance !== undefined ? { balance, id } : null;
 }
 
 /** POST /v1/festival/draw：用一把锤子砸一次。 */
@@ -269,15 +298,16 @@ export async function festivalDraw(env: Env, userId: string, now: number) {
   const fallback = fallbackPrize(s);
   const seq = c.drawn + 1;
   let prize = rolled;
-  let balance = await writeDraw(db, s, userId, d.day, seq, prize, null, true, now);
-  if (balance === null && rolled.id !== fallback.id) {
+  let done = await writeDraw(db, s, userId, d.day, seq, prize, null, true, now);
+  if (done === null && rolled.id !== fallback.id) {
     // 没货或超预算：换保底奖再写一次。次数已被并发占掉时这次也写不进去
     prize = fallback;
-    balance = await writeDraw(db, s, userId, d.day, seq, prize, rolled.id, false, now);
-  } else if (balance === null) {
-    balance = await writeDraw(db, s, userId, d.day, seq, prize, null, false, now);
+    done = await writeDraw(db, s, userId, d.day, seq, prize, rolled.id, false, now);
+  } else if (done === null) {
+    done = await writeDraw(db, s, userId, d.day, seq, prize, null, false, now);
   }
-  if (balance === null) return { ok: false as const, reason: 'busy' };
+  if (done === null) return { ok: false as const, reason: 'busy' };
+  const balance = done.balance;
   const earned = earnedOf(s, c);
   return {
     ok: true as const,
@@ -289,11 +319,172 @@ export async function festivalDraw(env: Env, userId: string, now: number) {
       amount: prize.amount,
       big: prize.big,
     },
+    /** 实物奖：领取记录的编号，接着用它填收货信息 */
+    claimId: prize.kind === 'item' ? done.id : null,
     balance,
     hammers: Math.max(0, earned - seq),
     drawn: seq,
     perDay: s.hammersPerDay,
   };
+}
+
+// ---------- 实物奖：领取记录 ----------
+
+async function pendingClaims(db: D1Database, userId: string) {
+  try {
+    const r = await db
+      .prepare(`SELECT COUNT(*) AS n FROM festival_claims WHERE user_id = ? AND status = 'pending'`)
+      .bind(userId)
+      .first<{ n: number }>();
+    return r?.n ?? 0;
+  } catch {
+    // 表还没建（迁移 0031 没跑）时当没有：不能因为它让整个活动打不开
+    return 0;
+  }
+}
+
+/** 还没完结的实物奖：等填地址、等发货，加上最近 14 天内发货或被拒的（让玩家看得到结果） */
+async function openClaims(db: D1Database, userId: string) {
+  try {
+    const r = await db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM festival_claims
+         WHERE user_id = ?1 AND (status IN ('pending', 'submitted') OR updated_at >= ?2)`,
+      )
+      .bind(userId, Date.now() - 14 * 86_400_000)
+      .first<{ n: number }>();
+    return r?.n ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+const CLAIM_COLS = `id, event_id AS eventId, prize_id AS prizeId, prize_en AS prizeEn, prize_hi AS prizeHi, status,
+  name, phone, line1, line2, city, state, pin, tracking, note, created_at AS at, submitted_at AS submittedAt`;
+
+/** GET /v1/festival/claims：我中过的实物奖（活动结束后也能看、能填）。 */
+export async function myClaims(env: Env, userId: string) {
+  const r = await env.DB.prepare(
+    `SELECT ${CLAIM_COLS} FROM festival_claims WHERE user_id = ? ORDER BY created_at DESC LIMIT 50`,
+  )
+    .bind(userId)
+    .all();
+  return { items: r.results };
+}
+
+export interface ClaimAddress {
+  name: string;
+  phone: string;
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  pin: string;
+}
+
+/** 校验玩家填的收货信息。电话只留数字和开头的 +。 */
+export function parseAddress(b: Record<string, unknown>): ClaimAddress {
+  const text = (k: string, min: number, max: number) => {
+    const v = typeof b[k] === 'string' ? (b[k] as string).replace(/\s+/g, ' ').trim() : '';
+    if (v.length < min || v.length > max)
+      throw new ApiError('BAD_REQUEST', `${k} must be ${min} to ${max} characters`);
+    return v;
+  };
+  const phone = text('phone', 7, 20).replace(/[\s().-]/g, '');
+  if (!/^\+?\d{7,15}$/.test(phone))
+    throw new ApiError('BAD_REQUEST', 'phone must be 7 to 15 digits');
+  const pin = text('pin', 3, 12);
+  if (!/^[A-Za-z0-9 -]+$/.test(pin)) throw new ApiError('BAD_REQUEST', 'pin looks wrong');
+  return {
+    name: text('name', 2, 60),
+    phone,
+    line1: text('line1', 5, 120),
+    line2: text('line2', 0, 120),
+    city: text('city', 2, 60),
+    state: text('state', 2, 60),
+    pin,
+  };
+}
+
+/** POST /v1/festival/claims/:id/address：填或改收货信息。发货、拒绝之后不能再改。 */
+export async function submitClaim(
+  env: Env,
+  userId: string,
+  claimId: string,
+  a: ClaimAddress,
+  now: number,
+) {
+  const r = await env.DB.prepare(
+    `UPDATE festival_claims SET name = ?3, phone = ?4, line1 = ?5, line2 = ?6, city = ?7, state = ?8, pin = ?9,
+            status = 'submitted', submitted_at = ?10, updated_at = ?10
+     WHERE id = ?1 AND user_id = ?2 AND status IN ('pending', 'submitted')`,
+  )
+    .bind(claimId, userId, a.name, a.phone, a.line1, a.line2, a.city, a.state, a.pin, now)
+    .run();
+  if (!r.meta.changes) {
+    const row = await env.DB.prepare(
+      `SELECT status FROM festival_claims WHERE id = ? AND user_id = ?`,
+    )
+      .bind(claimId, userId)
+      .first<{ status: string }>();
+    if (!row) throw new ApiError('NOT_FOUND', 'unknown prize');
+    return { ok: false as const, reason: 'locked', status: row.status };
+  }
+  return { ok: true as const, status: 'submitted' };
+}
+
+/** 后台：实物发放列表。status 可省（全部）。 */
+export async function adminClaims(env: Env, status: string | undefined, limit: number) {
+  const ok = ['pending', 'submitted', 'shipped', 'rejected'];
+  const filter = status && ok.includes(status) ? status : null;
+  const r = await env.DB.prepare(
+    `SELECT f.id, f.user_id AS userId, c.code AS playerId, p.nickname, f.event_id AS eventId, f.prize_id AS prizeId,
+            f.prize_en AS prizeEn, f.status, f.name, f.phone, f.line1, f.line2, f.city, f.state, f.pin,
+            f.tracking, f.note, f.created_at AS at, f.submitted_at AS submittedAt, f.updated_at AS updatedAt
+     FROM festival_claims f LEFT JOIN profiles p ON p.user_id = f.user_id
+       LEFT JOIN friend_codes c ON c.user_id = f.user_id
+     WHERE (?1 IS NULL OR f.status = ?1) ORDER BY f.created_at DESC LIMIT ?2`,
+  )
+    .bind(filter, limit)
+    .all();
+  const n = await env.DB.prepare(
+    `SELECT status, COUNT(*) AS n FROM festival_claims GROUP BY status`,
+  ).all<{ status: string; n: number }>();
+  const counts: Record<string, number> = { pending: 0, submitted: 0, shipped: 0, rejected: 0 };
+  for (const x of n.results) counts[x.status] = x.n;
+  return { items: r.results, counts };
+}
+
+/**
+ * 后台改一条领取记录：标记已发货（可带快递单号）、拒绝（note 写原因，玩家能看到）、退回待处理。
+ * 没填收货信息的不能标记发货。
+ */
+export async function adminUpdateClaim(
+  env: Env,
+  claimId: string,
+  b: Record<string, unknown>,
+  now: number,
+) {
+  const status = b.status;
+  if (status !== 'shipped' && status !== 'rejected' && status !== 'submitted')
+    throw new ApiError('BAD_REQUEST', 'status must be shipped, rejected or submitted');
+  const text = (k: string) => {
+    const v = typeof b[k] === 'string' ? (b[k] as string).trim() : '';
+    if (v.length > 200) throw new ApiError('BAD_REQUEST', `${k} is too long`);
+    return v;
+  };
+  const row = await env.DB.prepare(`SELECT status, name FROM festival_claims WHERE id = ?`)
+    .bind(claimId)
+    .first<{ status: string; name: string | null }>();
+  if (!row) throw new ApiError('NOT_FOUND', 'unknown claim');
+  if (status !== 'rejected' && !row.name)
+    throw new ApiError('BAD_REQUEST', 'the player has not filled in a delivery address yet');
+  await env.DB.prepare(
+    `UPDATE festival_claims SET status = ?2, tracking = ?3, note = ?4, updated_at = ?5 WHERE id = ?1`,
+  )
+    .bind(claimId, status, text('tracking'), text('note'), now)
+    .run();
+  return { ok: true, status };
 }
 
 // ---------- 后台 ----------

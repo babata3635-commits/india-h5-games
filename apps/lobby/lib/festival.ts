@@ -6,17 +6,24 @@ import { usePromo } from "@/lib/promo";
 import { SERVER_WALLET, currentToken, publishWallet, refreshWallet, setServerBalance, sunApi } from "@/lib/server-wallet";
 import { deviceDigest } from "@/lib/tasks";
 
-export type FestivalPrize = { id: string; nameEn: string; nameHi: string; kind: "sun"; amount: number; pct?: number; big: boolean };
+export type FestivalPrize = { id: string; nameEn: string; nameHi: string; kind: "sun" | "item"; amount: number; pct?: number; big: boolean };
 export type FestivalState =
-  | { active: false; phase?: string }
+  | { active: false; phase?: string; /** 等填地址的实物奖 */ pendingClaims?: number; /** 还没完结（或刚发货）的实物奖，>0 时活动关了入口也留着 */ openClaims?: number }
   | {
       active: true; test?: boolean; eventId: string; titleEn: string; titleHi: string; endAt: number | null; serverNow: number;
       registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; playsToNext: number; /** 旧服务端没有这两项 */ videosPerHammer?: number; videosToNext?: number; nextAt: number;
+      pendingClaims?: number; openClaims?: number;
       prizes: FestivalPrize[];
     };
 export type DrawResult =
-  | { ok: true; prize: FestivalPrize; balance: number; hammers: number; drawn: number; perDay: number }
+  | { ok: true; prize: FestivalPrize; /** 中了实物时的领奖记录 */ claimId?: string | null; balance: number; hammers: number; drawn: number; perDay: number }
   | { ok: false; reason: "sign_up" | "no_hammer" | "limit" | "device" | "busy" };
+
+export type ClaimAddress = { name: string; phone: string; line1: string; line2: string; city: string; state: string; pin: string };
+export type FestivalClaim = Partial<ClaimAddress> & {
+  id: string; prizeEn: string; prizeHi: string; status: "pending" | "submitted" | "shipped" | "rejected";
+  tracking?: string | null; note?: string | null; at: number;
+};
 
 const EVT = "k24:festival";
 let cache: FestivalState | null = null;
@@ -55,9 +62,24 @@ export async function drawFestival(): Promise<DrawResult> {
   if (r.ok) {
     setServerBalance(r.balance);
     publishWallet({ balance: r.balance });
-    if (cache?.active) set({ ...cache, hammers: r.hammers, drawn: r.drawn });
+    if (cache?.active) {
+      const won = r.claimId ? 1 : 0;
+      set({ ...cache, hammers: r.hammers, drawn: r.drawn, pendingClaims: (cache.pendingClaims ?? 0) + won, openClaims: (cache.openClaims ?? 0) + won });
+    }
     void refreshWallet();
   }
+  return r;
+}
+
+/** 我中过的实物奖（活动结束后也能看）。 */
+export async function fetchClaims(): Promise<FestivalClaim[]> {
+  return (await sunApi<{ items: FestivalClaim[] }>("GET", "/festival/claims")).items;
+}
+
+/** 填或改收货信息。发货、拒绝之后服务端不让再改（ok:false）。 */
+export async function submitAddress(id: string, a: ClaimAddress): Promise<{ ok: boolean; status: string }> {
+  const r = await sunApi<{ ok: boolean; status: string }>("POST", `/festival/claims/${encodeURIComponent(id)}/address`, a);
+  void refreshFestival();
   return r;
 }
 
@@ -78,8 +100,9 @@ export function useFestivalState(staleSec = 20): FestivalState | null {
 /**
  * 首页入口要不要显示、显示什么。活动开着：所有人都看得到（没登录也看得到，点开提示注册）。
  * 活动关着但后台填了测试账号：登录的人去问一下，只有测试账号拿到 active。
+ * 活动结束了但我还有没完结的实物奖：入口留着，点开只有「我的奖品」。
  */
-export function useFestivalEntry(): { show: false } | { show: true; titleEn: string; titleHi: string; hammers: number } {
+export function useFestivalEntry(): { show: false } | { show: true; titleEn: string; titleHi: string; hammers: number; claims: number } {
   const flag = usePromo()?.festival;
   const need = SERVER_WALLET && !!flag && (flag.active || !!flag.testers);
   const [s, setS] = useState<FestivalState | null>(cache);
@@ -96,7 +119,8 @@ export function useFestivalEntry(): { show: false } | { show: true; titleEn: str
     return () => { window.removeEventListener(EVT, on); window.removeEventListener("sun:wallet", onWallet); window.removeEventListener("k24:tasks", onTasks); };
   }, [need]);
   if (!need) return { show: false };
-  if (s?.active) return { show: true, titleEn: s.titleEn, titleHi: s.titleHi, hammers: s.hammers };
-  if (flag.active) return { show: true, titleEn: flag.titleEn ?? "", titleHi: flag.titleHi ?? "", hammers: 0 };
+  if (s?.active) return { show: true, titleEn: s.titleEn, titleHi: s.titleHi, hammers: s.hammers, claims: s.pendingClaims ?? 0 };
+  if (flag.active) return { show: true, titleEn: flag.titleEn ?? "", titleHi: flag.titleHi ?? "", hammers: 0, claims: 0 };
+  if (s && (s.openClaims ?? 0) > 0) return { show: true, titleEn: "My prizes", titleHi: "मेरे इनाम", hammers: 0, claims: s.pendingClaims ?? 0 };
   return { show: false };
 }

@@ -86,3 +86,26 @@
 - `PUT /v1/admin/settings/festival`：改参数。
 - `GET /v1/admin/festival/stats`：`{ eventId, phase, dailyBudget, today: { draws, players, sun }, total: {…}, byPrize: { <prizeId>: n } }`。
 - `GET /v1/admin/festival/draws?limit=100&big=1`：本期最近的中奖记录 `{ items: [{ id, userId, playerId, nickname, prizeId, amount, rolled, at }] }`。
+
+## 实物奖（迁移 `0031_festival_claims.sql`）
+
+奖品的 `kind` 可以是 `sun`（阳光，自动进钱包）或 `item`（实物）。
+
+- 实物奖必须限量（`stock ≥ 1`）、必须有英文名，`amount` 固定 0；奖池里仍要有至少一个**不限量的阳光奖**当保底。
+- 只有 `kind = "item"` 才按实物处理。名字写成"手机"但 `kind` 是 `sun` 的老数据仍然只发阳光，`claimId` 为 `null`。
+- 砸中实物：钱包不变、不写流水、不占每日阳光预算；同一批里写 `festival_draws` 和一条 `festival_claims`（id 相同，绑定账号，不能转给别人，没有可转手的兑换码）。库存出完后落到保底阳光奖。
+- 状态：`pending`（等玩家填地址）→ `submitted`（已填，等发货，还能改）→ `shipped`（已发货，可带运单号）或 `rejected`（拒绝，可带原因）。发货或拒绝后玩家不能再改地址；后台可以退回 `submitted`。
+- 玩家注销账号时，收货信息清空，没发货的记录改成 `rejected`。后台审计日志只记动作和状态，不记收货信息。
+
+### 玩家接口（要登录 token）
+
+- `POST /v1/festival/draw` 的返回多一项 `claimId`（中实物时是领奖记录 id，否则 `null`）。
+- `GET /v1/festival` 多两项：`pendingClaims`（等填地址的条数）、`openClaims`（没完结的，加上 14 天内发货或拒绝的）。**活动没开时也返回这两项**。
+- `GET /v1/promo` 的 `festival.testers`：活动已开始过且奖池里有实物时，活动关了也为 `true`，大厅据此再问一次 `/v1/festival`，有 `openClaims` 的人入口留着，点开只有「我的奖品」。所以实物没发完之前，不要把实物奖从奖池里删掉。
+- `GET /v1/festival/claims` → `{ items: [{ id, eventId, prizeId, prizeEn, prizeHi, status, name, phone, line1, line2, city, state, pin, tracking, note, at, submittedAt }] }`
+- `POST /v1/festival/claims/:id/address`，body `{ name, phone, line1, line2?, city, state, pin }` → `{ ok: true, status: "submitted" }`；已发货或已拒绝 → `{ ok: false, reason: "locked", status }`；别人的记录 404；格式不对 400。每人 10 分钟最多 20 次。
+
+### 后台接口
+
+- `GET /v1/admin/festival/claims?status=&limit=` → `{ items, counts }`（带玩家 ID、昵称）
+- `PUT /v1/admin/festival/claims/:id`，body `{ status?: "shipped" | "rejected" | "submitted", tracking?, note? }`。没有地址的不能标记发货。

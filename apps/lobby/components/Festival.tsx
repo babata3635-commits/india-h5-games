@@ -2,6 +2,7 @@
 // 节日活动·砸金蛋：首页 logo 旁的入口（FestivalEntry）和弹窗（默认导出，Providers 里挂一份，ui.openFestival() 打开）。
 // 活动在后台「节日活动」里开关；关着时入口不渲染，页面和平时完全一样。接口见 docs/contracts/festival.md。
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import FestivalPrizes, { Gift } from "@/components/FestivalPrizes";
 import { SunMark } from "@/components/SunMark";
 import { useBackClose } from "@/lib/back-close";
 import { drawFestival, refreshFestival, useFestivalEntry, useFestivalState, type FestivalPrize } from "@/lib/festival";
@@ -20,6 +21,7 @@ const TEXT = {
     how: (n: number, m: number, v: number) => `Finish ${n} game${n === 1 ? "" : "s"}${v > 0 ? ` or watch ${v} video${v === 1 ? "" : "s"}` : ""} to get 1 hammer. Up to ${m} a day.`,
     device: "Another account on this phone already played today.", busy: "Please try again.", error: "Something went wrong. Try again.", retry: "Try again",
     test: "Test mode: only test accounts can see this",
+    mine: "My prizes", addAddress: "Add delivery details", later: "Later", itemHint: "We will send it to you. Tell us where.",
   },
   hi: {
     close: "बंद करें", tap: "अंडा फोड़ने के लिए टैप करें!", hammers: (n: number) => `${n} हथौड़ा`,
@@ -29,6 +31,7 @@ const TEXT = {
     how: (n: number, m: number, v: number) => `${n} गेम पूरा करें${v > 0 ? ` या ${v} वीडियो देखें` : ""}, 1 हथौड़ा पाएँ। रोज़ ज़्यादा से ज़्यादा ${m}।`,
     device: "इस फ़ोन पर आज दूसरा अकाउंट खेल चुका है।", busy: "फिर कोशिश करें।", error: "कुछ गड़बड़ हुई। फिर कोशिश करें।", retry: "फिर कोशिश करें",
     test: "टेस्ट मोड: सिर्फ़ टेस्ट अकाउंट को दिखता है",
+    mine: "मेरे इनाम", addAddress: "डिलीवरी की जानकारी भरें", later: "बाद में", itemHint: "हम इसे आपके पास भेजेंगे। बताएँ कहाँ।",
   },
 };
 function useTx() {
@@ -126,7 +129,7 @@ export function FestivalEntry({ className = "" }: { className?: string }) {
       className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_40%,rgba(255,201,60,.38),rgba(255,201,60,0)_70%)] transition-transform active:scale-90 ${className}`}>
       <style>{STYLES}</style>
       <Egg className="fz-entry-egg h-[34px] w-[27px] drop-shadow-[0_2px_6px_rgba(255,180,30,.7)]" />
-      {e.hammers > 0 && <span data-testid="festival-dot" className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-[#0c1530] bg-[#ff3b5c] px-1 text-[10px] font-black leading-none text-white">{e.hammers}</span>}
+      {(e.hammers > 0 || e.claims > 0) && <span data-testid="festival-dot" className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-[#0c1530] bg-[#ff3b5c] px-1 text-[10px] font-black leading-none text-white">{e.hammers > 0 ? e.hammers : "!"}</span>}
     </button>
   );
 }
@@ -141,6 +144,10 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
   // idle 等着砸；swing 锤子落下（同时在等服务器结果）；open 蛋壳裂开、亮出奖品
   const [stage, setStage] = useState<"idle" | "swing" | "open">("idle");
   const [prize, setPrize] = useState<FestivalPrize | null>(null);
+  // 中了实物时的领奖记录；view = claims 时弹窗换成「我的奖品」
+  const [claimId, setClaimId] = useState<string | null>(null);
+  const [view, setView] = useState<"egg" | "claims">("egg");
+  const [focus, setFocus] = useState<{ id: string; prizeEn: string; prizeHi: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const busy = useRef(false);
   useBackClose(true, onClose);
@@ -165,6 +172,7 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
       const [r] = await Promise.all([drawFestival(), new Promise((ok) => setTimeout(ok, 640))]);
       if (r.ok) {
         setPrize(r.prize);
+        setClaimId(r.prize.kind === "item" ? (r.claimId ?? null) : null);
         setStage("open");
       } else {
         setStage("idle");
@@ -178,12 +186,16 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
       busy.current = false;
     }
   };
-  const reset = () => { setPrize(null); setStage("idle"); };
+  const reset = () => { setPrize(null); setClaimId(null); setStage("idle"); };
+  const openClaims = (f: typeof focus = null) => { setFocus(f); setView("claims"); };
+  const fillNow = () => { if (prize && claimId) { openClaims({ id: claimId, prizeEn: prize.nameEn, prizeHi: prize.nameHi }); reset(); } };
+  // 活动已经结束（或关了），但我还有实物奖没完结：弹窗里只有「我的奖品」
+  const onlyClaims = !!s && !s.active && (s.openClaims ?? 0) > 0;
 
   // 第一次来、还没有账号（连游客账号都没有）的人：接口问不到状态，直接请他注册，不能卡在"重试"
   const flag = usePromo()?.festival;
   const noAccount = !live && !currentToken() && !!flag?.active;
-  const title = live ? ((hi ? live.titleHi : live.titleEn) || live.titleEn) : noAccount ? ((hi ? flag?.titleHi : flag?.titleEn) || flag?.titleEn || "") : "";
+  const title = onlyClaims ? tx.mine : live ? ((hi ? live.titleHi : live.titleEn) || live.titleEn) : noAccount ? ((hi ? flag?.titleHi : flag?.titleEn) || flag?.titleEn || "") : "";
   const canSmash = !!live && live.allowed && live.hammers > 0 && stage === "idle";
   return (
     <div className="fixed inset-0 z-[70] grid place-items-end bg-black/80 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose}>
@@ -195,7 +207,11 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
           <button onClick={onClose} aria-label={tx.close} className="k24-round-btn relative z-10 text-lg">×</button>
         </div>
         {live?.test && <p className="mt-1 text-[11px] font-bold text-[#ff9db5]">{tx.test}</p>}
-        {noAccount ? (
+        {onlyClaims ? (
+          <FestivalPrizes />
+        ) : live && view === "claims" ? (
+          <FestivalPrizes key={focus?.id ?? "list"} focus={focus} onBack={() => { setView("egg"); void refreshFestival(); }} />
+        ) : noAccount ? (
           <div className="pb-2 pt-4 text-center" data-testid="festival-status">
             <Egg className="mx-auto h-[150px] w-[120px] opacity-70 saturate-50" />
             <p className="mt-3 text-sm font-bold text-white">{tx.signup}</p>
@@ -209,6 +225,11 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
           <>
             <div className="mt-1 flex items-center justify-between text-xs font-bold text-[#d7c8ff]">
               <span data-testid="festival-today">{tx.today(live.drawn, live.perDay)}</span>
+              {(live.openClaims ?? 0) > 0 && stage === "idle" && (
+                <button type="button" onClick={() => openClaims()} data-testid="festival-mine" className="relative z-10 rounded-full border border-[#ffc93c]/70 px-3 py-1 text-[#ffe58a]">
+                  <span className="text-xs font-bold">🎁 {tx.mine}{(live.pendingClaims ?? 0) > 0 ? ` (${live.pendingClaims})` : ""}</span>
+                </button>
+              )}
               {live.endAt && <span>{tx.ends(left(live.endAt - (live.serverNow + (now - live.serverNow))))}</span>}
             </div>
 
@@ -240,10 +261,19 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
                   </div>
                   <div data-testid="festival-prize" className="fz-pop absolute left-1/2 top-[34px] w-max max-w-[300px] -translate-x-1/2 text-center">
                     <div className="text-xs font-extrabold uppercase tracking-widest text-[#ffe58a]">{tx.won}</div>
-                    <div className={`mt-0.5 flex items-center justify-center gap-1.5 font-black text-white ${prize.big ? "text-[40px]" : "text-[34px]"}`} style={{ fontFamily: '"Baloo 2",system-ui,sans-serif', textShadow: "0 3px 0 #b35c00,0 0 22px rgba(255,201,60,.9)" }}>
-                      <SunMark className="text-[#ffc93c]" />+{fmt(prize.amount)}
-                    </div>
-                    {name(prize).replace(/\D/g, "") !== String(prize.amount) && <div className="text-sm font-bold text-[#ffe9b0]">{name(prize)}</div>}
+                    {prize.kind === "item" ? (
+                      <>
+                        <Gift className="mx-auto mt-1 h-[64px] w-[64px] drop-shadow-[0_4px_14px_rgba(255,201,60,.8)]" />
+                        <div className="mt-1 max-w-[280px] whitespace-normal text-[26px] font-black leading-tight text-white" style={{ fontFamily: '"Baloo 2",system-ui,sans-serif', textShadow: "0 3px 0 #b35c00,0 0 22px rgba(255,201,60,.9)" }}>{name(prize)}</div>
+                      </>
+                    ) : (
+                      <>
+                        <div className={`mt-0.5 flex items-center justify-center gap-1.5 font-black text-white ${prize.big ? "text-[40px]" : "text-[34px]"}`} style={{ fontFamily: '"Baloo 2",system-ui,sans-serif', textShadow: "0 3px 0 #b35c00,0 0 22px rgba(255,201,60,.9)" }}>
+                          <SunMark className="text-[#ffc93c]" />+{fmt(prize.amount)}
+                        </div>
+                        {name(prize).replace(/\D/g, "") !== String(prize.amount) && <div className="text-sm font-bold text-[#ffe9b0]">{name(prize)}</div>}
+                      </>
+                    )}
                   </div>
                 </>
               )}
@@ -251,7 +281,13 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
 
             {/* 状态和按钮 */}
             <div className="relative z-10 mt-1 text-center" data-testid="festival-status">
-              {stage === "open" ? (
+              {stage === "open" && prize?.kind === "item" && claimId ? (
+                <>
+                  <p className="text-sm font-bold text-white">{tx.itemHint}</p>
+                  <button onClick={fillNow} data-testid="festival-fill" className="mt-2 rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-7 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px]"><span className="text-base font-black">{tx.addAddress}</span></button>
+                  <div><button onClick={live.hammers > 0 ? reset : onClose} data-testid="festival-next" className="mt-2 px-4 py-1.5 text-[#d7c8ff] underline"><span className="text-sm font-bold">{live.hammers > 0 ? `${tx.again} (${live.hammers})` : tx.later}</span></button></div>
+                </>
+              ) : stage === "open" ? (
                 <button onClick={live.hammers > 0 ? reset : onClose} data-testid="festival-next" className="rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-8 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px]">
                   <span className="text-base font-black">{live.hammers > 0 ? `${tx.again} (${live.hammers})` : tx.ok}</span>
                 </button>
@@ -286,7 +322,7 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
               <ul className="mt-2 space-y-1.5">
                 {live.prizes.map((p) => (
                   <li key={p.id} className="flex items-center gap-2">
-                    <SunMark className="text-[#ffc93c]" />
+                    {p.kind === "item" ? <Gift className="h-[1.1em] w-[1.1em] shrink-0" /> : <SunMark className="text-[#ffc93c]" />}
                     <span className={`min-w-0 flex-1 truncate ${p.big ? "font-extrabold text-[#ffe58a]" : ""}`}>{name(p)}</span>
                     <span className="shrink-0 tabular-nums text-[#b9c3e6]">{p.pct}%</span>
                   </li>
