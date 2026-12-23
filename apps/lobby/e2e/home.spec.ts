@@ -103,9 +103,17 @@ test('mobile game page: top-right button goes full screen and covers the ad bar'
   await page.getByTestId('stage-fullscreen').click();
   await expect(page.getByTestId('fullscreen-tip')).toHaveCount(0);
   await expect(page.getByTestId('ad-banner')).toHaveCount(0);
-  await expect(page.getByTestId('stage-fullscreen')).toHaveAttribute('aria-pressed', 'true');
+  // 全屏时顶栏换成一条窄的退出条，下面全是游戏，退出按钮不盖在游戏上
+  await expect(page.getByTestId('stage-fullscreen')).toBeHidden();
+  const box = (await page.getByTestId('game-frame').boundingBox())!;
+  const view = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+  expect(Math.abs(box.width - view.w)).toBeLessThan(2);
+  expect(Math.abs(box.y + box.height - view.h)).toBeLessThan(2);
+  const exit = (await page.getByTestId('exit-fullscreen').boundingBox())!;
+  expect(exit.y + exit.height).toBeLessThanOrEqual(box.y + 1);
+  expect(box.y).toBeLessThan(40);
   // 退出全屏后广告横幅回来
-  await page.getByTestId('stage-fullscreen').click();
+  await page.getByTestId('exit-fullscreen').click();
   await expect(page.getByTestId('ad-banner')).toBeVisible();
 });
 
@@ -151,4 +159,12 @@ test('mobile home: install cloud tucks on scroll, opens steps, stays closed afte
   await expect(page.getByTestId('top5')).toBeVisible();
   await page.waitForTimeout(2500);
   await expect(cloud).toHaveCount(0);
+});
+
+test('language menu opens above the rest of the header and switches to Hindi', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Language').locator('visible=true').click();
+  // 手机上菜单会伸到第二行（阳光桶、余额）上面，被盖住就点不到
+  await page.getByRole('button', { name: 'हिन्दी (Hindi)' }).click({ timeout: 5_000 });
+  await expect(page).toHaveURL(/\/hi\/?$/);
 });
