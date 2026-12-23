@@ -138,7 +138,8 @@ export default function PortalHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#253a68] bg-[#0c1530]/90 backdrop-blur-xl">
       <style>{STYLES}</style>
-      <div className="relative mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
+      {/* z-20：第一行的语言、头像下拉菜单要盖在第二行（阳光桶、余额）上面 */}
+      <div className="relative z-20 mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         {!onGamePage && <div className="md:hidden">{langPicker(false)}</div>}
         {/* 手机非游戏页：标志 + SunQQ 居中（12-22 用户要求）；电脑端和游戏页在最左 */}
         <Link href={href("/")} onClick={() => setPop((n) => n + 1)} className={`flex shrink-0 items-center gap-2 ${onGamePage ? "" : "absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0"}`}>
