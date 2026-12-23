@@ -214,10 +214,13 @@ export default function ProfilePage() {
   if (!mounted || (SERVER_WALLET && !user)) return <main className="mx-auto max-w-5xl px-4 py-16"><div className="h-40 animate-pulse rounded-3xl bg-[#14234a]" /></main>;
   if (!user) {
     return (
-      <main className="mx-auto grid max-w-md place-items-center px-4 py-20 text-center">
+      <main className="mx-auto max-w-md px-4 pb-20 pt-4 text-center">
+        <PageBack />
+        <div className="grid place-items-center pt-12">
         <div className="text-5xl">👤</div>
         <p className="mt-4 text-sm text-[#a8b5d6]">{t("loginRequired")}</p>
         <button onClick={() => openAuth()} className="mt-6 rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-6 py-3 text-sm font-black text-white">{t("login")}</button>
+        </div>
       </main>
     );
   }
