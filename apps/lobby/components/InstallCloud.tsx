@@ -3,7 +3,7 @@
 // 往下滑时缩下去、往回滑再出来，不挡内容；点 × 当天不再出现；装好了或从桌面图标 / 安卓 App 打开时不显示。
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import { SantaHat } from "@/components/Xmas";
+import { SantaHat, Tree } from "@/components/Xmas";
 import { useUI } from "@/lib/ui";
 import { isInApp } from "@/lib/use-in-app";
 import { endOfToday, hideInstallUntil, inOneYear, installHidden, isStandalone } from "@/lib/install";
@@ -85,6 +85,7 @@ export default function InstallCloud() {
         <SunBuddy className="h-full w-full" />
         <SantaHat className="absolute left-[13px] top-[-9px] w-[50px] rotate-[8deg]" />
       </span>
+      <Tree className="absolute right-[88px] top-[2px] h-[52px]" />
       <svg viewBox="0 0 390 100" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 overflow-visible h-[calc(100%-34px)] w-full" aria-hidden>
         <defs><linearGradient id="k24-cloud-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#cfe2fb" /></linearGradient></defs>
         <path d={`${EDGE}V110H-6Z`} fill="url(#k24-cloud-fill)" stroke={INK} strokeWidth="3" vectorEffect="non-scaling-stroke" />

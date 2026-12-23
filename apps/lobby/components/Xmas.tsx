@@ -1,13 +1,6 @@
 "use client";
-// 圣诞装饰（lib/xmas.ts 按日期开关）：圣诞帽、彩灯串、积雪、飘雪、祝福条。
-// 全部是 SVG + CSS 动画，不加载图片；除了祝福条，其他都不接收点击。
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { allGames } from "@/data/games";
-import { forShell } from "@/lib/app-shell";
-import { useI18n } from "@/lib/i18n";
-import { recordPlay } from "@/lib/store";
-import { SunBuddy } from "@/components/InstallCloud";
+// 圣诞装饰（lib/xmas.ts 按日期开关）：圣诞帽、彩灯串、积雪、飘雪、圣诞树。
+// 全部是叠在原页面上的 SVG + CSS 动画：不占位置、不改布局（用户 12-23 要求）、不接收点击、不加载图片。
 
 const INK = "#1d2b53";
 const o = { stroke: INK, strokeWidth: 3, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
@@ -31,7 +24,7 @@ const BULBS = ["#ff5a6e", "#ffc93c", "#3cc4b8", "#6cb6ff", "#ff9f1c"];
 function LightSpan({ n }: { n: number }) {
   const y = (x: number) => 3 + 13 * (1 - ((x - 65) / 65) ** 2);
   return (
-    <svg viewBox="0 0 130 40" className="h-10 w-[130px] shrink-0" aria-hidden>
+    <svg viewBox="0 0 130 40" className="h-8 w-[104px] shrink-0 sm:h-10 sm:w-[130px]" aria-hidden>
       <path d="M0 3Q65 29 130 3" fill="none" stroke="#0a1230" strokeWidth="3" />
       <path d="M0 3Q65 29 130 3" fill="none" stroke="#3f7d5c" strokeWidth="1.6" />
       {[14, 39, 91, 116].map((x, i) => {
@@ -58,7 +51,7 @@ function LightSpan({ n }: { n: number }) {
 export function XmasLights() {
   return (
     <div className="xmas-only pointer-events-none absolute inset-x-0 top-0 z-[25] overflow-hidden" data-testid="xmas-lights" aria-hidden>
-      <div className="flex justify-center"><div className="flex shrink-0">{Array.from({ length: 16 }, (_, i) => <LightSpan key={i} n={i} />)}</div></div>
+      <div className="flex justify-center"><div className="flex shrink-0">{Array.from({ length: 20 }, (_, i) => <LightSpan key={i} n={i} />)}</div></div>
     </div>
   );
 }
@@ -90,9 +83,10 @@ export function Snowfall() {
   );
 }
 
-function Tree({ className = "" }: { className?: string }) {
+/** 小圣诞树（立在「安装到桌面」云朵上）。 */
+export function Tree({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 90 112" className={className} aria-hidden>
+    <svg viewBox="0 0 90 112" className={`xmas-only pointer-events-none ${className}`} aria-hidden>
       <rect x="38" y="90" width="14" height="18" rx="3" fill="#8a4b22" {...o} />
       <path d="M45 50 77 92q-32 9-64 0Z" fill="#178a5c" {...o} />
       <path d="M45 32 71 69q-26 8-52 0Z" fill="#1fa36c" {...o} />
@@ -103,68 +97,5 @@ function Tree({ className = "" }: { className?: string }) {
       ))}
       <path d="m45 3 4.1 8.6 9.4 1.2-6.9 6.5 1.7 9.3-8.3-4.5-8.3 4.5 1.7-9.3-6.9-6.5 9.4-1.200Z" fill="#ffc93c" {...o} strokeWidth="2.6" />
     </svg>
-  );
-}
-
-function Gift({ open }: { open: boolean }) {
-  return (
-    <svg viewBox="0 0 90 90" className={`h-[62px] w-[62px] overflow-visible sm:h-[76px] sm:w-[76px] ${open ? "" : "xmas-gift"}`} aria-hidden>
-      <ellipse cx="45" cy="84" rx="34" ry="4" fill="#0a1230" opacity=".3" />
-      {open && ["#ffc93c", "#ff5a6e", "#3cc4b8", "#6cb6ff", "#fff", "#ff9f1c", "#ffc93c"].map((c, i) => (
-        <circle key={i} className="xmas-pop" cx="45" cy="38" r="4.5" fill={c} stroke={INK} strokeWidth="1.5" style={{ ["--dx" as string]: `${(i - 3) * 13}px`, ["--dy" as string]: `${-44 + Math.abs(i - 3) * 9}px` }} />
-      ))}
-      <rect x="15" y="42" width="60" height="42" rx="6" fill="#e23b4e" {...o} />
-      <path d="M17 74h56v5q0 3-4 3H21q-4 0-4-3Z" fill="#b3223a" />
-      <rect x="38" y="42" width="14" height="42" fill="#ffc93c" {...o} strokeWidth="2.6" />
-      <g className={open ? "xmas-lid" : ""} style={{ transformOrigin: "78px 42px" }}>
-        <path d="M45 27C35 8 17 10 20 20c2 7 15 8 25 7Zm0 0C55 8 73 10 70 20c-2 7-15 8-25 7Z" fill="#ffc93c" {...o} />
-        <rect x="10" y="27" width="70" height="17" rx="5" fill="#ff5a6e" {...o} />
-        <rect x="37" y="27" width="16" height="17" fill="#ffd166" {...o} strokeWidth="2.6" />
-        <path d="M16 32h14" stroke="#ffb3b9" strokeWidth="3" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
-}
-
-/** 祝福条：点礼物，随机打开一款自研游戏（不含竞猜）。不发 Sun。 */
-export function XmasGreeting() {
-  const { t, href } = useI18n();
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const go = () => {
-    if (open) return;
-    const list = forShell(allGames, true).filter((g) => g.exclusive);
-    const g = list[Math.floor(Math.random() * list.length)];
-    if (!g) return;
-    setOpen(true);
-    router.prefetch(href(`/game/${g.slug}`));
-    timer.current = window.setTimeout(() => {
-      recordPlay({ slug: g.slug, title: g.title, thumb: g.thumb });
-      router.push(href(`/game/${g.slug}`));
-    }, 750);
-  };
-  return (
-    <button type="button" onClick={go} data-testid="xmas-greeting" className="xmas-only relative mt-3 w-full overflow-hidden rounded-3xl bg-[linear-gradient(180deg,#1b3f7d,#2f6aa8)] text-left ring-2 ring-[#ffc93c]/45">
-      <svg viewBox="0 0 400 90" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
-        <path d="M0 74q50-18 110-1t150 3 140-10v24H0Z" fill="#8fb8ee" />
-        <path d="M0 80q60-10 140 1t160-1 100-3v13H0Z" fill="#fff" />
-      </svg>
-      <span className="relative flex h-[92px] items-end gap-2 pl-2 pr-3 sm:h-[108px] sm:gap-4 sm:px-8">
-        <span className="relative h-full w-[92px] shrink-0 sm:w-[120px]">
-          <Tree className="absolute bottom-1 left-0 h-[84px] sm:h-[98px]" />
-          <span className="absolute bottom-0.5 left-[42px] h-[50px] w-[50px] sm:left-[56px] sm:h-[58px] sm:w-[58px]">
-            <SunBuddy className="h-full w-full" />
-            <SantaHat className="absolute left-[18%] top-[-15%] w-[72%] rotate-[8deg]" />
-          </span>
-        </span>
-        <span className="min-w-0 flex-1 self-center pb-3">
-          <span className="k24-title block text-[19px] font-extrabold leading-[1.1] text-white drop-shadow-[0_2px_0_#1d2b53] sm:text-[28px]">{t("xmasTitle")}</span>
-          <span className="mt-1 block text-[12px] font-bold leading-[1.25] text-[#fff4dc] sm:text-sm">{t("xmasSub")}</span>
-        </span>
-        <span className="shrink-0 pb-1.5"><Gift open={open} /></span>
-      </span>
-    </button>
   );
 }

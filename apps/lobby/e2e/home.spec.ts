@@ -169,19 +169,29 @@ test('language menu opens above the rest of the header and switches to Hindi', a
   await expect(page).toHaveURL(/\/hi\/?$/);
 });
 
-test('christmas decorations follow the switch; the gift opens a surprise game', async ({
-  page,
-}) => {
+test('christmas decorations follow the switch and never move the layout', async ({ page }) => {
+  // 各区块在整页里的位置和大小
+  const layout = () =>
+    page.evaluate(() =>
+      ['header', '.k24-hero', '#games', '[data-testid=top5]', '[data-testid=originals]'].map(
+        (s) => {
+          const r = document.querySelector(s)!.getBoundingClientRect();
+          return [s, r.left, r.top + window.scrollY, r.width, r.height].map((v) =>
+            typeof v === 'number' ? Math.round(v) : v,
+          );
+        },
+      ),
+    );
   await page.goto('/?xmas=0');
   await expect(page.getByTestId('top5')).toBeVisible();
-  await expect(page.getByTestId('xmas-greeting')).toBeHidden();
+  await expect(page.getByTestId('xmas-lights')).toBeHidden();
   await expect(page.getByTestId('xmas-snow')).toBeHidden();
+  const plain = await layout();
 
   await page.goto('/?xmas=1');
   await expect(page.getByTestId('xmas-lights')).toBeVisible();
+  await expect.poll(layout).toEqual(plain);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
   ).toBeLessThanOrEqual(0);
-  await page.getByTestId('xmas-greeting').click();
-  await expect(page).toHaveURL(/\/game\/(?!drop|mines|hilo|rally)[a-z0-9-]+$/, { timeout: 15_000 });
 });
