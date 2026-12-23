@@ -165,6 +165,6 @@ test('language menu opens above the rest of the header and switches to Hindi', a
   await page.goto('/');
   await page.getByLabel('Language').locator('visible=true').click();
   // 手机上菜单会伸到第二行（阳光桶、余额）上面，被盖住就点不到
-  await page.getByRole('button', { name: 'हिन्दी', exact: true }).click({ timeout: 5_000 });
+  await page.getByRole('button', { name: 'हिन्दी (Hindi)' }).click({ timeout: 5_000 });
   await expect(page).toHaveURL(/\/hi\/?$/);
 });
