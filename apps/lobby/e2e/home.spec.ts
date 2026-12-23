@@ -108,3 +108,47 @@ test('mobile game page: top-right button goes full screen and covers the ad bar'
   await page.getByTestId('stage-fullscreen').click();
   await expect(page.getByTestId('ad-banner')).toBeVisible();
 });
+
+test('mobile home: install cloud tucks on scroll, opens steps, stays closed after dismissal', async ({
+  page,
+}, info) => {
+  await page.goto('/');
+  const cloud = page.getByTestId('install-cloud');
+  if (info.project.name !== 'mobile') {
+    await expect(page.getByTestId('top5')).toBeVisible();
+    await expect(cloud).toBeHidden();
+    return;
+  }
+  await expect(cloud).toBeVisible();
+  // 往下滑缩回去，往回滑再出来
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await expect(cloud).toHaveClass(/k24-cloud-away/);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(cloud).not.toHaveClass(/k24-cloud-away/);
+  // 没有浏览器安装弹窗时给步骤
+  await page.evaluate(
+    () => ((window as unknown as { __sunqqInstall: null }).__sunqqInstall = null),
+  );
+  await page.getByTestId('install-cloud-go').click();
+  const guide = page.getByTestId('install-guide');
+  await expect(guide.locator('li')).toHaveCount(3);
+  await guide.getByRole('button').click();
+  await expect(guide).toHaveCount(0);
+  // 有安装弹窗时直接弹
+  await page.evaluate(() => {
+    const e = Object.assign(new Event('beforeinstallprompt'), {
+      prompt: async () => void document.body.setAttribute('data-prompted', '1'),
+    });
+    window.dispatchEvent(e);
+  });
+  await page.getByTestId('install-cloud-go').click();
+  await expect(page.locator('body')).toHaveAttribute('data-prompted', '1');
+  await expect(guide).toHaveCount(0);
+  // 关掉后刷新也不再出现
+  await page.getByTestId('install-cloud-close').click();
+  await expect(cloud).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('top5')).toBeVisible();
+  await page.waitForTimeout(2500);
+  await expect(cloud).toHaveCount(0);
+});
