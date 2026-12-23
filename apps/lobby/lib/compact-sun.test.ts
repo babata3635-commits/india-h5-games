@@ -18,7 +18,8 @@ describe("walletSun", () => {
   it("shows the full number below 10 lakh", () => {
     expect(walletSun(5000)).toBe("5,000");
     expect(walletSun(9_99_999)).toBe("9,99,999");
-    expect(walletSun(1_234_567)).toBe("12.3L");
+    expect(walletSun(99_99_999)).toBe("99,99,999");
+    expect(walletSun(12_345_678)).toBe("1.2Cr");
     expect(walletSun(99_999, 100_000)).toBe("99,999");
     expect(walletSun(9_87_654, 100_000)).toBe("9.8L");
   });
