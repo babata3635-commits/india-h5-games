@@ -12,6 +12,7 @@ import { cleanLogin, cleanUsername, passwordOk, usernameProblem } from "@/lib/au
 import { SafeInput } from "@/components/SafeInput";
 import { SunMark } from "@/components/SunMark";
 import { useBackClose } from "@/lib/back-close";
+import { lastAccount } from "@/lib/last-account";
 
 type GoogleId = {
   accounts: { id: {
@@ -64,10 +65,12 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   const { toast } = useUI();
   const bind = open.mode === "bind";
   const [methods, setMethods] = useState<AuthMethods | null | undefined>(undefined);
-  const quick = !!open.quick && !bind;
-  const [channel, setChannel] = useState<Channel>(quick ? "password" : open.channel === "email" ? "email" : open.channel === "password" ? "password" : "phone");
-  const [pwMode, setPwMode] = useState<"login" | "create">("create");
-  const [loginId, setLoginId] = useState("");
+  // 这台设备上次登录过的号：先让玩家登录回去，不要一键新建（登出后点"注册"会误建新号，见 lib/last-account.ts）
+  const [last] = useState(() => (bind ? null : lastAccount()));
+  const quick = !!open.quick && !bind && !last;
+  const [channel, setChannel] = useState<Channel>(quick || last ? "password" : open.channel === "email" ? "email" : open.channel === "password" ? "password" : "phone");
+  const [pwMode, setPwMode] = useState<"login" | "create">(last ? "login" : "create");
+  const [loginId, setLoginId] = useState(last ? formatId(last.loginId) : "");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [created, setCreated] = useState<{ id: string; username: string; password: string } | null>(null);
@@ -87,6 +90,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   useEffect(() => { void authMethods().then((m) => {
     setMethods(m);
     if (!m || open.channel || quick) return;
+    if (last && m.password) { setChannel("password"); return; }
     // 默认：有手机 / 邮箱验证码就用它，否则用 ID + 密码（不依赖服务商，总是可用）
     if (m.phone || m.whatsapp) setChannel("phone");
     else if (m.email) setChannel("email");
@@ -290,6 +294,9 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
                   )}
                   {pwMode === "login" ? (
                     <>
+                      {last && cleanLogin(loginId) === last.loginId && (
+                        <p data-testid="last-account-hint" className="rounded-xl border border-[#ffc93c]/40 bg-[#3a2408]/30 p-3 text-xs font-bold leading-5 text-[#ffe08a]">{fmt(t("lastAccountHint"), { id: last.username ? `@${last.username} (${formatId(last.loginId)})` : formatId(last.loginId) })}</p>
+                      )}
                       <SafeInput name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus initial={loginId} onText={(v) => { setLoginId(v); setError(""); }} placeholder={t("loginPh")} className={inputCls} />
                       <PasswordInput name="password" autoComplete="current-password" onText={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordLabel")} t={t} />
                     </>
