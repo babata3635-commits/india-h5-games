@@ -83,10 +83,10 @@ test('add a friend by code, accept, and gift Sun', async ({ browser }) => {
   await a.page.getByTestId('gift-amount').fill('5000');
   await a.page.getByTestId('gift-submit').click();
   await expect(a.page.getByTestId('gift-modal')).toBeHidden();
-  await expect(a.page.getByTestId('header-balance')).toHaveText('95,000');
+  await expect(a.page.getByTestId('header-balance')).toHaveAttribute('title', '95,000');
 
   await b.page.reload();
-  await expect(b.page.getByTestId('header-balance')).toHaveText('5,000');
+  await expect(b.page.getByTestId('header-balance')).toHaveAttribute('title', '5,000');
   await expect(b.page.getByText('+5,000')).toBeVisible();
 });
 
@@ -118,5 +118,5 @@ test('player card from a friend row shows 🎁 and gifts directly', async ({ bro
   await a.page.getByTestId('gift-submit').click();
   await expect(a.page.getByTestId('gift-modal')).toBeHidden();
   await expect(a.page.getByTestId('player-card-balance')).toHaveText('2,000');
-  await expect(a.page.getByTestId('header-balance')).toHaveText('48,000');
+  await expect(a.page.getByTestId('header-balance')).toHaveAttribute('title', '48,000');
 });

@@ -47,14 +47,14 @@ function RankCard({ game, rank }: { game: GameDefinition; rank: number }) {
   const { lang, cat, href } = useI18n();
   const title = lang === "hi" ? game.hindiTitle : game.title;
   return (
-    <Link href={href(`/game/${game.slug}`)} onClick={() => recordPlay({ slug: game.slug, title: game.title, thumb: game.thumb })} className="group relative block w-[214px] shrink-0 snap-start pl-[42px] sm:w-[250px]">
+    <Link href={href(`/game/${game.slug}`)} onClick={() => recordPlay({ slug: game.slug, title: game.title, thumb: game.thumb })} className="group relative block w-[222px] shrink-0 snap-start pl-[50px] sm:w-[260px]">
       <span className="relative block overflow-hidden rounded-2xl ring-1 ring-white/10 shadow-[0_10px_30px_rgba(0,0,0,.45)]">
         <GameCover game={game} className="aspect-[4/3]" eager />
         <CardBadges game={game} className="absolute right-2 top-2" end />
         <PlayingBadge game={game} className="absolute bottom-2 right-2" />
       </span>
       {/* 名次压在封面左下角，不挡标题 */}
-      <span className={`k24-rank ${rank === 1 ? "k24-rank-1" : ""} pointer-events-none absolute bottom-[46px] left-0 w-[58px] text-center text-[84px]`}>{rank}</span>
+      <span className={`k24-rank pointer-events-none absolute bottom-[50px] left-0 w-[48px] text-center text-[72px]`}>{rank}</span>
       <span className="mt-2 block truncate pl-1 text-sm font-extrabold text-white">{title}</span>
       <span className="block truncate pl-1 text-[10px] font-bold uppercase tracking-[.1em] text-[#8a9bc4]">{cat(game.category)}</span>
     </Link>

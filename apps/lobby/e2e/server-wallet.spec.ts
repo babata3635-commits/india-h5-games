@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+// 顶栏余额显示缩写（K / L / Cr），完整数字在 title 里
 import { gameFrame, gameState, playUntilRevivePanel, tapRevive } from './helpers';
 
 /**
@@ -32,7 +33,7 @@ test('server wallet: redeem, spend in game, and the browser cannot change the ba
 
   await page.goto('/game/sun-runner');
   const frame = await gameFrame(page);
-  await expect(shown(page)).toHaveText('0'); // CI 里把新人奖励设成了 0
+  await expect(shown(page)).toHaveAttribute('title', '0'); // CI 里把新人奖励设成了 0
 
   await playUntilRevivePanel(page, frame);
   await tapRevive(page, frame);
@@ -52,7 +53,7 @@ test('server wallet: redeem, spend in game, and the browser cannot change the ba
   await page.getByTestId('redeem-input').fill(key.replace(/-/g, '').toLowerCase());
   await page.getByTestId('redeem-submit').click();
   await expect(page.getByTestId('redeem-ok')).toContainText('1,00,000');
-  await expect(shown(page)).toHaveText('1,00,000');
+  await expect(shown(page)).toHaveAttribute('title', '1,00,000');
 
   // 同一个 Key 不能用第二次
   await page.getByTestId('redeem-input').fill(key);
@@ -63,7 +64,7 @@ test('server wallet: redeem, spend in game, and the browser cannot change the ba
   // 回到扣费确认 → 复活
   await expect(page.getByTestId('spend-modal')).toContainText('5,000');
   await page.getByTestId('spend-confirm').click();
-  await expect(shown(page)).toHaveText('95,000');
+  await expect(shown(page)).toHaveAttribute('title', '95,000');
   await expect.poll(() => gameState(frame)).toEqual({ state: 'running', revives: 1 });
 
   // 在浏览器里改本地数据没有用：刷新后显示的还是服务端的余额
@@ -72,11 +73,11 @@ test('server wallet: redeem, spend in game, and the browser cannot change the ba
       if (/balance/.test(k)) localStorage.setItem(k, '99999999');
   });
   await page.goto('/profile');
-  await expect(shown(page)).toHaveText('95,000');
+  await expect(shown(page)).toHaveAttribute('title', '95,000');
 
   // 充值：走模拟支付渠道（测试模式），付款后由服务端回调入账，跳回大厅后显示到账
   await page.goto('/recharge');
-  await expect(shown(page)).toHaveText('95,000');
+  await expect(shown(page)).toHaveAttribute('title', '95,000');
   await expect(page.getByTestId('pay-test-mode')).toBeVisible();
   await page.getByTestId('recharge-tier').first().click(); // ₹50 首充：150,000 Sun
   await page.getByTestId('pay-method-test').click();
@@ -84,7 +85,7 @@ test('server wallet: redeem, spend in game, and the browser cannot change the ba
   await page.waitForURL(/\/v1\/pay\/mock\/checkout/);
   await page.getByTestId('mock-pay').click();
   await page.waitForURL(/\/recharge/);
-  await expect(shown(page)).toHaveText('2,45,000');
+  await expect(shown(page)).toHaveAttribute('title', '2,45,000');
   // 首充用过之后不能再买
   await expect(page.getByTestId('recharge-tier').first()).toBeDisabled();
 
@@ -96,5 +97,5 @@ test('server wallet: redeem, spend in game, and the browser cannot change the ba
   await page.getByTestId('mock-cancel').click();
   await page.waitForURL(/\/recharge/);
   await page.reload();
-  await expect(shown(page)).toHaveText('2,45,000');
+  await expect(shown(page)).toHaveAttribute('title', '2,45,000');
 });

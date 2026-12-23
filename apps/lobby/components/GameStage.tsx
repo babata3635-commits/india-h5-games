@@ -278,7 +278,8 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     <>
       <style>{`
 /* 游戏页：停掉页头的流光动画和毛玻璃，它们会一直占用手机 GPU，和游戏抢帧 */
-.k24-logo,.k24-shimmer:after{animation:none!important}
+.k24-logo,.k24-shimmer:after,.k24-sun-img{animation:none!important}
+.k24-sun-img.k24-sun-pop{animation:k24-sun-pop .6s cubic-bezier(.3,1.6,.5,1)!important}
 header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#0c1530!important}
 .k24-theater .k24-hide-theater{display:none!important}
 .k24-theater .k24-stage-wrap{max-width:100%!important;padding-left:0!important;padding-right:0!important}

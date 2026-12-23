@@ -45,7 +45,7 @@ test('游客第一次启动游戏：送的 Sun 动态加到余额上，只领一
   await page.goto('/game/sun-runner');
   await dismissHowTo(page);
   await expect(page.getByTestId('coin-burst')).toContainText('10,000');
-  await expect(page.getByTestId('header-balance')).toHaveText('10,000');
+  await expect(page.getByTestId('header-balance')).toHaveAttribute('title', '10,000');
   expect(calls).toBe(1);
   await page.reload();
   await dismissHowTo(page);
