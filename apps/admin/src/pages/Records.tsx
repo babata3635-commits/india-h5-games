@@ -66,7 +66,7 @@ export function RecordsSettings({ conn }: PageProps) {
           <section className="card">
             <h2>记录榜游戏</h2>
             <p className="muted small">
-              每款游戏一个榜，只排注册账号，只做荣誉不发奖。「最高关」适合闯关、段位类；「最高分」适合单局分数能比的（板球、方块）。
+              每款游戏一个榜，只排注册账号，只做荣誉不发奖。「最高关」适合闯关、段位类；「最高分」适合单局分数能比的（板球、方块、射击）；「最快用时」只有克朗棋和赛车能选。
               顺序就是首页切换游戏的顺序。游戏 id 和游戏里 SunSDK 用的一样（例如 jet、carrom）。
             </p>
             <table>
@@ -101,6 +101,7 @@ export function RecordsSettings({ conn }: PageProps) {
                         <option value="score">最高分</option>
                         {/* 只有会上报用时的游戏能选（sun-api settings.ts 的 TIME_GAMES） */}
                         {g.id === 'carrom' && <option value="time">最快用时（困难档）</option>}
+                        {g.id === 'sadak' && <option value="time">最快用时（第 1 关）</option>}
                       </select>
                     </td>
                     <td className="row">

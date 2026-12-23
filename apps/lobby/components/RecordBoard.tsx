@@ -167,7 +167,7 @@ export default function RecordBoard({ gameId: fixed, collapsible = false, defaul
           <span className="block truncate text-[10.5px] font-bold text-[#93a3c9]">
             {!open && myLine
               ? `${t("rbYourBest")} ${myLine}${me?.rank ? ` · #${me.rank}` : ""}`
-              : by === "time" ? `${fixed ? "" : `${gameName} · `}${t("rbTimeSub")}`
+              : by === "time" ? `${fixed ? "" : `${gameName} · `}${t(gameId === "sadak" ? "rbLapSub" : "rbTimeSub")}`
               : cur && cur.players > 0 ? `${fixed ? "" : `${gameName} · `}${fill(t("rbPlayers"), { n: cur.players.toLocaleString("en-IN") })}` : t("rbSub")}
           </span>
         </span>
@@ -219,7 +219,7 @@ export default function RecordBoard({ gameId: fixed, collapsible = false, defaul
                 <button onClick={() => { onClose?.(); openAuth({ mode: "login", quick: true }); }} className="k24-candy shrink-0 px-3 py-1 !text-[11px]">{t("rbRegister")}</button>
               </>
             ) : (
-              <span className="min-w-0 flex-1 truncate text-center text-[11px] font-bold text-[#93a3c9]">{t(by === "time" ? "rbTimeNone" : "rbNotPlayed")}</span>
+              <span className="min-w-0 flex-1 truncate text-center text-[11px] font-bold text-[#93a3c9]">{t(by !== "time" ? "rbNotPlayed" : gameId === "sadak" ? "rbLapNone" : "rbTimeNone")}</span>
             )}
           </footer>
         </>

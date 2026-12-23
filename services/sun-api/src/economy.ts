@@ -400,7 +400,7 @@ export interface EndPlayInput {
   timeMs?: number;
 }
 
-/** 获胜用时低于这个数不可信（困难档经典局正常要几分钟），不记用时 */
+/** 用时低于这个数不可信，不记（克朗棋困难档经典局要几分钟；赛车第 1 关全程用氮气约 57 秒） */
 const MIN_TIME_MS = 45_000;
 
 /**

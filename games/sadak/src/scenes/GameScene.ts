@@ -964,6 +964,8 @@ export class GameScene extends Phaser.Scene {
         won,
         stars: won ? res!.stars : 0,
         score,
+        // 记录榜比第 1 关赛道的最快用时：每关赛道不一样长，只有同一条能比
+        timeMs: won && this.stageN === 1 ? Math.round(res!.time * 1000) : undefined,
         reason: won
           ? undefined
           : this.endless

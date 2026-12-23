@@ -5,7 +5,7 @@
 import { allGames, type GameDefinition } from "@/data/games";
 import { currentToken, SUN_API } from "./server-wallet";
 
-/** level = 最高关，score = 最高分，time = 最快获胜用时（毫秒，越小越好） */
+/** level = 最高关，score = 最高分，time = 最快用时（毫秒，越小越好） */
 export type RecordBy = "level" | "score" | "time";
 export type RecordGame = { id: string; by: RecordBy };
 export type RecordEntry = { rank: number; playerId: string | null; name: string | null; avatar: string | null; level: number | null; value: number; at: number; isMe: boolean };
@@ -24,7 +24,7 @@ export type PlayEndDetail = { gameId: string; best: { score: number; level: numb
 
 /** 接口没回来之前先用这份（和 sun-api settings.ts 的 DEFAULT_RECORD_GAMES 一致） */
 export const DEFAULT_RECORD_GAMES: RecordGame[] = [
-  { id: "jet", by: "level" }, { id: "sadak", by: "level" }, { id: "carrom", by: "time" }, { id: "chakka", by: "score" },
+  { id: "jet", by: "score" }, { id: "sadak", by: "time" }, { id: "carrom", by: "time" }, { id: "chakka", by: "score" },
   { id: "bhoot", by: "level" }, { id: "shaadi", by: "level" }, { id: "bazaar", by: "level" }, { id: "qila", by: "level" },
   { id: "bagh", by: "level" }, { id: "kancha", by: "level" }, { id: "jod", by: "level" }, { id: "blocks", by: "score" },
 ];
@@ -79,10 +79,13 @@ export function formatTime(ms: number): string {
   return s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`;
 }
 
+/** 赛车大家只差零点几秒，写到百分之一秒：0:57.42 */
+const lapTime = (ms: number) => `${formatTime(ms)}.${String(Math.floor((ms % 1000) / 10)).padStart(2, "0")}`;
+
 /** 成绩怎么写：Stage 23 / Chapter 3 / Tier 5 / 85 runs / 12,400 / 4:07。不写 "Lv"，免得看成玩家等级（用户定） */
 export function formatRecord(gameId: string, by: RecordBy, value: number, lang: "en" | "hi"): string {
   const hi = lang === "hi";
-  if (by === "time") return formatTime(value);
+  if (by === "time") return gameId === "sadak" ? lapTime(value) : formatTime(value);
   if (by === "score") {
     const n = value.toLocaleString("en-IN");
     return gameId === "chakka" ? (hi ? `${n} रन` : `${n} runs`) : n;

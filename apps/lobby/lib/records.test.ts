@@ -12,7 +12,9 @@ describe("记录榜显示", () => {
     expect(formatTime(247_900)).toBe("4:07");
     expect(formatTime(3_750_000)).toBe("1:02:30");
     expect(formatRecord("carrom", "time", 247_000, "en")).toBe("4:07");
-    expect(formatRecord("jet", "level", 65, "en")).toBe("Stage 65");
+    expect(formatRecord("bazaar", "level", 65, "en")).toBe("Stage 65");
+    expect(formatRecord("sadak", "time", 57_426, "en")).toBe("0:57.42");
+    expect(formatRecord("jet", "score", 21000, "en")).toBe("21,000");
     expect(formatRecord("shaadi", "level", 3, "hi")).toBe("अध्याय 3");
     expect(formatRecord("chakka", "score", 85, "en")).toBe("85 runs");
     expect(formatRecord("blocks", "score", 14470, "en")).toBe("14,470");

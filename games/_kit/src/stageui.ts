@@ -306,6 +306,8 @@ export interface ResultOpts {
   won: boolean;
   stars: number;
   score: number;
+  /** 用时（毫秒），只有记录榜比最快用时的游戏传。 */
+  timeMs?: number;
   /** 失败原因一行字（可选）。 */
   reason?: string;
 }
@@ -322,7 +324,7 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
   storeProgress(o.gameId, save);
   const level = o.endless ? Math.max(1, save.cleared) : o.stage;
   SunSDK.reportProgress({ level, score: o.score, cleared: save.cleared });
-  SunSDK.gameOver({ level, score: o.score, cleared: save.cleared });
+  SunSDK.gameOver({ level, score: o.score, cleared: save.cleared, timeMs: o.timeMs });
   if (o.won || newBest) {
     Sfx.play('win');
     confetti(scene, 90);
