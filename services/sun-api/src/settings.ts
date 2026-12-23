@@ -172,6 +172,41 @@ export const DEFAULT_RECORD_GAMES: RecordGame[] = [
   { id: 'blocks', by: 'score' },
 ];
 
+/** 一条系统通知（文字都按纯文本显示）。英文、印地语至少填一种，缺的那种大厅用另一种代替。 */
+export interface NoticeItem {
+  id: string;
+  enabled: boolean;
+  /** 插播：玩家打开首页（或通知刚发布）时立刻显示一次，之后照常排队轮播 */
+  cutIn: boolean;
+  textEn: string;
+  textHi: string;
+  /** 每次停留多少秒 */
+  holdSec: number;
+  /** 点通知是否打开弹窗（只有首页系统通知可以，全站通知一律不能点；用户 12-23 定）；弹窗里放文字、图片，或两样都放 */
+  popup: boolean;
+  titleEn: string;
+  titleHi: string;
+  bodyEn: string;
+  bodyHi: string;
+  /** 图片地址（https） */
+  imageEn: string;
+  imageHi: string;
+  /** 弹窗里按钮跳转的地址（https，可空 = 没有按钮） */
+  link: string;
+}
+
+/**
+ * 通知（docs/contracts/notice.md），两处用同一种结构、各有开关，默认都关：
+ * notice = 首页通知条里的系统通知，和人气动态共用一排；
+ * siteNotice = 全站通知，所有页面和游戏顶部从右往左慢慢移动过去，holdSec 是移动一次用的时间。
+ */
+export interface NoticeSettings {
+  enabled: boolean;
+  /** 每隔多少秒出现一条。0 = 不留间隔 */
+  intervalSec: number;
+  items: NoticeItem[];
+}
+
 /** 任务大厅里「看视频」用的一个视频（先用短剧站已有的视频，地址由运营在后台填）。 */
 export interface TaskVideo {
   id: string;
@@ -275,6 +310,8 @@ export const DEFAULTS = {
     recordBots: 8,
     recordTopLevel: 120,
   } as HypeSettings,
+  notice: { enabled: false, intervalSec: 60, items: [] } as NoticeSettings,
+  siteNotice: { enabled: false, intervalSec: 300, items: [] } as NoticeSettings,
   tracking: {
     enabled: false,
     metaPixelId: '',
@@ -392,6 +429,52 @@ function parseVideos(list: unknown): TaskVideo[] {
   });
 }
 
+function parseNotices(list: unknown, canPopup: boolean): NoticeItem[] {
+  if (!Array.isArray(list) || list.length > 20) throw bad('items must be a list (max 20)');
+  const seen = new Set<string>();
+  return list.map((c, i) => {
+    const x = (c ?? {}) as Record<string, unknown>;
+    const at = `items[${i}]`;
+    const text = (name: string, max: number) => {
+      const v = x[name] ?? '';
+      if (typeof v !== 'string' || v.trim().length > max)
+        throw bad(`${at}.${name} must be text up to ${max} characters`);
+      return v.trim();
+    };
+    let id = typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x.id) ? x.id : `n${i + 1}`;
+    while (seen.has(id)) id = `${id}-${i + 1}`;
+    seen.add(id);
+    const item: NoticeItem = {
+      id,
+      enabled: boolOf(x.enabled ?? true, `${at}.enabled`),
+      cutIn: boolOf(x.cutIn ?? false, `${at}.cutIn`),
+      textEn: text('textEn', 200),
+      textHi: text('textHi', 200),
+      holdSec: intIn(x.holdSec ?? 10, `${at}.holdSec`, 3, 600),
+      popup: boolOf(x.popup ?? false, `${at}.popup`) && canPopup,
+      titleEn: text('titleEn', 100),
+      titleHi: text('titleHi', 100),
+      bodyEn: text('bodyEn', 2000),
+      bodyHi: text('bodyHi', 2000),
+      imageEn: httpsUrl(x.imageEn, `${at}.imageEn`, true),
+      imageHi: httpsUrl(x.imageHi, `${at}.imageHi`, true),
+      link: httpsUrl(x.link, `${at}.link`, true),
+    };
+    // 没启用的可以先存半成品
+    if (item.enabled && !item.textEn && !item.textHi) throw bad(`${at} needs a text`);
+    if (
+      item.enabled &&
+      item.popup &&
+      !item.bodyEn &&
+      !item.bodyHi &&
+      !item.imageEn &&
+      !item.imageHi
+    )
+      throw bad(`${at} popup needs a body or an image`);
+    return item;
+  });
+}
+
 /** 校验后台提交的设置，返回要存的完整对象。 */
 export function parseSetting(key: SettingKey, v: unknown): Record<string, unknown> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('value must be an object');
@@ -458,6 +541,13 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       records: boolOf(o.records, 'records'),
       recordBots: intIn(o.recordBots, 'recordBots', 1, 10),
       recordTopLevel: intIn(o.recordTopLevel, 'recordTopLevel', 5, 999),
+    };
+  }
+  if (key === 'notice' || key === 'siteNotice') {
+    return {
+      enabled: boolOf(o.enabled, 'enabled'),
+      intervalSec: intIn(o.intervalSec, 'intervalSec', 0, 86_400),
+      items: parseNotices(o.items, key === 'notice'),
     };
   }
   if (key === 'tracking') {
@@ -571,6 +661,35 @@ export async function publicHype(db: D1Database) {
     onlineMax: h.onlineMax,
     perGame: h.perGame,
     ticker: h.ticker,
+  };
+}
+
+/** 给大厅的系统通知或全站通知：关掉（或没有启用的通知）时只回 enabled:false；只带启用的，没开弹窗的不带弹窗内容。 */
+export async function publicNotice(db: D1Database, key: 'notice' | 'siteNotice') {
+  const n = await getSetting(db, key);
+  const items = n.enabled ? n.items.filter((x) => x.enabled) : [];
+  if (!items.length) return { enabled: false };
+  return {
+    enabled: true,
+    intervalSec: n.intervalSec,
+    items: items.map((x) => ({
+      id: x.id,
+      cutIn: x.cutIn,
+      textEn: x.textEn,
+      textHi: x.textHi,
+      holdSec: x.holdSec,
+      popup: x.popup
+        ? {
+            titleEn: x.titleEn,
+            titleHi: x.titleHi,
+            bodyEn: x.bodyEn,
+            bodyHi: x.bodyHi,
+            imageEn: x.imageEn,
+            imageHi: x.imageHi,
+            link: x.link,
+          }
+        : null,
+    })),
   };
 }
 

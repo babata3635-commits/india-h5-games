@@ -18,6 +18,7 @@ import HowToPlay, { HowToButton, hasHowTo, hasSeenHowTo, markHowToSeen } from "@
 import PopupAd from "@/components/PopupAd";
 import { claimGuestStartBonus } from "@/lib/guest-bonus";
 import { useBanner, usePromo } from "@/lib/promo";
+import SiteNotice from "@/components/SiteNotice";
 import ScreenAd from "@/components/ScreenAd";
 import MoreGamesPanel from "@/components/MoreGamesPanel";
 import { houseSlides, rotate, slidesFor } from "@/lib/screen-ads";
@@ -53,8 +54,9 @@ function useTheater() {
 // 放在画面里（原来的悬浮球）玩的时候容易误按（12-22 用户反馈）
 function ExitBar({ onExit, label }: { onExit: () => void; label: string }) {
   return (
-    <div className="flex h-7 shrink-0 items-center justify-end px-1.5">
-      <button type="button" onClick={onExit} data-testid="exit-fullscreen" className="flex h-7 items-center gap-1.5 rounded-full px-3 text-[#c2cce2]">
+    <div className="flex h-7 shrink-0 items-center justify-end gap-2 px-1.5">
+      <SiteNotice place="bar" />
+      <button type="button" onClick={onExit} data-testid="exit-fullscreen" className="ml-auto flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[#c2cce2]">
         <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
         <span className="text-[11px] font-bold leading-none">{label}</span>
       </button>
@@ -313,6 +315,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
                 </div>
               </div>
             )}
+            {!full && <SiteNotice place="game" />}
             {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
             {gated && <GuestGate mode={hit} onSkip={skipGate} onRedeem={hit === "sun" ? gateRedeem : undefined} />}
             <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} paused={gated || ad} />

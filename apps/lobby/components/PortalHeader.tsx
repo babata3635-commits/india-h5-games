@@ -1,4 +1,5 @@
 "use client";
+import { HeaderSiteNotice } from "@/components/SiteNotice";
 import { useCountUp } from "@/lib/count-up";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -138,6 +139,8 @@ export default function PortalHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#253a68] bg-[#0c1530]/90 backdrop-blur-xl">
+      {/* 放最前面：语言菜单、阳光桶等打开时盖在它上面 */}
+      <HeaderSiteNotice />
       <style>{STYLES}</style>
       {/* z-20：第一行的语言、头像下拉菜单要盖在第二行（阳光桶、余额）上面 */}
       <div className="relative z-20 mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">

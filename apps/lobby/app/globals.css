@@ -48,6 +48,16 @@ input { font:inherit; }
 @keyframes hype-in { from { transform: translateY(70%); opacity: 0; } to { transform: none; opacity: 1; } }
 .hype-in { animation: hype-in .45s cubic-bezier(.2,.8,.2,1); }
 @media (prefers-reduced-motion: reduce) { .hype-in { animation: none; } }
+/* 系统通知：一排放不下的文字来回滚动；系统设了"减少动态效果"时改成可以手指拖着看 */
+@keyframes notice-slide { 0%,18% { transform: none; } 82%,100% { transform: translateX(var(--over)); } }
+.notice-slide { animation: notice-slide 6s linear infinite alternate; }
+/* 全站通知：外层走一个框的宽度、里层走自己的宽度，正好从右边外面移到左边外面 */
+@keyframes site-notice-run { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes site-notice-text { from { transform: none; } to { transform: translateX(-100%); } }
+.site-notice-run { animation: site-notice-run linear both; }
+.site-notice-text { animation: site-notice-text linear both; }
+@media (prefers-reduced-motion: reduce) { .site-notice-run, .site-notice-text { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .notice-slide { animation: none; } .notice-box { overflow-x: auto; scrollbar-width: none; } }
 
 /* ===== 和游戏内统一的界面风格（美术规范 v2：Ink Navy 底、金色点线花边、糖果立体按钮、Baloo 2 字体） ===== */
 h1,h2,h3,.k24-title { font-family:"Sun Mark","Baloo 2","Noto Sans","Noto Sans Devanagari",system-ui,sans-serif; font-weight:800; letter-spacing:0; }

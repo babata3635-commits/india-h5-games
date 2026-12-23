@@ -162,6 +162,8 @@ describe('弹窗广告配置', () => {
       'tasks',
       'ads',
       'hype',
+      'notice',
+      'siteNotice',
       'tracking',
       'records',
       'banner',

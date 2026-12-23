@@ -8,7 +8,8 @@ import GameCard, { CardBadges, GameCover } from "@/components/GameCard";
 import InstallCloud from "@/components/InstallCloud";
 import { Snowfall, XmasLights } from "@/components/Xmas";
 import HeroBanner from "@/components/HeroBanner";
-import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
+import { OnlineBadge, PlayingBadge } from "@/components/HypeBits";
+import NoticeBar from "@/components/NoticeBar";
 import ScrollRow from "@/components/ScrollRow";
 import { MobileRecordEntry } from "@/components/RecordBoardSlots";
 import { TaskHallChip, TaskHallEntry } from "@/components/TaskHall";
@@ -121,7 +122,7 @@ export default function Home() {
           {RECORD_BOARD && <MobileRecordEntry />}
         </div>
       )}
-      {!query && <HypeTicker />}
+      {!query && <NoticeBar />}
 
       {/* 分类：吸顶，随时切换 */}
       <nav id="games" aria-label="Categories" style={{ top: headerH, scrollMarginTop: headerH }} className="sticky z-30 -mx-3 mt-3 bg-[#0c1530]/80 px-3 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:flex lg:items-center lg:gap-4">
