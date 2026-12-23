@@ -83,8 +83,9 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   // 重试：前两条还是不行，自动换到能放的那条，看完领奖
   okWorks = true;
   await failed.getByRole('button').click();
-  await expect(page.getByRole('dialog', { name: 'E2E ok' })).toBeVisible();
+  // 先等旧窗口（也叫 E2E ok）换掉，再等换到能放的那条；反过来会在中途换片时就往下走
   await expect(failed).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'E2E ok' })).toBeVisible();
   // 竖版视频完整显示在中间，不盖住下面的倒计时
   const box = (await page.getByTestId('task-video-el').boundingBox())!;
   const bar = (await page.getByTestId('task-video-left').boundingBox())!;
