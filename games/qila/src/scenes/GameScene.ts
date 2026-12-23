@@ -18,15 +18,7 @@ import {
   waveBanner,
   type OutcomeOpts,
 } from '../../../_kit/src/tdui';
-import {
-  audioButtons,
-  iconButton,
-  itemChip,
-  label,
-  makeButton,
-  sunPill,
-  toast,
-} from '../../../_kit/src/ui';
+import { iconButton, itemChip, label, makeButton, sunPill, toast } from '../../../_kit/src/ui';
 import { Battle, type BattleEvent, type Enemy } from '../logic/battle';
 import {
   COLS,
@@ -195,7 +187,6 @@ export class GameScene extends Phaser.Scene {
           this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
       });
       iconButton(this, 56, 58, 'btn_pause', () => this.openPause(), 72);
-      audioButtons(this, 141, 58, 72, 'right');
     }
     this.coins = coinPill(
       this,

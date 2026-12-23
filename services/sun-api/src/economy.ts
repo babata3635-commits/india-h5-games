@@ -57,12 +57,15 @@ export function bucketAmount(
 ): number {
   if (u.bucket === null || u.bucket === undefined) return cap;
   const gained = Math.max(0, Math.floor(((now - (u.bucket_at ?? now)) * perMin) / 60_000));
-  return Math.max(0, Math.min(cap, u.bucket + gained));
+  return Math.max(0, Math.min(cap, Math.floor(u.bucket) + gained));
 }
 
-/** 同上，SQL 版（在事务里用，避免并发开局把桶扣成负数）。c = 上限，r = 每分钟，n = 现在。 */
+/**
+ * 同上，SQL 版（在事务里用，避免并发开局把桶扣成负数）。c = 上限，r = 每分钟，n = 现在。
+ * 必须 CAST：D1 把 JS 数字都绑成 REAL，除法会得到小数，小数会一路带进钱包和流水。
+ */
 const bucketSql = (c: string, r: string, n: string) =>
-  `MAX(0, MIN(${c}, COALESCE(bucket, ${c}) + MAX(0, ((${n} - COALESCE(bucket_at, ${n})) * ${r}) / 60000)))`;
+  `CAST(MAX(0, MIN(${c}, COALESCE(bucket, ${c}) + MAX(0, ((${n} - COALESCE(bucket_at, ${n})) * ${r}) / 60000))) AS INTEGER)`;
 
 export interface BucketView {
   amount: number;
@@ -283,7 +286,7 @@ export async function startPlay(env: Env, userId: string, input: StartPlayInput,
         `INSERT INTO plays (id, user_id, client_play_id, game_id, level, fee, from_bucket, from_wallet,
                             free, party, xp_start, started_at)
          SELECT ?1, ?2, ?3, ?4, ?5, ${due}, MIN(${cur}, ${due}), ${due} - MIN(${cur}, ${due}),
-                CASE WHEN ${isFree} THEN 1 ELSE 0 END, ?11, (${due} * ?12) / 1000, ?10
+                CASE WHEN ${isFree} THEN 1 ELSE 0 END, ?11, CAST((${due} * ?12) / 1000 AS INTEGER), ?10
          FROM users WHERE id = ?2 AND status = 'active' AND ${cur} + balance >= ${due}
          ON CONFLICT (user_id, client_play_id) DO NOTHING`,
       )
@@ -547,7 +550,8 @@ export async function endPlay(env: Env, userId: string, input: EndPlayInput, now
 // ---------- 花 Sun 给经验（道具、竞猜下注） ----------
 
 /** 拼进 UPDATE users 的片段：`xp = xp + <这个>`。amount、per1000 是 SQL 表达式或占位符。 */
-export const spendXpSql = (amount: string, per1000: string) => `((${amount}) * ${per1000}) / 1000`;
+export const spendXpSql = (amount: string, per1000: string) =>
+  `CAST(((${amount}) * ${per1000}) / 1000 AS INTEGER)`;
 
 export async function xpPer1000(db: D1Database): Promise<number> {
   return (await getSetting(db, 'economy')).xpPer1000;

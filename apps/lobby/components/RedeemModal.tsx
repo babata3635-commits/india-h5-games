@@ -10,6 +10,7 @@ import { ITEM_LABEL } from "@/components/SpendConfirmModal";
 import type { SpendPrompt } from "@khelo/sun-sdk";
 import { SafeInput } from "@/components/SafeInput";
 import { SunText } from "@/components/SunMark";
+import { useBackClose } from "@/lib/back-close";
 
 const NEED: Record<string, (item: string, price: string, balance: string) => string> = {
   en: (item, price, balance) => `You need ☀ ${price} for ${item}. Your balance is ☀ ${balance}. Redeem a Game Key to continue.`,
@@ -21,6 +22,7 @@ export default function RedeemModal({ onClose, need }: { onClose: (redeemed: boo
   const { t, lang } = useI18n();
   const [redeemed, setRedeemed] = useState(false);
   const close = () => onClose(redeemed);
+  useBackClose(true, close);
   const [key, setKey] = useState("");
   const [round, setRound] = useState(0); // 兑换成功后 +1，让输入框重新挂载清空
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);

@@ -97,6 +97,11 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   await expect(leave).toContainText('you get nothing');
   await leave.getByRole('button', { name: 'Keep watching' }).click();
   await expect(leave).toHaveCount(0);
+  // 手机返回键也一样：先提醒，不直接关
+  await page.goBack();
+  await expect(leave).toBeVisible();
+  await leave.getByRole('button', { name: 'Keep watching' }).click();
+  await expect(leave).toHaveCount(0);
 
   // 看完自动结算，不用点领取；显示今日次数，回到任务大厅也是 1/30
   const result = page.getByTestId('task-video-result');

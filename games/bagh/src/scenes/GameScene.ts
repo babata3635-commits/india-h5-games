@@ -18,15 +18,7 @@ import {
   waveBanner,
   type OutcomeOpts,
 } from '../../../_kit/src/tdui';
-import {
-  audioButtons,
-  iconButton,
-  itemChip,
-  label,
-  makeButton,
-  sunPill,
-  toast,
-} from '../../../_kit/src/ui';
+import { iconButton, itemChip, label, makeButton, sunPill, toast } from '../../../_kit/src/ui';
 import { Battle, cellOf, colOf, rowOf, type BattleEvent, type Pest } from '../logic/battle';
 import {
   CELLS,
@@ -172,7 +164,6 @@ export class GameScene extends Phaser.Scene {
           this.scene.restart(this.endless ? { endless: true } : { stage: this.stageN }),
       });
       iconButton(this, 56, 58, 'btn_pause', () => this.openPause(), 72);
-      audioButtons(this, 141, 58, 72, 'right');
     }
     this.water = coinPill(
       this,
@@ -205,13 +196,14 @@ export class GameScene extends Phaser.Scene {
 
     // 底栏
     const by = H - 76;
-    this.rerollBtn = makeButton(this, W / 2 - 40, by, '000000', () => this.reroll(), {
-      width: 250,
-      height: 96,
-      style: 'secondary',
-      fontSize: 30,
-      icon: 'reroll',
-    });
+    this.rerollBtn = makeButton(
+      this,
+      W / 2 - 40,
+      by,
+      `${t('bagh.reroll')} ${REROLL_COST}`,
+      () => this.reroll(),
+      { width: 250, height: 96, style: 'secondary', fontSize: 30, icon: 'reroll' },
+    );
     this.shovelBtn = this.makeShovel(W / 2 + 160, by);
     speedButton(this, W - 62, by, (k) => (this.speed = k));
     if (sdkReady() && !this.party)
@@ -907,7 +899,6 @@ export class GameScene extends Phaser.Scene {
   private refreshHud() {
     this.race?.report(this.logic.kills * 10 + this.logic.wavesCleared * 200);
     this.water.set(this.logic.water);
-    this.rerollBtn.label.setText(`${t('bagh.reroll')} ${REROLL_COST}`);
     this.rerollBtn.setEnabled(this.logic.water >= REROLL_COST);
     this.cards.forEach((c, i) =>
       c.setAlpha(this.logic.water >= COST[this.logic.tray[i]!] ? 1 : 0.55),

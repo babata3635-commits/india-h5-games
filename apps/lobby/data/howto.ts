@@ -107,6 +107,20 @@ export const HOWTO: Record<string, HowTo> = {
       sunTip("Use Sun for a crash shield, a full nitro tank, more time in Endless or a skip.", "Sun से क्रैश शील्ड, पूरा नाइट्रो, एंडलेस में ज़्यादा समय या स्किप लें।"),
     ],
   },
+  jod: {
+    steps: [
+      { gesture: "swipe", icon: "🍬", en: "Swipe any way and every sweet slides together.", hi: "किसी भी दिशा में स्वाइप करें, सारी मिठाइयाँ एक साथ खिसकेंगी।" },
+      { gesture: "watch", icon: "🎁", en: "Two of the same merge into a bigger sweet. Reach the stage goal before moves run out.", hi: "दो एक जैसी मिठाइयाँ मिलकर बड़ी बनती हैं। चालें ख़त्म होने से पहले स्टेज का लक्ष्य पूरा करें।" },
+      sunTip("Stuck? Sun gives +5 moves, a revive or a skip.", "अटक गए? Sun से +5 चालें, रिवाइव या स्टेज स्किप लें।"),
+    ],
+  },
+  kancha: {
+    steps: [
+      { gesture: "drag", icon: "🎯", en: "Drag to aim the slingshot, then let go to fire a stream of marbles.", hi: "खींचकर गुलेल से निशाना लगाएँ, छोड़ते ही कंचों की लड़ी निकलेगी।" },
+      { gesture: "watch", icon: "🧱", en: "Each hit takes 1 off a brick's number. The wall moves down after every shot, so don't let it reach you!", hi: "हर टक्कर से ईंट का नंबर 1 घटता है। हर शॉट के बाद दीवार नीचे आती है, उसे अपने पास मत पहुँचने दें!" },
+      sunTip("Grab +1 rings for more marbles. Use Sun for +5 marbles, a revive or a skip.", "ज़्यादा कंचों के लिए +1 रिंग पकड़ें। Sun से +5 कंचे, रिवाइव या स्टेज स्किप लें।"),
+    ],
+  },
   bazaar: {
     steps: [
       { gesture: "tap", icon: "🛍️", en: "Tap any item that isn't covered. It drops into the tray at the bottom.", hi: "जो चीज़ ढकी न हो उस पर टैप करें। वह नीचे की ट्रे में आ जाएगी।" },

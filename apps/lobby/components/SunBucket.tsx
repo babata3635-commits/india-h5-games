@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { compactSun as short } from "@/lib/compact-sun";
+import { useBackClose } from "@/lib/back-close";
 
 type Bucket = { amount: number; cap: number; perMin: number; fullAt: number | null; serverNow: number };
 type Wallet = { bucket?: Bucket; play?: { fee: number; freeLeft: number } };
@@ -99,6 +100,7 @@ export default function SunBucket({ wide = false }: { wide?: boolean }) {
     document.addEventListener("mousedown", h);
     return () => document.removeEventListener("mousedown", h);
   }, [open]);
+  useBackClose(open, () => setOpen(false));
   if (!b || !w) return null;
 
   const amount = bucketNow(b, w.at, now);

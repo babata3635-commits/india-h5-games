@@ -2,6 +2,7 @@
 // 整页（个人中心、好友）顶部的返回/关闭条：手机上、尤其是装成 App 后没有浏览器的返回键，页面自己要带。
 import { useRouter } from 'next/navigation';
 import { useI18n } from '@/lib/i18n';
+import { backGuards } from '@/lib/back-close';
 
 export function PageBack({ title }: { title?: string }) {
   const router = useRouter();
@@ -9,7 +10,7 @@ export function PageBack({ title }: { title?: string }) {
   const hi = lang === 'hi';
   // 有上一页就回上一页（多半是首页或游戏页），直接打开这个地址进来的回首页
   const back = () => {
-    if (window.history.length > 1) router.back();
+    if (window.history.length - backGuards() > 1) router.back();
     else router.push(href('/'));
   };
   const home = () => router.push(href('/'));

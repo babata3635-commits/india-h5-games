@@ -10,6 +10,7 @@ import { SunMark } from "@/components/SunMark";
 import { useSignupBonus } from "@/lib/promo";
 import { TASK_HALL } from "@/lib/features";
 import { bucketNow, claimDaily, getWalletSnapshot, hasAccountToken, refreshWallet, serverBalance } from "@/lib/server-wallet";
+import { useBackClose } from "@/lib/back-close";
 
 const TEXT: Record<Lang, { title: string; need: string; bucket: string; wallet: string; ready: string; wait: (t: string) => string; daily: string; tasks: string; signup: string; redeem: string; later: string; play: string }> = {
   en: { title: "Not enough Sun", need: "One game costs", bucket: "Sun bucket", wallet: "Wallet", ready: "Your bucket has refilled. You can play now!", wait: (t) => `Your bucket refills by itself. Enough for a game in ${t}.`, daily: "Claim daily reward", tasks: "Earn Sun in the Task Hall", signup: "Sign up and get", redeem: "I have a Game Key", later: "Maybe later", play: "Play now" },
@@ -24,6 +25,7 @@ function clock(ms: number) {
 }
 
 export default function OutOfSunModal({ info, onClose }: { info: OutOfSunInfo; onClose: (retry: boolean) => void }) {
+  useBackClose(true, () => onClose(false));
   const { lang } = useI18n();
   const T = TEXT[lang] ?? TEXT.en;
   const ui = useUI();

@@ -3,6 +3,7 @@
 import { useI18n, type TKey } from "@/lib/i18n";
 import { installEnv, type InstallEnv } from "@/lib/install";
 import { SunBuddy } from "@/components/InstallCloud";
+import { useBackClose } from "@/lib/back-close";
 
 const STEPS: Record<InstallEnv, TKey[]> = {
   ios: ["installIos1", "installIos2", "installIos3"],
@@ -12,6 +13,7 @@ const STEPS: Record<InstallEnv, TKey[]> = {
 };
 
 export default function InstallGuide({ onClose }: { onClose: () => void }) {
+  useBackClose(true, onClose);
   const { t } = useI18n();
   const env = installEnv(navigator.userAgent, navigator.maxTouchPoints);
   const chrome = `intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`;

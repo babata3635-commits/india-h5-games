@@ -78,6 +78,26 @@ describe('阳光桶和开局费', () => {
     expect((await wallet(g)).play.freeLeft).toBe(0);
   });
 
+  it('桶恢复到半路（不是整数阳光）时开局，钱包、桶、流水仍是整数', async () => {
+    const g = await t.fundedGuest(7_000);
+    // 过了 12.3456 分钟：恢复 1234.56，只能算 1234
+    await setUser(
+      g.userId,
+      'free_plays_used = 3, bucket = 0.75, bucket_at = ?',
+      Date.now() - 740_736,
+    );
+    const r = await start(g);
+    expect(r.status).toBe(200);
+    expect(r.json.fromBucket + r.json.fromWallet).toBe(5000);
+    for (const n of [r.json.fromBucket, r.json.fromWallet, r.json.balance, r.json.bucket.amount])
+      expect(Number.isInteger(n)).toBe(true);
+    const row = await t.db
+      .prepare('SELECT typeof(balance) b, typeof(bucket) k, typeof(xp) x FROM users WHERE id = ?')
+      .bind(g.userId)
+      .first();
+    expect(row).toEqual({ b: 'integer', k: 'integer', x: 'integer' });
+  });
+
   it('第 4 局起每局 5000：先扣桶，桶不够扣钱包（记一笔 spend / play），都不够是 INSUFFICIENT', async () => {
     const g = await t.fundedGuest(7_000);
     await setUser(g.userId, 'free_plays_used = 3');

@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { SunMark } from "@/components/SunMark";
 import { claimDailyTask, claimInvites, claimVideo, claimVideoGoal, inviteUrl, nextVideo, refreshTasks, startVideo, useTasks, type TaskList, type VideoGoal, type VideoStart } from "@/lib/tasks";
+import { useBackClose } from "@/lib/back-close";
 
 const TEXT = {
   en: {
@@ -312,6 +313,9 @@ function VideoWatch({ start, tx, goals, onNext, onClose }: { start: VideoStart; 
     ref.current?.pause();
     setWarn(true);
   };
+  // 返回键：没看完先提醒，再按一次才离开
+  useBackClose(true, onClose);
+  useBackClose(!warn && !claimed && !finished && !dead, close);
   const stay = () => {
     setWarn(false);
     ref.current?.play().catch(() => setBlocked(true));
@@ -431,6 +435,7 @@ export default function TaskHallModal({ onClose }: { onClose: () => void }) {
   const [video, setVideo] = useState<VideoStart | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [failed, setFailed] = useState(false);
+  useBackClose(true, onClose);
   const load = useCallback(() => { setFailed(false); void refreshTasks().then((r) => setFailed(!r)); }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {

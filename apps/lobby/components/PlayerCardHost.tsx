@@ -9,6 +9,7 @@ import { FriendsError, formatCode, getFriends, getPlayer, requestFriend, respond
 import { SunMark } from "@/components/SunMark";
 import { VipTag } from "@/components/VipBadge";
 import { Avatar, GiftModal, btnMain, fmt, waitText } from "@/components/FriendBits";
+import { useBackClose } from "@/lib/back-close";
 
 export default function PlayerCardHost() {
   const [pid, setPid] = useState<string | null>(null);
@@ -22,6 +23,7 @@ export default function PlayerCardHost() {
 }
 
 function PlayerCardModal({ playerId, onClose }: { playerId: string; onClose: () => void }) {
+  useBackClose(true, onClose);
   const { lang } = useI18n();
   const tx = friendsText(lang);
   const { toast } = useUI();

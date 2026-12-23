@@ -145,8 +145,9 @@ test('弹窗广告：进游戏弹出，几秒后才能关，关掉后按间隔�
   await expect(ad.locator('a[href="https://ads.example.com/go"] img')).toBeVisible();
   await expect(page.getByTestId('popup-ad-close')).toBeDisabled();
   await expect(page.getByTestId('popup-ad-close')).toBeEnabled({ timeout: 5_000 });
-  await page.getByTestId('popup-ad-close').click();
+  await page.goBack(); // 能关了以后，手机返回键等于点关闭
   await expect(ad).toHaveCount(0);
+  await expect(page).toHaveURL(/\/game\/sun-runner$/);
   await page.reload();
   await dismissHowTo(page);
   await expect(page.getByTestId('game-frame')).toHaveCount(1);
