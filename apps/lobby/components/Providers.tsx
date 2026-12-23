@@ -22,22 +22,8 @@ import { SERVER_WALLET, refreshWallet } from "@/lib/server-wallet";
 import { usePathname } from "next/navigation";
 import { musicPlaying, useLobbyMusic } from "@/lib/music";
 import { SunText } from "@/components/SunMark";
-
-type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-
-function InstallGuide({ onClose }: { onClose: () => void }) {
-  const { t } = useI18n();
-  return (
-    <div className="fixed inset-0 z-[65] grid place-items-end bg-black/70 sm:place-items-center" onClick={onClose}>
-      <div className="w-full max-w-sm rounded-t-3xl border border-[#2f4a82] bg-[#14234a] p-6 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="text-3xl">📲</div>
-        <h3 className="mt-2 text-lg font-black text-white">{t("installTitle")}</h3>
-        <p className="mt-2 text-sm leading-6 text-[#a8b5d6]">{t("installGuide")}</p>
-        <button onClick={onClose} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] py-3 text-sm font-black text-white">{t("gotIt")}</button>
-      </div>
-    </div>
-  );
-}
+import InstallGuide from "@/components/InstallGuide";
+import { takeInstallPrompt } from "@/lib/install";
 
 /** 注册账号保存过语言偏好时，换设备登录后自动切过去。 */
 function AccountLangSync() {
@@ -57,18 +43,11 @@ export default function Providers({ children }: { children: ReactNode }) {
   const [noSun, setNoSun] = useState<{ info: OutOfSunInfo; resolve: (retry: boolean) => void } | null>(null);
   const [tasks, setTasks] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
-  const deferred = useRef<InstallPromptEvent | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   // 背景音乐只在大厅页面放；游戏页由游戏自己放音乐
   const pathname = usePathname();
   useLobbyMusic(!/^(\/hi)?\/game\//.test(pathname));
   useEffect(() => { (window as unknown as { __lobbyMusicPlaying?: () => boolean }).__lobbyMusicPlaying = musicPlaying; }, []);
-
-  useEffect(() => {
-    const onPrompt = (e: Event) => { e.preventDefault(); deferred.current = e as InstallPromptEvent; };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
-  }, []);
 
   // 服务端钱包：打开页面、切回页面时刷新余额
   useEffect(() => {
@@ -83,7 +62,8 @@ export default function Providers({ children }: { children: ReactNode }) {
   }, []);
 
   const install = useCallback(async () => {
-    if (deferred.current) { await deferred.current.prompt(); deferred.current = null; }
+    const prompt = takeInstallPrompt();
+    if (prompt) await prompt.prompt();
     else setGuide(true);
   }, []);
   const toast = useCallback((message: string) => {
