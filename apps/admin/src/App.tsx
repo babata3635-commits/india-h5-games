@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, loadConn, saveConn, type Conn } from './api';
 import { Dashboard } from './pages/Dashboard';
 import { EconomySettings } from './pages/Economy';
+import { FestivalSettings } from './pages/Festival';
 import { HypeSettings } from './pages/Hype';
 import { Keys } from './pages/Keys';
 import { Leaderboard } from './pages/Leaderboard';
@@ -22,6 +23,7 @@ const TABS = [
   { id: 'prices', name: '价格', el: Prices },
   { id: 'economy', name: '经营参数', el: EconomySettings },
   { id: 'tasks', name: '任务大厅', el: TaskSettings },
+  { id: 'festival', name: '节日活动', el: FestivalSettings },
   { id: 'transfers', name: '好友互转', el: Transfers },
   { id: 'records', name: '记录榜', el: RecordsSettings },
   { id: 'leaderboard', name: '排行榜奖励', el: Leaderboard },

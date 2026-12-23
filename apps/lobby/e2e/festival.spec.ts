@@ -1,0 +1,181 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * 节日活动·砸金蛋（components/Festival.tsx、lib/festival.ts）。
+ * 配置和结果用拦截请求模拟，不改共用的 sun-api 设置；发奖、次数、预算在 services/sun-api/test/festival.test.ts。
+ */
+const API = process.env.SUN_API_E2E ?? '';
+test.skip(!API, '需要 SUN_API_E2E 指向一个运行中的 sun-api');
+
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+const PROMO = {
+  bonus: { guestStart: 0, register: 0 },
+  ads: { enabled: false },
+  hype: { enabled: false },
+};
+const PRIZES = [
+  {
+    id: 'p1',
+    nameEn: '5,000 Sun',
+    nameHi: '5,000 Sun',
+    kind: 'sun',
+    amount: 5000,
+    pct: 99,
+    big: false,
+  },
+  { id: 'p5', nameEn: 'Jackpot', nameHi: 'जैकपॉट', kind: 'sun', amount: 500000, pct: 1, big: true },
+];
+const STATE = {
+  active: true,
+  eventId: 'e2e',
+  titleEn: 'Golden Egg',
+  titleHi: 'सुनहरा अंडा',
+  endAt: null,
+  serverNow: Date.now(),
+  registered: true,
+  allowed: true,
+  hammers: 2,
+  drawn: 0,
+  perDay: 3,
+  playsPerHammer: 3,
+  playsToNext: 3,
+  nextAt: Date.now() + 3600_000,
+  prizes: PRIZES,
+};
+
+async function open(page: Page, o: { festival?: object; state?: object; lang?: string }) {
+  await page.addInitScript((l) => localStorage.setItem('k24_lang', l), o.lang ?? 'en');
+  await page.route('**/v1/promo', (r) =>
+    r.fulfill({
+      headers: CORS,
+      json: { ...PROMO, ...(o.festival ? { festival: o.festival } : {}) },
+    }),
+  );
+  let draws = 0;
+  await page.route('**/v1/festival?*', (r) => r.fulfill({ headers: CORS, json: o.state ?? STATE }));
+  await page.route('**/v1/festival', (r) => r.fulfill({ headers: CORS, json: o.state ?? STATE }));
+  await page.route('**/v1/festival/draw', (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    draws++;
+    return r.fulfill({
+      headers: CORS,
+      json: {
+        ok: true,
+        prize: draws === 1 ? PRIZES[0] : PRIZES[1],
+        balance: 123456,
+        hammers: 2 - draws,
+        drawn: draws,
+        perDay: 3,
+      },
+    });
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('logo-sun')).toBeVisible();
+  return { draws: () => draws };
+}
+
+test('活动没开：没有入口，顶栏和平时一样', async ({ page }) => {
+  await open(page, { festival: { active: false, testers: false } });
+  await page.waitForTimeout(800);
+  await expect(page.getByTestId('festival-entry')).toHaveCount(0);
+});
+
+test('旧服务端（promo 里没有 festival）：没有入口，不报错', async ({ page }) => {
+  await open(page, {});
+  await page.waitForTimeout(800);
+  await expect(page.getByTestId('festival-entry')).toHaveCount(0);
+});
+
+test('入口不挤动 logo 和顶栏其他东西', async ({ page }) => {
+  await open(page, { festival: { active: false } });
+  const box = async (id: string) =>
+    (await page.getByTestId(id).filter({ visible: true }).first().boundingBox())!;
+  const before = { logo: await box('logo-sun'), bucket: await box('sun-bucket') };
+  const mobile = (page.viewportSize()?.width ?? 0) < 768;
+  await page.unrouteAll();
+  await open(page, { festival: { active: true, titleEn: 'Golden Egg', titleHi: '' } });
+  await expect(page.getByTestId('festival-entry')).toBeVisible();
+  const after = { logo: await box('logo-sun'), bucket: await box('sun-bucket') };
+  expect(after.logo).toEqual(before.logo);
+  // 电脑端入口排在 logo 和搜索框之间，右边的阳光桶不动；手机上入口是叠上去的，什么都不动
+  expect(after.bucket).toEqual(before.bucket);
+  if (mobile) {
+    const e = await box('festival-entry');
+    expect(e.x).toBeGreaterThan(after.logo.x + after.logo.width);
+    expect(e.x + e.width).toBeLessThan(page.viewportSize()!.width - 40);
+  }
+});
+
+test('有锤子：红点、砸蛋、出奖、再砸出大奖', async ({ page }) => {
+  const api = await open(page, { festival: { active: true, titleEn: 'Golden Egg', titleHi: '' } });
+  await expect(page.getByTestId('festival-dot')).toHaveText('2');
+  await page.getByTestId('festival-entry').click();
+  const modal = page.getByTestId('festival-modal');
+  await expect(modal).toBeVisible();
+  await expect(page.getByTestId('festival-hammers')).toContainText('2');
+  await modal.getByTestId('festival-prizes').locator('summary').click();
+  await expect(modal.getByTestId('festival-prizes')).toContainText('99%');
+  await expect(modal.getByTestId('festival-prizes')).toContainText('Jackpot');
+
+  await page.getByTestId('festival-egg').click();
+  await expect(page.getByTestId('festival-prize')).toContainText('5,000');
+  expect(api.draws()).toBe(1);
+  await expect(page.getByTestId('festival-dot')).toHaveText('1');
+  await expect(page.getByTestId('festival-next')).toContainText('Smash again');
+  await page.getByTestId('festival-next').click();
+  await page.getByTestId('festival-egg').click();
+  await expect(page.getByTestId('festival-prize')).toContainText('5,00,000');
+  await expect(page.getByTestId('festival-next')).toHaveText('OK');
+  await page.getByTestId('festival-next').click();
+  await expect(modal).toHaveCount(0);
+  await expect(page.getByTestId('festival-dot')).toHaveCount(0);
+  expect(api.draws()).toBe(2);
+});
+
+test('连点金蛋只发一次请求', async ({ page }) => {
+  const api = await open(page, { festival: { active: true, titleEn: 'Golden Egg', titleHi: '' } });
+  await page.getByTestId('festival-entry').click();
+  const egg = page.getByTestId('festival-egg');
+  await egg.click();
+  await egg.click({ force: true }).catch(() => {});
+  await egg.click({ force: true }).catch(() => {});
+  await expect(page.getByTestId('festival-prize')).toBeVisible();
+  expect(api.draws()).toBe(1);
+});
+
+test('没锤子：提示再玩几局；印地语', async ({ page }) => {
+  await open(page, {
+    festival: { active: true, titleEn: 'Golden Egg', titleHi: 'सुनहरा अंडा' },
+    state: { ...STATE, hammers: 0, playsToNext: 2 },
+    lang: 'hi',
+  });
+  await expect(page.getByTestId('festival-dot')).toHaveCount(0);
+  await page.getByTestId('festival-entry').click();
+  await expect(page.getByTestId('festival-modal')).toContainText('सुनहरा अंडा');
+  await expect(page.getByTestId('festival-status')).toContainText('2');
+  await expect(page.getByTestId('festival-egg')).toBeDisabled();
+  await page.getByTestId('festival-play').click();
+  await expect(page.getByTestId('festival-modal')).toHaveCount(0);
+});
+
+test('游客：提示先注册', async ({ page }) => {
+  await open(page, {
+    festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
+    state: { ...STATE, registered: false, allowed: false, hammers: 0 },
+  });
+  await page.getByTestId('festival-entry').click();
+  await expect(page.getByTestId('festival-signup')).toBeVisible();
+  await expect(page.getByTestId('festival-egg')).toBeDisabled();
+});
+
+test('测试账号：活动关着，只有接口说可以的人看到入口', async ({ page }) => {
+  await open(page, { festival: { active: false, testers: true }, state: { ...STATE, test: true } });
+  await expect(page.getByTestId('festival-entry')).toBeVisible();
+  await page.unrouteAll();
+  await open(page, {
+    festival: { active: false, testers: true },
+    state: { active: false, phase: 'off' },
+  });
+  await page.waitForTimeout(800);
+  await expect(page.getByTestId('festival-entry')).toHaveCount(0);
+});

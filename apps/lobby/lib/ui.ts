@@ -9,6 +9,8 @@ export type UIContext = {
   openRedeem: () => void;
   /** 打开任务大厅（每日登录、看视频、邀请好友） */
   openTasks: () => void;
+  /** 节日活动·砸金蛋弹窗 */
+  openFestival: () => void;
   install: () => void;
   toast: (message: string) => void;
   /** 统一扣费确认弹窗（阳光 SDK 用）。true = 玩家确认。 */
@@ -28,6 +30,7 @@ export const UICtx = createContext<UIContext>({
   openAuth: () => {},
   openRedeem: () => {},
   openTasks: () => {},
+  openFestival: () => {},
   install: () => {},
   toast: () => {},
   confirmSpend: async () => false,

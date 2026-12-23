@@ -101,6 +101,13 @@ import {
   touchMarks,
 } from './tasks';
 import {
+  festivalDraw,
+  festivalDraws,
+  festivalState,
+  festivalStats,
+  publicFestival,
+} from './festival';
+import {
   SETTING_KEYS,
   getSetting,
   publicAds,
@@ -362,6 +369,8 @@ export function createApp() {
     '/v1/daily/*',
     '/v1/tasks',
     '/v1/tasks/*',
+    '/v1/festival',
+    '/v1/festival/*',
   ])
     app.use(p, auth);
 
@@ -476,12 +485,14 @@ export function createApp() {
     c.header('cache-control', 'public, max-age=60');
     // 五项配置同时查（以前一项一项查，要等五次数据库往返）
     const db = c.env.DB;
-    const [b, ads, hype, tracking, banner] = await Promise.all([
+    const [b, ads, hype, tracking, banner, festival] = await Promise.all([
       getSetting(db, 'bonus'),
       publicAds(db),
       publicHype(db),
       publicTracking(db),
       publicBanner(db),
+      // 节日活动出任何错都当没有活动，不能连累奖励和广告配置
+      publicFestival(db, Date.now()).catch(() => ({ active: false, testers: false })),
     ]);
     return c.json({
       bonus: { guestStart: b.guestStart, register: b.register },
@@ -489,6 +500,7 @@ export function createApp() {
       hype,
       tracking,
       banner,
+      festival,
     });
   });
 
@@ -681,6 +693,24 @@ export function createApp() {
     await enforce(c.env.DB, `task-claim:user:${userId}`, 30, 60, now);
     await touchMarks(c.env, userId, ip(c), undefined, now);
     return c.json(await claimInvites(c.env, userId, now));
+  });
+
+  // ---------- 节日活动·砸金蛋（docs/contracts/festival.md） ----------
+
+  /** 活动内容、奖池和概率、我今天的锤子。?dev= 是大厅算的设备摘要（同设备限一个号用，可省）。 */
+  app.get('/v1/festival', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const st = await festivalState(c.env, userId, now);
+    if (st.active) await touchMarks(c.env, userId, ip(c), cleanDev(c.req.query('dev')), now);
+    return c.json(st);
+  });
+
+  app.post('/v1/festival/draw', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    await enforce(c.env.DB, `festival:user:${userId}`, 30, 60, now);
+    return c.json(await festivalDraw(c.env, userId, now));
   });
 
   // ---------- 开局（收开局费：先阳光桶，后钱包） ----------
@@ -1326,6 +1356,15 @@ export function createApp() {
     if (key === 'records' || key === 'hype') clearRecordCache(c.env.DB);
     await audit(c, `settings.${key}`, v);
     return c.json(v);
+  });
+
+  // ---------- 节日活动（参数在 settings 的 festival 键，这里是数字和中奖记录） ----------
+
+  app.get('/v1/admin/festival/stats', async (c) => c.json(await festivalStats(c.env, Date.now())));
+
+  app.get('/v1/admin/festival/draws', async (c) => {
+    const limit = Math.min(200, Math.max(1, Number(c.req.query('limit')) || 50));
+    return c.json(await festivalDraws(c.env, limit, c.req.query('big') === '1'));
   });
 
   // ---------- 投放数据（埋点报表、回传日志） ----------

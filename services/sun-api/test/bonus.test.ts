@@ -167,6 +167,7 @@ describe('弹窗广告配置', () => {
       'tracking',
       'records',
       'banner',
+      'festival',
     ]);
   });
 

@@ -104,6 +104,49 @@ export interface BannerSettings {
 }
 
 /**
+ * 节日活动·砸金蛋（docs/contracts/festival.md）。后台「节日活动」页修改。默认关：关着时大厅不显示入口。
+ * 玩家玩完几局得一把锤子，砸一次金蛋按概率出一个奖。阳光奖当场进钱包。
+ */
+export interface FestivalPrize {
+  id: string;
+  nameEn: string;
+  nameHi: string;
+  /** 目前只有阳光奖。头像框、实物以后加 */
+  kind: 'sun';
+  amount: number;
+  /** 概率（百分比，最多两位小数）。所有奖加起来必须是 100 */
+  pct: number;
+  /** 整期活动最多出几个。0 = 不限 */
+  stock: number;
+  /** 大奖：大厅里用更隆重的动画 */
+  big: boolean;
+}
+export interface FestivalSettings {
+  enabled: boolean;
+  /** 这一期的编号。换一期（换编号）后库存、次数、记录都从头算 */
+  eventId: string;
+  titleEn: string;
+  titleHi: string;
+  /** 起止时间（毫秒，服务器时间）。0 = 不限 */
+  startAt: number;
+  endAt: number;
+  /** 每玩完几局得一把锤子 */
+  playsPerHammer: number;
+  /** 每天白送几把（不用玩） */
+  freeHammers: number;
+  /** 每人每天最多砸几次 */
+  hammersPerDay: number;
+  registeredOnly: boolean;
+  /** 同一台设备每天只有一个账号能砸 */
+  oneDevice: boolean;
+  /** 全站每天最多发多少阳光。到了以后只出保底奖。0 = 不限 */
+  dailyBudget: number;
+  /** 测试账号（玩家 ID）：活动关着、没到时间也能看到入口并真的砸 */
+  testIds: string[];
+  prizes: FestivalPrize[];
+}
+
+/**
  * 经营参数（经营核心 v2，docs/contracts/economy-v2.md）：开局费、阳光桶、每日登录、经验。
  * 后台「经营参数」页修改，立即生效。
  */
@@ -337,6 +380,73 @@ export const DEFAULTS = {
     creatives: [],
     side: [],
   } as BannerSettings,
+  festival: {
+    enabled: false,
+    eventId: 'egg-1',
+    titleEn: 'Golden Egg',
+    titleHi: 'सुनहरा अंडा',
+    startAt: 0,
+    endAt: 0,
+    playsPerHammer: 3,
+    freeHammers: 0,
+    hammersPerDay: 3,
+    registeredOnly: true,
+    oneDevice: true,
+    dailyBudget: 20_000_000,
+    testIds: [],
+    prizes: [
+      {
+        id: 'p1',
+        nameEn: '5,000 Sun',
+        nameHi: '5,000 Sun',
+        kind: 'sun',
+        amount: 5_000,
+        pct: 50,
+        stock: 0,
+        big: false,
+      },
+      {
+        id: 'p2',
+        nameEn: '10,000 Sun',
+        nameHi: '10,000 Sun',
+        kind: 'sun',
+        amount: 10_000,
+        pct: 30,
+        stock: 0,
+        big: false,
+      },
+      {
+        id: 'p3',
+        nameEn: '20,000 Sun',
+        nameHi: '20,000 Sun',
+        kind: 'sun',
+        amount: 20_000,
+        pct: 14,
+        stock: 0,
+        big: false,
+      },
+      {
+        id: 'p4',
+        nameEn: '50,000 Sun',
+        nameHi: '50,000 Sun',
+        kind: 'sun',
+        amount: 50_000,
+        pct: 5,
+        stock: 0,
+        big: false,
+      },
+      {
+        id: 'p5',
+        nameEn: '5,00,000 Sun',
+        nameHi: '5,00,000 Sun',
+        kind: 'sun',
+        amount: 500_000,
+        pct: 1,
+        stock: 0,
+        big: true,
+      },
+    ],
+  } as FestivalSettings,
 };
 export type SettingKey = keyof typeof DEFAULTS;
 export const SETTING_KEYS = Object.keys(DEFAULTS) as SettingKey[];
@@ -427,6 +537,51 @@ function parseVideos(list: unknown): TaskVideo[] {
       enabled: x.enabled === undefined ? true : boolOf(x.enabled, `videos[${i}].enabled`),
     };
   });
+}
+
+/** 奖池：概率加起来必须正好 100%，而且至少要有一个不限量的奖（库存或预算用完时拿它保底）。 */
+function parsePrizes(list: unknown): FestivalPrize[] {
+  if (!Array.isArray(list) || list.length < 1 || list.length > 12)
+    throw bad('prizes must be a list of 1 to 12');
+  const seen = new Set<string>();
+  const prizes = list.map((c, i) => {
+    const x = (c ?? {}) as Record<string, unknown>;
+    const at = `prizes[${i}]`;
+    const text = (name: string) => {
+      const v = x[name] ?? '';
+      if (typeof v !== 'string' || v.trim().length > 40)
+        throw bad(`${at}.${name} must be text up to 40 characters`);
+      return v.trim();
+    };
+    const id = typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(x.id) ? x.id : '';
+    if (!id || seen.has(id)) throw bad(`${at}.id must be unique (letters, digits, - or _)`);
+    seen.add(id);
+    if (x.kind !== undefined && x.kind !== 'sun') throw bad(`${at}.kind must be sun`);
+    const pct = x.pct;
+    // 0.07 * 100 在浮点里不是整 7，所以留一点误差
+    if (
+      typeof pct !== 'number' ||
+      !(pct >= 0 && pct <= 100) ||
+      Math.abs(Math.round(pct * 100) - pct * 100) > 1e-6
+    )
+      throw bad(`${at}.pct must be 0 to 100 with at most 2 decimals`);
+    return {
+      id,
+      nameEn: text('nameEn'),
+      nameHi: text('nameHi'),
+      kind: 'sun' as const,
+      amount: intIn(x.amount, `${at}.amount`, 1, 100_000_000),
+      pct: Math.round(pct * 100) / 100,
+      stock: intIn(x.stock ?? 0, `${at}.stock`, 0, 100_000_000),
+      big: boolOf(x.big ?? false, `${at}.big`),
+    };
+  });
+  const total = prizes.reduce((n, p) => n + Math.round(p.pct * 100), 0);
+  if (total !== 10_000)
+    throw bad(`prizes: the chances add up to ${total / 100}%, they must add up to 100%`);
+  if (!prizes.some((p) => p.stock === 0))
+    throw bad('prizes: at least one prize must have unlimited stock (0)');
+  return prizes;
 }
 
 function parseNotices(list: unknown, canPopup: boolean): NoticeItem[] {
@@ -526,6 +681,38 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       inviteMaxAgeHours: intIn(o.inviteMaxAgeHours, 'inviteMaxAgeHours', 1, 24 * 90),
       inviteBlockSameIp: boolOf(o.inviteBlockSameIp, 'inviteBlockSameIp'),
       inviteBlockSameDevice: boolOf(o.inviteBlockSameDevice, 'inviteBlockSameDevice'),
+    };
+  }
+  if (key === 'festival') {
+    const text = (name: string, max: number) => {
+      const v = o[name] ?? '';
+      if (typeof v !== 'string' || v.trim().length > max)
+        throw bad(`${name} must be text up to ${max} characters`);
+      return v.trim();
+    };
+    if (typeof o.eventId !== 'string' || !/^[A-Za-z0-9_-]{1,24}$/.test(o.eventId))
+      throw bad('eventId must be 1-24 letters, digits, - or _');
+    const startAt = intIn(o.startAt, 'startAt', 0, 4_102_444_800_000);
+    const endAt = intIn(o.endAt, 'endAt', 0, 4_102_444_800_000);
+    if (startAt && endAt && endAt <= startAt) throw bad('endAt must be after startAt');
+    const ids = o.testIds;
+    if (!Array.isArray(ids) || ids.length > 20 || ids.some((x) => !/^\d{6,12}$/.test(String(x))))
+      throw bad('testIds must be a list of player ids (max 20)');
+    return {
+      enabled: boolOf(o.enabled, 'enabled'),
+      eventId: o.eventId,
+      titleEn: text('titleEn', 40),
+      titleHi: text('titleHi', 40),
+      startAt,
+      endAt,
+      playsPerHammer: intIn(o.playsPerHammer, 'playsPerHammer', 1, 100),
+      freeHammers: intIn(o.freeHammers, 'freeHammers', 0, 100),
+      hammersPerDay: intIn(o.hammersPerDay, 'hammersPerDay', 1, 100),
+      registeredOnly: boolOf(o.registeredOnly, 'registeredOnly'),
+      oneDevice: boolOf(o.oneDevice, 'oneDevice'),
+      dailyBudget: intIn(o.dailyBudget, 'dailyBudget', 0, 100_000_000_000),
+      testIds: [...new Set(ids.map(String))],
+      prizes: parsePrizes(o.prizes),
     };
   }
   if (key === 'hype') {
