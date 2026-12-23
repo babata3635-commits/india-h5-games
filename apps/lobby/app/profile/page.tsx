@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { PageBack } from "@/components/PageBack";
 import { useEffect, useState, type FormEvent } from "react";
 import { SERVER_WALLET, refreshLedger, refreshWallet, serverStars, type ServerTx, type ServerTxType } from "@/lib/server-wallet";
 import { changePassword, deleteServerAccount, setUsername, ledgerPage, refreshFavorites, refreshHistory, refreshMe, saveProfile, serverMe } from "@/lib/account";
@@ -85,7 +86,8 @@ function DeleteDialog({ balance, onClose }: { balance: number; onClose: () => vo
   }
   return (
     <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={t("deleteTitle")}>
-      <div className="w-full max-w-md rounded-t-3xl border border-[#6b2a3f] bg-gradient-to-b from-[#2a1320] to-[#0f1a38] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+      <div className="relative w-full max-w-md rounded-t-3xl border border-[#6b2a3f] bg-gradient-to-b from-[#2a1320] to-[#0f1a38] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15 text-xl font-black leading-none text-white shadow-lg active:scale-95">×</button>
         <div className="text-4xl">⚠️</div>
         <h2 className="mt-2 text-lg font-black text-white">{t("deleteTitle")}</h2>
         <p className="mt-2 text-sm leading-6 text-[#dbe3f4]"><SunText text={fmt(t("deleteWarn"), { n: balance.toLocaleString("en-IN") })} /></p>
@@ -121,7 +123,8 @@ function UsernameDialog({ onClose }: { onClose: () => void }) {
   }
   return (
     <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={t("setUsername")}>
-      <form onSubmit={submit} className="w-full max-w-md rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1a2a55] to-[#0f1a38] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+      <form onSubmit={submit} className="relative w-full max-w-md rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1a2a55] to-[#0f1a38] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15 text-xl font-black leading-none text-white shadow-lg active:scale-95">×</button>
         <h2 className="text-lg font-black text-white">👤 {t("setUsername")}</h2>
         <p className="mt-1 text-xs leading-5 text-[#a8b5d6]">{t("usernameHint")}</p>
         <SafeInput name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus onText={(v) => { setName(v); setErr(""); }} placeholder={t("usernamePh")} className="mt-4 w-full rounded-xl border border-[#2f4a82] bg-[#0c1530] px-4 py-3 text-base text-white outline-none placeholder:text-[#7183ad] focus:border-[#ff8a1f]" />
@@ -159,7 +162,8 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
   const input = "mt-1 w-full rounded-xl border border-[#2f4a82] bg-[#0c1530] px-4 py-3 text-base text-white outline-none focus:border-[#ff8a1f]";
   return (
     <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true" aria-label={t("changePassword")}>
-      <form onSubmit={submit} className="w-full max-w-md rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1a2a55] to-[#0f1a38] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+      <form onSubmit={submit} className="relative w-full max-w-md rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1a2a55] to-[#0f1a38] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15 text-xl font-black leading-none text-white shadow-lg active:scale-95">×</button>
         <h2 className="text-lg font-black text-white">🔑 {t("changePassword")}</h2>
         <label className="mt-4 block text-xs font-bold text-[#a8b5d6]">{t("currentPassword")}
           <input name="current-password" type="password" autoComplete="current-password" autoFocus maxLength={64} value={oldPw} onChange={(e) => setOldPw(e.target.value)} className={input} />
@@ -261,7 +265,8 @@ export default function ProfilePage() {
   const methodLabel = user.method === "phone" ? t("viaPhone") : user.method === "email" ? t("viaEmail") : user.method === "google" ? t("viaGoogle") : user.method === "id" ? t("viaId") : t("guestBadge");
 
   return (
-    <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6">
+    <main className="mx-auto max-w-5xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
+      <PageBack />
       <section className="relative overflow-hidden rounded-3xl border border-[#2f4a82] bg-gradient-to-br from-[#1d2f60] via-[#142250] to-[#0f1a38] p-5 sm:p-8">
         <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#ff8a1f]/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-[#7c5cff]/20 blur-3xl" />
@@ -290,8 +295,8 @@ export default function ProfilePage() {
                 {nameErr && <p className="mt-1 text-xs font-bold text-[#ff7a9a]">{nameErr}</p>}
               </form>
             ) : (
-              <div className="flex items-center gap-2">
-                <h1 className="truncate text-2xl font-black text-white" data-testid="profile-name">{user.nickname}</h1>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h1 className="min-w-0 max-w-full truncate text-2xl font-black text-white" data-testid="profile-name">{user.nickname}</h1>
                 {vip && <VipTag level={vip.level} height={18} className="shrink-0" />}
                 <button onClick={() => { setName(user.nickname); setEditing(true); }} className="shrink-0 text-xs font-bold text-[#a8b5d6] hover:text-white">✎ {t("edit")}</button>
               </div>

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { PageBack } from "@/components/PageBack";
 import { useUI } from "@/lib/ui";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import { friendsText } from "@/lib/friends-text";
@@ -85,7 +86,8 @@ export default function FriendsPage() {
   const playsLeft = rules ? Math.max(0, (rules.minPlays ?? 0) - (rules.plays ?? 0)) : 0;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6">
+    <main className="mx-auto max-w-3xl px-4 pb-16 pt-4 sm:px-6 sm:pt-6">
+      <PageBack />
       <h1 className="text-2xl font-black text-white">🤝 {tx.title}</h1>
       <p className="mt-1 text-sm text-[#a8b5d6]">{tx.sub}</p>
       {loadErr && <p className="mt-4 text-sm font-bold text-[#ff7a9a]">{loadErr}</p>}

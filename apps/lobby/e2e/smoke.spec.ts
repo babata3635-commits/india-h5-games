@@ -114,3 +114,13 @@ test('top-ups are closed by default: no recharge entry, only Game Key redemption
   await expect(page.getByTestId('recharge-tier')).toHaveCount(0);
   await expect(page.locator('a[href="/recharge"]')).toHaveCount(0);
 });
+
+test('profile page has a back bar on top (phones and the installed app have no browser back button)', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.goto('/profile');
+  await expect(page.getByTestId('page-close')).toBeVisible();
+  await page.getByTestId('page-back').click();
+  await expect(page).toHaveURL(/\/$/);
+});

@@ -32,7 +32,7 @@ export default function SpendConfirmModal({ prompt, onClose }: { prompt: SpendPr
   return (
     <div className="fixed inset-0 z-[70] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={() => onClose(false)}>
       <div role="dialog" aria-modal="true" aria-label={T.title} data-testid="spend-modal" className="relative w-full max-w-md rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1c2c58] to-[#0f1a38] p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#7183ad] hover:text-white">×</button>
+        <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15 text-xl font-black leading-none text-white shadow-lg active:scale-95">×</button>
         <h2 className="text-xl font-black text-white">{T.title}</h2>
         <div className="mt-4 flex items-center gap-3 rounded-2xl bg-black/30 p-4">
           <span className="text-4xl" aria-hidden>{ITEM_ICON[prompt.item]}</span>

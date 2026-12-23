@@ -49,7 +49,7 @@ function LocalAuthModal({ onClose }: { onClose: () => void }) {
       <div className="relative w-full max-w-md overflow-hidden rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1a2a55] to-[#0f1a38] p-6 shadow-[0_0_60px_rgba(255,138,31,.25)] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#ffc93c]/15 blur-3xl" />
         <div className="pointer-events-none absolute -left-16 bottom-0 h-40 w-40 rounded-full bg-[#ff8a1f]/15 blur-3xl" />
-        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#7183ad] hover:text-white">×</button>
+        <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15 text-xl font-black leading-none text-white shadow-lg active:scale-95">×</button>
         <div className="relative">
           <div className="k24-logo text-2xl font-black tracking-[-.04em]">SunQQ</div>
           <h2 className="mt-3 text-xl font-black text-white">{t("authTitle")}</h2>
