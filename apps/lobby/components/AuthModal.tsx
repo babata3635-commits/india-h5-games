@@ -10,6 +10,7 @@ import { celebrate } from "@/components/CoinBurst";
 import ServerAuthModal from "@/components/ServerAuthModal";
 import type { AuthOpen } from "@/lib/ui";
 import { SunText } from "@/components/SunMark";
+import { useBackClose } from "@/lib/back-close";
 
 /** 有 sun-api 时用真实的验证码 / Google 登录；没有时（仅本地开发）沿用浏览器本地账号。 */
 export default function AuthModal({ open, onClose }: { open: AuthOpen; onClose: () => void }) {
@@ -17,6 +18,7 @@ export default function AuthModal({ open, onClose }: { open: AuthOpen; onClose: 
 }
 
 function LocalAuthModal({ onClose }: { onClose: () => void }) {
+  useBackClose(true, onClose);
   const { t } = useI18n();
   const { toast } = useUI();
   const [tab, setTab] = useState<"phone" | "email">("phone");

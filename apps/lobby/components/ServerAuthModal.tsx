@@ -11,6 +11,7 @@ import { celebrate } from "@/components/CoinBurst";
 import { cleanLogin, cleanUsername, passwordOk, usernameProblem } from "@/lib/auth-rules";
 import { SafeInput } from "@/components/SafeInput";
 import { SunMark } from "@/components/SunMark";
+import { useBackClose } from "@/lib/back-close";
 
 type GoogleId = {
   accounts: { id: {
@@ -234,6 +235,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     .filter((m) => !bind || (open.channel === "password" ? m === "password" : m !== "password"));
   // 正在一键建号时不能关：关了就看不到自动生成的密码了
   const quickBusy = quick && !created && !error;
+  useBackClose(true, () => (created || quickBusy ? false : onClose()));
   const primaryBtn = "mt-4 w-full rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] py-3 text-sm font-black text-white shadow-[0_6px_24px_rgba(255,138,31,.35)] disabled:opacity-60";
 
   return (

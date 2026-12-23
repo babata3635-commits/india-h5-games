@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import type { SpendPrompt, SunItem } from "@khelo/sun-sdk";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { SunMark, SunText } from "@/components/SunMark";
+import { useBackClose } from "@/lib/back-close";
 
 export const ITEM_ICON: Record<SunItem, string> = { revive: "💖", skip_level: "⏭️", extra_moves: "➕", hint: "💡", reroll: "🎲", shield: "🛡️" };
 
@@ -21,6 +22,7 @@ const TEXT: Record<Lang, { title: string; level: (n: number) => string; balance:
 const fmt = (n: number) => n.toLocaleString("en-IN");
 
 export default function SpendConfirmModal({ prompt, onClose }: { prompt: SpendPrompt; onClose: (ok: boolean) => void }) {
+  useBackClose(true, () => onClose(false));
   const { lang } = useI18n();
   const T = TEXT[lang] ?? TEXT.en;
   useEffect(() => {

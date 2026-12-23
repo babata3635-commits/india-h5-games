@@ -9,6 +9,7 @@ import { serverMe } from "@/lib/account";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { shareTitle, shareUrl, shareable, type ShareInfo } from "@/lib/share";
 import { getUser } from "@/lib/store";
+import { useBackClose } from "@/lib/back-close";
 
 export type ShareOpen = ShareInfo & { gameId: string };
 
@@ -111,6 +112,7 @@ async function scoreCard(slug: string, title: string, score: number, by: string,
 }
 
 export default function ShareSheet({ open, onClose }: { open: ShareOpen; onClose: () => void }) {
+  useBackClose(true, onClose);
   const { lang } = useI18n();
   const T = TEXT[lang] ?? TEXT.en;
   const game = getGame(open.gameId);

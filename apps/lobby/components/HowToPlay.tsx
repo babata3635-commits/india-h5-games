@@ -6,6 +6,7 @@ import type { GameDefinition } from "@/data/games";
 import { HOWTO, HOWTO_TEXT, type Gesture } from "@/data/howto";
 import { useI18n } from "@/lib/i18n";
 import { SunMark } from "@/components/SunMark";
+import { useBackClose } from "@/lib/back-close";
 
 const SEEN_KEY = "k24_howto_seen";
 
@@ -31,6 +32,7 @@ function GestureIcon({ gesture, icon, accent }: { gesture: Gesture; icon: string
 }
 
 export default function HowToPlay({ game, onClose }: { game: GameDefinition; onClose: () => void }) {
+  useBackClose(true, onClose);
   const { lang } = useI18n();
   const howto = HOWTO[game.slug];
   const L = lang === "hi" ? "hi" : "en";

@@ -9,6 +9,7 @@ import { SafeInput } from "@/components/SafeInput";
 import { celebrate } from "@/components/CoinBurst";
 import { useI18n } from "@/lib/i18n";
 import { SunMark, SunText } from "@/components/SunMark";
+import { useBackClose } from "@/lib/back-close";
 
 const TIERS = [
   { inr: 50, sun: 150000, tag: "300% Bonus · 1x only", first: true },
@@ -47,6 +48,7 @@ export default function RechargePage() {
   const [catalog, setCatalog] = useState<PayCatalog | null>(null);
   const [pkg, setPkg] = useState<PayPackage | null>(null);
   const [method, setMethod] = useState<PayMethodId | null>(null);
+  useBackClose(!!pkg || !!selected, () => { setPkg(null); setSelected(null); });
   const [payNote, setPayNote] = useState("");
   const tx = PAY_TEXT[lang] ?? PAY_TEXT.en!;
 

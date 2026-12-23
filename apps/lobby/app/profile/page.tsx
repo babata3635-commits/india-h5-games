@@ -19,6 +19,7 @@ import { LeaderRewards } from "@/components/LeaderRewards";
 import { getAccountUser, getBalance, getVip, getFavorites, getHistory, getTransactions, updateUser, useStore, type HistoryItem, type Transaction, type User } from "@/lib/store";
 import { SunMark, SunText } from "@/components/SunMark";
 import { PAY_ENABLED } from "@/lib/pay-flag";
+import { useBackClose } from "@/lib/back-close";
 
 const AVATARS = ["🏏", "🎮", "🦁", "🐯", "🚀", "👑", "⚡", "🎯", "🏎️", "🥷", "🦚", "🐘"];
 const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎲", win: "🏆", play: "🎮", gift: "🤝" };
@@ -72,6 +73,7 @@ function ServerLedger({ type, empty }: { type: ServerTxType | null; empty: strin
 }
 
 function DeleteDialog({ balance, onClose }: { balance: number; onClose: () => void }) {
+  useBackClose(true, onClose);
   const { t } = useI18n();
   const { toast } = useUI();
   const [text, setText] = useState("");
@@ -104,6 +106,7 @@ function DeleteDialog({ balance, onClose }: { balance: number; onClose: () => vo
 }
 
 function UsernameDialog({ onClose }: { onClose: () => void }) {
+  useBackClose(true, onClose);
   const { t } = useI18n();
   const { toast } = useUI();
   const [name, setName] = useState("");
@@ -139,6 +142,7 @@ function UsernameDialog({ onClose }: { onClose: () => void }) {
 }
 
 function PasswordDialog({ onClose }: { onClose: () => void }) {
+  useBackClose(true, onClose);
   const { t } = useI18n();
   const { toast } = useUI();
   const [oldPw, setOldPw] = useState("");

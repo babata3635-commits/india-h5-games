@@ -8,6 +8,7 @@ import { FriendsError, sendSun, type FriendsOverview } from "@/lib/friends";
 import { celebrate } from "@/components/CoinBurst";
 import { SunMark, SunText } from "@/components/SunMark";
 import { VipAvatar } from "@/components/VipBadge";
+import { useBackClose } from "@/lib/back-close";
 
 export const fmt = (n: number) => n.toLocaleString("en-IN");
 export const btnMain = "rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-4 py-2.5 text-sm font-black text-white disabled:opacity-50";
@@ -37,6 +38,7 @@ export function GiftModal({ friend, friendName, rules, onClose }: {
   rules: FriendsOverview["transfer"];
   onClose: (sent: boolean) => void;
 }) {
+  useBackClose(true, () => onClose(false));
   const { lang } = useI18n();
   const tx = friendsText(lang);
   const { toast } = useUI();

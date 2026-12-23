@@ -6,6 +6,7 @@ import { Trophy } from "@/components/BoardBits";
 import RecordBoard from "@/components/RecordBoard";
 import { useI18n } from "@/lib/i18n";
 import { useDesktop } from "@/lib/use-desktop";
+import { useBackClose } from "@/lib/back-close";
 
 /** 首页横幅右侧（电脑端）。占位尺寸固定，挂上之前不跳版面。 */
 export function HeroRecordBoard() {
@@ -35,6 +36,7 @@ export function MobileRecordEntry() {
 
 /** 层级比玩家资料卡、登录窗（z-60）低：点榜上的人，资料卡盖在上面 */
 function RecordModal({ onClose }: { onClose: () => void }) {
+  useBackClose(true, onClose);
   const { t } = useI18n();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();

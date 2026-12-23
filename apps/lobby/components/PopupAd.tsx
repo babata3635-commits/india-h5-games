@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { AdsConfig } from "@/lib/promo";
 import { pickCreative } from "@/lib/ads";
+import { useBackClose } from "@/lib/back-close";
 
 type On = Extract<AdsConfig, { enabled: true }>;
 
@@ -13,6 +14,8 @@ export default function PopupAd({ cfg, onClose }: { cfg: On; onClose: () => void
   const { t } = useI18n();
   const [left, setLeft] = useState(Math.max(0, Math.round(cfg.closeAfterSec)));
   const creative = useMemo(() => (cfg.source === "images" ? pickCreative(cfg.creatives) : null), [cfg]);
+  // 倒计时走完、能点关闭了，返回键才等于关闭（倒计时不能靠返回键跳过）
+  useBackClose(left <= 0, onClose);
   useEffect(() => {
     if (left <= 0) return;
     const id = window.setTimeout(() => setLeft((n) => n - 1), 1000);

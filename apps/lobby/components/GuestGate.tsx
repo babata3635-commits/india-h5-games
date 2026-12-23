@@ -6,11 +6,13 @@ import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import type { GateReason } from "@/lib/guest-gate";
 import { useSignupBonus } from "@/lib/promo";
+import { useBackClose } from "@/lib/back-close";
 
 export default function GuestGate({ mode, onSkip, onRedeem }: { mode: GateReason; onSkip: () => void; onRedeem?: () => void }) {
   const { t } = useI18n();
   const { openAuth } = useUI();
   const signup = useSignupBonus();
+  useBackClose(true, onSkip);
   return (
     <div className="absolute inset-0 z-30 grid place-items-center overflow-y-auto bg-[#0a070f]/90 p-5 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="k24-gate-title" data-testid="guest-gate" data-mode={mode}>
       <div className="w-full max-w-xs rounded-3xl border border-[#ffc93c]/50 bg-gradient-to-b from-[#1d2f60] to-[#14234a] p-6 text-center shadow-[0_10px_40px_rgba(255,138,31,.25)]">
