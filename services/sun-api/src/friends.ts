@@ -1,3 +1,4 @@
+import { findRecordBot } from './records';
 import { uuid } from './crypto';
 import { getLimits, type Env } from './env';
 import { ApiError, bad } from './errors';
@@ -716,6 +717,22 @@ export async function playerCard(env: Env, viewerId: string, playerId: unknown, 
       registered_at: number | null;
       deleted_at: number | null;
     }>();
+  if (!row) {
+    // 记录榜人气里的虚拟玩家：有资料卡，但不收好友申请（所以也收不到 Sun）
+    const bot = await findRecordBot(db, pid, _now);
+    if (bot)
+      return {
+        playerId: pid,
+        name: bot.name,
+        avatar: bot.avatar,
+        bio: bot.bio || null,
+        level: bot.level,
+        registered: true,
+        balance: bot.balance,
+        relation: 'closed' as const,
+        canSendAt: null,
+      };
+  }
   if (!row || row.status !== 'active' || row.deleted_at)
     throw new ApiError('NOT_FOUND', 'no player with this id');
 

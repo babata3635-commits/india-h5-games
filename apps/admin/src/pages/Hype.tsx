@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, fmt } from '../api';
 import { Status, useLoad, type PageProps } from './common';
 
-// 人气展示：首页在线人数、游戏卡「N 人在玩」、首页动态滚动条。
+// 人气展示：首页在线人数、游戏卡「N 人在玩」、首页动态滚动条、记录榜虚拟玩家。
 // 存在 sun-api 的 app_settings 表（key = hype），大厅读 GET /v1/promo（最多缓存 1 分钟）。
 
 interface Hype {
@@ -11,6 +11,9 @@ interface Hype {
   onlineMax: number;
   perGame: boolean;
   ticker: boolean;
+  records: boolean;
+  recordBots: number;
+  recordTopLevel: number;
 }
 
 const num = (s: string) => Number(s.replace(/[,_\s]/g, '')) || 0;
@@ -94,6 +97,42 @@ export function HypeSettings({ conn }: PageProps) {
                   inputMode="numeric"
                   value={fmt(hype.onlineMax)}
                   onChange={(e) => setHype({ ...hype, onlineMax: num(e.target.value) })}
+                />
+              </label>
+            </div>
+            <h3>记录榜人气（单独开关）</h3>
+            <p className="muted small">
+              在 12 款游戏记录榜里混入虚拟玩家，只影响显示，记录榜不发奖。每款游戏的名单固定，
+              成绩只涨不跌，约 45
+              天慢慢涨到上限。真实玩家成绩相同时排在前面，名次会算上比他高的虚拟玩家。
+              「最高关」用于关卡多的游戏；克朗棋、婚礼、Bhoot
+              等关数少的游戏，以及比分数的游戏，按各自上限自动算。
+            </p>
+            <div className="row">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={hype.records}
+                  onChange={(e) => setHype({ ...hype, records: e.target.checked })}
+                />{' '}
+                开启记录榜人气
+              </label>
+            </div>
+            <div className="tiles">
+              <label>
+                每款虚拟玩家人数（1–10）
+                <input
+                  inputMode="numeric"
+                  value={hype.recordBots}
+                  onChange={(e) => setHype({ ...hype, recordBots: num(e.target.value) })}
+                />
+              </label>
+              <label>
+                虚拟第一名最高关（5–999）
+                <input
+                  inputMode="numeric"
+                  value={hype.recordTopLevel}
+                  onChange={(e) => setHype({ ...hype, recordTopLevel: num(e.target.value) })}
                 />
               </label>
             </div>

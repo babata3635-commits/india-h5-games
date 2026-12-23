@@ -1,5 +1,6 @@
+import { BOT_ID_PREFIX, recordBots, type RecordBot } from './hype';
 import { fixPlayerIds } from './player-id';
-import { getSetting, type RecordGame } from './settings';
+import { getSetting, type HypeSettings, type RecordGame } from './settings';
 import { ApiError } from './errors';
 import { vipLevels } from './vip';
 
@@ -9,6 +10,7 @@ import { vipLevels } from './vip';
  * - 每款游戏一个榜，按后台配置的 by 排：level = 最高关，score = 最高分；同分时先达到的排前面。
  * - 只排注册账号；游客、已注销、被禁用/拉黑（未到期）的账号不上榜（和消耗榜一样）。
  * - 只做荣誉，不发奖（分数是游戏前端报的，有作弊风险，用户 12-22 同意先不发奖）。
+ * - 人气展示（后台开关）打开时混入虚拟玩家，只影响显示：真实玩家的名次会算上成绩更高的虚拟玩家。
  * - 不返回 userId，只给 8 位玩家 ID（点开资料卡）、昵称、头像、军衔。
  */
 
@@ -64,6 +66,7 @@ type Cached = {
   rows: TopRow[];
   players: number;
   levels: Record<string, number | null>;
+  hype: HypeSettings;
 };
 const cache = new WeakMap<D1Database, Map<string, Cached>>();
 
@@ -97,11 +100,14 @@ async function loadTop(db: D1Database, game: RecordGame, topN: number, now: numb
   const rows = top.results;
   // 点名字能打开资料卡：每人都要有玩家 ID
   await fixPlayerIds(db, rows, (r) => r.user_id, now);
-  const levels = await vipLevels(
-    db,
-    rows.map((r) => r.user_id),
-  );
-  const out: Cached = { at: now, by: game.by, rows, players: Number(count?.n ?? 0), levels };
+  const [levels, hype] = await Promise.all([
+    vipLevels(
+      db,
+      rows.map((r) => r.user_id),
+    ),
+    getSetting(db, 'hype'),
+  ]);
+  const out: Cached = { at: now, by: game.by, rows, players: Number(count?.n ?? 0), levels, hype };
   byGame.set(game.id, out);
   return out;
 }
@@ -152,8 +158,8 @@ export async function getRecordBoard(
       t = await loadTop(db, game, s.topN, now, -1);
   }
 
-  const top = t.rows.map((r, i) => ({
-    rank: i + 1,
+  const bots = t.hype.records ? recordBots(t.hype, game, now) : [];
+  const real = t.rows.map((r) => ({
     playerId: r.code,
     name: r.nickname,
     avatar: r.avatar,
@@ -162,5 +168,40 @@ export async function getRecordBoard(
     at: Number(r.at),
     isMe: !!userId && r.user_id === userId,
   }));
-  return { game: game.id, by: game.by, players: t.players, updatedAt: t.at, top, me };
+  const fake = bots.map(({ playerId, name, avatar, level, value }) => ({
+    playerId,
+    name,
+    avatar,
+    level,
+    value,
+    at: now,
+    isMe: false,
+  }));
+  // sort 是稳定的：真实玩家在前，同成绩时排在虚拟玩家前面
+  const top = [...real, ...fake]
+    .sort((a, b) => b.value - a.value)
+    .slice(0, s.topN)
+    .map((e, i) => ({ rank: i + 1, ...e }));
+  if (me?.rank) {
+    const mine = me.value;
+    me.rank += bots.filter((b) => b.value > mine).length;
+  }
+  return { game: game.id, by: game.by, players: t.players + bots.length, updatedAt: t.at, top, me };
+}
+
+/** 资料卡用：按 ID 找记录榜里的虚拟玩家（记录榜人气关着时找不到）。 */
+export async function findRecordBot(
+  db: D1Database,
+  playerId: string,
+  now: number,
+): Promise<RecordBot | null> {
+  if (!playerId.startsWith(BOT_ID_PREFIX)) return null;
+  const hype = await getSetting(db, 'hype');
+  if (!hype.records) return null;
+  const { games } = await getSetting(db, 'records');
+  for (const g of games) {
+    const bot = recordBots(hype, g, now).find((b) => b.playerId === playerId);
+    if (bot) return bot;
+  }
+  return null;
 }
