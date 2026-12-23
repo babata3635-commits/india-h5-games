@@ -90,9 +90,14 @@ const BIOS = [
   '',
 ];
 
-/** 第一名最终能到多少（level = 关卡，score = 分数）。没列的闯关游戏用后台填的最高关。 */
-const TOP_VALUE: Record<string, { level?: number; score?: number }> = {
-  carrom: { level: 10 }, // 段位 1–12
+/** 第一名最终能到多少（level = 关卡，score = 分数，time = 毫秒）。没列的闯关游戏用后台填的最高关。 */
+const TOP_VALUE: Record<
+  string,
+  { level?: number; score?: number; time?: number; timeSpread?: number }
+> = {
+  jet: { score: 21_000 }, // 无尽模式打约 10 分钟
+  sadak: { time: 58_300, timeSpread: 0.3 }, // 第 1 关赛道，自动玩最快 56.8 秒；大家差距只有几秒
+  carrom: { level: 10, time: 215_000 }, // 段位 1–12；用时是困难档经典局
   shaadi: { level: 6 }, // 第一季 7 章
   bhoot: { level: 25 }, // 30 关
   chakka: { level: 51, score: 140 }, // 60 关；分数是一局的得分
@@ -102,6 +107,7 @@ const TOP_VALUE: Record<string, { level?: number; score?: number }> = {
   blocks: { score: 26_000 },
 };
 const DEFAULT_TOP_SCORE = 5_000;
+const DEFAULT_TOP_TIME = 300_000;
 
 const DAY = 86_400_000;
 const START = Date.UTC(2026, 11, 22, 18, 30); // 印度时间 2026-12-23 0 点
@@ -122,9 +128,13 @@ export function recordBots(
   const top =
     game.by === 'score'
       ? (fixed ?? DEFAULT_TOP_SCORE)
-      : fixed
-        ? Math.min(fixed, h.recordTopLevel)
-        : h.recordTopLevel * (0.7 + r() * 0.3);
+      : game.by === 'time'
+        ? (fixed ?? DEFAULT_TOP_TIME)
+        : fixed
+          ? Math.min(fixed, h.recordTopLevel)
+          : h.recordTopLevel * (0.7 + r() * 0.3);
+  // 用时的差距有多大：1 = 最慢的接近最快的两倍
+  const spread = TOP_VALUE[game.id]?.timeSpread ?? 1;
   const grow = Math.min(1, Math.max(0, (now - START) / (GROW_DAYS * DAY)));
   const names = new Set<string>();
   const ids = new Set<string>();
@@ -148,10 +158,16 @@ export function recordBots(
       avatar: AVATARS[Math.floor(r() * AVATARS.length)]!,
       // 军衔跟成绩大致对得上：2 到 7 级
       level: Math.max(2, Math.min(7, Math.round(1 + share * 5 + r()))),
-      value: Math.max(1, Math.floor(top * share * (start + (1 - start) * grow))),
+      value:
+        game.by === 'time'
+          ? // 用时只会越来越短：从目标的 1.2–1.4 倍左右慢慢降到目标
+            Math.round(
+              top * (1 + (1 - share) * spread) * (1 + (1 - start) * 0.65 * spread * (1 - grow)),
+            )
+          : Math.max(1, Math.floor(top * share * (start + (1 - start) * grow))),
       bio: BIOS[Math.floor(r() * BIOS.length)]!,
       balance: Math.round((20_000 + r() * 400_000) / 100) * 100,
     });
   }
-  return bots.sort((a, b) => b.value - a.value);
+  return bots.sort((a, b) => (game.by === 'time' ? a.value - b.value : b.value - a.value));
 }

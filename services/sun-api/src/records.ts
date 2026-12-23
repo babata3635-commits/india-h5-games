@@ -7,7 +7,7 @@ import { vipLevels } from './vip';
 /**
  * 游戏记录榜（改版第 5 批，取代阳光消耗榜；docs/contracts/records.md）。
  * - 数据来自 game_bests（经营核心 v2 的 /v1/play/end 写入，分数已按 game_limits 核对，好友对战不记）。
- * - 每款游戏一个榜，按后台配置的 by 排：level = 最高关，score = 最高分；同分时先达到的排前面。
+ * - 每款游戏一个榜，按后台配置的 by 排：level = 最高关，score = 最高分，time = 最快获胜用时（毫秒，越小越好）；同成绩时先达到的排前面。
  * - 只排注册账号；游客、已注销、被禁用/拉黑（未到期）的账号不上榜（和消耗榜一样）。
  * - 只做荣誉，不发奖（分数是游戏前端报的，有作弊风险，用户 12-22 同意先不发奖）。
  * - 人气展示（后台开关）打开时混入虚拟玩家，只影响显示：真实玩家的名次会算上成绩更高的虚拟玩家。
@@ -38,10 +38,15 @@ export type RecordBoard = {
   me: { rank: number | null; value: number; registered: boolean } | null;
 };
 
-const col = (by: RecordGame['by']) =>
-  by === 'level'
-    ? { v: 'b.best_level', at: 'COALESCE(b.level_at, b.updated_at)' }
-    : { v: 'b.best_score', at: 'COALESCE(b.score_at, b.updated_at)' };
+/** v = 成绩列，at = 创下的时间，dir / better = 怎么算更好（用时越小越好） */
+const COLS = {
+  level: { v: 'b.best_level', at: 'COALESCE(b.level_at, b.updated_at)', dir: 'DESC', better: '>' },
+  score: { v: 'b.best_score', at: 'COALESCE(b.score_at, b.updated_at)', dir: 'DESC', better: '>' },
+  time: { v: 'b.best_time', at: 'COALESCE(b.time_at, b.updated_at)', dir: 'ASC', better: '<' },
+} as const;
+const col = (by: RecordGame['by']) => COLS[by];
+/** 排序用：负数 = a 更好 */
+const compare = (by: RecordGame['by'], a: number, b: number) => (by === 'time' ? a - b : b - a);
 
 /** 可上榜的账号（?2 = 现在，判断封禁是否到期） */
 const ELIGIBLE = `p.registered_at IS NOT NULL AND p.deleted_at IS NULL
@@ -90,7 +95,7 @@ async function loadTop(db: D1Database, game: RecordGame, topN: number, now: numb
     db
       .prepare(
         `SELECT b.user_id, ${c.v} AS v, ${c.at} AS at, p.nickname, p.avatar, fc.code ${from}
-         ORDER BY v DESC, at ASC, b.user_id
+         ORDER BY v ${c.dir}, at ASC, b.user_id
          LIMIT ${topN}`,
       )
       .bind(game.id, now)
@@ -145,7 +150,7 @@ export async function getRecordBoard(
              JOIN profiles p ON p.user_id = b.user_id
              JOIN users u ON u.id = b.user_id
             WHERE b.game_id = ?1 AND ${ELIGIBLE} AND b.user_id <> ?3
-              AND (${c.v} > ?4 OR (${c.v} = ?4 AND (${c.at} < ?5 OR (${c.at} = ?5 AND b.user_id < ?3))))`,
+              AND ${c.v} > 0 AND (${c.v} ${c.better} ?4 OR (${c.v} = ?4 AND (${c.at} < ?5 OR (${c.at} = ?5 AND b.user_id < ?3))))`,
         )
         .bind(game.id, now, userId, value, Number(r?.at ?? now))
         .first<{ n: number }>();
@@ -179,12 +184,12 @@ export async function getRecordBoard(
   }));
   // sort 是稳定的：真实玩家在前，同成绩时排在虚拟玩家前面
   const top = [...real, ...fake]
-    .sort((a, b) => b.value - a.value)
+    .sort((a, b) => compare(game.by, a.value, b.value))
     .slice(0, s.topN)
     .map((e, i) => ({ rank: i + 1, ...e }));
   if (me?.rank) {
     const mine = me.value;
-    me.rank += bots.filter((b) => b.value > mine).length;
+    me.rank += bots.filter((b) => compare(game.by, b.value, mine) < 0).length;
   }
   return { game: game.id, by: game.by, players: t.players + bots.length, updatedAt: t.at, top, me };
 }

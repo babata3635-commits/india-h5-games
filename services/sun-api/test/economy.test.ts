@@ -235,7 +235,7 @@ describe('经验和个人成绩', () => {
     const e1 = await end(g, p1.json.playId, 500, 2);
     expect(e1.json).toEqual({
       ok: true,
-      best: { score: 500, level: 2, newBest: true },
+      best: { score: 500, level: 2, time: null, newBest: true },
       xp: {
         earned: 300,
         total: 350,
@@ -246,7 +246,7 @@ describe('经验和个人成绩', () => {
     });
     // 重复结算只生效一次
     expect((await end(g, p1.json.playId, 900, 3)).json).toMatchObject({
-      best: { score: 500, level: 2, newBest: false },
+      best: { score: 500, level: 2, time: null, newBest: false },
       xp: { earned: 0, total: 350 },
     });
 
@@ -254,7 +254,7 @@ describe('经验和个人成绩', () => {
     const p2 = await start(g);
     await agePlay(p2.json.playId, 60);
     expect((await end(g, p2.json.playId, 400, 2)).json).toMatchObject({
-      best: { score: 500, level: 2, newBest: false },
+      best: { score: 500, level: 2, time: null, newBest: false },
       xp: { earned: 50, total: 450, parts: { finish: 50, record: 0, firstOfDay: 0 } },
     });
 
@@ -262,7 +262,7 @@ describe('经验和个人成绩', () => {
     const p3 = await start(g);
     await agePlay(p3.json.playId, 5);
     expect((await end(g, p3.json.playId, 600, 2)).json).toMatchObject({
-      best: { score: 600, level: 2, newBest: true },
+      best: { score: 600, level: 2, time: null, newBest: true },
       xp: { earned: 50, parts: { finish: 0, record: 50, firstOfDay: 0 } },
     });
     const best = await t.db
@@ -279,7 +279,7 @@ describe('经验和个人成绩', () => {
     const e = await end(g, p.json.playId, Number.MAX_SAFE_INTEGER, 1);
     expect(e.json).toMatchObject({
       ok: false,
-      best: { score: 0, newBest: false },
+      best: { score: 0, time: null, newBest: false },
       xp: { earned: 0 },
     });
     expect((await end(g, 'p_nope')).status).toBe(404);

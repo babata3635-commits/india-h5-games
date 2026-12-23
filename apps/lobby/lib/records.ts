@@ -5,7 +5,8 @@
 import { allGames, type GameDefinition } from "@/data/games";
 import { currentToken, SUN_API } from "./server-wallet";
 
-export type RecordBy = "level" | "score";
+/** level = 最高关，score = 最高分，time = 最快用时（毫秒，越小越好） */
+export type RecordBy = "level" | "score" | "time";
 export type RecordGame = { id: string; by: RecordBy };
 export type RecordEntry = { rank: number; playerId: string | null; name: string | null; avatar: string | null; level: number | null; value: number; at: number; isMe: boolean };
 export type RecordBoard = {
@@ -19,11 +20,11 @@ export type RecordBoard = {
 
 /** 一局结束后大厅广播（SunGameFrame）：记录榜据此刷新、提示破纪录 */
 export const PLAY_END_EVENT = "k24:play-end";
-export type PlayEndDetail = { gameId: string; best: { score: number; level: number; newBest: boolean }; leveledUp: boolean };
+export type PlayEndDetail = { gameId: string; best: { score: number; level: number; time?: number | null; newBest: boolean }; leveledUp: boolean };
 
 /** 接口没回来之前先用这份（和 sun-api settings.ts 的 DEFAULT_RECORD_GAMES 一致） */
 export const DEFAULT_RECORD_GAMES: RecordGame[] = [
-  { id: "jet", by: "level" }, { id: "sadak", by: "level" }, { id: "carrom", by: "level" }, { id: "chakka", by: "score" },
+  { id: "jet", by: "score" }, { id: "sadak", by: "time" }, { id: "carrom", by: "time" }, { id: "chakka", by: "score" },
   { id: "bhoot", by: "level" }, { id: "shaadi", by: "level" }, { id: "bazaar", by: "level" }, { id: "qila", by: "level" },
   { id: "bagh", by: "level" }, { id: "kancha", by: "level" }, { id: "jod", by: "level" }, { id: "blocks", by: "score" },
 ];
@@ -62,9 +63,34 @@ export function recordGameDef(id: string): GameDefinition | undefined {
 /** 段位类游戏的"关"其实是段位（克朗棋 1–12 段） */
 const TIER_GAMES = new Set(["carrom", "goti"]);
 
-/** 成绩怎么写：Lv 23 / Tier 5 / 12,400 */
+/** 榜上名字最多显示几个字，超出用 … 代替（用户定：固定字符数）。按字素切，印地语元音符号和 emoji 不会切坏 */
+export const NAME_MAX = 10;
+export function shortName(name: string, max = NAME_MAX): string {
+  const chars = typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name), (s) => s.segment)
+    : Array.from(name);
+  return chars.length > max ? `${chars.slice(0, max).join("")}…` : name;
+}
+
+/** 用时：4:07、1:02:30 */
+export function formatTime(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const p = (n: number) => String(n).padStart(2, "0");
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}` : `${Math.floor(s / 60)}:${p(s % 60)}`;
+}
+
+/** 赛车大家只差零点几秒，写到百分之一秒：0:57.42 */
+const lapTime = (ms: number) => `${formatTime(ms)}.${String(Math.floor((ms % 1000) / 10)).padStart(2, "0")}`;
+
+/** 成绩怎么写：Stage 23 / Chapter 3 / Tier 5 / 85 runs / 12,400 / 4:07。不写 "Lv"，免得看成玩家等级（用户定） */
 export function formatRecord(gameId: string, by: RecordBy, value: number, lang: "en" | "hi"): string {
-  if (by === "score") return value.toLocaleString("en-IN");
-  if (TIER_GAMES.has(gameId)) return lang === "hi" ? `टियर ${value}` : `Tier ${value}`;
-  return lang === "hi" ? `लेवल ${value}` : `Lv ${value}`;
+  const hi = lang === "hi";
+  if (by === "time") return gameId === "sadak" ? lapTime(value) : formatTime(value);
+  if (by === "score") {
+    const n = value.toLocaleString("en-IN");
+    return gameId === "chakka" ? (hi ? `${n} रन` : `${n} runs`) : n;
+  }
+  if (TIER_GAMES.has(gameId)) return hi ? `टियर ${value}` : `Tier ${value}`;
+  if (gameId === "shaadi") return hi ? `अध्याय ${value}` : `Chapter ${value}`;
+  return hi ? `स्टेज ${value}` : `Stage ${value}`;
 }

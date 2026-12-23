@@ -43,6 +43,8 @@ export interface ProgressPayload {
   score: number;
   /** 可选：玩家累计已通过的关卡数（有关卡的游戏报，大厅的游客试玩限制用） */
   cleared?: number;
+  /** 可选：这一局的获胜用时（毫秒），只在 gameOver 里报。比最快用时的游戏才报（克朗棋：困难档、经典局赢了） */
+  timeMs?: number;
 }
 /** 新玩家走到了哪一步（只做统计）：play 开始第一局，move1 / move5 自己走完第 1 / 5 步 */
 export const PLAY_STEPS = ['play', 'move1', 'move5'] as const;

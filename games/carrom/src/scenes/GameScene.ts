@@ -135,6 +135,8 @@ export class GameScene extends Phaser.Scene {
 
   /** 读档续玩：不再收开局费 */
   private resumed = false;
+  /** 这一局打了多久（毫秒），暂停和切到后台不算。记录榜比困难档的最快获胜用时 */
+  private playMs = 0;
 
   init(data: { mode?: Mode; resume?: boolean; party?: boolean }) {
     this.resumed = false;
@@ -168,6 +170,7 @@ export class GameScene extends Phaser.Scene {
         first: this.me,
       });
     this.ended = false;
+    this.playMs = 0;
     this.myShots = 0;
     this.busy = false;
     this.aiRunning = false;
@@ -787,6 +790,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   override update(_t: number, dms: number) {
+    // 切到后台再回来时一帧可能很长，最多算 1 秒
+    if (!this.ended) this.playMs += Math.min(this.game.loop.rawDelta, 1000);
     if (this.s.phase === 'moving') {
       this.acc += Math.min(dms, 100) / 1000;
       const n = Math.min(10, Math.floor(this.acc * 120));
@@ -1511,7 +1516,18 @@ export class GameScene extends Phaser.Scene {
     saveJSON(SAVE_KEY, sum.save);
     const level = sum.rankAfter.id + 1;
     SunSDK.reportProgress({ level, score: sum.score });
-    SunSDK.gameOver({ level, score: sum.score });
+    // 困难档经典局（9 颗子）赢了才报用时；续玩的局计时不完整，不报
+    const timed =
+      r.won &&
+      !this.net &&
+      !this.resumed &&
+      this.s.mode === 'classic' &&
+      this.s.players[this.opp as 0 | 1].level === 'ustad';
+    SunSDK.gameOver({
+      level,
+      score: sum.score,
+      ...(timed ? { timeMs: Math.round(this.playMs) } : {}),
+    });
     if (r.won) {
       Sfx.play('win');
       confetti(this, 120);
