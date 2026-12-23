@@ -2,6 +2,7 @@
 // 人气展示（后台「运营设置 → 人气展示」开关）：在线人数徽标、游戏卡「N 人在玩」、首页动态滚动条。
 // 数字规则见 lib/hype.ts。后台没开时这些组件什么都不显示。
 import { useEffect, useMemo, useState } from "react";
+import { rankOf } from "@khelo/sun-vip";
 import { allGames, type GameDefinition } from "@/data/games";
 import { FEATURED_SLUGS } from "@/lib/game-art";
 import { gamePlaying, hypeEvent, onlineCount, type HypeEvent } from "@/lib/hype";
@@ -67,10 +68,10 @@ export function HypeTicker() {
   const text = (x: HypeEvent) =>
     x.kind === "level"
       ? fill(t("hypeLevel"), { name: x.name, level: x.level, game: title(x.game) })
-      : x.kind === "vip"
-        ? fill(t("hypeVip"), { name: x.name, level: x.level })
+      : x.kind === "rank"
+        ? fill(t("hypeRank"), { name: x.name, rank: lang === "hi" ? rankOf(x.level).hi : rankOf(x.level).en })
         : fill(t("hypeJoined"), { name: x.name, game: title(x.game) });
-  const icon = e.kind === "vip" ? "👑" : e.kind === "level" ? "🏆" : "🎮";
+  const icon = e.kind === "rank" ? "👑" : e.kind === "level" ? "🏆" : "🎮";
   return (
     <div data-testid="hype-ticker" aria-live="off" className="mt-3 flex h-9 items-center gap-2 overflow-hidden rounded-xl bg-[#172850]/80 px-3 ring-1 ring-white/[.06]">
       <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-[#4ade80] shadow-[0_0_6px_#4ade80]" />

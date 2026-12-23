@@ -307,7 +307,7 @@ const en = {
   hypeOnline: "{n} online",
   hypePlaying: "{n} playing",
   hypeLevel: "{name} cleared level {level} in {game}",
-  hypeVip: "{name} reached VIP {level}",
+  hypeRank: "{name} was promoted to {rank}",
   hypeJoined: "{name} started playing {game}",
 };
 export type TKey = keyof typeof en;
@@ -611,7 +611,7 @@ const hi: Dict = {
   hypeOnline: "{n} ऑनलाइन",
   hypePlaying: "{n} खेल रहे हैं",
   hypeLevel: "{name} ने {game} में लेवल {level} पार किया",
-  hypeVip: "{name} VIP {level} पर पहुँचे",
+  hypeRank: "{name} को {rank} की रैंक मिली",
   hypeJoined: "{name} ने {game} खेलना शुरू किया",
 };
 

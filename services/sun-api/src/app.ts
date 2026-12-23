@@ -1308,7 +1308,7 @@ export function createApp() {
     const key = c.req.param('key') as SettingKey;
     if (!SETTING_KEYS.includes(key)) throw new ApiError('NOT_FOUND', 'unknown setting');
     const v = await putSetting(c.env.DB, key, await body(c), Date.now());
-    if (key === 'records') clearRecordCache(c.env.DB);
+    if (key === 'records' || key === 'hype') clearRecordCache(c.env.DB);
     await audit(c, `settings.${key}`, v);
     return c.json(v);
   });

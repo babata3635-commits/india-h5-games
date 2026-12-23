@@ -53,14 +53,14 @@ export interface HypeSettings {
   onlineMax: number;
   /** 自研游戏卡片上显示「N 人在玩」（按在线人数分到各游戏） */
   perGame: boolean;
-  /** 首页动态滚动条（某某刚通过第几关、升到 VIP 几），不含竞猜输赢 */
+  /** 首页动态滚动条（某某刚通过第几关、升到什么军衔），不含竞猜输赢 */
   ticker: boolean;
-  /** 排行榜人气（单独开关，不受 enabled 影响）：在消耗榜前八里混入虚拟玩家，只展示，不领奖 */
-  leaderboard: boolean;
-  /** 虚拟玩家人数（1–8） */
-  leaderboardBots: number;
-  /** 日榜第一名的虚拟消耗（周期结束时大约到这个数），周榜 ×4 */
-  leaderboardTopDay: number;
+  /** 记录榜人气（单独开关，不受 enabled 影响）：在记录榜里混入虚拟玩家，只展示 */
+  records: boolean;
+  /** 每款游戏的虚拟玩家人数（1–10） */
+  recordBots: number;
+  /** 闯关游戏里虚拟第一名最终到第几关（关数少的游戏按各自上限） */
+  recordTopLevel: number;
 }
 
 /** 广告像素和服务端回传（埋点见 tracking.ts）。ID 都是公开的；回传用的密钥放在 Worker secret 里，不在这里。 */
@@ -266,9 +266,9 @@ export const DEFAULTS = {
     onlineMax: 3_000,
     perGame: true,
     ticker: true,
-    leaderboard: false,
-    leaderboardBots: 5,
-    leaderboardTopDay: 800_000,
+    records: false,
+    recordBots: 8,
+    recordTopLevel: 120,
   } as HypeSettings,
   tracking: {
     enabled: false,
@@ -449,9 +449,9 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       onlineMax,
       perGame: boolOf(o.perGame, 'perGame'),
       ticker: boolOf(o.ticker, 'ticker'),
-      leaderboard: boolOf(o.leaderboard, 'leaderboard'),
-      leaderboardBots: intIn(o.leaderboardBots, 'leaderboardBots', 1, 8),
-      leaderboardTopDay: intIn(o.leaderboardTopDay, 'leaderboardTopDay', 1000, 1_000_000_000),
+      records: boolOf(o.records, 'records'),
+      recordBots: intIn(o.recordBots, 'recordBots', 1, 10),
+      recordTopLevel: intIn(o.recordTopLevel, 'recordTopLevel', 5, 999),
     };
   }
   if (key === 'tracking') {

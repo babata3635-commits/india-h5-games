@@ -46,7 +46,7 @@ function useTx(): Tx {
   return TEXT[lang === "hi" ? "hi" : "en"];
 }
 
-function Icon({ kind }: { kind: "gift" | "cal" | "play" | "friends" | "star" }) {
+function Icon({ kind, className = "h-9 w-9" }: { kind: "gift" | "cal" | "play" | "friends" | "star"; className?: string }) {
   const p: Record<string, React.ReactNode> = {
     gift: <><rect x="3.5" y="9" width="17" height="11" rx="2" fill="#ff8a1f" /><rect x="2.5" y="6.5" width="19" height="4" rx="1.5" fill="#ffc93c" /><rect x="10.7" y="6.5" width="2.6" height="13.5" fill="#e23d5b" /><path d="M12 6.5C9 2 5.5 4.5 8 6.5M12 6.5c3-4.5 6.5-2 4 0" stroke="#e23d5b" strokeWidth="1.8" fill="none" strokeLinecap="round" /></>,
     cal: <><rect x="3.5" y="5" width="17" height="15" rx="3" fill="#3cc4b8" /><rect x="3.5" y="5" width="17" height="5" rx="2.5" fill="#1fa398" /><path d="M8 3v4M16 3v4" stroke="#1d2b53" strokeWidth="2" strokeLinecap="round" /><path d="m9 14.5 2 2 4-4" stroke="#fff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></>,
@@ -54,28 +54,33 @@ function Icon({ kind }: { kind: "gift" | "cal" | "play" | "friends" | "star" }) 
     friends: <><circle cx="8.5" cy="9" r="3.3" fill="#ffc93c" /><circle cx="16" cy="9.5" r="2.8" fill="#3cc4b8" /><path d="M2.5 19c.6-3.6 3-5.5 6-5.5s5.4 1.9 6 5.5z" fill="#ffc93c" /><path d="M13.2 19c.3-2.4 1.4-4.4 3-4.8 2.4.1 4.6 1.9 5.3 4.8z" fill="#3cc4b8" /></>,
     star: <path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="#ffc93c" stroke="#1d2b53" strokeWidth="1.4" strokeLinejoin="round" />,
   };
-  return <svg viewBox="0 0 24 24" className="h-9 w-9 shrink-0 drop-shadow-[0_2px_0_rgba(29,43,83,.6)]" aria-hidden>{p[kind]}</svg>;
+  return <svg viewBox="0 0 24 24" className={`${className} shrink-0 drop-shadow-[0_2px_0_rgba(29,43,83,.6)]`} aria-hidden>{p[kind]}</svg>;
 }
 
 function Reward({ n }: { n: number }) {
   return <span className="inline-flex items-center gap-1 rounded-full bg-[#0c1530]/70 px-2 py-0.5 text-xs font-black text-[#ffd76a] ring-1 ring-[#ffc93c]/40"><SunMark /> {fmt(n)}</span>;
 }
 
-/** 首页入口条 */
+/** 首页入口条：手机上和记录榜并排、各占一半（只放图标和名字，可领数量缩成右上角红点）；电脑上整条 */
 export function TaskHallEntry() {
   const tx = useTx();
   const ui = useUI();
   const t = useTasks();
   const n = t?.claimable ?? 0;
   return (
-    <button onClick={() => ui.openTasks()} data-testid="task-hall-entry" className="k24-panel relative mt-3 flex w-full items-center gap-3 px-4 py-3 text-left transition-transform active:scale-[.99]">
-      <Icon kind="gift" />
+    <button onClick={() => ui.openTasks()} data-testid="task-hall-entry" className="k24-panel relative flex w-full min-w-0 min-h-[60px] items-center gap-2 px-3 py-2.5 text-left transition-transform active:scale-[.99] sm:gap-3 sm:px-4">
+      <Icon kind="gift" className="h-[30px] w-[30px] sm:h-9 sm:w-9" />
       <span className="min-w-0 flex-1">
-        <span className="block text-base font-black text-white sm:text-lg" style={{ fontFamily: '"Baloo 2",system-ui,sans-serif' }}>{tx.hall}</span>
-        <span className="block truncate text-xs text-[#a8b5d6]">{tx.hallSub}</span>
+        <span className="block text-[14px] font-black leading-tight text-white sm:truncate sm:text-lg" style={{ fontFamily: '"Baloo 2",system-ui,sans-serif' }}>{tx.hall}</span>
+        <span className="hidden truncate text-xs text-[#a8b5d6] sm:block">{tx.hallSub}</span>
       </span>
-      {n > 0 && <span className="shrink-0 rounded-full bg-[#e23d5b] px-2.5 py-1 text-[11px] font-black text-white shadow-[0_0_12px_rgba(226,61,91,.6)]" data-testid="task-hall-ready">{tx.ready(n)}</span>}
-      <span aria-hidden className="shrink-0 text-xl font-black text-[#ffc93c]">›</span>
+      {n > 0 && (
+        <span className="absolute -right-1 -top-1.5 z-10 grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-[#e23d5b] px-1.5 text-[11px] font-black text-white shadow-[0_0_12px_rgba(226,61,91,.6)] lg:static lg:h-auto lg:px-2.5 lg:py-1" data-testid="task-hall-ready">
+          <span className="lg:hidden" aria-label={tx.ready(n)}>{n}</span>
+          <span className="hidden lg:inline">{tx.ready(n)}</span>
+        </span>
+      )}
+      <span aria-hidden className="hidden shrink-0 sm:block text-xl font-black text-[#ffc93c]">›</span>
     </button>
   );
 }
