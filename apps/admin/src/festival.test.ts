@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avgSun, fromIst, pctTotal, toIst } from './pages/Festival';
+import { addressLine, avgSun, fromIst, pctTotal, toIst } from './pages/Festival';
 
 describe('节日活动页的小工具', () => {
   it('时间按印度时间填，和电脑时区无关', () => {
@@ -21,5 +21,16 @@ describe('节日活动页的小工具', () => {
         { pct: 50, amount: 15000 },
       ]),
     ).toBe(10000);
+  });
+  it('实物不算进平均发放；地址拼成一行，空的跳过', () => {
+    expect(
+      avgSun([
+        { pct: 99, amount: 10000 },
+        { pct: 1, amount: 0 },
+      ]),
+    ).toBe(9900);
+    expect(
+      addressLine({ line1: '12 MG Road', line2: '', city: 'Pune', state: 'MH', pin: '411001' }),
+    ).toBe('12 MG Road, Pune, MH, 411001');
   });
 });

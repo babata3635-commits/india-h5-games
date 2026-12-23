@@ -111,8 +111,9 @@ export interface FestivalPrize {
   id: string;
   nameEn: string;
   nameHi: string;
-  /** 目前只有阳光奖。头像框、实物以后加 */
-  kind: 'sun';
+  /** sun = 阳光，当场进钱包；item = 实物，中奖后玩家填收货信息，后台发货（amount 固定 0，必须设库存） */
+  /** sun 阳光（自动进钱包）；item 实物（填收货地址）；digital 线上奖品，如会员、话费（只填要充值的账号） */
+  kind: 'sun' | 'item' | 'digital';
   amount: number;
   /** 概率（百分比，最多两位小数）。所有奖加起来必须是 100 */
   pct: number;
@@ -559,7 +560,15 @@ function parsePrizes(list: unknown): FestivalPrize[] {
     const id = typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(x.id) ? x.id : '';
     if (!id || seen.has(id)) throw bad(`${at}.id must be unique (letters, digits, - or _)`);
     seen.add(id);
-    if (x.kind !== undefined && x.kind !== 'sun') throw bad(`${at}.kind must be sun`);
+    const kind = x.kind === undefined ? 'sun' : x.kind;
+    if (kind !== 'sun' && kind !== 'item' && kind !== 'digital')
+      throw bad(`${at}.kind must be sun, item or digital`);
+    const stock = intIn(x.stock ?? 0, `${at}.stock`, 0, 100_000_000);
+    // 实物、线上奖品必须限量：不限量等于可以无限中
+    if (kind !== 'sun' && stock < 1)
+      throw bad(`${at}.stock: a physical prize needs a stock of 1 or more`);
+    const nameEn = text('nameEn');
+    if (kind !== 'sun' && !nameEn) throw bad(`${at}.nameEn: a physical prize needs a name`);
     const pct = x.pct;
     // 0.07 * 100 在浮点里不是整 7，所以留一点误差
     if (
@@ -570,20 +579,20 @@ function parsePrizes(list: unknown): FestivalPrize[] {
       throw bad(`${at}.pct must be 0 to 100 with at most 2 decimals`);
     return {
       id,
-      nameEn: text('nameEn'),
+      nameEn,
       nameHi: text('nameHi'),
-      kind: 'sun' as const,
-      amount: intIn(x.amount, `${at}.amount`, 1, 100_000_000),
+      kind: kind as 'sun' | 'item' | 'digital',
+      amount: kind !== 'sun' ? 0 : intIn(x.amount, `${at}.amount`, 1, 100_000_000),
       pct: Math.round(pct * 100) / 100,
-      stock: intIn(x.stock ?? 0, `${at}.stock`, 0, 100_000_000),
+      stock,
       big: boolOf(x.big ?? false, `${at}.big`),
     };
   });
   const total = prizes.reduce((n, p) => n + Math.round(p.pct * 100), 0);
   if (total !== 10_000)
     throw bad(`prizes: the chances add up to ${total / 100}%, they must add up to 100%`);
-  if (!prizes.some((p) => p.stock === 0))
-    throw bad('prizes: at least one prize must have unlimited stock (0)');
+  if (!prizes.some((p) => p.stock === 0 && p.kind === 'sun'))
+    throw bad('prizes: at least one Sun prize must have unlimited stock (0)');
   return prizes;
 }
 

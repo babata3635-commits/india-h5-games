@@ -406,6 +406,16 @@ export async function deleteAccount(db: D1Database, userId: string, now: number)
       .prepare('UPDATE auth_sessions SET revoked_at = ?2 WHERE user_id = ?1 AND revoked_at IS NULL')
       .bind(userId, now),
     db.prepare(`UPDATE users SET device_hash = 'deleted:' || id WHERE id = ?`).bind(userId),
+    // 节日活动实物奖的收货信息是个人信息，注销时清空（中奖记录本身留着对账）
+    db
+      .prepare(
+        `UPDATE festival_claims SET name = NULL, phone = NULL, line1 = NULL, line2 = NULL, city = NULL,
+                state = NULL, pin = NULL, updated_at = ?2,
+                status = CASE WHEN status IN ('pending', 'submitted') THEN 'rejected' ELSE status END,
+                note = CASE WHEN status IN ('pending', 'submitted') THEN 'account deleted' ELSE note END
+         WHERE user_id = ?1`,
+      )
+      .bind(userId, now),
     db
       .prepare(
         `INSERT INTO profiles (user_id, deleted_at, updated_at) VALUES (?1, ?2, ?2)

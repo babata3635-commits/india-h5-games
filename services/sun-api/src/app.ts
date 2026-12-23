@@ -101,11 +101,15 @@ import {
   touchMarks,
 } from './tasks';
 import {
+  adminClaims,
+  adminUpdateClaim,
   festivalDraw,
   festivalDraws,
   festivalState,
   festivalStats,
+  myClaims,
   publicFestival,
+  submitClaim,
 } from './festival';
 import {
   SETTING_KEYS,
@@ -711,6 +715,16 @@ export function createApp() {
     const userId = c.get('userId');
     await enforce(c.env.DB, `festival:user:${userId}`, 30, 60, now);
     return c.json(await festivalDraw(c.env, userId, now));
+  });
+
+  /** 我中过的实物奖。活动结束后也能看、能填收货信息。 */
+  app.get('/v1/festival/claims', async (c) => c.json(await myClaims(c.env, c.get('userId'))));
+
+  app.post('/v1/festival/claims/:id/address', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    await enforce(c.env.DB, `festival-claim:user:${userId}`, 20, 600, now);
+    return c.json(await submitClaim(c.env, userId, c.req.param('id'), await body(c), now));
   });
 
   // ---------- 开局（收开局费：先阳光桶，后钱包） ----------
@@ -1365,6 +1379,21 @@ export function createApp() {
   app.get('/v1/admin/festival/draws', async (c) => {
     const limit = Math.min(200, Math.max(1, Number(c.req.query('limit')) || 50));
     return c.json(await festivalDraws(c.env, limit, c.req.query('big') === '1'));
+  });
+
+  /** 实物发放列表（含收货信息，只有后台能看） */
+  app.get('/v1/admin/festival/claims', async (c) => {
+    const limit = Math.min(500, Math.max(1, Number(c.req.query('limit')) || 200));
+    return c.json(await adminClaims(c.env, c.req.query('status'), limit));
+  });
+
+  app.put('/v1/admin/festival/claims/:id', async (c) => {
+    const id = c.req.param('id');
+    const b = await body(c);
+    const r = await adminUpdateClaim(c.env, id, b, Date.now());
+    // 审计只记动作，不记收货信息
+    await audit(c, 'festival.claim', { id, status: r.status });
+    return c.json(r);
   });
 
   // ---------- 投放数据（埋点报表、回传日志） ----------

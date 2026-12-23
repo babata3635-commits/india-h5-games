@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, fmt, fmtTime } from '../api';
+import { api, download, fmt, fmtTime, toCsv } from '../api';
 import { Status, useLoad, type PageProps } from './common';
 
 // 节日活动·砸金蛋。参数存在 sun-api 的 app_settings 表（key = festival），大厅读 GET /v1/promo（最多缓存 1 分钟）。
@@ -9,7 +9,7 @@ interface Prize {
   id: string;
   nameEn: string;
   nameHi: string;
-  kind: 'sun';
+  kind: 'sun' | 'item' | 'digital';
   amount: number;
   pct: number;
   stock: number;
@@ -298,6 +298,9 @@ export function FestivalSettings({ conn }: PageProps) {
             概率加起来必须正好 100%。库存 0 =
             不限量，至少留一个不限量的奖：限量奖出完、或当天预算用完后，
             玩家拿到的是不限量里金额最小的那个（保底奖）。玩家在活动页能看到每个奖的概率。
+            类型选「实物」的奖不发阳光：玩家中奖后在活动页填收货信息，你在下面「奖品发放」里看到后发货。
+            类型选「线上奖品」（会员月卡、话费充值等）时，玩家只填要充值的账号或手机号，你充值后标记已发放，也可以把兑换码填进去给玩家看。
+            这两种都必须填库存（至少 1），出完就不会再中。
           </p>
           <div className="scroll">
             <table className="fest-prizes">
@@ -306,6 +309,7 @@ export function FestivalSettings({ conn }: PageProps) {
                   <th>编号</th>
                   <th>名字（英语）</th>
                   <th>名字（印地语）</th>
+                  <th>类型</th>
                   <th>阳光</th>
                   <th>概率 %</th>
                   <th>库存</th>
@@ -340,12 +344,40 @@ export function FestivalSettings({ conn }: PageProps) {
                       />
                     </td>
                     <td>
-                      <input
-                        inputMode="numeric"
-                        size={10}
-                        value={fmt(p.amount)}
-                        onChange={(e) => prize(i, { amount: num(e.target.value) })}
-                      />
+                      <select
+                        value={p.kind}
+                        onChange={(e) =>
+                          prize(
+                            i,
+                            e.target.value === 'item' || e.target.value === 'digital'
+                              ? {
+                                  kind: e.target.value,
+                                  amount: 0,
+                                  stock: Math.max(1, p.stock),
+                                  big: true,
+                                }
+                              : { kind: 'sun', amount: p.amount || 10_000 },
+                          )
+                        }
+                      >
+                        <option value="sun">阳光</option>
+                        <option value="item">实物</option>
+                        <option value="digital">线上奖品</option>
+                      </select>
+                    </td>
+                    <td>
+                      {p.kind !== 'sun' ? (
+                        <span className="muted small">
+                          {p.kind === 'item' ? '填地址后发货' : '填账号后充值'}
+                        </span>
+                      ) : (
+                        <input
+                          inputMode="numeric"
+                          size={10}
+                          value={fmt(p.amount)}
+                          onChange={(e) => prize(i, { amount: num(e.target.value) })}
+                        />
+                      )}
                     </td>
                     <td>
                       <input
@@ -409,6 +441,8 @@ export function FestivalSettings({ conn }: PageProps) {
         </form>
       </section>
 
+      <Claims conn={conn} />
+
       <section className="card">
         <h2>中奖记录（本期最近 100 条）</h2>
         <div className="row">
@@ -458,5 +492,219 @@ export function FestivalSettings({ conn }: PageProps) {
         )}
       </section>
     </>
+  );
+}
+
+interface Claim {
+  id: string;
+  /** item 实物；digital 线上奖品（name = 充值账号，line1 = 玩家备注） */
+  kind?: string | null;
+  playerId: string | null;
+  nickname: string | null;
+  eventId: string;
+  prizeEn: string;
+  status: 'pending' | 'submitted' | 'shipped' | 'rejected';
+  name: string | null;
+  phone: string | null;
+  line1: string | null;
+  line2: string | null;
+  city: string | null;
+  state: string | null;
+  pin: string | null;
+  tracking: string | null;
+  note: string | null;
+  at: number;
+  submittedAt: number | null;
+}
+const CLAIM_STATUS = {
+  pending: '等玩家填信息',
+  submitted: '待发放',
+  shipped: '已发放',
+  rejected: '已拒绝',
+};
+export const addressLine = (c: Pick<Claim, 'line1' | 'line2' | 'city' | 'state' | 'pin'>) =>
+  [c.line1, c.line2, c.city, c.state, c.pin].filter(Boolean).join(', ');
+
+/** 实物发放：玩家中了实物奖并填了收货信息后出现在这里。 */
+function Claims({ conn }: PageProps) {
+  const [status, setStatus] = useState<'' | Claim['status']>('submitted');
+  const load = useLoad<{ items: Claim[]; counts: Record<string, number> }>(
+    conn,
+    `/admin/festival/claims${status ? `?status=${status}` : ''}`,
+  );
+  const [edit, setEdit] = useState<Record<string, { tracking: string; note: string }>>({});
+  const [msg, setMsg] = useState('');
+  const field = (c: Claim) => edit[c.id] ?? { tracking: c.tracking ?? '', note: c.note ?? '' };
+  const act = async (c: Claim, next: 'shipped' | 'rejected' | 'submitted') => {
+    setMsg('');
+    if (
+      next === 'rejected' &&
+      !window.confirm(`确定拒绝发放「${c.prizeEn}」给 ${c.playerId ?? ''}？`)
+    )
+      return;
+    try {
+      await api(conn, 'PUT', `/admin/festival/claims/${c.id}`, { status: next, ...field(c) });
+      void load.reload();
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  };
+  const exportCsv = () => {
+    const rows = (load.data?.items ?? []).map((c) => [
+      fmtTime(c.at),
+      c.playerId ?? '',
+      c.prizeEn,
+      c.kind === 'digital' ? '线上' : '实物',
+      CLAIM_STATUS[c.status],
+      c.name ?? '',
+      c.phone ?? '',
+      addressLine(c),
+      c.tracking ?? '',
+      c.note ?? '',
+    ]);
+    download(
+      'festival-prizes.csv',
+      toCsv([
+        [
+          '中奖时间',
+          '玩家 ID',
+          '奖品',
+          '类型',
+          '状态',
+          '收货人或充值账号',
+          '电话',
+          '地址或玩家备注',
+          '快递单号或兑换码',
+          '备注',
+        ],
+        ...rows,
+      ]),
+    );
+  };
+  const n = load.data?.counts;
+  return (
+    <section className="card">
+      <h2>奖品发放（实物和线上奖品）</h2>
+      <p className="muted small">
+        中奖记录绑定玩家账号，不能转给别人。玩家联系客服时报玩家 ID，在这里就能核对。
+        「拒绝」时请在备注里写原因，玩家在活动页能看到备注和快递单号。线上奖品如果发的是兑换码，
+        把兑换码填在「快递单号 /
+        兑换码」里再标记已发放，玩家就能看到。收货信息和充值账号只有这里能看到，玩家注销账号后会被清空。
+      </p>
+      <div className="row">
+        {(['submitted', 'pending', 'shipped', 'rejected', ''] as const).map((k) => (
+          <button
+            key={k || 'all'}
+            type="button"
+            className={status === k ? 'tab on' : 'tab'}
+            onClick={() => setStatus(k)}
+          >
+            {k ? `${CLAIM_STATUS[k]}${n ? `（${n[k] ?? 0}）` : ''}` : '全部'}
+          </button>
+        ))}
+        <button type="button" onClick={() => void load.reload()}>
+          刷新
+        </button>
+        <button type="button" onClick={exportCsv} disabled={!load.data?.items.length}>
+          导出表格
+        </button>
+        {msg && <span className="error">{msg}</span>}
+      </div>
+      <Status {...load} />
+      {load.error && (
+        <p className="muted small">如果提示找不到表，说明线上还没建奖品发放的表（迁移 0031）。</p>
+      )}
+      {load.data && !load.data.items.length && <p className="muted">这一栏现在是空的。</p>}
+      {!!load.data?.items.length && (
+        <div className="scroll">
+          <table className="fest-claims">
+            <thead>
+              <tr>
+                <th>中奖时间</th>
+                <th>玩家 ID</th>
+                <th>奖品</th>
+                <th>状态</th>
+                <th>收货信息 / 充值账号</th>
+                <th>快递单号 / 兑换码</th>
+                <th>备注（玩家可见）</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {load.data.items.map((c) => (
+                <tr key={c.id}>
+                  <td>{fmtTime(c.at)}</td>
+                  <td>
+                    {c.playerId ?? '—'}
+                    {c.nickname ? <div className="muted small">{c.nickname}</div> : null}
+                  </td>
+                  <td>
+                    {c.prizeEn}
+                    <div className="muted small">{c.kind === 'digital' ? '线上奖品' : '实物'}</div>
+                  </td>
+                  <td>{CLAIM_STATUS[c.status]}</td>
+                  <td className="clip">
+                    {c.name && c.kind === 'digital' ? (
+                      <>
+                        <div>账号：{c.name}</div>
+                        {c.line1 ? <div className="muted small">{c.line1}</div> : null}
+                      </>
+                    ) : c.name ? (
+                      <>
+                        <div>
+                          {c.name} · {c.phone}
+                        </div>
+                        <div className="muted small">{addressLine(c)}</div>
+                      </>
+                    ) : (
+                      <span className="muted">还没填</span>
+                    )}
+                  </td>
+                  <td>
+                    <input
+                      value={field(c).tracking}
+                      maxLength={200}
+                      onChange={(e) =>
+                        setEdit({ ...edit, [c.id]: { ...field(c), tracking: e.target.value } })
+                      }
+                    />
+                  </td>
+                  <td>
+                    <input
+                      value={field(c).note}
+                      maxLength={200}
+                      onChange={(e) =>
+                        setEdit({ ...edit, [c.id]: { ...field(c), note: e.target.value } })
+                      }
+                    />
+                  </td>
+                  <td>
+                    {c.status !== 'shipped' && (
+                      <button
+                        type="button"
+                        disabled={!c.name}
+                        onClick={() => void act(c, 'shipped')}
+                      >
+                        标记已发放
+                      </button>
+                    )}{' '}
+                    {c.status !== 'rejected' && c.status !== 'shipped' && (
+                      <button type="button" onClick={() => void act(c, 'rejected')}>
+                        拒绝
+                      </button>
+                    )}
+                    {(c.status === 'shipped' || c.status === 'rejected') && !!c.name && (
+                      <button type="button" onClick={() => void act(c, 'submitted')}>
+                        退回待发放
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }

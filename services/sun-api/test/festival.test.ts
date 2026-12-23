@@ -304,6 +304,237 @@ describe('库存、预算、设备', () => {
   });
 });
 
+describe('实物奖', () => {
+  const item = (id: string, pct: number, stock = 1) => ({
+    id,
+    nameEn: 'Plush toy',
+    nameHi: 'खिलौना',
+    kind: 'item',
+    amount: 0,
+    pct,
+    stock,
+    big: true,
+  });
+  const ADDR = {
+    name: 'Asha Verma',
+    phone: '+91 98765-43210',
+    line1: '12 MG Road, Flat 4B',
+    line2: '',
+    city: 'Pune',
+    state: 'Maharashtra',
+    pin: '411001',
+  };
+  const claims = (g: G) => t.call('GET', '/festival/claims', { token: g.token });
+  const fill = (g: G, id: string, body: Record<string, unknown> = ADDR) =>
+    t.call('POST', `/festival/claims/${id}/address`, { token: g.token, ip: freshIp(), body });
+
+  it('实物必须限量、要有名字；保底奖必须是不限量的阳光奖', async () => {
+    expect((await put({ prizes: [item('toy', 1, 0), sun('small', 5000, 99)] })).status).toBe(400);
+    expect(
+      (await put({ prizes: [{ ...item('toy', 1), nameEn: '' }, sun('small', 5000, 99)] })).status,
+    ).toBe(400);
+    expect((await put({ prizes: [item('toy', 100, 5)] })).status).toBe(400);
+    const ok = await put({ prizes: [{ ...item('toy', 1), amount: 999 }, sun('small', 5000, 99)] });
+    expect(ok.status).toBe(200);
+    // 实物的阳光数固定 0，不会顺带发阳光
+    expect(ok.json.prizes[0]).toMatchObject({ kind: 'item', amount: 0, stock: 1 });
+  });
+
+  it('旧数据里写成阳光奖的"手机"仍按阳光发，不会生成实物领取记录', async () => {
+    await put({
+      freeHammers: 1,
+      prizes: [{ ...sun('p6', 1, 100), nameEn: 'One Xiaomi 12 mobile phone' }],
+    });
+    const g = await registered();
+    const r = await draw(g);
+    expect(r.json).toMatchObject({ ok: true, claimId: null, prize: { kind: 'sun', amount: 1 } });
+    expect((await claims(g)).json.items).toHaveLength(0);
+  });
+
+  it('砸中实物：不动钱包，生成绑定账号的领取记录；库存出完换保底奖', async () => {
+    await put({ freeHammers: 2, prizes: [item('toy', 100, 1), sun('small', 5000, 0)] });
+    const a = await registered();
+    const b = await registered();
+    const before = await balance(a);
+    const r = await draw(a);
+    expect(r.json).toMatchObject({ ok: true, prize: { id: 'toy', kind: 'item', amount: 0 } });
+    expect(r.json.claimId).toBeTruthy();
+    expect(r.json.balance).toBe(before);
+    expect(await balance(a)).toBe(before);
+    expect((await state(a)).json).toMatchObject({ pendingClaims: 1 });
+    const mine = await claims(a);
+    expect(mine.json.items).toHaveLength(1);
+    expect(mine.json.items[0]).toMatchObject({
+      id: r.json.claimId,
+      prizeEn: 'Plush toy',
+      status: 'pending',
+      name: null,
+    });
+    // 只有 1 个：别人再砸只能拿保底奖，也看不到、填不了别人的领取记录
+    expect((await draw(b)).json.prize).toMatchObject({ id: 'small', kind: 'sun' });
+    expect((await claims(b)).json.items).toHaveLength(0);
+    expect((await fill(b, r.json.claimId)).status).toBe(404);
+  });
+
+  it('填收货信息：校验、可改；发货后锁定；后台能看到、能发货和拒绝', async () => {
+    await put({ freeHammers: 1, prizes: [item('toy', 100, 3), sun('small', 5000, 0)] });
+    const g = await registered();
+    const id = (await draw(g)).json.claimId as string;
+    expect((await fill(g, id, { ...ADDR, phone: 'abc' })).status).toBe(400);
+    expect((await fill(g, id, { ...ADDR, line1: 'x' })).status).toBe(400);
+    expect((await fill(g, id, { ...ADDR, name: '' })).status).toBe(400);
+    // 没填地址的不能标记发货
+    const early = await t.call('PUT', `/admin/festival/claims/${id}`, {
+      token: ADMIN,
+      body: { status: 'shipped' },
+    });
+    expect(early.status).toBe(400);
+
+    expect((await fill(g, id)).json).toMatchObject({ ok: true, status: 'submitted' });
+    expect((await state(g)).json).toMatchObject({ pendingClaims: 0 });
+    expect((await fill(g, id, { ...ADDR, city: 'Mumbai' })).json.ok).toBe(true);
+    expect((await claims(g)).json.items[0]).toMatchObject({
+      status: 'submitted',
+      phone: '+919876543210',
+      city: 'Mumbai',
+    });
+
+    // 后台列表：要管理员；能按状态筛
+    expect((await t.call('GET', '/admin/festival/claims')).status).toBe(401);
+    const list = await t.call('GET', '/admin/festival/claims?status=submitted', { token: ADMIN });
+    const row = list.json.items.find((x: { id: string }) => x.id === id);
+    expect(row).toMatchObject({
+      name: 'Asha Verma',
+      city: 'Mumbai',
+      pin: '411001',
+      prizeEn: 'Plush toy',
+    });
+    expect(String(row.playerId)).toMatch(/^\d+$/);
+    expect(list.json.counts.submitted).toBeGreaterThanOrEqual(1);
+
+    const ship = await t.call('PUT', `/admin/festival/claims/${id}`, {
+      token: ADMIN,
+      body: { status: 'shipped', tracking: 'DTDC 12345' },
+    });
+    expect(ship.json).toMatchObject({ ok: true, status: 'shipped' });
+    expect((await claims(g)).json.items[0]).toMatchObject({
+      status: 'shipped',
+      tracking: 'DTDC 12345',
+    });
+    // 发货后玩家不能再改地址
+    expect((await fill(g, id, { ...ADDR, city: 'Delhi' })).json).toMatchObject({
+      ok: false,
+      reason: 'locked',
+    });
+    expect((await claims(g)).json.items[0].city).toBe('Mumbai');
+    // 审计日志不记收货信息
+    const log = await t.db
+      .prepare(
+        `SELECT detail FROM admin_audit WHERE action = 'festival.claim' ORDER BY id DESC LIMIT 1`,
+      )
+      .first<{ detail: string }>();
+    expect(log?.detail).not.toContain('Asha');
+    const bad = await t.call('PUT', `/admin/festival/claims/${id}`, {
+      token: ADMIN,
+      body: { status: 'whatever' },
+    });
+    expect(bad.status).toBe(400);
+  });
+
+  it('注销账号后收货信息被清空', async () => {
+    await put({ freeHammers: 1, prizes: [item('toy', 100, 3), sun('small', 5000, 0)] });
+    const g = await registered();
+    const id = (await draw(g)).json.claimId as string;
+    await fill(g, id);
+    const del = await t.call('POST', '/me/delete', { token: g.token, body: { confirm: 'DELETE' } });
+    expect(del.status).toBe(200);
+    const row = await t.db
+      .prepare('SELECT name, phone, line1, pin, status, note FROM festival_claims WHERE id = ?')
+      .bind(id)
+      .first();
+    expect(row).toEqual({
+      name: null,
+      phone: null,
+      line1: null,
+      pin: null,
+      status: 'rejected',
+      note: 'account deleted',
+    });
+  });
+
+  it('活动结束或关掉后，中了实物的人还能进来填地址', async () => {
+    await put({ freeHammers: 1, prizes: [item('toy', 100, 3), sun('small', 5000, 0)] });
+    const g = await registered();
+    const other = await registered();
+    const id = (await draw(g)).json.claimId as string;
+    const cur = (await t.call('GET', '/admin/settings', { token: ADMIN })).json.festival;
+    await t.call('PUT', '/admin/settings/festival', {
+      token: ADMIN,
+      body: { ...cur, enabled: false },
+    });
+    // 公开配置提示大厅去问一下；只有中奖的人有未完结的奖
+    expect((await t.call('GET', '/promo')).json.festival).toEqual({ active: false, testers: true });
+    expect((await state(g)).json).toMatchObject({ active: false, pendingClaims: 1, openClaims: 1 });
+    expect((await state(other)).json).toMatchObject({
+      active: false,
+      pendingClaims: 0,
+      openClaims: 0,
+    });
+    expect((await draw(g)).status).toBe(403);
+    expect((await fill(g, id)).json.ok).toBe(true);
+    expect((await state(g)).json).toMatchObject({ pendingClaims: 0, openClaims: 1 });
+  });
+
+  it('线上奖品（会员、话费）：只填充值账号，后台填兑换码后玩家看得到', async () => {
+    const card = { ...item('prime', 100, 2), nameEn: 'Prime 1 month', kind: 'digital' };
+    expect((await put({ prizes: [{ ...card, stock: 0 }, sun('small', 5000, 0)] })).status).toBe(
+      400,
+    );
+    await put({ freeHammers: 1, prizes: [card, sun('small', 5000, 0)] });
+    const g = await registered();
+    const before = (await t.call('GET', '/wallet', { token: g.token })).json.balance;
+    const r = await draw(g);
+    expect(r.json).toMatchObject({ ok: true, prize: { kind: 'digital', amount: 0 } });
+    const id = r.json.claimId as string;
+    expect((await t.call('GET', '/wallet', { token: g.token })).json.balance).toBe(before);
+    // 不用地址，只要账号；太短不收
+    expect((await fill(g, id, { account: 'a' })).status).toBe(400);
+    expect((await fill(g, id, { account: ' 98765 43210 ', remark: 'Jio' })).json.ok).toBe(true);
+    const mine = (await t.call('GET', '/festival/claims', { token: g.token })).json.items[0];
+    expect(mine).toMatchObject({
+      kind: 'digital',
+      status: 'submitted',
+      name: '98765 43210',
+      line1: 'Jio',
+    });
+    const list = (await t.call('GET', '/admin/festival/claims?status=submitted', { token: ADMIN }))
+      .json;
+    expect(list.items[0]).toMatchObject({ id, kind: 'digital', name: '98765 43210' });
+    await t.call('PUT', `/admin/festival/claims/${id}`, {
+      token: ADMIN,
+      body: { status: 'shipped', tracking: 'CODE-1234' },
+    });
+    expect(
+      (await t.call('GET', '/festival/claims', { token: g.token })).json.items[0],
+    ).toMatchObject({
+      status: 'shipped',
+      tracking: 'CODE-1234',
+    });
+  });
+
+  it('连点时实物也只出一个', async () => {
+    await put({
+      freeHammers: 1,
+      hammersPerDay: 1,
+      prizes: [item('toy', 100, 5), sun('small', 5000, 0)],
+    });
+    const g = await registered();
+    const rs = await Promise.all(Array.from({ length: 8 }, () => draw(g)));
+    expect(rs.filter((r) => r.json.ok).length).toBe(1);
+    expect((await claims(g)).json.items).toHaveLength(1);
+  });
+});
+
 describe('抽奖算法', () => {
   const prizes = [sun('a', 1, 50), sun('b', 2, 49.5), sun('c', 3, 0.5)] as never;
   it('按概率落在对应区间', () => {

@@ -383,3 +383,10 @@ tr.total td {
   min-width: 0;
   box-sizing: border-box;
 }
+.fest-claims td {
+  white-space: normal;
+  vertical-align: top;
+}
+.fest-claims input {
+  width: 130px;
+}
