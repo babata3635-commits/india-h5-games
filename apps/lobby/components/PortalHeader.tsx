@@ -52,8 +52,8 @@ function SearchBox({ className = "", autoFocus = false }: { className?: string; 
   }
   return (
     <form onSubmit={submit} className={`flex items-center gap-2 rounded-full border border-[#2f4a82] bg-[#14234a] px-4 focus-within:border-[#ff8a1f] ${className}`}>
-      <span className="text-[#ffc93c]">⌕</span>
-      <input autoFocus={autoFocus} aria-label="Search games" value={q} onChange={(e) => change(e.target.value)} placeholder={t("search")} className="w-full bg-transparent py-2 text-sm text-white outline-none placeholder:text-[#7183ad]" />
+      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-[#ffc93c]" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+      <input autoFocus={autoFocus} aria-label="Search games" value={q} onChange={(e) => change(e.target.value)} placeholder={t("search")} className="w-full bg-transparent py-2 text-sm text-white outline-none placeholder:text-[#7183ad] placeholder-shown:text-ellipsis" />
     </form>
   );
 }
@@ -104,7 +104,7 @@ export default function PortalHeader() {
     const setOpen = desk ? setLangOpen : setLangOpenM;
     return (
       <div ref={desk ? langRef : langRefM} className="relative">
-        <button onClick={() => setOpen((o) => !o)} className="shrink-0 whitespace-nowrap rounded-full border border-[#2f4a82] px-2.5 py-1.5 text-xs font-bold text-[#dbe3f4]" aria-label="Language"><span className="hidden sm:inline">🌐 </span>{current.short}</button>
+        <button onClick={() => setOpen((o) => !o)} className="shrink-0 whitespace-nowrap rounded-full border border-[#2f4a82] px-2.5 py-1.5 text-xs font-bold text-[#dbe3f4] lg:px-3 lg:py-2 lg:text-[13px]" aria-label="Language"><span className="hidden sm:inline">🌐 </span>{current.short}</button>
         {open && (
           <div className={`absolute ${desk ? "right-0" : "left-0"} mt-2 w-44 overflow-hidden rounded-xl border border-[#2f4a82] bg-[#14234a] shadow-2xl`}>
             {LANGS.map((l) => (
@@ -155,7 +155,7 @@ export default function PortalHeader() {
           {/* 手机首页等页面也显示 SunQQ 字样（12-22 用户要求）；游戏页手机端只放图标，把位置给阳光桶和余额 */}
           <span className={`k24-logo text-xl font-black tracking-[-.04em] ${onGamePage ? "hidden sm:block" : ""}`}>SunQQ</span>
         </Link>
-        <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
+        <SearchBox className="mx-1 hidden w-[220px] shrink md:flex" />
         <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
           {/* 电脑端（和手机游戏页）阳光桶、余额在第一行；手机其他页面在第二行，右边跟着搜索和音乐 */}
           <div className={`min-w-0 items-center gap-1.5 sm:gap-2 ${onGamePage ? "flex" : "hidden md:flex"}`}>
@@ -187,7 +187,7 @@ export default function PortalHeader() {
               )}
             </div>
           ) : (
-            <button onClick={() => openAuth()} aria-label={t("login")} className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0c1530] hover:bg-[#ffc93c]">
+            <button onClick={() => openAuth()} aria-label={t("login")} className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-black text-[#0c1530] lg:px-4 lg:py-2 lg:text-[13px] hover:bg-[#ffc93c]">
               <span className="hidden sm:inline">{t("login")}</span>
               <svg viewBox="0 0 24 24" className="h-4 w-4 sm:hidden" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>
             </button>

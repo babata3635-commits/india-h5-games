@@ -87,6 +87,19 @@ export function TaskHallEntry() {
   );
 }
 
+/** 电脑端首页：分类条右边的小按钮（原来占一整条，用户 12-22 说太长） */
+export function TaskHallChip() {
+  const tx = useTx();
+  const ui = useUI();
+  const n = useTasks()?.claimable ?? 0;
+  return (
+    <button onClick={() => ui.openTasks()} title={tx.hallSub} data-testid="task-hall-entry" className="hidden shrink-0 items-center gap-2 rounded-full bg-[#172850] py-1 pl-2 pr-4 text-[13px] font-extrabold text-white ring-1 ring-[#ffc93c]/60 transition-colors hover:bg-[#1e3160] lg:flex">
+      <Icon kind="gift" className="h-7 w-7" />{tx.hall}
+      {n > 0 && <span aria-label={tx.ready(n)} data-testid="task-hall-ready" className="grid h-5 min-w-5 place-items-center rounded-full bg-[#e23d5b] px-1.5 text-[11px] font-black text-white">{n}</span>}
+    </button>
+  );
+}
+
 function Row({ icon, title, sub, reward, children, testId }: { icon: Parameters<typeof Icon>[0]["kind"]; title: string; sub: string; reward?: number; children: React.ReactNode; testId: string }) {
   return (
     <li data-testid={testId} className="rounded-2xl bg-[#0f1d40]/80 p-3 ring-1 ring-[#2f4a82]">

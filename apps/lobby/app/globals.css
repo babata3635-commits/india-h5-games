@@ -8,7 +8,9 @@ html { background:#0c1530; }
 @font-face { font-family:"Baloo 2"; src:url(/fonts/Baloo2-latin.woff2) format("woff2"); font-weight:400 800; font-display:swap; unicode-range:U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+20B9,U+2190-2193; }
 @font-face { font-family:"Baloo 2"; src:url(/fonts/Baloo2-deva.woff2) format("woff2"); font-weight:400 800; font-display:swap; unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+25CC,U+A8E0-A8FF; }
 body { margin:0; color:var(--ink); background:radial-gradient(120% 60% at 50% -10%,#24407a 0,#13224a 38%,#0c1530 70%) fixed; font-family:"Sun Mark", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", Arial, sans-serif; }
-button,input { font:inherit; }
+input { font:inherit; }
+/* 这行不在 layer 里，会盖过 Tailwind 的字号类，按钮字会变成 16px。手机端布局是按这个样子定的，先不动；电脑端放开，用按钮自己写的字号 */
+@media (max-width:1023px) { button { font:inherit; } }
 ::selection { background:#ff8a1f; color:white; }
 .game-card { transition:transform .2s ease, box-shadow .2s ease; }
 .game-card:hover { transform:translateY(-4px); box-shadow:0 15px 40px rgba(0,0,0,.35); }
