@@ -79,7 +79,7 @@ export async function playUntilRevivePanel(page: Page, frame: Frame) {
       timeout: 45_000,
     },
   );
-  await waitRevivePanel(frame); // 机器忙时面板弹得慢，不能用固定等待
+  await waitRevivePanel(frame); // 固定等 1.6 秒在慢机器上不够，点早了会落空
 }
 
 /** 等主角撞上障碍、复活面板弹出并停稳（无显卡环境里游戏时间比真实时间慢，不能用固定等待）。 */

@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { openPlayer } from "@/lib/friends";
-import { fetchRecordBoard, fetchRecordGames, formatRecord, PLAY_END_EVENT, recordGameDef, type PlayEndDetail, type RecordBoard as Board, type RecordEntry, type RecordGame } from "@/lib/records";
+import { fetchRecordBoard, fetchRecordGames, formatRecord, PLAY_END_EVENT, recordGameDef, type PlayEndDetail, type RecordBoard as Board, type RecordEntry, type RecordGame, shortName } from "@/lib/records";
 import { Face, Medal, MEDALS, Trophy } from "@/components/BoardBits";
 import { VipTag } from "@/components/VipBadge";
 
@@ -44,7 +44,7 @@ function Row({ e, gameId, by, lang, you, compact }: { e: RecordEntry; gameId: st
       <button type="button" data-testid="rb-open" onClick={() => e.playerId && openPlayer(e.playerId)} disabled={!e.playerId} className="flex min-w-0 flex-1 items-center gap-2 text-left">
         <Face entry={e} size={compact ? 22 : e.rank === 1 ? 28 : 24} />
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className={`truncate text-[13px] font-extrabold ${e.isMe ? "text-[#ffb35c]" : e.rank === 1 ? "text-white" : "text-[#e2e8f6]"}`}>{e.name || "Player"}</span>
+          <span className={`truncate text-[13px] font-extrabold ${e.isMe ? "text-[#ffb35c]" : e.rank === 1 ? "text-white" : "text-[#e2e8f6]"}`}>{shortName(e.name || "Player")}</span>
           {e.level != null && <VipTag level={e.level} height={14} />}
           {e.isMe && <span className="shrink-0 rounded-full bg-[#ffa94d] px-1.5 py-px text-[9px] font-black uppercase text-[#1d2b53]">{you}</span>}
         </span>
@@ -118,7 +118,7 @@ export default function RecordBoard({ gameId: fixed, collapsible = false, defaul
       void load().then((b) => {
         const mine = b?.me;
         if (!fixed || !b || !mine || mine.value <= 0) return;
-        const broke = d.best.newBest && (b.by === "level" ? d.best.level : d.best.score) === mine.value;
+        const broke = d.best.newBest && (b.by === "level" ? d.best.level : b.by === "time" ? d.best.time : d.best.score) === mine.value;
         // 游客没有名次：只在破纪录时提示，免得每局都弹
         if (!mine.rank && !broke) return;
         const v = formatRecord(b.game, b.by, mine.value, lang);
@@ -167,6 +167,7 @@ export default function RecordBoard({ gameId: fixed, collapsible = false, defaul
           <span className="block truncate text-[10.5px] font-bold text-[#93a3c9]">
             {!open && myLine
               ? `${t("rbYourBest")} ${myLine}${me?.rank ? ` · #${me.rank}` : ""}`
+              : by === "time" ? `${fixed ? "" : `${gameName} · `}${t(gameId === "sadak" ? "rbLapSub" : "rbTimeSub")}`
               : cur && cur.players > 0 ? `${fixed ? "" : `${gameName} · `}${fill(t("rbPlayers"), { n: cur.players.toLocaleString("en-IN") })}` : t("rbSub")}
           </span>
         </span>
@@ -218,7 +219,7 @@ export default function RecordBoard({ gameId: fixed, collapsible = false, defaul
                 <button onClick={() => { onClose?.(); openAuth({ mode: "login", quick: true }); }} className="k24-candy shrink-0 px-3 py-1 !text-[11px]">{t("rbRegister")}</button>
               </>
             ) : (
-              <span className="min-w-0 flex-1 truncate text-center text-[11px] font-bold text-[#93a3c9]">{t("rbNotPlayed")}</span>
+              <span className="min-w-0 flex-1 truncate text-center text-[11px] font-bold text-[#93a3c9]">{t(by !== "time" ? "rbNotPlayed" : gameId === "sadak" ? "rbLapNone" : "rbTimeNone")}</span>
             )}
           </footer>
         </>

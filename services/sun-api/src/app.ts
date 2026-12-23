@@ -719,6 +719,10 @@ export function createApp() {
           score: int(b.score, 'score', 0, Number.MAX_SAFE_INTEGER),
           level: int(b.level, 'level', 0, 1_000_000),
           cleared: typeof b.cleared === 'boolean' ? b.cleared : undefined,
+          timeMs:
+            b.timeMs === undefined || b.timeMs === null
+              ? undefined
+              : int(b.timeMs, 'timeMs', 1, 86_400_000),
         },
         Date.now(),
       ),

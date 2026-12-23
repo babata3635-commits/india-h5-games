@@ -43,7 +43,7 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   page,
 }) => {
   await page.goto('/');
-  await page.getByTestId('task-hall-entry').click();
+  await page.getByTestId('task-hall-entry').locator('visible=true').click();
   const hall = page.getByTestId('task-hall');
   await expect(hall.getByTestId('task-daily')).toBeVisible();
   // 注册那一行在注册奖励为 0 时不显示（CI 关了奖励），所以看按钮文字
@@ -60,7 +60,7 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   ).json();
   await page.evaluate((t) => localStorage.setItem('k24_sun_token', t), r.token as string);
   await page.reload();
-  await page.getByTestId('task-hall-entry').click();
+  await page.getByTestId('task-hall-entry').locator('visible=true').click();
   await expect(page.getByTestId('invite-link')).toContainText('inv=');
   await page.getByTestId('task-daily').getByRole('button').click();
   await expect(page.getByTestId('task-daily')).toContainText(/Claimed|ले लिया/);
@@ -108,8 +108,8 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
 
   // 看满达标次数后，入口出现可领提示，弹窗里自动出现领取按钮
   await page.reload();
-  await expect(page.getByTestId('task-hall-ready')).toContainText('1');
-  await page.getByTestId('task-hall-entry').click();
+  await expect(page.getByTestId('task-hall-ready').locator('visible=true')).toContainText('1');
+  await page.getByTestId('task-hall-entry').locator('visible=true').click();
   const goal = page.getByTestId('task-goal-1');
   await goal.getByRole('button').click();
   await expect(goal).toContainText('Claimed');

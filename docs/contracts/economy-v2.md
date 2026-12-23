@@ -96,12 +96,12 @@
 
 ### `POST /v1/play/end`
 
-请求 `{ "playId", "score": 15200, "level": 3, "cleared": true }`（`cleared` 可省：过关/打赢为 true）。同一局只生效第一次。
+请求 `{ "playId", "score": 15200, "level": 3, "cleared": true }`（`cleared` 可省：过关/打赢为 true；`timeMs` 可省：获胜用时毫秒，只有比最快用时的游戏报，见 `records.md`）。同一局只生效第一次。
 
 ```jsonc
 {
   "ok": true, // false = 分数/关卡超出该游戏上限（game_limits），不记成绩、不给经验
-  "best": { "score": 15200, "level": 3, "newBest": true }, // 该玩家这款游戏的最好成绩（记录榜的数据来源）
+  "best": { "score": 15200, "level": 3, "time": null, "newBest": true }, // 该玩家这款游戏的最好成绩（记录榜的数据来源）
   "xp": {
     "earned": 300,
     "total": 1800,

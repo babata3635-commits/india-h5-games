@@ -137,12 +137,15 @@ export interface EconomySettings {
 /**
  * 游戏记录榜（改版第 5 批，docs/contracts/records.md）。后台「记录榜」页修改。
  * 先放 12 款（用户 12-22 定"先 12 款，以后按热门调整"）。by = 按什么排：
- * level = 最高关（闯关类、段位类），score = 最高分（单局得分可比的）。
+ * level = 最高关（闯关类、段位类），score = 最高分（单局得分可比的），
+ * time = 最快用时（越小越好，游戏要上报 timeMs；克朗棋 = 困难档经典局获胜，赛车 = 第 1 关赛道过关）。
  */
 export interface RecordGame {
   id: string;
-  by: 'level' | 'score';
+  by: 'level' | 'score' | 'time';
 }
+/** 会上报获胜用时的游戏，只有它们能按 time 排 */
+export const TIME_GAMES: readonly string[] = ['carrom', 'sadak'];
 export interface RecordsSettings {
   games: RecordGame[];
   /** 每个榜显示前几名 */
@@ -155,9 +158,9 @@ export interface RecordsSettings {
 }
 
 export const DEFAULT_RECORD_GAMES: RecordGame[] = [
-  { id: 'jet', by: 'level' },
-  { id: 'sadak', by: 'level' },
-  { id: 'carrom', by: 'level' },
+  { id: 'jet', by: 'score' },
+  { id: 'sadak', by: 'time' },
+  { id: 'carrom', by: 'time' },
   { id: 'chakka', by: 'score' },
   { id: 'bhoot', by: 'level' },
   { id: 'shaadi', by: 'level' },
@@ -495,7 +498,10 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       const x = (g ?? {}) as Record<string, unknown>;
       if (typeof x.id !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(x.id))
         throw bad(`games[${i}].id is not a game id`);
-      if (x.by !== 'level' && x.by !== 'score') throw bad(`games[${i}].by must be level or score`);
+      if (x.by !== 'level' && x.by !== 'score' && x.by !== 'time')
+        throw bad(`games[${i}].by must be level, score or time`);
+      if (x.by === 'time' && !TIME_GAMES.includes(x.id))
+        throw bad(`${x.id} does not report a finish time`);
       if (seen.has(x.id)) throw bad(`${x.id} is listed twice`);
       seen.add(x.id);
       return { id: x.id, by: x.by };

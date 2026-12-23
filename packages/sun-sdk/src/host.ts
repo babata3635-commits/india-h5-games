@@ -392,7 +392,12 @@ export class SunHost {
   }
 
   /** 结束一局（记成绩、给经验）。失败不影响游戏。 */
-  private async endPlay(playId: string, p?: { score?: number; level?: number }, cleared?: boolean) {
+  private async endPlay(
+    playId: string,
+    p?: { score?: number; level?: number; timeMs?: number },
+    cleared?: boolean,
+  ) {
+    const timeMs = Math.round(Number(p?.timeMs) || 0);
     const wallet = this.opts.wallet;
     if (!wallet.endPlay) return;
     try {
@@ -401,6 +406,7 @@ export class SunHost {
         score: Math.max(0, Math.floor(Number(p?.score) || 0)),
         level: Math.max(0, Math.floor(Number(p?.level) || 0)),
         ...(cleared === undefined ? {} : { cleared }),
+        ...(timeMs > 0 ? { timeMs } : {}),
       });
       if (!this.destroyed) this.opts.onPlayEnd?.(r);
     } catch (e) {

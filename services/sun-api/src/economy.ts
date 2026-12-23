@@ -3,7 +3,7 @@ import { uuid } from './crypto';
 import { getLimits, type Env } from './env';
 import { ApiError } from './errors';
 import { ensurePlayerId } from './player-id';
-import { getSetting, type EconomySettings } from './settings';
+import { getSetting, type EconomySettings, TIME_GAMES } from './settings';
 
 /**
  * 经营核心 v2（docs/contracts/economy-v2.md）。
@@ -396,7 +396,12 @@ export interface EndPlayInput {
   score: number;
   level: number;
   cleared?: boolean;
+  /** 获胜用时（毫秒）。只有 TIME_GAMES 里的游戏会记 */
+  timeMs?: number;
 }
+
+/** 用时低于这个数不可信，不记（克朗棋困难档经典局要几分钟；赛车第 1 关全程用氮气约 57 秒） */
+const MIN_TIME_MS = 45_000;
 
 /**
  * 结束一局：核对分数（和 sessions/end 同一套 game_limits），记个人最好成绩，给经验。
@@ -412,16 +417,23 @@ export async function endPlay(env: Env, userId: string, input: EndPlayInput, now
   const [s, u0] = await Promise.all([getSetting(db, 'economy'), getEco(db, userId)]);
   const bestOf = () =>
     db
-      .prepare('SELECT best_score, best_level FROM game_bests WHERE user_id = ? AND game_id = ?')
+      .prepare(
+        'SELECT best_score, best_level, best_time FROM game_bests WHERE user_id = ? AND game_id = ?',
+      )
       .bind(userId, p.game_id)
-      .first<{ best_score: number; best_level: number }>();
+      .first<{ best_score: number; best_level: number; best_time: number | null }>();
   const done = async (ok: boolean, newBest: boolean, parts: Record<string, number>) => {
     const b = await bestOf();
     const earned = Object.values(parts).reduce((a, x) => a + x, 0);
     const u = earned > 0 ? await getEco(db, userId) : u0;
     return {
       ok,
-      best: { score: b?.best_score ?? 0, level: b?.best_level ?? 0, newBest },
+      best: {
+        score: b?.best_score ?? 0,
+        level: b?.best_level ?? 0,
+        time: b?.best_time ?? null,
+        newBest,
+      },
       xp: { ...xpView(u.xp - earned, u.xp), parts },
     };
   };
@@ -451,9 +463,22 @@ export async function endPlay(env: Env, userId: string, input: EndPlayInput, now
   const giveXp = ok && !(party && !s.partyXp);
   const record = ok && !party; // 好友对战不记成绩
 
+  // 用时不能比服务端看到的整局还长（留 5 秒误差），也不能短得离谱；不合理就只是不记用时
+  const time =
+    record &&
+    input.timeMs !== undefined &&
+    TIME_GAMES.includes(p.game_id) &&
+    input.timeMs >= MIN_TIME_MS &&
+    input.timeMs <= elapsedSec * 1000 + 5000
+      ? input.timeMs
+      : null;
+
   const best = await bestOf();
   const newBest =
-    record && (input.score > (best?.best_score ?? 0) || input.level > (best?.best_level ?? 0));
+    record &&
+    (input.score > (best?.best_score ?? 0) ||
+      input.level > (best?.best_level ?? 0) ||
+      (time !== null && time < (best?.best_time ?? Infinity)));
   const d = dayOf(env, now);
   const parts = {
     finish: giveXp && elapsedSec >= s.minPlaySec ? s.xpFinish : 0,
@@ -494,16 +519,18 @@ export async function endPlay(env: Env, userId: string, input: EndPlayInput, now
         .prepare(
           // score_at / level_at（迁移 0028）：最好成绩创下的时间，记录榜同分时先达到的排前面。
           // SQLite 的 UPDATE SET 里读到的都是改之前的值，所以几列的先后不影响。
-          `INSERT INTO game_bests (user_id, game_id, best_score, best_level, plays, updated_at, score_at, level_at)
-           SELECT ?2, ?4, ?5, ?6, 1, ?3, ?3, ?3 WHERE ${mine}
+          `INSERT INTO game_bests (user_id, game_id, best_score, best_level, plays, updated_at, score_at, level_at, best_time, time_at)
+           SELECT ?2, ?4, ?5, ?6, 1, ?3, ?3, ?3, ?7, CASE WHEN ?7 IS NULL THEN NULL ELSE ?3 END WHERE ${mine}
            ON CONFLICT (user_id, game_id) DO UPDATE SET
              best_score = MAX(best_score, excluded.best_score),
              best_level = MAX(best_level, excluded.best_level),
              score_at = CASE WHEN excluded.best_score > best_score OR score_at IS NULL THEN excluded.updated_at ELSE score_at END,
              level_at = CASE WHEN excluded.best_level > best_level OR level_at IS NULL THEN excluded.updated_at ELSE level_at END,
+             best_time = CASE WHEN excluded.best_time < COALESCE(best_time, 9e15) THEN excluded.best_time ELSE best_time END,
+             time_at = CASE WHEN excluded.best_time < COALESCE(best_time, 9e15) THEN excluded.updated_at ELSE time_at END,
              plays = plays + 1, updated_at = excluded.updated_at`,
         )
-        .bind(p.id, userId, now, p.game_id, input.score, input.level),
+        .bind(p.id, userId, now, p.game_id, input.score, input.level, time),
     );
   const res = await db.batch(stmts);
   if (res[0]?.meta.changes !== 1) {

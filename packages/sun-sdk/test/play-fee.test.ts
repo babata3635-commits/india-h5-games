@@ -130,8 +130,10 @@ describe('开局费：SunSDK.startPlay <-> SunHost', () => {
     expect(await sdk.startPlay()).toMatchObject({ ok: true, fee: 5000 });
     expect(balances).toEqual([1000]);
     // 第三局不够了，大厅没有「阳光不够」面板 → insufficient
-    sdk.gameOver({ level: 1, score: 0 });
+    sdk.gameOver({ level: 1, score: 0, timeMs: 245_300.4 });
     await tick();
+    // 比最快用时的游戏：获胜用时一起报给服务端（取整）
+    expect(w.ended[1]).toEqual({ playId: 'p_2', score: 0, level: 1, timeMs: 245_300 });
     expect(await sdk.startPlay()).toEqual({ ok: false, reason: 'insufficient' });
   });
 
