@@ -1,8 +1,10 @@
 import { mergeGuest, newSession, callerState, markRegistered, type SignInResult } from './accounts';
-import { safeEqual, toHex, uuid, type TokenInfo } from './crypto';
+import { hmacHex, safeEqual, toHex, uuid, type TokenInfo } from './crypto';
 import type { Env } from './env';
 import { ApiError, bad } from './errors';
 import { enforce, hit, peek } from './ratelimit';
+import { ipKey } from './bonus';
+import { getSetting } from './settings';
 import { ensurePlayerId, normalizePlayerId, userIdByPlayerId } from './player-id';
 
 /** Workers 的 PBKDF2 最多 100000 次迭代。 */
@@ -154,6 +156,8 @@ export async function registerWithPassword(
   caller: TokenInfo | null,
   ip: string,
   now: number,
+  /** 大厅算的设备摘要（lib/tasks.ts deviceDigest），用来限每台设备建号数；可空 */
+  dev?: string,
 ): Promise<SignInResult & { loginId: string }> {
   const db = env.DB;
   await enforce(db, `pw-register:ip:${ip}`, 20, 3600, now);
@@ -172,6 +176,25 @@ export async function registerWithPassword(
   // 先查用户名，免得新建了空账号才发现用户名被占
   if (username && (await usernameTaken(db, username)))
     throw new ApiError('USERNAME_TAKEN', 'this username is taken');
+  // 用户名建号的上限（后台「新人奖励」里改，0 = 不限）。超了让玩家改用谷歌或邮箱注册。
+  // - 同一台设备一共最多 pwSignupPerDevice 个（用户 12-23 定 2 个；手机、电脑各算一台）。
+  //   设备 = 大厅发来的设备摘要；注册成功时在 user_marks 记一条 dev 标记（值加了 signup 前缀，和普通设备标记分开），
+  //   数这台设备有几条就是建过几个号，不会过期。没带摘要（老页面、无痕）就不查设备。
+  // - 同一个 IP（IPv6 按 /64）每天最多 pwSignupPerIp 个，默认 0 关（印度手机网络很多人共用 IP）。
+  const lim = await getSetting(db, 'bonus');
+  const devMark =
+    lim.pwSignupPerDevice > 0 && dev ? await hmacHex(env.KEY_PEPPER, `signup-dev|${dev}`) : null;
+  const ipBucket = lim.pwSignupPerIp > 0 ? `pw-signup:ip:${ipKey(ip)}` : null;
+  const full = () =>
+    new ApiError('SIGNUP_LIMIT', 'too many ID sign-ups here; use Google or email instead');
+  if (devMark) {
+    const n = await db
+      .prepare(`SELECT COUNT(*) AS n FROM user_marks WHERE kind = 'dev' AND value = ?`)
+      .bind(devMark)
+      .first<{ n: number }>();
+    if ((n?.n ?? 0) >= lim.pwSignupPerDevice) throw full();
+  }
+  if (ipBucket && (await peek(db, ipBucket, 86_400, now)) >= lim.pwSignupPerIp) throw full();
   const userId = st.guest ? caller!.userId : `u_${uuid()}`;
   if (!st.guest)
     await db
@@ -182,6 +205,14 @@ export async function registerWithPassword(
       .run();
   const loginId = await createLogin(db, userId, password, username, now);
   await markRegistered(db, userId, now);
+  if (devMark)
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO user_marks (user_id, kind, value, seen_at) VALUES (?1, 'dev', ?2, ?3)`,
+      )
+      .bind(userId, devMark, now)
+      .run();
+  if (ipBucket) await hit(db, ipBucket, 86_400, now);
   const s = await newSession(env, userId, 'password', now);
   return { ...s, userId, isNew: !st.guest, upgraded: st.guest, merged: 0, linked: false, loginId };
 }

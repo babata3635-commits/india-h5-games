@@ -5,11 +5,17 @@
 
 ## 新人奖励
 
-| 设置 `bonus`  | 默认  | 说明                                                   |
-| ------------- | ----- | ------------------------------------------------------ |
-| `guestStart`  | 10000 | 游客第一次启动游戏送（每个账号一次）                   |
-| `register`    | 20000 | 注册送：游客升级成注册账号或直接新注册（每个账号一次） |
-| `perIpPerDay` | 3     | 同一个 IP 每天最多发几次，两种奖励分开算               |
+| 设置 `bonus`        | 默认  | 说明                                                                                  |
+| ------------------- | ----- | ------------------------------------------------------------------------------------- |
+| `guestStart`        | 10000 | 游客第一次启动游戏送（每个账号一次）                                                  |
+| `register`          | 20000 | 注册送：游客升级成注册账号或直接新注册（每个账号一次）                                |
+| `perIpPerDay`       | 3     | 同一个 IP 每天最多发几次，两种奖励分开算（IPv6 按 /64）                               |
+| `pwSignupPerDevice` | 2     | 同一台设备（浏览器）一共最多用用户名（ID+密码）建几个号，0 = 不限；谷歌/邮箱/手机不限 |
+| `pwSignupPerIp`     | 0     | 同一个 IP（IPv6 按 /64）每天最多用用户名建几个号，0 = 不限                            |
+
+- 用户名注册超限时 `/auth/password/register` 回 429 `SIGNUP_LIMIT`。设备 = 大厅发来的 `dev` 摘要
+  （lib/device-digest.ts）；注册成功时在 `user_marks` 记一条 `kind='dev'`、值为 HMAC(`signup-dev|<dev>`) 的标记，
+  数标记条数，不过期。已登录账号加密码登录方式不算建号。
 
 - `POST /v1/bonus/guest-start`（要 token）：游客领见面礼。回 `{granted:true, amount, balance}` 或
   `{granted:false, reason}`，reason ∈ `already` `ip_limit` `disabled` `not_guest`。大厅每台设备只问一次
