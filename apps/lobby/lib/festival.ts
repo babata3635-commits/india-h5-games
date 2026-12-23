@@ -11,7 +11,7 @@ export type FestivalState =
   | { active: false; phase?: string }
   | {
       active: true; test?: boolean; eventId: string; titleEn: string; titleHi: string; endAt: number | null; serverNow: number;
-      registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; playsToNext: number; nextAt: number;
+      registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; playsToNext: number; /** 旧服务端没有这两项 */ videosPerHammer?: number; videosToNext?: number; nextAt: number;
       prizes: FestivalPrize[];
     };
 export type DrawResult =
@@ -87,10 +87,13 @@ export function useFestivalEntry(): { show: false } | { show: true; titleEn: str
     if (!need) return;
     const on = (e: Event) => setS((e as CustomEvent<FestivalState>).detail);
     const onWallet = () => { if (currentToken() !== cacheToken) void refreshFestival(); };
+    // 看完一条视频（任务列表更新）后锤子可能多了一把
+    const onTasks = () => { if (Date.now() - fetchedAt > 3000) void refreshFestival(); };
     window.addEventListener(EVT, on);
     window.addEventListener("sun:wallet", onWallet);
+    window.addEventListener("k24:tasks", onTasks);
     if (!cache || currentToken() !== cacheToken || Date.now() - fetchedAt > 20_000) void refreshFestival();
-    return () => { window.removeEventListener(EVT, on); window.removeEventListener("sun:wallet", onWallet); };
+    return () => { window.removeEventListener(EVT, on); window.removeEventListener("sun:wallet", onWallet); window.removeEventListener("k24:tasks", onTasks); };
   }, [need]);
   if (!need) return { show: false };
   if (s?.active) return { show: true, titleEn: s.titleEn, titleHi: s.titleHi, hammers: s.hammers };

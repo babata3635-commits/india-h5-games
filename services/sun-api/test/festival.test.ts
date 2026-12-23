@@ -157,6 +157,48 @@ describe('锤子', () => {
     expect((await state(g)).json).toMatchObject({ hammers: 2, playsToNext: 0 });
   });
 
+  it('看视频也给锤子：每看几条一把，和玩游戏的合起来算，设 0 就不给', async () => {
+    await put({ playsPerHammer: 2, videosPerHammer: 2, hammersPerDay: 3 });
+    const g = await registered();
+    const watched = async (k: number) => {
+      for (let i = 0; i < k; i++)
+        await t.db
+          .prepare(
+            `INSERT INTO ledger (user_id, type, amount, balance_after, ref, note, created_at)
+             SELECT id, 'bonus', 100, balance + 100, ?2, 'task-video', ?3 FROM users WHERE id = ?1`,
+          )
+          .bind(g.userId, `task-video:${g.userId}:x:${Math.random()}`, Date.now())
+          .run();
+    };
+    await watched(1);
+    expect((await state(g)).json).toMatchObject({
+      hammers: 0,
+      videosPerHammer: 2,
+      videosToNext: 1,
+      playsToNext: 2,
+    });
+    await watched(1);
+    expect((await state(g)).json).toMatchObject({ hammers: 1, videosToNext: 2 });
+    await play(g, 2);
+    expect((await state(g)).json).toMatchObject({ hammers: 2 });
+    expect((await draw(g)).json).toMatchObject({ ok: true, hammers: 1 });
+    await watched(6);
+    // 每天上限 3 把：已砸 1 次，最多还剩 2 把
+    expect((await state(g)).json).toMatchObject({ hammers: 2, videosToNext: 0, playsToNext: 0 });
+    // 关掉「看视频给锤子」后只算玩游戏的那一把；已经砸过 1 次，所以没有了
+    const cur = (await t.call('GET', '/admin/settings', { token: ADMIN })).json.festival;
+    await t.call('PUT', '/admin/settings/festival', {
+      token: ADMIN,
+      body: { ...cur, videosPerHammer: 0 },
+    });
+    expect((await state(g)).json).toMatchObject({
+      hammers: 0,
+      videosPerHammer: 0,
+      videosToNext: 0,
+    });
+    expect((await draw(g)).json).toMatchObject({ ok: false, reason: 'no_hammer' });
+  });
+
   it('没锤子砸不了；砸完阳光到账、流水可查；到上限后停', async () => {
     await put({ hammersPerDay: 2 });
     const g = await registered();

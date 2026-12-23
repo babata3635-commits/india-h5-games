@@ -154,8 +154,22 @@ test('没锤子：提示再玩几局；印地语', async ({ page }) => {
   await expect(page.getByTestId('festival-modal')).toContainText('सुनहरा अंडा');
   await expect(page.getByTestId('festival-status')).toContainText('2');
   await expect(page.getByTestId('festival-egg')).toBeDisabled();
+  await expect(page.getByTestId('festival-watch')).toHaveCount(0);
   await page.getByTestId('festival-play').click();
   await expect(page.getByTestId('festival-modal')).toHaveCount(0);
+});
+
+test('看视频也给锤子：提示再看几条，按钮打开任务大厅', async ({ page }) => {
+  await open(page, {
+    festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
+    state: { ...STATE, hammers: 0, playsToNext: 2, videosPerHammer: 5, videosToNext: 3 },
+  });
+  await page.getByTestId('festival-entry').click();
+  await expect(page.getByTestId('festival-status')).toContainText('watch 3 more videos');
+  await expect(page.getByTestId('festival-modal')).toContainText('or watch 5 videos');
+  await page.getByTestId('festival-watch').click();
+  await expect(page.getByTestId('festival-modal')).toHaveCount(0);
+  await expect(page.getByTestId('task-hall')).toBeVisible();
 });
 
 test('游客：提示先注册', async ({ page }) => {

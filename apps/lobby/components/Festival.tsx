@@ -12,19 +12,19 @@ const fmt = (n: number) => n.toLocaleString("en-IN");
 const TEXT = {
   en: {
     close: "Close", tap: "Tap the egg to smash it!", hammers: (n: number) => `${n} hammer${n === 1 ? "" : "s"}`,
-    playMore: (n: number) => `Play ${n} more game${n === 1 ? "" : "s"} to get a hammer`, play: "Play a game", today: (a: number, b: number) => `Today ${a}/${b}`,
+    playMore: (n: number, v: number) => `Play ${n} more game${n === 1 ? "" : "s"}${v > 0 ? ` or watch ${v} more video${v === 1 ? "" : "s"}` : ""} to get a hammer`, play: "Play a game", watch: "Watch videos", today: (a: number, b: number) => `Today ${a}/${b}`,
     tomorrow: "All done for today. Come back tomorrow!", signup: "Sign up to smash the egg", signupBtn: "Sign up",
     won: "You won", again: "Smash again", ok: "OK", prizes: "Prizes and chances", ends: (t: string) => `Ends in ${t}`,
-    how: (n: number, m: number) => `Finish ${n} game${n === 1 ? "" : "s"} to get 1 hammer. Up to ${m} a day.`,
+    how: (n: number, m: number, v: number) => `Finish ${n} game${n === 1 ? "" : "s"}${v > 0 ? ` or watch ${v} video${v === 1 ? "" : "s"}` : ""} to get 1 hammer. Up to ${m} a day.`,
     device: "Another account on this phone already played today.", busy: "Please try again.", error: "Something went wrong. Try again.", retry: "Try again",
     test: "Test mode: only test accounts can see this",
   },
   hi: {
     close: "बंद करें", tap: "अंडा फोड़ने के लिए टैप करें!", hammers: (n: number) => `${n} हथौड़ा`,
-    playMore: (n: number) => `हथौड़ा पाने के लिए ${n} गेम और खेलें`, play: "गेम खेलें", today: (a: number, b: number) => `आज ${a}/${b}`,
+    playMore: (n: number, v: number) => `हथौड़ा पाने के लिए ${n} गेम और खेलें${v > 0 ? ` या ${v} वीडियो और देखें` : ""}`, play: "गेम खेलें", watch: "वीडियो देखें", today: (a: number, b: number) => `आज ${a}/${b}`,
     tomorrow: "आज के लिए पूरा। कल फिर आएँ!", signup: "अंडा फोड़ने के लिए साइन अप करें", signupBtn: "साइन अप",
     won: "आपने जीता", again: "फिर फोड़ें", ok: "ठीक है", prizes: "इनाम और संभावना", ends: (t: string) => `${t} में ख़त्म`,
-    how: (n: number, m: number) => `${n} गेम पूरा करें, 1 हथौड़ा पाएँ। रोज़ ज़्यादा से ज़्यादा ${m}।`,
+    how: (n: number, m: number, v: number) => `${n} गेम पूरा करें${v > 0 ? ` या ${v} वीडियो देखें` : ""}, 1 हथौड़ा पाएँ। रोज़ ज़्यादा से ज़्यादा ${m}।`,
     device: "इस फ़ोन पर आज दूसरा अकाउंट खेल चुका है।", busy: "फिर कोशिश करें।", error: "कुछ गड़बड़ हुई। फिर कोशिश करें।", retry: "फिर कोशिश करें",
     test: "टेस्ट मोड: सिर्फ़ टेस्ट अकाउंट को दिखता है",
   },
@@ -260,13 +260,16 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
                 <p className="text-sm font-bold text-[#d7c8ff]">{tx.tomorrow}</p>
               ) : (
                 <>
-                  <p className="text-sm font-bold text-white">{tx.playMore(live.playsToNext)}</p>
-                  <button onClick={onClose} data-testid="festival-play" className="mt-2 rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-8 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00]"><span className="text-base font-black">{tx.play}</span></button>
+                  <p className="text-sm font-bold text-white">{tx.playMore(live.playsToNext, live.videosToNext ?? 0)}</p>
+                  <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
+                    <button onClick={onClose} data-testid="festival-play" className="rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-7 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00]"><span className="text-base font-black">{tx.play}</span></button>
+                    {(live.videosToNext ?? 0) > 0 && <button onClick={() => { onClose(); ui.openTasks(); }} data-testid="festival-watch" className="rounded-full border-2 border-[#ffc93c]/70 px-6 py-[10px] font-black text-[#ffe58a]"><span className="text-base font-black">{tx.watch}</span></button>}
+                  </div>
                 </>
               )}
             </div>
 
-            <p className="mt-4 text-center text-xs text-[#b9c3e6]">{tx.how(live.playsPerHammer, live.perDay)}</p>
+            <p className="mt-4 text-center text-xs text-[#b9c3e6]">{tx.how(live.playsPerHammer, live.perDay, live.videosPerHammer ?? 0)}</p>
             <details className="mt-3 rounded-2xl bg-black/25 px-4 py-2.5 text-sm text-white" data-testid="festival-prizes">
               <summary className="cursor-pointer select-none font-bold text-[#ffe58a]">{tx.prizes}</summary>
               <ul className="mt-2 space-y-1.5">
