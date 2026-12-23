@@ -7,7 +7,7 @@ import { Status, useLoad, type PageProps } from './common';
 
 interface RecordGame {
   id: string;
-  by: 'level' | 'score';
+  by: 'level' | 'score' | 'time';
 }
 interface Records {
   games: RecordGame[];
@@ -99,6 +99,8 @@ export function RecordsSettings({ conn }: PageProps) {
                       >
                         <option value="level">最高关</option>
                         <option value="score">最高分</option>
+                        {/* 只有会上报用时的游戏能选（sun-api settings.ts 的 TIME_GAMES） */}
+                        {g.id === 'carrom' && <option value="time">最快用时（困难档）</option>}
                       </select>
                     </td>
                     <td className="row">

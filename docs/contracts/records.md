@@ -8,7 +8,8 @@
 
 - 数据来自 `game_bests`：每局 `POST /v1/play/end` 时写入，分数和关卡已按 `game_limits` 核对（超出的局 `ok: false`，不记）。**好友对战不记成绩。**
 - 每款游戏一个榜，按后台配置的 `by` 排：
-  - `level` = 最高关（闯关类；克朗棋 Carrom Adda 是段位 1–12）
+  - `time` = 最快获胜用时（毫秒，越小越好；用户 2026-12-23 定）。只有会上报用时的游戏能选（`settings.ts` 的 `TIME_GAMES`，现在只有 `carrom`）。克朗棋只算**困难档、经典局（9 颗子）、赢了**的单机局，暂停和切后台不计时，读档续玩和好友对战不算。服务端核对：不短于 45 秒、不长于这一局的实际时长，不合理就不记用时。迁移 `0029_record_time.sql` 之前的对局没有用时，补不出来
+  - `level` = 最高关（闯关类）
   - `score` = 最高分（单局分数能比的：Chakka Champs 的得分、Rangoli Blocks 的分数）
 - 同分时**先达到的排前面**（`score_at` / `level_at`，迁移 0028 加的列；老数据用最后一次玩的时间）。
 - 只排注册账号；游客、已注销、被禁用/拉黑（未到期）的不上榜。游客也有成绩，注册后直接上榜。
@@ -17,20 +18,20 @@
 
 默认 12 款（后台「记录榜」页可以增删、改排法、调顺序）：
 
-| id     | 游戏           | 排法   |
-| ------ | -------------- | ------ |
-| jet    | Jugaad Jet     | 最高关 |
-| sadak  | Sadak Rush     | 最高关 |
-| carrom | Carrom Adda    | 最高段 |
-| chakka | Chakka Champs  | 最高分 |
-| bhoot  | Bhoot Bhagao   | 最高关 |
-| shaadi | Shaadi Sajao   | 最高关 |
-| bazaar | Bazaar Jodi    | 最高关 |
-| qila   | Qila Guard     | 最高关 |
-| bagh   | Bagh Bachao    | 最高关 |
-| kancha | Kancha Blast   | 最高关 |
-| jod    | Laddu Jod      | 最高关 |
-| blocks | Rangoli Blocks | 最高分 |
+| id     | 游戏           | 排法     |
+| ------ | -------------- | -------- |
+| jet    | Jugaad Jet     | 最高关   |
+| sadak  | Sadak Rush     | 最高关   |
+| carrom | Carrom Adda    | 最快用时 |
+| chakka | Chakka Champs  | 最高分   |
+| bhoot  | Bhoot Bhagao   | 最高关   |
+| shaadi | Shaadi Sajao   | 最高关   |
+| bazaar | Bazaar Jodi    | 最高关   |
+| qila   | Qila Guard     | 最高关   |
+| bagh   | Bagh Bachao    | 最高关   |
+| kancha | Kancha Blast   | 最高关   |
+| jod    | Laddu Jod      | 最高关   |
+| blocks | Rangoli Blocks | 最高分   |
 
 ## 接口
 
@@ -79,6 +80,7 @@
 
 ## 大厅
 
+- 每行右边写成绩：`Stage 65` / `Chapter 3` / `85 runs` / `14,470` / `4:07`，不写 `Lv`（免得看成玩家等级）。名字最多 10 个字，超出用 `…`。
 - 首页：电脑端在横幅右侧（原消耗榜位置，展开，顶部切换游戏）；手机端在横幅下面，和任务大厅同一行各占一半，点开弹窗（用户 2026-12-22 定）。
 - 游戏页：游戏下面一块，只显示这款游戏；手机默认折叠（标题行显示"我的最好成绩 · 名次"），电脑默认展开。
 - 一局结束（SDK `play end` 返回 `best`）后大厅发 `k24:play-end` 事件，记录榜刷新，弹出我的最好成绩和名次；破了个人纪录换成破纪录提示。

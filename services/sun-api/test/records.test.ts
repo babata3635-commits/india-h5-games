@@ -274,3 +274,71 @@ describe('记录榜人气（虚拟玩家）', () => {
     }
   });
 });
+
+describe('最快用时（克朗棋）', () => {
+  /** 结束一局并报用时；minutes = 服务端看到的整局时长 */
+  async function timed(g: G, timeMs: number | undefined, minutes = 20, gameId = 'carrom') {
+    const s = await t.call('POST', '/play/start', {
+      token: g.token,
+      ip: freshIp(),
+      body: { gameId, clientPlayId: cid() },
+    });
+    await t.db
+      .prepare('UPDATE plays SET started_at = started_at - ? WHERE id = ?')
+      .bind(minutes * 60_000, s.json.playId)
+      .run();
+    const e = await t.call('POST', '/play/end', {
+      token: g.token,
+      body: { playId: s.json.playId, score: 100, level: 2, timeMs },
+    });
+    expect(e.status).toBe(200);
+    return e.json;
+  }
+
+  it('用时短的在前；没报用时的不上榜；只有更快才算破纪录；自己的名次', async () => {
+    const a = await registered('Fast');
+    const b = await registered('Slow');
+    const c = await registered('NoTime');
+    await timed(b, 300_000);
+    await timed(a, 400_000);
+    expect((await timed(a, 200_000)).best).toMatchObject({ time: 200_000, newBest: true });
+    expect((await timed(a, 250_000)).best).toMatchObject({ time: 200_000, newBest: false });
+    await timed(c, undefined);
+    const r = (await t.call('GET', '/records/carrom', { token: b.token })).json;
+    expect(r.by).toBe('time');
+    expect(r.top.map((e: { name: string; value: number }) => [e.name, e.value])).toEqual([
+      ['Fast', 200_000],
+      ['Slow', 300_000],
+    ]);
+    expect(r.me).toMatchObject({ rank: 2, value: 300_000 });
+    const none = (await t.call('GET', '/records/carrom', { token: c.token })).json;
+    expect(none.me).toMatchObject({ rank: null, value: 0 });
+  });
+
+  it('离谱的用时不记：太短、比整局还长；不比用时的游戏也不记', async () => {
+    const g = await registered('Odd');
+    expect((await timed(g, 5_000)).best.time).toBeNull();
+    expect((await timed(g, 300_000, 2)).best.time).toBeNull();
+    expect((await timed(g, 300_000, 20, 'jet')).best.time).toBeNull();
+  });
+
+  it('虚拟玩家也按用时排，越来越快；后台只让会报用时的游戏选 time', async () => {
+    const { recordBots } = await import('../src/hype');
+    const h = { recordBots: 8, recordTopLevel: 120 };
+    let prev = new Map<string, number>();
+    for (const day of [0, 10, 45, 400]) {
+      const now = Date.UTC(2026, 11, 23) + day * 86_400_000;
+      const bots = recordBots(h, { id: 'carrom', by: 'time' }, now);
+      const v = bots.map((b) => b.value);
+      expect([...v].sort((x, y) => x - y)).toEqual(v);
+      expect(v[0]).toBeGreaterThan(200_000);
+      for (const b of bots) expect(b.value).toBeLessThanOrEqual(prev.get(b.playerId) ?? Infinity);
+      prev = new Map(bots.map((b) => [b.playerId, b.value]));
+    }
+    const put = await t.call('PUT', '/admin/settings/records', {
+      token: ADMIN,
+      body: { games: [{ id: 'jet', by: 'time' }] },
+    });
+    expect(put.status).toBe(400);
+  });
+});

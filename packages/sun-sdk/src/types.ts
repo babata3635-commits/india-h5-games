@@ -110,11 +110,14 @@ export interface EndPlayRequest {
   score: number;
   level: number;
   cleared?: boolean;
+  /** 获胜用时（毫秒），比最快用时的游戏才有 */
+  timeMs?: number;
 }
 
 export interface EndPlayResult {
   ok: boolean;
-  best: { score: number; level: number; newBest: boolean };
+  /** time：最快用时（毫秒），没有成绩时为 null 或不带 */
+  best: { score: number; level: number; time?: number | null; newBest: boolean };
   xp: XpInfo;
 }
 

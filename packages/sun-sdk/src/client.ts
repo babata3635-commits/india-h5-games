@@ -499,7 +499,7 @@ export class SunSDKClient {
     this.channel?.send(makeEnvelope('step', { step }));
   }
 
-  gameOver(p: { level: number; score: number; cleared?: number }) {
+  gameOver(p: { level: number; score: number; cleared?: number; timeMs?: number }) {
     this.channel?.send(makeEnvelope('gameOver', p));
   }
 
