@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noticeAt, pickLang } from "./notice";
+import { noticeAt, noticeNext, pickLang } from "./notice";
 
 const cfg = { intervalSec: 60, items: [{ holdSec: 10 }, { holdSec: 5 }] };
 const T0 = 135_000 * 1000; // 一轮 = 60+10+60+5 = 135 秒的整数倍
@@ -18,6 +18,14 @@ describe("系统通知排队", () => {
   });
   it("给出这一条从什么时候开始放的（中途打开页面、切全屏时接着滚动）", () => {
     expect(noticeAt(cfg, T0 + 64_500, false)).toEqual({ i: 0, since: T0 + 60_000 });
+  });
+  it("下一次变化的时间：到点前后正好换", () => {
+    for (const s of [0, 30, 60, 65, 70, 129, 131, 134.5]) {
+      const now = T0 + s * 1000;
+      const next = now + noticeNext(cfg, now, false);
+      expect(noticeAt(cfg, next - 1, false)).toEqual(noticeAt(cfg, now, false));
+      expect(noticeAt(cfg, next, false)).not.toEqual(noticeAt(cfg, now, false));
+    }
   });
   it("没有通知时不出现", () => {
     expect(noticeAt({ intervalSec: 60, items: [] }, T0, false)).toBeNull();

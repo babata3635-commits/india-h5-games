@@ -5,7 +5,7 @@
 // - game：游戏画面最上面，半透明。
 // - bar：全屏时放在顶部退出条的空位里，不挡游戏。
 // 哪里都不能点、点击穿透（用户 12-23 定：只有首页通知条可以点开弹窗）。
-import { useMemo } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Horn } from "@/components/NoticeBar";
 import { useI18n } from "@/lib/i18n";
@@ -17,14 +17,27 @@ const SHELL = {
   bar: "relative h-6 min-w-0 max-w-2xl flex-1 rounded-full bg-[#2b2110]/70",
 };
 
-/** 从右边移到左边；delay 是负数 = 已经放了一会儿，从中间接着走 */
+/** 从右边移到左边。只动一层、用像素值，交给显卡移动，尽量不和游戏抢时间；中途才出现（切全屏、刚打开页面）时从中间接着走 */
 function Marquee({ text, holdSec, since }: { text: string; holdSec: number; since: number }) {
-  const style = useMemo(() => ({ animationDuration: `${holdSec}s`, animationDelay: `${Math.min(0, since - Date.now())}ms` }), [holdSec, since]);
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !el.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let run: Animation | null = null;
+    const start = () => {
+      run?.cancel();
+      run = el.animate([{ transform: `translate3d(${el.parentElement!.clientWidth}px,0,0)` }, { transform: `translate3d(${-el.offsetWidth}px,0,0)` }], { duration: holdSec * 1000, delay: Math.min(0, since - Date.now()), fill: "both" });
+      run.id = "site-notice";
+    };
+    start();
+    const ro = new ResizeObserver(start); // 转屏、印地语字体晚一步加载时重新量宽度，位置按时间接着走
+    ro.observe(el);
+    ro.observe(el.parentElement!);
+    return () => { ro.disconnect(); run?.cancel(); };
+  }, [text, holdSec, since]);
   return (
-    <span className="relative h-full min-w-0 flex-1 overflow-hidden">
-      <span className="site-notice-run absolute inset-y-0 left-0 flex w-full items-center" style={style}>
-        <span className="site-notice-text shrink-0 whitespace-nowrap text-xs font-bold text-[#ffe2a0]" style={style}>{text}</span>
-      </span>
+    <span className="relative h-full min-w-0 flex-1 overflow-hidden [contain:strict]">
+      <span ref={ref} className="site-notice-text absolute left-0 top-0 flex h-full w-max items-center whitespace-nowrap text-xs font-bold text-[#ffe2a0] will-change-transform">{text}</span>
     </span>
   );
 }

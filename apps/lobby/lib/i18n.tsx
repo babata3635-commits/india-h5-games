@@ -4,9 +4,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { altPath } from "@/lib/seo";
 
 export type Lang = "en" | "hi";
-export const LANGS: { id: Lang; label: string; short: string }[] = [
-  { id: "en", label: "English", short: "EN" },
-  { id: "hi", label: "हिन्दी (Hindi)", short: "हि" },
+export const LANGS: { id: Lang; label: string }[] = [
+  { id: "en", label: "English" },
+  { id: "hi", label: "हिन्दी (Hindi)" },
 ];
 
 const en = {
