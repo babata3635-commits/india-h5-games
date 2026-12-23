@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Sfx } from './audio';
+import { fillScreen } from './fill';
 import { getLang } from './i18n';
 import { SunSDK, initSdk } from './sdk';
 
@@ -102,6 +103,7 @@ export async function startGame(def: GameDef) {
     scene: def.scenes,
   });
   Sfx.attach(game);
+  fillScreen(game);
 
   let timer = 0;
   window.addEventListener('resize', () => {

@@ -7,14 +7,13 @@ import GameRenderer from "@/components/GameRenderer";
 import FullscreenButton from "@/components/FullscreenButton";
 import ItemBar from "@/components/ItemBar";
 import { POSTERS } from "@/lib/posters";
-import { getBalance, getUser, useStore } from "@/lib/store";
+import { getUser, useStore } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import GuestGate from "@/components/GuestGate";
 import { GUEST_GATE_ON, GUEST_SECONDS, addGuestSeconds, checkLevelProgress, gateMode, guestLimitReached, guestSeconds, type GateReason } from "@/lib/guest-gate";
 import type { PlayStep, ProgressPayload, SpendPrompt } from "@khelo/sun-sdk";
 import { SERVER_WALLET } from "@/lib/server-wallet";
-import { SunMark } from "@/components/SunMark";
 import HowToPlay, { HowToButton, hasHowTo, hasSeenHowTo, markHowToSeen } from "@/components/HowToPlay";
 import PopupAd from "@/components/PopupAd";
 import { claimGuestStartBonus } from "@/lib/guest-bonus";
@@ -50,12 +49,12 @@ function useTheater() {
   return [theater, () => setTheater((v) => !v)] as const;
 }
 
-function FloatBall({ onExit }: { onExit: () => void }) {
-  const balance = useStore(getBalance, 0);
+// 全屏时的悬浮球：可拖动，点一下退出全屏。只在手机端显示（手机全屏时顶栏收起）；不显示余额（12-22 用户要求）
+function FloatBall({ onExit, label }: { onExit: () => void; label: string }) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
   useEffect(() => {
-    if (pos === null) setPos({ x: window.innerWidth - 64, y: window.innerHeight - 96 });
+    if (pos === null) setPos({ x: window.innerWidth - 50, y: window.innerHeight - 96 });
   }, [pos]);
   const onDown = (e: React.PointerEvent) => {
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -73,8 +72,8 @@ function FloatBall({ onExit }: { onExit: () => void }) {
   };
   if (!pos) return null;
   return (
-    <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} className="fixed z-[90] flex h-11 w-11 touch-none flex-col items-center justify-center rounded-full border border-[#ffc93c]/60 bg-black/60 text-[10px] font-black text-[#ffc93c] backdrop-blur-md" style={{ left: pos.x, top: pos.y }} title="Drag to move · tap to exit fullscreen">
-      <span className="flex"><SunMark /></span><span className="leading-none">{balance >= 1000 ? `${Math.round(balance / 1000)}k` : balance}</span>
+    <div role="button" aria-label={label} data-testid="exit-fullscreen" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} className="fixed z-[90] grid h-10 w-10 touch-none place-items-center rounded-full border border-white/35 bg-black/45 text-white/90 md:hidden" style={{ left: pos.x, top: pos.y }} title={label}>
+      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
     </div>
   );
 }
@@ -290,8 +289,9 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
         {/* 自研游戏在游戏里通过阳光 SDK 花 Sun，不显示站外道具栏。
             接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
         {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
-        <div id="k24-stage" className={`k24-stage-box mt-1 rounded-3xl border border-[#253a68] bg-[#0f1a38] p-2 sm:mt-3 sm:p-4 ${full ? "flex h-[100dvh] flex-col" : ""} ${immersive ? "fixed inset-0 z-[55] !m-0 !rounded-none !border-0" : ""}`}>
-          <div className={`mb-2 flex items-center justify-between gap-2 sm:mb-3 ${full ? "shrink-0 px-1" : ""}`}>
+        <div id="k24-stage" className={`k24-stage-box mt-1 rounded-3xl border border-[#253a68] bg-[#0f1a38] p-2 sm:mt-3 sm:p-4 ${full ? "flex h-[100dvh] flex-col max-md:!m-0 max-md:!rounded-none max-md:!border-0 max-md:!p-0 max-md:!pt-[env(safe-area-inset-top)]" : ""} ${immersive ? "fixed inset-0 z-[55] !m-0 !rounded-none !border-0" : ""}`}>
+          <div className={`mb-2 flex items-center justify-between gap-2 sm:mb-3 ${full ? "shrink-0 px-1 max-md:hidden" : ""}`}>
+            {/* 手机全屏时这一行整行收起，把高度全给游戏（否则 iPhone 上游戏左右留缝），用悬浮球退出 */}
             {/* 返回主页；手机端这一行是：返回 · 挂屏广告 · 玩法说明（搜索、Theater、全屏只在电脑端） */}
             <Link href={href("/")} aria-label={t("backHome")} data-testid="stage-home" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1e3160] text-base font-black text-[#ffc93c] hover:bg-[#243a6e] md:flex md:w-auto md:gap-1 md:px-3 md:text-xs">←<span className="hidden md:inline">{t("backHome")}</span></Link>
             <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8a9bc4] ${bannerOn ? "hidden md:inline" : "mr-auto"}`}>Live stage</span>
@@ -334,11 +334,12 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
           </div>
           {panelOn && <MoreGamesPanel games={moreGames} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}
           </div>
+          {/* 要放在 k24-stage 里面：真全屏时浏览器只显示这个框里的内容 */}
+          {full && <FloatBall onExit={exitFull} label={t("exitFullScreen")} />}
         </div>
       </div>
       {/* 玩法说明从游戏框顶栏挪到游戏下面（第一次进游戏仍会自动弹出） */}
       {guided && <div className="mx-auto flex w-full max-w-6xl justify-end px-3 sm:px-6"><HowToButton onClick={() => setHowto(true)} /></div>}
-      {full && <FloatBall onExit={exitFull} />}
       {ad && promo?.ads.enabled && <PopupAd cfg={promo.ads} onClose={closeAd} />}
     </>
   );
