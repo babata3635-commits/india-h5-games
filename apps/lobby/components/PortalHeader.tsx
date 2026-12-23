@@ -14,6 +14,7 @@ import { VipAvatar, VipTag } from "@/components/VipBadge";
 import { setMusicOn, useMusicOff } from "@/lib/music";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 import { SunMark } from "@/components/SunMark";
+import { SantaHat } from "@/components/Xmas";
 import SunBucket from "@/components/SunBucket";
 import { walletSun } from "@/lib/compact-sun";
 
@@ -146,6 +147,7 @@ export default function PortalHeader() {
           {/* 太阳标志：平时轻轻呼吸发光，点一下弹跳 + 光芒散开（系统开了"减少动态"时不动） */}
           <span className="k24-sun relative grid h-[38px] w-[38px] place-items-center" data-testid="logo-sun">
             <img key={pop} src="/icons/icon.svg" alt="" width={38} height={38} className={`k24-sun-img h-[38px] w-[38px] ${pop ? "k24-sun-pop" : ""}`} />
+            <SantaHat className="absolute left-[9px] top-[-10px] w-[28px] rotate-[12deg]" />
             {pop > 0 && (
               <span key={`b${pop}`} aria-hidden className="k24-sun-burst pointer-events-none absolute inset-0">
                 {Array.from({ length: 8 }, (_, i) => <i key={i} style={{ ["--a" as string]: `${i * 45}deg` }} />)}

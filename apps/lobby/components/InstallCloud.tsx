@@ -3,6 +3,7 @@
 // 往下滑时缩下去、往回滑再出来，不挡内容；点 × 当天不再出现；装好了或从桌面图标 / 安卓 App 打开时不显示。
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
+import { SantaHat } from "@/components/Xmas";
 import { useUI } from "@/lib/ui";
 import { isInApp } from "@/lib/use-in-app";
 import { endOfToday, hideInstallUntil, inOneYear, installHidden, isStandalone } from "@/lib/install";
@@ -80,7 +81,10 @@ export default function InstallCloud() {
       <svg viewBox="0 0 390 100" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 overflow-visible h-[calc(100%-26px)] w-full" aria-hidden>
         <path d={`${BACK}V110H-6Z`} fill="#8fb8ee" stroke={INK} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
       </svg>
-      <SunBuddy className="k24-sun-peek absolute left-3 -top-2.5 h-[70px] w-[70px]" />
+      <span className="k24-sun-peek absolute left-3 -top-2.5 h-[70px] w-[70px]">
+        <SunBuddy className="h-full w-full" />
+        <SantaHat className="absolute left-[13px] top-[-9px] w-[50px] rotate-[8deg]" />
+      </span>
       <svg viewBox="0 0 390 100" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 overflow-visible h-[calc(100%-34px)] w-full" aria-hidden>
         <defs><linearGradient id="k24-cloud-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#cfe2fb" /></linearGradient></defs>
         <path d={`${EDGE}V110H-6Z`} fill="url(#k24-cloud-fill)" stroke={INK} strokeWidth="3" vectorEffect="non-scaling-stroke" />

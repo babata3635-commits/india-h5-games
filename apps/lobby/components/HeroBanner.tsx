@@ -6,6 +6,7 @@ import { forShell } from "@/lib/app-shell";
 import { useInApp } from "@/lib/use-in-app";
 import { useI18n } from "@/lib/i18n";
 import { recordPlay } from "@/lib/store";
+import { SnowCap } from "@/components/Xmas";
 import { SunIcon } from "@/components/GameCard";
 import { PAY_ENABLED } from "@/lib/pay-flag";
 import { HeroRecordBoard } from "@/components/RecordBoardSlots";
@@ -118,6 +119,7 @@ export default function HeroBanner() {
             </div>
           ))}
         </div>
+        <SnowCap />
         {/* 左右箭头：手机和电脑都显示，点一下翻一张（循环） */}
         {n > 1 && ([-1, 1] as const).map((d) => (
           <button

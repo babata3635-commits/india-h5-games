@@ -168,3 +168,20 @@ test('language menu opens above the rest of the header and switches to Hindi', a
   await page.getByRole('button', { name: 'हिन्दी (Hindi)' }).click({ timeout: 5_000 });
   await expect(page).toHaveURL(/\/hi\/?$/);
 });
+
+test('christmas decorations follow the switch; the gift opens a surprise game', async ({
+  page,
+}) => {
+  await page.goto('/?xmas=0');
+  await expect(page.getByTestId('top5')).toBeVisible();
+  await expect(page.getByTestId('xmas-greeting')).toBeHidden();
+  await expect(page.getByTestId('xmas-snow')).toBeHidden();
+
+  await page.goto('/?xmas=1');
+  await expect(page.getByTestId('xmas-lights')).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+  ).toBeLessThanOrEqual(0);
+  await page.getByTestId('xmas-greeting').click();
+  await expect(page).toHaveURL(/\/game\/(?!drop|mines|hilo|rally)[a-z0-9-]+$/, { timeout: 15_000 });
+});

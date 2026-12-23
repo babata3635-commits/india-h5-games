@@ -5,6 +5,7 @@ import PortalHeader from "@/components/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { APP_SHELL_CSS, APP_SHELL_SCRIPT } from "@/lib/app-shell";
 import { INSTALL_CAPTURE_SCRIPT } from "@/lib/install";
+import { XMAS_SCRIPT } from "@/lib/xmas";
 import { DEFAULT_OG_IMAGE, HOME_META, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: APP_SHELL_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: INSTALL_CAPTURE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: XMAS_SCRIPT }} />
         <style dangerouslySetInnerHTML={{ __html: APP_SHELL_CSS }} />
       </head>
       <body className="bg-[#0c1530]">

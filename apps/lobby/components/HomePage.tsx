@@ -6,6 +6,7 @@ import { forShell } from "@/lib/app-shell";
 import { useInApp } from "@/lib/use-in-app";
 import GameCard, { CardBadges, GameCover } from "@/components/GameCard";
 import InstallCloud from "@/components/InstallCloud";
+import { Snowfall, XmasGreeting, XmasLights } from "@/components/Xmas";
 import HeroBanner from "@/components/HeroBanner";
 import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
 import ScrollRow from "@/components/ScrollRow";
@@ -107,7 +108,9 @@ export default function Home() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-3 pb-16 pt-3 sm:px-6 sm:pt-6">
+    <>
+    <div className="relative"><XmasLights /></div>
+    <main className="xmas-home mx-auto max-w-7xl px-3 pb-16 pt-3 sm:px-6 sm:pt-6">
       {!query && <HeroBanner />}
 
       {/* 任务大厅（只在接了 sun-api 时显示，见 lib/features.ts）和记录榜：手机上同一行各一半，点开弹窗；
@@ -118,6 +121,7 @@ export default function Home() {
           {RECORD_BOARD && <MobileRecordEntry />}
         </div>
       )}
+      {!query && <XmasGreeting />}
       {!query && <HypeTicker />}
 
       {/* 分类：吸顶，随时切换 */}
@@ -173,6 +177,8 @@ export default function Home() {
         </section>
       )}
       <InstallCloud />
+      <Snowfall />
     </main>
+    </>
   );
 }
