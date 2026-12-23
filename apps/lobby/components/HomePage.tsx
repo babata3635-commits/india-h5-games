@@ -5,6 +5,7 @@ import { allGames, type GameDefinition } from "@/data/games";
 import { forShell } from "@/lib/app-shell";
 import { useInApp } from "@/lib/use-in-app";
 import GameCard, { CardBadges, GameCover } from "@/components/GameCard";
+import InstallCloud from "@/components/InstallCloud";
 import HeroBanner from "@/components/HeroBanner";
 import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
 import ScrollRow from "@/components/ScrollRow";
@@ -170,6 +171,7 @@ export default function Home() {
           )}
         </section>
       )}
+      <InstallCloud />
     </main>
   );
 }

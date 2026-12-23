@@ -87,6 +87,14 @@ const videoRule = (s: TaskSettings, v: TaskVideo) =>
     : { minSec: v.sec, reward: s.videoShortReward };
 const liveVideos = (s: TaskSettings) =>
   s.videoPerDay > 0 ? s.videos.filter((v) => v.enabled && videoRule(s, v).reward > 0) : [];
+/** 每人每天实际能看几次：每条视频都设了上限时，不会超过各条上限之和 */
+const dailyMax = (s: TaskSettings, videos: TaskVideo[]) =>
+  videos.length && videos.every((v) => v.perUser)
+    ? Math.min(
+        s.videoPerDay,
+        videos.reduce((n, v) => n + (v.perUser ?? 0), 0),
+      )
+    : s.videoPerDay;
 const goalRef = (userId: string, day: number, count: number) =>
   `${GOAL_NOTE}:${userId}:${day}:${count}`;
 const publicVideo = (v: TaskVideo) => ({
@@ -180,7 +188,7 @@ export async function taskList(env: Env, userId: string, now: number) {
     longReward: videos.some((v) => v.sec >= s.videoMinSec) ? s.videoReward : null,
     shortReward: videos.some((v) => v.sec < s.videoMinSec) ? s.videoShortReward : null,
     minSec: s.videoMinSec,
-    perDay: s.videoPerDay,
+    perDay: dailyMax(s, videos),
     done: videoDone,
     /** 当天累计达标奖，ready = 可以领 */
     goals,
@@ -222,7 +230,16 @@ export const claimDailyTask = claimDaily;
 
 // ---------- 看视频 ----------
 
-export async function startVideo(env: Env, userId: string, videoId: unknown, now: number) {
+/** skip：这台设备上放不出来的视频 id（文件失效、被拦截插件挡住），挑片时跳过。 */
+export async function startVideo(
+  env: Env,
+  userId: string,
+  videoId: unknown,
+  now: number,
+  skip: unknown = [],
+) {
+  if (!Array.isArray(skip) || skip.length > 200 || skip.some((x) => typeof x !== 'string'))
+    throw bad('skip must be a list of video ids');
   const db = env.DB;
   const [s, u] = await Promise.all([getSetting(db, 'tasks'), getEco(db, userId)]);
   const videos = liveVideos(s);
@@ -235,16 +252,30 @@ export async function startVideo(env: Env, userId: string, videoId: unknown, now
 
   let video = typeof videoId === 'string' ? videos.find((v) => v.id === videoId) : undefined;
   if (!video) {
-    // 轮着放：挑这个人看过次数最少的，次数一样按列表顺序
-    const seen = await db
-      .prepare(
-        `SELECT video_id, COUNT(*) AS n FROM task_watches WHERE user_id = ? AND claimed_at IS NOT NULL
-         GROUP BY video_id`,
-      )
-      .bind(userId)
-      .all<{ video_id: string; n: number }>();
-    const count = new Map(seen.results.map((r) => [r.video_id, r.n]));
-    video = [...videos].sort((a, b) => (count.get(a.id) ?? 0) - (count.get(b.id) ?? 0))[0]!;
+    const playable = videos.filter((v) => !skip.includes(v.id));
+    if (!playable.length) throw new ApiError('NOT_FOUND', 'no other video');
+    // 轮着放：从上次打开的那条往后排（没看完就关掉的也算放过，下次换下一条）
+    const [last, today] = await Promise.all([
+      db
+        .prepare(
+          `SELECT video_id FROM task_watches WHERE user_id = ? ORDER BY started_at DESC LIMIT 1`,
+        )
+        .bind(userId)
+        .first<{ video_id: string }>(),
+      db
+        .prepare(
+          `SELECT video_id, COUNT(*) AS n FROM task_watches WHERE user_id = ? AND claimed_at >= ?
+           GROUP BY video_id`,
+        )
+        .bind(userId, d.start)
+        .all<{ video_id: string; n: number }>(),
+    ]);
+    const seen = new Map(today.results.map((r) => [r.video_id, r.n]));
+    const from = videos.findIndex((v) => v.id === last?.video_id) + 1;
+    video = [...videos.slice(from), ...videos.slice(0, from)].find(
+      (v) => playable.includes(v) && !(v.perUser && (seen.get(v.id) ?? 0) >= v.perUser),
+    );
+    if (!video) throw new ApiError('DAILY_LIMIT', 'no more videos today', { nextAt: d.next });
   }
   const rule = videoRule(s, video);
   const id = `w_${uuid()}`;
@@ -264,7 +295,7 @@ export async function startVideo(env: Env, userId: string, videoId: unknown, now
     claimAt: now + rule.minSec * 1000,
     reward: rule.reward,
     done,
-    perDay: s.videoPerDay,
+    perDay: dailyMax(s, videos),
   };
 }
 
@@ -308,7 +339,7 @@ export async function claimVideo(env: Env, userId: string, watchId: string, now:
     await db.prepare(`UPDATE task_watches SET claimed_at = NULL WHERE id = ?`).bind(watchId).run();
     return { granted: false as const, reason: 'busy' };
   }
-  return { ...r, done: done + 1, perDay: s.videoPerDay, nextAt: d.next };
+  return { ...r, done: done + 1, perDay: dailyMax(s, liveVideos(s)), nextAt: d.next };
 }
 
 /** 领当天累计达标奖（看满 count 次）。每档每天一次。 */

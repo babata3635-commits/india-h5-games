@@ -634,7 +634,7 @@ export function createApp() {
     const userId = c.get('userId');
     const b = await body(c);
     await enforce(c.env.DB, `task-video:user:${userId}`, 90, 600, now);
-    return c.json(await startVideo(c.env, userId, b.videoId, now));
+    return c.json(await startVideo(c.env, userId, b.videoId, now, b.skip));
   });
 
   app.post('/v1/tasks/video/claim', async (c) => {
