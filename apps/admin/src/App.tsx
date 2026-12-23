@@ -26,7 +26,7 @@ const TABS = [
   { id: 'records', name: '记录榜', el: RecordsSettings },
   { id: 'leaderboard', name: '排行榜奖励', el: Leaderboard },
   { id: 'settings', name: '运营设置', el: Settings },
-  { id: 'hype', name: '人气展示', el: HypeSettings },
+  { id: 'hype', name: '人气与通知', el: HypeSettings },
   { id: 'tracking', name: '投放数据', el: Tracking },
 ] as const;
 

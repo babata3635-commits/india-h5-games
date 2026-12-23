@@ -327,6 +327,10 @@ const en = {
   hypeLevel: "{name} cleared level {level} in {game}",
   hypeRank: "{name} was promoted to {rank}",
   hypeJoined: "{name} started playing {game}",
+  noticeTitle: "Notice",
+  noticeView: "View",
+  noticeOpen: "Open",
+  noticeClose: "Close",
 };
 export type TKey = keyof typeof en;
 type Dict = Record<TKey, string>;
@@ -649,6 +653,10 @@ const hi: Dict = {
   hypeLevel: "{name} ने {game} में लेवल {level} पार किया",
   hypeRank: "{name} को {rank} की रैंक मिली",
   hypeJoined: "{name} ने {game} खेलना शुरू किया",
+  noticeTitle: "सूचना",
+  noticeView: "देखें",
+  noticeOpen: "खोलें",
+  noticeClose: "बंद करें",
 };
 
 const DICTS: Record<Lang, Dict> = { en, hi };

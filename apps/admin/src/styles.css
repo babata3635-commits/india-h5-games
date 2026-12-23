@@ -358,3 +358,9 @@ tr.total td {
   font-weight: 700;
   border-top: 2px solid currentColor;
 }
+.notice-item {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 12px 8px;
+  margin: 12px 0;
+}

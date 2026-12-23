@@ -106,6 +106,7 @@ import {
   publicAds,
   publicBanner,
   publicHype,
+  publicNotice,
   publicTracking,
   putSetting,
   type SettingKey,
@@ -489,6 +490,16 @@ export function createApp() {
       tracking,
       banner,
     });
+  });
+
+  /** 系统通知（home）和全站通知（site）。单独一个接口：大厅开着时会定时重拉，出错也不影响 /v1/promo 里的奖励和广告。不用登录。 */
+  app.get('/v1/notice', async (c) => {
+    c.header('cache-control', 'public, max-age=60');
+    const [home, site] = await Promise.all([
+      publicNotice(c.env.DB, 'notice'),
+      publicNotice(c.env.DB, 'siteNotice'),
+    ]);
+    return c.json({ home, site });
   });
 
   // ---------- 埋点与归因（见 src/tracking.ts） ----------
