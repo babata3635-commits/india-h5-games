@@ -1,11 +1,11 @@
 "use client";
 // 手机首页底部的"安装到桌面"提示：一条云朵，小太阳扒着云边探头。
-// 往下滑时缩下去、往回滑再出来，不挡内容；点 × 7 天内不再出现；装好了或从桌面图标 / 安卓 App 打开时不显示。
+// 往下滑时缩下去、往回滑再出来，不挡内容；点 × 当天不再出现；装好了或从桌面图标 / 安卓 App 打开时不显示。
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { isInApp } from "@/lib/use-in-app";
-import { hideInstall, installHidden, isStandalone } from "@/lib/install";
+import { endOfToday, hideInstallUntil, inOneYear, installHidden, isStandalone } from "@/lib/install";
 
 const INK = "#1d2b53";
 const RAYS = Array.from({ length: 12 }, (_, i) => {
@@ -46,9 +46,11 @@ export default function InstallCloud() {
   const lastY = useRef(0);
 
   useEffect(() => {
-    if (isStandalone() || isInApp() || installHidden()) return;
+    // 从桌面图标 / 安卓 App 打开 = 已经装了。安卓上它们和 Chrome 共用存储，记下来，以后在浏览器里打开也不再提示
+    if (isStandalone() || isInApp()) { hideInstallUntil(inOneYear()); return; }
+    if (installHidden()) return;
     const id = window.setTimeout(() => setOn(true), 1500); // 先让人看清首页
-    const done = () => { hideInstall(365); setOn(false); };
+    const done = () => { hideInstallUntil(inOneYear()); setOn(false); };
     window.addEventListener("appinstalled", done);
     return () => { window.clearTimeout(id); window.removeEventListener("appinstalled", done); };
   }, []);
@@ -94,7 +96,7 @@ export default function InstallCloud() {
         </span>
         <span className="k24-candy k24-cloud-cta shrink-0 whitespace-nowrap px-4 py-2 text-[15px] leading-tight">{t("installCloudGo")}</span>
       </button>
-      <button type="button" onClick={() => { hideInstall(7); setOn(false); }} aria-label={t("installCloudClose")} data-testid="install-cloud-close" className="pointer-events-auto absolute right-0 top-[18px] grid h-11 w-11 place-items-center">
+      <button type="button" onClick={() => { hideInstallUntil(endOfToday()); setOn(false); }} aria-label={t("installCloudClose")} data-testid="install-cloud-close" className="pointer-events-auto absolute right-0 top-[18px] grid h-11 w-11 place-items-center">
         <span className="grid h-6 w-6 place-items-center rounded-full border-2 border-[#1d2b53] bg-white text-[#1d2b53]">
           <svg viewBox="0 0 10 10" className="h-2.5 w-2.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" /></svg>
         </span>

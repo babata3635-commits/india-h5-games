@@ -28,6 +28,10 @@ const KEY = "sunqq:install-hide-until";
 export const installHidden = () => {
   try { return Number(localStorage.getItem(KEY) || 0) > Date.now(); } catch { return false; }
 };
-export const hideInstall = (days: number) => {
-  try { localStorage.setItem(KEY, String(Date.now() + days * 86_400_000)); } catch { /* 无痕模式：只在这次隐藏 */ }
+/** 点 ×：当天（玩家手机时间的午夜前）不再出现。 */
+export const endOfToday = (now = new Date()) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+/** 装好了：一年内不再出现。 */
+export const inOneYear = () => Date.now() + 365 * 86_400_000;
+export const hideInstallUntil = (at: number) => {
+  try { localStorage.setItem(KEY, String(at)); } catch { /* 无痕模式：只在这次隐藏 */ }
 };
