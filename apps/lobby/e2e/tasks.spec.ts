@@ -24,8 +24,18 @@ test.beforeAll(async () => {
   const saved = (await admin('GET', '/admin/settings')).tasks;
   await admin('PUT', '/admin/settings/tasks', {
     ...saved,
-    videoGoals: [{ count: 1, reward: 50_000 }],
-    videos: [{ id: 'e2e', url: 'https://video.e2e.test/clip.mp4', title: 'E2E clip', sec: 5 }],
+    videoGoals: [
+      { count: 1, reward: 50_000 },
+      { count: 5, reward: 50_000 },
+    ],
+    videoShortReward: 10_000,
+    videoPerDay: 30,
+    videos: ['gone', 'blocked', 'ok'].map((id) => ({
+      id,
+      url: `https://video.e2e.test/${id}.webm`,
+      title: `E2E ${id}`,
+      sec: 7,
+    })),
   });
 });
 
@@ -55,27 +65,48 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   await page.getByTestId('task-daily').getByRole('button').click();
   await expect(page.getByTestId('task-daily')).toContainText(/Claimed|ले लिया/);
 
-  // 视频：打开播放窗口（无头浏览器里不一定能真的播，只检查窗口和倒计时）
-  await page.route('https://video.e2e.test/**', (route) =>
-    route.fulfill({ status: 404, body: '' }),
-  );
+  // 全都放不出来：逐条换过去，最后给提示，能重试
+  const tried: string[] = [];
+  let okWorks = false;
+  await page.route('https://video.e2e.test/**', (route) => {
+    const id = new URL(route.request().url()).pathname.slice(1, -5);
+    if (tried.at(-1) !== id) tried.push(id);
+    if (id === 'ok' && okWorks)
+      return route.fulfill({ path: 'e2e/fixtures/clip.webm', contentType: 'video/webm' });
+    return id === 'blocked' ? route.abort('blockedbyclient') : route.fulfill({ status: 404 });
+  });
   await page.getByTestId('task-video-start').click();
-  await expect(page.getByTestId('task-video')).toBeVisible();
-  await expect(page.getByTestId('task-video-left')).toBeVisible();
+  const failed = page.getByTestId('task-video-failed');
+  await expect(failed).toBeVisible();
+  expect(tried).toEqual(['gone', 'blocked', 'ok']);
 
-  // 看满达标次数后（这里直接调接口看一次），入口出现可领提示，弹窗里自动出现领取按钮
-  const token2 = r.token as string;
-  const post = async (path: string, body: unknown) =>
-    (
-      await fetch(`${API}/v1${path}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${token2}` },
-        body: JSON.stringify(body),
-      })
-    ).json();
-  const w = await post('/tasks/video/start', {});
-  await new Promise((done) => setTimeout(done, 5200));
-  expect((await post('/tasks/video/claim', { watchId: w.watchId })).granted).toBe(true);
+  // 重试：前两条还是不行，自动换到能放的那条，看完领奖
+  okWorks = true;
+  await failed.getByRole('button').click();
+  // 先等旧窗口（也叫 E2E ok）换掉，再等换到能放的那条；反过来会在中途换片时就往下走
+  await expect(failed).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'E2E ok' })).toBeVisible();
+  // 竖版视频完整显示在中间，不盖住下面的倒计时
+  const box = (await page.getByTestId('task-video-el').boundingBox())!;
+  const bar = (await page.getByTestId('task-video-left').boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+
+  // 没看完点 ×：先提醒，继续看不关窗口
+  await page.getByTestId('task-video-close').click();
+  const leave = page.getByTestId('task-video-leave');
+  await expect(leave).toContainText('you get nothing');
+  await leave.getByRole('button', { name: 'Keep watching' }).click();
+  await expect(leave).toHaveCount(0);
+
+  // 看完自动结算，不用点领取；显示今日次数，回到任务大厅也是 1/30
+  const result = page.getByTestId('task-video-result');
+  await expect(result).toContainText('+10,000', { timeout: 20_000 });
+  await expect(page.getByTestId('task-video-progress')).toHaveText('Today 1/30');
+  await result.getByRole('button', { name: 'Back to tasks' }).click();
+  await expect(page.getByTestId('task-video-count')).toHaveText('Today 1/30');
+  await expect(page.getByTestId('task-goal-5')).toContainText('1/5');
+
+  // 看满达标次数后，入口出现可领提示，弹窗里自动出现领取按钮
   await page.reload();
   await expect(page.getByTestId('task-hall-ready')).toContainText('1');
   await page.getByTestId('task-hall-entry').click();

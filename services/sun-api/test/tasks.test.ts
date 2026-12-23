@@ -239,6 +239,50 @@ describe('看视频', () => {
     expect(r.status).toBe(403);
   });
 
+  it('没看完就关掉，下次换下一条；看完一圈再从头', async () => {
+    await putTasks({ videos: VIDEOS });
+    const g = await registered();
+    const ids: string[] = [];
+    for (let i = 0; i < VIDEOS.length * 2; i++) ids.push((await startV(g)).json.video.id);
+    const once = VIDEOS.map((v) => v.id);
+    expect(ids).toEqual([...once, ...once]);
+  });
+
+  it('单条每人每天的上限：到了就不再放，都到了当天结束', async () => {
+    await putTasks({
+      videos: [
+        { ...VIDEOS[0], perUser: 1 },
+        { ...VIDEOS[1], perUser: 2 },
+      ],
+    });
+    const g = await registered();
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const s = await startV(g);
+      ids.push(s.json.video.id);
+      expect(s.json.perDay).toBe(3);
+      await ageWatch(s.json.watchId, 31);
+      expect((await claimV(g, s.json.watchId)).json).toMatchObject({ done: i + 1, perDay: 3 });
+    }
+    expect(ids).toEqual(['ep1', 'ep2', 'ep2']);
+    expect((await startV(g)).status).toBe(429);
+    const list = await t.call('GET', '/tasks', { token: g.token });
+    expect(list.json.video).toMatchObject({ done: 3, perDay: 3 });
+  });
+
+  it('skip 里的视频不挑，全被跳过时返回 404', async () => {
+    await putTasks({ videos: VIDEOS });
+    const g = await registered();
+    const go = (skip: unknown) =>
+      t.call('POST', '/tasks/video/start', { token: g.token, body: { skip } });
+    const first = (await go([])).json.video.id as string;
+    const second = (await go([first])).json.video.id as string;
+    expect(second).not.toBe(first);
+    const all = VIDEOS.map((v: { id: string }) => v.id);
+    expect((await go(all)).status).toBe(404);
+    expect((await go('x')).status).toBe(400);
+  });
+
   it('别人的 watchId 领不了', async () => {
     await putTasks({ videos: VIDEOS });
     const a = await registered();

@@ -18,7 +18,7 @@ export type TaskList = {
 };
 export type TaskVideo = { id: string; url: string; poster: string; title: string; link: string };
 export type VideoStart = { watchId: string; video: TaskVideo; minSec: number; claimAt: number; reward: number; done: number; perDay: number };
-type Grant = { granted: boolean; amount?: number; balance?: number; reason?: string; waitMs?: number };
+type Grant = { granted: boolean; amount?: number; balance?: number; reason?: string; waitMs?: number; /** 看视频：今天看满几次 */ done?: number };
 
 const EVT = "k24:tasks";
 let cache: TaskList | null = null;
@@ -92,8 +92,25 @@ export async function claimDailyTask(): Promise<Grant> {
   return r;
 }
 
-export function startVideo(): Promise<VideoStart> {
-  return sunApi<VideoStart>("POST", "/tasks/video/start", {});
+/** 这次打开页面后放不出来的视频（文件失效、被拦截插件挡住），再挑片时跳过 */
+const failedVideos = new Set<string>();
+const requestVideo = () => sunApi<VideoStart>("POST", "/tasks/video/start", { skip: [...failedVideos] });
+
+export async function startVideo(): Promise<VideoStart> {
+  try {
+    return await requestVideo();
+  } catch (e) {
+    if (!failedVideos.size) throw e;
+    // 可能是全都放不出来过：清掉记录，从头再试一轮
+    failedVideos.clear();
+    return requestVideo();
+  }
+}
+
+/** failedId 放不出来，换一条；没有别的可换（或断网）时抛错 */
+export function nextVideo(failedId: string): Promise<VideoStart> {
+  failedVideos.add(failedId);
+  return requestVideo();
 }
 
 export async function claimVideo(watchId: string): Promise<Grant> {
