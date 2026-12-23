@@ -115,6 +115,7 @@ export async function startGame(def: GameDef) {
       for (const key of def.resizable ?? []) {
         if (game.scene.isActive(key)) {
           const scene = game.scene.getScene(key);
+          game.scale.getParentBounds(); // 卡顿时 Phaser 还没量到新的屏幕大小，先量一次，免得按旧大小缩放
           game.scale.setGameSize(next.width, next.height);
           scene.scene.restart(scene.scene.settings.data);
           return;

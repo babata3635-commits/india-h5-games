@@ -303,7 +303,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
           <div className={`flex items-stretch justify-center gap-6 ${full ? "min-h-0 flex-1" : ""}`}>
           {sideOn && <ScreenAd slides={sideSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="side" testId="ad-side-left" onClose={closeAds} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}
           {/* 手机端竖屏游戏：高度 = 屏幕高度减去页头和广告栏那一行，进游戏不用滑动 */}
-          <div className={`relative w-full overflow-hidden bg-black touch-none overscroll-none ${full ? "h-full" : portrait ? "h-[calc(100dvh-150px)] rounded-2xl md:aspect-[9/16] md:h-auto md:max-h-[82dvh] md:w-auto md:max-w-[420px]" : "aspect-video rounded-2xl"}`}>
+          <div className={`relative w-full overflow-hidden bg-black touch-none overscroll-none ${full ? "h-full" : portrait ? "h-[calc(100dvh-150px)] rounded-2xl sm:h-[calc(100dvh-184px)] md:aspect-[9/16] md:h-auto md:max-h-[82dvh] md:w-auto md:max-w-[420px]" : "aspect-video rounded-2xl"}`}>
             {!loaded && (
               <div className="absolute inset-0 z-10 grid place-items-center" style={{ background: `linear-gradient(rgba(10,7,15,.92),rgba(10,7,15,.96)), url("${poster}") center/cover` }}>
                 <div className="w-56 text-center">

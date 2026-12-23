@@ -160,3 +160,11 @@ test('mobile home: install cloud tucks on scroll, opens steps, stays closed afte
   await page.waitForTimeout(2500);
   await expect(cloud).toHaveCount(0);
 });
+
+test('language menu opens above the rest of the header and switches to Hindi', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Language').locator('visible=true').click();
+  // 手机上菜单会伸到第二行（阳光桶、余额）上面，被盖住就点不到
+  await page.getByRole('button', { name: 'हिन्दी', exact: true }).click({ timeout: 5_000 });
+  await expect(page).toHaveURL(/\/hi\/?$/);
+});
