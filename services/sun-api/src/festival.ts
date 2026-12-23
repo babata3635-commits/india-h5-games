@@ -8,7 +8,8 @@ import { getSetting, type FestivalPrize, type FestivalSettings } from './setting
  * 节日活动·砸金蛋（docs/contracts/festival.md）。和其他模块只有三处接触：
  * 读 plays 表算锤子、读 user_marks 比对设备、往 ledger 写 bonus 流水加钱包。自己的数据只在 festival_draws。
  *
- * - 锤子不单独存：今天的锤子 = min(每天上限, 白送 + 今天玩完的局数 ÷ 每几局一把) − 今天已砸次数。
+ * - 锤子不单独存：今天的锤子 = min(每天上限, 白送 + 今天玩完的局数 ÷ 每几局一把 + 今天看完的视频数 ÷ 每几条一把) − 今天已砸次数。
+ *   看完的视频数 = 今天任务大厅发出的看视频奖励笔数（ledger note = task-video），所以看视频本身的奖励和次数不受这里影响。
  *   只算玩满 minPlaySec 秒、没退还、不是好友对战、不是竞猜的局（局数是前端上报的，所以不看分数，只看时长）。
  * - 砸一次 = 一个 D1 batch：写 festival_draws（UNIQUE(活动, 用户, 日, 第几次) 挡住连点和并发；
  *   库存、全站当天预算也在这条语句里再核一次）→ 写 ledger → 加余额。第一条没写进去，后两条都不生效。
@@ -84,6 +85,7 @@ async function isTester(db: D1Database, s: FestivalSettings, userId: string) {
 
 interface Counts {
   plays: number;
+  videos: number;
   drawn: number;
 }
 
@@ -97,7 +99,7 @@ async function countsToday(
   const exempt = eco.feeExempt.flatMap((g) => [g, `${g}-max`]);
   const marks = exempt.map(() => '?').join(',');
   const since = Math.max(day.start, s.startAt || 0);
-  const [p, d] = await env.DB.batch<{ n: number }>([
+  const [p, d, v] = await env.DB.batch<{ n: number }>([
     env.DB.prepare(
       `SELECT COUNT(*) AS n FROM plays
        WHERE user_id = ? AND ended_at >= ? AND refunded_at IS NULL AND party = 0
@@ -107,12 +109,25 @@ async function countsToday(
     env.DB.prepare(
       `SELECT COUNT(*) AS n FROM festival_draws WHERE event_id = ? AND user_id = ? AND day = ?`,
     ).bind(s.eventId, userId, day.day),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM ledger
+       WHERE user_id = ? AND type = 'bonus' AND note = 'task-video' AND created_at >= ?`,
+    ).bind(userId, since),
   ]);
-  return { plays: p?.results[0]?.n ?? 0, drawn: d?.results[0]?.n ?? 0 };
+  return {
+    plays: p?.results[0]?.n ?? 0,
+    drawn: d?.results[0]?.n ?? 0,
+    videos: s.videosPerHammer > 0 ? (v?.results[0]?.n ?? 0) : 0,
+  };
 }
 
-const earnedOf = (s: FestivalSettings, plays: number) =>
-  Math.min(s.hammersPerDay, s.freeHammers + Math.floor(plays / s.playsPerHammer));
+const earnedOf = (s: FestivalSettings, c: Counts) =>
+  Math.min(
+    s.hammersPerDay,
+    s.freeHammers +
+      Math.floor(c.plays / s.playsPerHammer) +
+      (s.videosPerHammer > 0 ? Math.floor(c.videos / s.videosPerHammer) : 0),
+  );
 
 /** GET /v1/festival：活动内容、奖池和概率、我今天的锤子。 */
 export async function festivalState(env: Env, userId: string, now: number) {
@@ -125,10 +140,12 @@ export async function festivalState(env: Env, userId: string, now: number) {
   const u = await getEco(db, userId);
   const d = dayOf(env, now);
   const c = await countsToday(env, s, userId, d);
-  const earned = earnedOf(s, c.plays);
+  const earned = earnedOf(s, c);
   const allowed = !!u.registered || !s.registeredOnly;
-  const toNext =
-    earned >= s.hammersPerDay ? 0 : s.playsPerHammer - (c.plays % s.playsPerHammer || 0);
+  const full = earned >= s.hammersPerDay;
+  const toNext = full ? 0 : s.playsPerHammer - (c.plays % s.playsPerHammer);
+  const videosToNext =
+    full || s.videosPerHammer <= 0 ? 0 : s.videosPerHammer - (c.videos % s.videosPerHammer);
   return {
     active: true as const,
     test,
@@ -145,6 +162,9 @@ export async function festivalState(env: Env, userId: string, now: number) {
     playsPerHammer: s.playsPerHammer,
     /** 再玩几局得下一把；今天的锤子已经拿满时为 0 */
     playsToNext: toNext,
+    /** 每看几条视频得一把（0 = 看视频不给）；再看几条得下一把 */
+    videosPerHammer: s.videosPerHammer,
+    videosToNext,
     nextAt: d.next,
     prizes: publicPrizes(s),
   };
@@ -236,7 +256,7 @@ export async function festivalDraw(env: Env, userId: string, now: number) {
   if (s.registeredOnly && !u.registered) return { ok: false as const, reason: 'sign_up' };
   const d = dayOf(env, now);
   const c = await countsToday(env, s, userId, d);
-  if (earnedOf(s, c.plays) - c.drawn <= 0)
+  if (earnedOf(s, c) - c.drawn <= 0)
     return {
       ok: false as const,
       reason: c.drawn >= s.hammersPerDay ? 'limit' : 'no_hammer',
@@ -258,7 +278,7 @@ export async function festivalDraw(env: Env, userId: string, now: number) {
     balance = await writeDraw(db, s, userId, d.day, seq, prize, null, false, now);
   }
   if (balance === null) return { ok: false as const, reason: 'busy' };
-  const earned = earnedOf(s, c.plays);
+  const earned = earnedOf(s, c);
   return {
     ok: true as const,
     prize: {

@@ -23,6 +23,7 @@ interface Festival {
   startAt: number;
   endAt: number;
   playsPerHammer: number;
+  videosPerHammer: number;
   freeHammers: number;
   hammersPerDay: number;
   registeredOnly: boolean;
@@ -138,7 +139,7 @@ export function FestivalSettings({ conn }: PageProps) {
         <h2>节日活动 · 砸金蛋</h2>
         <p className="muted small">
           打开后，首页 logo 旁边出现金蛋入口；关闭、没到开始时间或过了结束时间，入口自动消失。
-          玩家玩完几局得一把锤子，砸一次按下面的概率出一个奖，阳光当场进钱包。
+          玩家玩完几局、或在任务大厅看完几条视频得一把锤子，砸一次按下面的概率出一个奖，阳光当场进钱包。
           所有结果由服务器决定，时间按服务器的印度时间算。
         </p>
         {stats.data && (
@@ -240,6 +241,14 @@ export function FestivalSettings({ conn }: PageProps) {
                 inputMode="numeric"
                 value={f.playsPerHammer}
                 onChange={(e) => setF({ ...f, playsPerHammer: num(e.target.value) })}
+              />
+            </label>
+            <label>
+              每看完几条视频得一把锤子（0 = 不给）
+              <input
+                inputMode="numeric"
+                value={f.videosPerHammer}
+                onChange={(e) => setF({ ...f, videosPerHammer: num(e.target.value) })}
               />
             </label>
             <label>

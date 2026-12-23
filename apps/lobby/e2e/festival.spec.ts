@@ -154,8 +154,22 @@ test('没锤子：提示再玩几局；印地语', async ({ page }) => {
   await expect(page.getByTestId('festival-modal')).toContainText('सुनहरा अंडा');
   await expect(page.getByTestId('festival-status')).toContainText('2');
   await expect(page.getByTestId('festival-egg')).toBeDisabled();
+  await expect(page.getByTestId('festival-watch')).toHaveCount(0);
   await page.getByTestId('festival-play').click();
   await expect(page.getByTestId('festival-modal')).toHaveCount(0);
+});
+
+test('看视频也给锤子：提示再看几条，按钮打开任务大厅', async ({ page }) => {
+  await open(page, {
+    festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
+    state: { ...STATE, hammers: 0, playsToNext: 2, videosPerHammer: 5, videosToNext: 3 },
+  });
+  await page.getByTestId('festival-entry').click();
+  await expect(page.getByTestId('festival-status')).toContainText('watch 3 more videos');
+  await expect(page.getByTestId('festival-modal')).toContainText('or watch 5 videos');
+  await page.getByTestId('festival-watch').click();
+  await expect(page.getByTestId('festival-modal')).toHaveCount(0);
+  await expect(page.getByTestId('task-hall')).toBeVisible();
 });
 
 test('游客：提示先注册', async ({ page }) => {
@@ -178,4 +192,15 @@ test('测试账号：活动关着，只有接口说可以的人看到入口', as
   });
   await page.waitForTimeout(800);
   await expect(page.getByTestId('festival-entry')).toHaveCount(0);
+});
+
+test('第一次来、还没有账号：点金蛋直接提示注册，不卡在重试', async ({ page }) => {
+  // 拦住游客账号的创建，页面上就一直没有账号
+  await page.route('**/v1/auth/guest', (r) =>
+    r.request().method() === 'OPTIONS' ? r.fulfill({ status: 204, headers: CORS }) : r.abort(),
+  );
+  await open(page, { festival: { active: true, titleEn: 'Golden Egg', titleHi: '' } });
+  await page.getByTestId('festival-entry').click();
+  await expect(page.getByTestId('festival-modal')).toContainText('Golden Egg');
+  await expect(page.getByTestId('festival-signup')).toBeVisible();
 });

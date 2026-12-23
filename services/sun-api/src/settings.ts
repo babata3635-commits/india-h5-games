@@ -132,6 +132,8 @@ export interface FestivalSettings {
   endAt: number;
   /** 每玩完几局得一把锤子 */
   playsPerHammer: number;
+  /** 每看完几条任务大厅的视频得一把锤子。0 = 看视频不给 */
+  videosPerHammer: number;
   /** 每天白送几把（不用玩） */
   freeHammers: number;
   /** 每人每天最多砸几次 */
@@ -388,6 +390,7 @@ export const DEFAULTS = {
     startAt: 0,
     endAt: 0,
     playsPerHammer: 3,
+    videosPerHammer: 5,
     freeHammers: 0,
     hammersPerDay: 3,
     registeredOnly: true,
@@ -706,6 +709,7 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       startAt,
       endAt,
       playsPerHammer: intIn(o.playsPerHammer, 'playsPerHammer', 1, 100),
+      videosPerHammer: intIn(o.videosPerHammer, 'videosPerHammer', 0, 500),
       freeHammers: intIn(o.freeHammers, 'freeHammers', 0, 100),
       hammersPerDay: intIn(o.hammersPerDay, 'hammersPerDay', 1, 100),
       registeredOnly: boolOf(o.registeredOnly, 'registeredOnly'),
