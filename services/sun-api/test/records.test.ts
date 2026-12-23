@@ -219,3 +219,58 @@ describe('消耗榜停止', () => {
     await t.db.prepare(`DELETE FROM app_settings WHERE key = 'records'`).run();
   });
 });
+
+describe('记录榜人气（虚拟玩家）', () => {
+  it('打开后混进榜单、自己的名次跟着变；资料卡能开、不收好友；关掉就没了', async () => {
+    const me = await registered('RealBest');
+    await play(me, 'bagh', 10, 1);
+    const before = (await t.call('GET', '/records/bagh', { token: me.token })).json;
+    expect(before.top.every((e: { playerId: string }) => !e.playerId.startsWith('999'))).toBe(true);
+    const put = await t.call('PUT', '/admin/settings/hype', {
+      token: ADMIN,
+      body: { records: true, recordBots: 8, recordTopLevel: 120 },
+    });
+    expect(put.status).toBe(200);
+    const on = (await t.call('GET', '/records/bagh', { token: me.token })).json;
+    const bots = on.top.filter((e: { playerId: string }) => e.playerId.startsWith('999'));
+    expect(bots).toHaveLength(8);
+    expect(on.players).toBe(before.players + 8);
+    expect(on.top.map((e: { rank: number }) => e.rank)).toEqual(
+      on.top.map((_: unknown, i: number) => i + 1),
+    );
+    const mine = on.top.find((e: { isMe: boolean }) => e.isMe);
+    expect(on.me.rank).toBe(mine.rank);
+    expect(on.me.rank).toBeGreaterThan(before.me.rank);
+    const card = await t.call('GET', `/players/${bots[0].playerId}`, { token: me.token });
+    expect(card.json).toMatchObject({ name: bots[0].name, relation: 'closed' });
+    const req = { token: me.token, body: { code: bots[0].playerId } };
+    expect((await t.call('POST', '/friends/request', req)).status).toBe(404);
+    await t.call('PUT', '/admin/settings/hype', { token: ADMIN, body: { records: false } });
+    expect((await t.call('GET', '/records/bagh', { token: me.token })).json.me.rank).toBe(
+      before.me.rank,
+    );
+    expect((await t.call('GET', `/players/${bots[0].playerId}`, { token: me.token })).status).toBe(
+      404,
+    );
+    await t.db.prepare(`DELETE FROM app_settings WHERE key = 'hype'`).run();
+  });
+
+  it('成绩只涨不跌，不超过游戏上限', async () => {
+    const { recordBots } = await import('../src/hype');
+    const h = { recordBots: 10, recordTopLevel: 120 };
+    const caps: Record<string, number> = { carrom: 12, shaadi: 7, bhoot: 30, jet: 120 };
+    for (const [id, cap] of Object.entries(caps)) {
+      let prev = new Map<string, number>();
+      for (const day of [0, 1, 10, 45, 400]) {
+        const now = Date.UTC(2026, 11, 23) + day * 86_400_000;
+        const bots = recordBots(h, { id, by: 'level' }, now);
+        for (const b of bots) {
+          expect(b.value).toBeLessThanOrEqual(cap);
+          expect(b.value).toBeGreaterThanOrEqual(prev.get(b.playerId) ?? 1);
+        }
+        prev = new Map(bots.map((b) => [b.playerId, b.value]));
+        expect(prev.size).toBe(10);
+      }
+    }
+  });
+});

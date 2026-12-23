@@ -1,7 +1,7 @@
 // 人气展示（后台「运营设置 → 人气展示」，sun-api GET /v1/promo 的 hype）：
 // 在线人数、自研游戏「N 人在玩」、首页动态滚动条。数字由时间算出来：
 // 同一分钟里所有人看到的一样，按印度时间凌晨少、晚上 9 点左右多，每分钟小幅变动。
-// 动态里只有「通过第几关 / 升到 VIP 几 / 开始玩」，不出现竞猜输赢和 Sun 金额。
+// 动态里只有「通过第几关 / 升到什么军衔 / 开始玩」，不出现竞猜输赢和 Sun 金额。
 import type { GameDefinition } from "@/data/games";
 
 export type HypeConfig =
@@ -57,9 +57,16 @@ const NAMES = [
   "Yash", "Dev", "Tanvi", "Ayaan", "Zoya", "Imran", "Farhan", "Lakshmi", "Gaurav", "Siddharth",
 ];
 
+/** 有编号关卡的游戏和动态里最多显示到第几关（不超过实际关数；999 关的只到 180）。
+ *  没列的（方块比分数，克朗棋、Ludo 是段位，婚礼是章节）只显示"开始玩"。上新游戏时在这里加一条。 */
+const MAX_SHOWN_LEVEL: Record<string, number> = {
+  jet: 180, sadak: 180, bazaar: 180, qila: 180, bagh: 180, kancha: 180, jod: 180,
+  match3: 92, chakka: 60, bhoot: 30, diya: 30, rang: 30,
+};
+
 export type HypeEvent =
   | { kind: "level"; name: string; game: GameDefinition; level: number }
-  | { kind: "vip"; name: string; level: number }
+  | { kind: "rank"; name: string; level: number }
   | { kind: "joined"; name: string; game: GameDefinition };
 
 /** 第 i 条动态（i = 时间片序号），games 只传非竞猜的自研游戏 */
@@ -69,7 +76,8 @@ export function hypeEvent(i: number, games: GameDefinition[]): HypeEvent | null 
   const name = NAMES[Math.floor(r(1) * NAMES.length)]! + (r(2) < 0.3 ? String(Math.floor(r(3) * 90) + 10) : "");
   const game = games[Math.floor(r(4) * games.length)]!;
   const k = r(5);
-  if (k < 0.15) return { kind: "vip", name: name.replace(/\d+$/, ""), level: 2 + Math.floor(r(6) * 5) };
-  if (k < 0.45) return { kind: "joined", name, game };
-  return { kind: "level", name, game, level: 3 + Math.floor(Math.pow(r(7), 1.6) * 180) };
+  if (k < 0.15) return { kind: "rank", name: name.replace(/\d+$/, ""), level: 2 + Math.floor(r(6) * 5) };
+  const max = MAX_SHOWN_LEVEL[game.slug];
+  if (k < 0.45 || !max) return { kind: "joined", name, game };
+  return { kind: "level", name, game, level: 3 + Math.floor(Math.pow(r(7), 1.6) * (max - 2)) };
 }

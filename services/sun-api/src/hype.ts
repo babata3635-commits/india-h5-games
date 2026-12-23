@@ -1,13 +1,11 @@
-import { rankLevelFor } from '@khelo/sun-vip';
 import { AVATARS } from './accounts';
-import type { HypeSettings } from './settings';
+import type { HypeSettings, RecordGame } from './settings';
 
 /**
- * 人气展示用的排行榜虚拟玩家（后台「人气展示」里单独开关，默认关）。
- * - 只在读榜时混进前八里显示；不建账号、不写账本，也不参加结算（settlePeriod 只看真实账本），
- *   所以奖励 Key 只发给真实玩家：真实玩家按真实名次领奖。
- * - 同一周期内名字、头像、等级固定（按周期起点做种子），消耗数随周期过去的时间平滑上涨，
- *   同一时刻所有人看到的一样。
+ * 人气展示用的记录榜虚拟玩家（后台「人气展示」里单独开关，默认关；用户 2026-12-23 定要放）。
+ * - 只在读榜时混进前 N 名显示；不建账号、不写 game_bests，记录榜本来就不发奖。
+ * - 每款游戏的名单固定（按游戏 id 做种子），成绩只涨不跌，约 45 天慢慢涨到目标值。
+ * - 目标值留在游戏实际上限的 85% 以内，真实玩家打得过；同成绩时真实玩家排前面。
  */
 const NAMES = [
   'Aarav',
@@ -63,13 +61,13 @@ function rng(seed: number) {
   };
 }
 
-export type HypeBot = {
+export type RecordBot = {
   /** 999 开头的 8 位 ID：真实玩家的 ID 不会分到这一段（见 player-id.ts） */
   playerId: string;
   name: string;
   avatar: string;
   level: number;
-  spent: number;
+  value: number;
   bio: string;
   balance: number;
 };
@@ -84,7 +82,7 @@ const BIOS = [
   'Ludo king of my gully 👑',
   'Sun collector ☀️',
   'Weekend warrior 🎮',
-  'Delhi | VIP grind',
+  'Delhi | rank grind',
   'Bas ek game aur…',
   'Jaipur ❤️ Rangoli Blocks addict',
   'Play hard, sleep less',
@@ -92,50 +90,68 @@ const BIOS = [
   '',
 ];
 
-/**
- * 某个周期此刻的虚拟玩家。period = day | week；since/length = 周期起点和长度（毫秒）。
- * 第一名大约在周期结束时到 topSpend（周榜 ×4），后面依次递减。
- */
-export function hypeBots(
-  h: Pick<HypeSettings, 'leaderboardBots' | 'leaderboardTopDay'>,
-  period: 'day' | 'week',
-  since: number,
-  length: number,
+/** 第一名最终能到多少（level = 关卡，score = 分数）。没列的闯关游戏用后台填的最高关。 */
+const TOP_VALUE: Record<string, { level?: number; score?: number }> = {
+  carrom: { level: 10 }, // 段位 1–12
+  shaadi: { level: 6 }, // 第一季 7 章
+  bhoot: { level: 25 }, // 30 关
+  chakka: { level: 51, score: 140 }, // 60 关；分数是一局的得分
+  rang: { level: 25 },
+  diya: { level: 25 },
+  match3: { level: 78 },
+  blocks: { score: 26_000 },
+};
+const DEFAULT_TOP_SCORE = 5_000;
+
+const DAY = 86_400_000;
+const START = Date.UTC(2026, 11, 22, 18, 30); // 印度时间 2026-12-23 0 点
+const GROW_DAYS = 45;
+
+/** 某款游戏此刻的虚拟玩家，按成绩从高到低。 */
+export function recordBots(
+  h: Pick<HypeSettings, 'recordBots' | 'recordTopLevel'>,
+  game: RecordGame,
   now: number,
-): HypeBot[] {
-  const n = Math.max(0, Math.min(8, h.leaderboardBots));
-  if (n === 0) return [];
-  const r = rng(Math.floor(since / 60_000) * 31 + (period === 'week' ? 7 : 3));
-  const top = h.leaderboardTopDay * (period === 'week' ? 4 : 1);
-  // 周期开头不是 0，晚上涨得快一点
-  const p = Math.min(1, Math.max(0, (now - since) / length));
-  const progress = 0.12 + 0.88 * Math.pow(p, 0.85);
-  const used = new Set<string>();
-  const bots: HypeBot[] = [];
-  for (let i = 0; i < n; i++) {
+): RecordBot[] {
+  const n = Math.max(0, Math.min(10, h.recordBots));
+  let seed = 17;
+  for (const ch of game.id) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) >>> 0;
+  const r = rng(seed);
+  for (let i = 0; i < 5; i++) r(); // 种子相近时前几个数也相近，跳过
+  const fixed = TOP_VALUE[game.id]?.[game.by];
+  const top =
+    game.by === 'score'
+      ? (fixed ?? DEFAULT_TOP_SCORE)
+      : fixed
+        ? Math.min(fixed, h.recordTopLevel)
+        : h.recordTopLevel * (0.7 + r() * 0.3);
+  const grow = Math.min(1, Math.max(0, (now - START) / (GROW_DAYS * DAY)));
+  const names = new Set<string>();
+  const ids = new Set<string>();
+  const bots: RecordBot[] = [];
+  while (bots.length < n) {
+    const i = bots.length;
     let base = '';
     do base = NAMES[Math.floor(r() * NAMES.length)]!;
-    while (used.has(base));
-    used.add(base);
-    const name = base + SUFFIX[Math.floor(r() * SUFFIX.length)]!;
-    const share = Math.max(0.08, 1 - i * 0.14 - r() * 0.08);
-    // 每人涨的节奏略不同，名次在周期内会有交替
-    const wobble = 1 + (r() - 0.5) * 0.16 * Math.sin(p * Math.PI * (2 + i));
-    const spent = Math.round((top * share * progress * wobble) / 100) * 100;
-    // 等级按 VIP 门槛从累计消耗推出来：累计 = 本周期最终消耗 × 1.5–12 倍（整个周期内不变，
-    // 而且总比本周期已消耗多），所以等级和榜上的消耗对得上
-    const lifetime = top * share * 1.1 * (1.5 + r() * 10.5);
+    while (names.has(base));
+    names.add(base);
+    let playerId = '';
+    do playerId = BOT_ID_PREFIX + String(Math.floor(r() * 100_000)).padStart(5, '0');
+    while (ids.has(playerId));
+    ids.add(playerId);
+    const share = Math.max(0.12, 1 - i * 0.1 - r() * 0.06);
+    // 每人起点不同，成绩只涨不跌
+    const start = 0.4 + r() * 0.25;
     bots.push({
-      playerId: BOT_ID_PREFIX + String(Math.floor(r() * 100_000)).padStart(5, '0'),
-      bio: BIOS[Math.floor(r() * BIOS.length)]!,
-      balance: Math.round((20_000 + r() * 2_500_000) / 100) * 100,
-      name,
+      playerId,
+      name: base + SUFFIX[Math.floor(r() * SUFFIX.length)]!,
       avatar: AVATARS[Math.floor(r() * AVATARS.length)]!,
-      // 每花 1000 阳光 10 经验（economy.xpPer1000 的默认值）
-      level: rankLevelFor(lifetime / 100),
-      spent: Math.max(100, spent),
+      // 军衔跟成绩大致对得上：2 到 7 级
+      level: Math.max(2, Math.min(7, Math.round(1 + share * 5 + r()))),
+      value: Math.max(1, Math.floor(top * share * (start + (1 - start) * grow))),
+      bio: BIOS[Math.floor(r() * BIOS.length)]!,
+      balance: Math.round((20_000 + r() * 400_000) / 100) * 100,
     });
-    if (bots.slice(0, -1).some((b) => b.playerId === bots[bots.length - 1]!.playerId)) bots.pop();
   }
-  return bots;
+  return bots.sort((a, b) => b.value - a.value);
 }

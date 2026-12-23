@@ -1,6 +1,5 @@
-import { BOT_ID_PREFIX, hypeBots, type HypeBot } from './hype';
 import { fixPlayerIds } from './player-id';
-import { getSetting, type HypeSettings } from './settings';
+import { getSetting } from './settings';
 import { generateKeyCode, hashKeyCode, normalizeKeyCode, uuid } from './crypto';
 import type { Env } from './env';
 import { ApiError, bad } from './errors';
@@ -162,7 +161,6 @@ type Cached = {
   rows: TopRow[];
   levels: Record<string, number | null>;
   rewards: number[];
-  hype: HypeSettings;
 };
 const cache = new WeakMap<D1Database, Map<Period, Cached>>();
 
@@ -180,15 +178,14 @@ async function loadTop(
   const rows = await topRows(db, since, since + periodLength(period), now);
   // 点名字能打开资料卡：每人都要有玩家 ID
   await fixPlayerIds(db, rows, (r) => r.user_id, now);
-  const [levels, table, hype] = await Promise.all([
+  const [levels, table] = await Promise.all([
     vipLevels(
       db,
       rows.map((r) => r.user_id),
     ),
     rewardTable(db),
-    getSetting(db, 'hype'),
   ]);
-  const out: Cached = { at: now, since, rows, levels, rewards: table[period], hype };
+  const out: Cached = { at: now, since, rows, levels, rewards: table[period] };
   byPeriod.set(period, out);
   return out;
 }
@@ -199,31 +196,16 @@ export async function getLeaderboard(
 ): Promise<Leaderboard> {
   const { period, now, userId } = opts;
   const t = await loadTop(db, period, now, opts.ttlSec * 1000);
-  const real = t.rows.map((r) => ({
+  const top = t.rows.slice(0, TOP_N).map((r, i) => ({
+    rank: i + 1,
     playerId: r.code,
     name: r.nickname,
     avatar: r.avatar,
     level: t.levels[r.user_id] ?? null,
     spent: Number(r.spent),
     isMe: !!userId && r.user_id === userId,
+    reward: t.rewards[i] ?? 0,
   }));
-  // 人气展示（后台开关）：混入虚拟玩家，只影响显示；结算和发奖只看真实账本
-  const hype = t.hype;
-  const bots = hype.leaderboard
-    ? hypeBots(hype, period, t.since, periodLength(period), now).map((b) => ({
-        playerId: b.playerId,
-        name: b.name,
-        avatar: b.avatar,
-        level: b.level,
-        spent: b.spent,
-        isMe: false,
-      }))
-    : [];
-  const top = [...real, ...bots]
-    .sort((a, b) => b.spent - a.spent)
-    .slice(0, TOP_N)
-    .map((e, i) => ({ rank: i + 1, ...e, reward: t.rewards[i] ?? 0 }));
-  const botsAbove = (spent: number) => bots.filter((b) => b.spent > spent).length;
 
   let me: Leaderboard['me'] = null;
   if (userId) {
@@ -241,7 +223,7 @@ export async function getLeaderboard(
         .first<{ mine: number | null; above: number; registered: number }>();
       if (r?.registered) {
         const spent = Number(r.mine ?? 0);
-        me = { rank: spent > 0 ? Number(r.above) + 1 + botsAbove(spent) : null, spent };
+        me = { rank: spent > 0 ? Number(r.above) + 1 : null, spent };
       }
     }
   }
@@ -254,25 +236,6 @@ export async function getLeaderboard(
     top,
     me,
   };
-}
-
-/** 资料卡用：按 ID 找当前日榜/周榜里的虚拟玩家（排行榜人气关着时找不到）。 */
-export async function findHypeBot(
-  db: D1Database,
-  playerId: string,
-  now: number,
-): Promise<HypeBot | null> {
-  if (!playerId.startsWith(BOT_ID_PREFIX)) return null;
-  const hype = await getSetting(db, 'hype');
-  if (!hype.leaderboard) return null;
-  for (const period of PERIODS) {
-    const since = periodStart(period, now);
-    const bot = hypeBots(hype, period, since, periodLength(period), now).find(
-      (b) => b.playerId === playerId,
-    );
-    if (bot) return bot;
-  }
-  return null;
 }
 
 // ---------- 结算发奖 ----------
