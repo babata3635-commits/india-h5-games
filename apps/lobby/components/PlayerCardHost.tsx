@@ -55,7 +55,7 @@ function PlayerCardModal({ playerId, onClose }: { playerId: string; onClose: () 
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose} role="dialog" aria-modal="true">
       <div data-testid="player-card" className="relative w-full max-w-sm overflow-hidden rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1d2f60] via-[#142250] to-[#0f1a38] p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-[#ffc93c]/15 blur-3xl" />
-        <button onClick={onClose} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#7183ad] hover:text-white">×</button>
+        <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15 text-xl font-black leading-none text-white shadow-lg active:scale-95">×</button>
         {err && <p className="py-10 text-center text-sm font-bold text-[#ff7a9a]">{err}</p>}
         {!card && !err && <div className="h-48 animate-pulse rounded-2xl bg-[#1e3160]" />}
         {card && (

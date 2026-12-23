@@ -27,7 +27,7 @@ export function Avatar({ code, level, avatar, size = 40 }: { code: string; level
     </span>
   );
   // 注册账号带 VIP 头像框；游客是普通头像
-  return level == null ? face(size) : <VipAvatar level={level} size={size} title={`VIP ${level}`}>{face("100%")}</VipAvatar>;
+  return level == null ? face(size) : <VipAvatar level={level} size={size}>{face("100%")}</VipAvatar>;
 }
 
 /** 送阳光弹窗：输入数量 → 确认 → 直接赠送。rules 来自 GET /v1/friends 的 transfer。 */
@@ -70,7 +70,7 @@ export function GiftModal({ friend, friendName, rules, onClose }: {
   return (
     <div className="fixed inset-0 z-[70] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={() => onClose(false)}>
       <div data-testid="gift-modal" className="relative w-full max-w-md rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1c2c58] to-[#0f1a38] p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#7183ad] hover:text-white">×</button>
+        <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15 text-xl font-black leading-none text-white shadow-lg active:scale-95">×</button>
         <div className="flex items-center gap-3">
           <Avatar code={friend.code} level={friend.level} avatar={friend.avatar} />
           <h2 className="text-lg font-black text-white">{tx.giftTitle(friendName)}</h2>

@@ -62,7 +62,7 @@ export default function OutOfSunModal({ info, onClose }: { info: OutOfSunInfo; o
   return (
     <div className="fixed inset-0 z-[70] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={() => onClose(false)}>
       <div role="dialog" aria-modal="true" aria-label={T.title} data-testid="out-of-sun" className="relative w-full max-w-md rounded-t-3xl border border-[#4a3770] bg-gradient-to-b from-[#241634] to-[#120d19] p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-4 top-3 text-2xl text-[#756b88] hover:text-white">×</button>
+        <button onClick={() => onClose(false)} aria-label="Close" className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15 text-xl font-black leading-none text-white shadow-lg active:scale-95">×</button>
         <h2 className="text-xl font-black text-white">{T.title}</h2>
         <p className="mt-1 text-sm text-[#cbbfe0]">{T.need} <b className="text-[#ffd76a]"><SunMark /> {fmt(info.fee)}</b></p>
         <div className="mt-4 grid grid-cols-2 gap-3 text-center">

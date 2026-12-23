@@ -42,7 +42,7 @@ export default function RedeemModal({ onClose, need }: { onClose: (redeemed: boo
   return (
     <div className="fixed inset-0 z-[60] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={close}>
       <div data-testid="redeem-modal" className="relative w-full max-w-md rounded-t-3xl border border-[#3d5c98] bg-gradient-to-b from-[#1c2c58] to-[#0f1a38] p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <button onClick={close} aria-label="Close" data-testid="redeem-close" className="absolute right-4 top-3 text-2xl text-[#7183ad] hover:text-white">×</button>
+        <button onClick={close} aria-label="Close" data-testid="redeem-close" className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15 text-xl font-black leading-none text-white shadow-lg active:scale-95">×</button>
         <div className="text-4xl">🎁</div>
         <h2 className="mt-2 text-xl font-black text-white">{t("redeemTitle")}</h2>
         {need && <p data-testid="redeem-need" className="mt-3 rounded-xl border border-[#ffc93c]/40 bg-[#ffc93c]/10 p-3 text-xs font-bold leading-5 text-[#ffc93c]"><SunText text={(NEED[lang] ?? NEED.en)((ITEM_LABEL[lang] ?? ITEM_LABEL.en)[need.item], need.price.toLocaleString("en-IN"), need.balance.toLocaleString("en-IN"))} /></p>}

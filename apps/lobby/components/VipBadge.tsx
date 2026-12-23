@@ -4,6 +4,14 @@
 // 质感做法：多段金属渐变 + 外缘斜面（亮上暗下）+ 内圈反向斜面 + 釉面芯 + 顶部高光 + 投影；宝石档加切面。
 // 动效从 VIP3 开始：扫光；VIP5 起呼吸光；VIP7 起光芒旋转；VIP9 起闪星；VIP10 火焰日冕。系统"减少动态"时静止。
 import { useId, type ReactNode } from "react";
+import { rankOf } from "@khelo/sun-vip";
+import { useI18n } from "@/lib/i18n";
+
+/** 军衔称呼（Soldier … Emperor / सिपाही …）：玩家看到的一律是称呼，不显示 "VIP n"。 */
+export function useRankName() {
+  const { lang } = useI18n();
+  return (level: number) => rankOf(level)[lang === "hi" ? "hi" : "en"];
+}
 
 type Shape = "coin" | "hex" | "shield" | "crest" | "gem" | "sun";
 
@@ -156,6 +164,7 @@ function Sparkles() {
  * VIP 等级徽章。size 是像素边长；label=true 时在下方加铭牌（大图用）。
  */
 export function VipBadge({ level, size = 28, label = false, mini = false, className = "", title }: { level: number; size?: number; label?: boolean; /** 小尺寸（头像角标）：只画主体和数字，去掉光芒/翅膀/皇冠等装饰 */ mini?: boolean; className?: string; title?: string }) {
+  const rankName = useRankName();
   const lv = clampLevel(level);
   const L0 = VIP_LOOKS[lv]!;
   const L: VipLook = mini ? { ...L0, rays: false, wings: false, crown: false, laurel: false, ribbon: false } : L0;
@@ -171,7 +180,7 @@ export function VipBadge({ level, size = 28, label = false, mini = false, classN
       width={size}
       height={size}
       role="img"
-      aria-label={title ?? `VIP ${lv}`}
+      aria-label={title ?? rankName(lv)}
       className={`vip-badge ${lv >= 5 ? "vip-glow" : ""} ${className}`}
       style={{ overflow: "visible", ["--vip-glow" as string]: L.glow ?? li }}
     >
@@ -255,7 +264,7 @@ export function VipBadge({ level, size = 28, label = false, mini = false, classN
       {label && (
         <g>
           <rect x="13.5" y="52.5" width="37" height="11.5" rx="5.75" fill={lv === 10 ? "#0A0702" : L.edge} stroke={`url(#${id("m")})`} strokeWidth="1.2" />
-          <text x={CX} y="61.3" textAnchor="middle" fontFamily='"Baloo 2", system-ui, sans-serif' fontWeight="800" fontSize={lv === 10 ? 6.3 : 8.2} fill={`url(#${id("d")})`} letterSpacing={lv === 10 ? 0.2 : 0.5}>{lv === 10 ? "SUN KING" : "VIP"}</text>
+          <text x={CX} y="61.3" textAnchor="middle" fontFamily='"Baloo 2", system-ui, sans-serif' fontWeight="800" fontSize={8.2} fill={`url(#${id("d")})`} letterSpacing={0.5}>{`LV ${lv}`}</text>
         </g>
       )}
     </svg>
@@ -266,6 +275,7 @@ export function VipBadge({ level, size = 28, label = false, mini = false, classN
  * 名字旁的等级标签："VIP7"。金属渐变底 + 深色金属描边；VIP3 起扫光，VIP7 起带小皇冠，VIP10 黑底暗金字。
  */
 export function VipTag({ level, height = 16, className = "", icon = true }: { level: number; height?: number; className?: string; /** 标签左边放当前等级的徽章图标（用户要求），默认开 */ icon?: boolean }) {
+  const rankName = useRankName();
   const lv = clampLevel(level);
   if (icon) {
     return (
@@ -283,7 +293,8 @@ export function VipTag({ level, height = 16, className = "", icon = true }: { le
   return (
     <span
       role="img"
-      aria-label={`VIP ${lv}`}
+      aria-label={rankName(lv)}
+      data-testid="rank-tag"
       className={`relative inline-flex shrink-0 items-center overflow-hidden whitespace-nowrap rounded-full font-black leading-none ${lv >= 5 ? "vip-glow" : ""} ${className}`}
       style={{
         height,
@@ -301,7 +312,7 @@ export function VipTag({ level, height = 16, className = "", icon = true }: { le
       }}
     >
       {lv >= 7 && <span aria-hidden style={{ fontSize: fs * 0.9, marginRight: 2, textShadow: "none" }}>👑</span>}
-      VIP{lv}
+      {rankName(lv)}
       {lv >= 3 && <span aria-hidden className="vip-tag-sheen pointer-events-none absolute inset-y-0 w-1/3" />}
     </span>
   );

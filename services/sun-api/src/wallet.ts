@@ -137,7 +137,7 @@ export async function redeemKey(
          FROM keys k JOIN users u ON u.id = ?1
          WHERE k.redemption_id = ?2 AND k.owner_user_id IS NULL AND ?3 > 0 AND k.amount * ?3 / 100 > 0`,
       )
-      .bind(userId, redemptionId, bonusPct, `VIP${vip?.level ?? 0} +${bonusPct}%`, now),
+      .bind(userId, redemptionId, bonusPct, `${vip?.key ?? 'rank'} +${bonusPct}%`, now),
   ]);
 
   const credited = mark?.results[0]?.amount;

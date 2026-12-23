@@ -216,7 +216,7 @@ export function redeemKey(raw: string): RedeemResult {
   const vip = getVip();
   addSun(res.amount, { type: "redeem", note: `Drama key ${key}` });
   const vipBonus = vip ? vipRedeemBonus(vip.level, res.amount) : 0;
-  if (vip && vipBonus > 0) addSun(vipBonus, { type: "welcome", note: `VIP${vip.level} +${vip.redeemBonusPct}%` });
+  if (vip && vipBonus > 0) addSun(vipBonus, { type: "welcome", note: `Rank ${vip.level} +${vip.redeemBonusPct}%` });
   return { ...res, vipBonus };
 }
 
