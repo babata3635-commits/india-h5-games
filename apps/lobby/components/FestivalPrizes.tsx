@@ -13,6 +13,8 @@ const TEXT = {
     mine: "My prizes", back: "Back", empty: "No prizes yet.", retry: "Try again", error: "Something went wrong. Try again.",
     pending: "Tell us where to send it", submitted: "Details received. We will send it soon.", shipped: "Sent", rejected: "Not approved",
     tracking: "Tracking", add: "Add delivery details", edit: "Edit details", form: "Delivery details",
+    dPending: "Tell us which account to top up", dSubmitted: "Details received. We will top it up soon.", dShipped: "Done", code: "Code", dAdd: "Add account details", dForm: "Account details",
+    account: "Account ID, phone number or email to top up", remark: "Note (optional), e.g. Jio prepaid", badAccount: "Please enter the account, phone number or email.", badRemark: "The note is too long.", dSaved: "Saved. We will top it up soon.",
     name: "Full name", phone: "Phone number", line1: "House no., street", line2: "Area, landmark (optional)", city: "City", state: "State", pin: "PIN code",
     save: "Save", saving: "Saving…", saved: "Saved. We will send your prize soon.", locked: "This prize can no longer be changed.",
     bad: { name: "Please enter your full name.", phone: "Please enter a valid phone number.", line1: "Please enter your address.", line2: "The second address line is too long.", city: "Please enter your city.", state: "Please enter your state.", pin: "Please enter a valid PIN code." },
@@ -22,6 +24,8 @@ const TEXT = {
     mine: "मेरे इनाम", back: "वापस", empty: "अभी कोई इनाम नहीं।", retry: "फिर कोशिश करें", error: "कुछ गड़बड़ हुई। फिर कोशिश करें।",
     pending: "बताएँ कि इसे कहाँ भेजना है", submitted: "जानकारी मिल गई। हम इसे जल्द भेजेंगे।", shipped: "भेज दिया गया", rejected: "मंज़ूर नहीं हुआ",
     tracking: "ट्रैकिंग", add: "डिलीवरी की जानकारी भरें", edit: "जानकारी बदलें", form: "डिलीवरी की जानकारी",
+    dPending: "बताएँ कि किस अकाउंट पर रिचार्ज करना है", dSubmitted: "जानकारी मिल गई। हम जल्द रिचार्ज करेंगे।", dShipped: "हो गया", code: "कोड", dAdd: "अकाउंट की जानकारी भरें", dForm: "अकाउंट की जानकारी",
+    account: "रिचार्ज के लिए अकाउंट ID, फ़ोन नंबर या ईमेल", remark: "नोट (वैकल्पिक), जैसे Jio प्रीपेड", badAccount: "अकाउंट, फ़ोन नंबर या ईमेल लिखें।", badRemark: "नोट बहुत लंबा है।", dSaved: "सेव हो गया। हम जल्द रिचार्ज करेंगे।",
     name: "पूरा नाम", phone: "फ़ोन नंबर", line1: "मकान नं., गली", line2: "इलाक़ा, लैंडमार्क (वैकल्पिक)", city: "शहर", state: "राज्य", pin: "पिन कोड",
     save: "सेव करें", saving: "सेव हो रहा है…", saved: "सेव हो गया। हम आपका इनाम जल्द भेजेंगे।", locked: "यह इनाम अब बदला नहीं जा सकता।",
     bad: { name: "अपना पूरा नाम लिखें।", phone: "सही फ़ोन नंबर लिखें।", line1: "अपना पता लिखें।", line2: "पते की दूसरी लाइन बहुत लंबी है।", city: "अपना शहर लिखें।", state: "अपना राज्य लिखें।", pin: "सही पिन कोड लिखें।" },
@@ -58,6 +62,55 @@ export function Gift({ className = "" }: { className?: string }) {
 
 const INPUT = "mt-1 w-full rounded-xl border border-white/20 bg-black/35 px-3 py-2.5 text-base text-white outline-none placeholder:text-white/30 focus:border-[#ffc93c]";
 const GOLD = "rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-8 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px] disabled:opacity-60";
+
+/** 线上奖品（会员、话费）：只要一个充值账号和一句可选备注。 */
+function AccountForm({ claim, tx, hi, onDone }: { claim: FestivalClaim; tx: Tx; hi: boolean; onDone: (saved: boolean) => void }) {
+  const ui = useUI();
+  const v = useRef({ account: claim.name ?? "", remark: claim.line1 ?? "" });
+  const [bad, setBad] = useState<"account" | "remark" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (busy) return;
+    const t = (s: string) => s.replace(/\s+/g, " ").trim();
+    const a = t(v.current.account), r = t(v.current.remark);
+    const wrong = a.length < 3 || a.length > 120 ? "account" : r.length > 120 ? "remark" : null;
+    setBad(wrong);
+    if (wrong) return;
+    setBusy(true);
+    try {
+      const res = await submitAddress(claim.id, { account: a, remark: r });
+      if (res.ok) { ui.toast(tx.dSaved); onDone(true); }
+      else { ui.toast(tx.locked); onDone(false); }
+    } catch {
+      ui.toast(tx.error);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form data-testid="festival-account" className="mt-3" onSubmit={(e) => { e.preventDefault(); void save(); }} noValidate>
+      <div className="flex items-center gap-3 rounded-2xl bg-black/25 px-3 py-2.5">
+        <Gift className="h-10 w-10 shrink-0" />
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-[#d7c8ff]">{tx.dForm}</div>
+          <div className="truncate font-extrabold text-[#ffe58a]">{(hi ? claim.prizeHi : claim.prizeEn) || claim.prizeEn}</div>
+        </div>
+      </div>
+      {(["account", "remark"] as const).map((k) => (
+        <label key={k} className="mt-3 block text-xs font-bold text-[#d7c8ff]">
+          {tx[k]}
+          <SafeInput name={k} data-testid={`festival-addr-${k}`} initial={v.current[k]} onText={(s) => { v.current[k] = s; }} autoComplete="off" autoCapitalize="none" aria-invalid={bad === k}
+            className={`${INPUT} ${bad === k ? "border-[#ff6b86]" : ""}`} />
+        </label>
+      ))}
+      {bad && <p role="alert" data-testid="festival-addr-error" className="mt-2 text-sm font-bold text-[#ff9db5]">{bad === "account" ? tx.badAccount : tx.badRemark}</p>}
+      <p className="mt-3 text-[11px] leading-relaxed text-[#b9c3e6]">{tx.privacyPre}<Link href="/privacy" target="_blank" className="font-bold underline">{tx.privacy}</Link>{tx.privacyPost}</p>
+      <div className="mt-3 text-center">
+        <button type="submit" disabled={busy} data-testid="festival-addr-save" className={GOLD}><span className="text-base font-black">{busy ? tx.saving : tx.save}</span></button>
+      </div>
+    </form>
+  );
+}
 
 function AddressForm({ claim, tx, hi, onDone }: { claim: FestivalClaim; tx: Tx; hi: boolean; onDone: (saved: boolean) => void }) {
   const ui = useUI();
@@ -113,13 +166,13 @@ function AddressForm({ claim, tx, hi, onDone }: { claim: FestivalClaim; tx: Tx; 
  * 「我的奖品」：列表，点一条填或改收货信息。
  * focus：刚砸中的那一条，直接打开表单（列表还没拉回来时用它先顶上）。
  */
-export default function FestivalPrizes({ focus, onBack }: { focus?: { id: string; prizeEn: string; prizeHi: string } | null; onBack?: () => void }) {
+export default function FestivalPrizes({ focus, onBack }: { focus?: { id: string; prizeEn: string; prizeHi: string; kind?: "item" | "digital" } | null; onBack?: () => void }) {
   const { lang } = useI18n();
   const hi = lang === "hi";
   const tx = hi ? TEXT.hi : TEXT.en;
   const [items, setItems] = useState<FestivalClaim[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const [editing, setEditing] = useState<FestivalClaim | null>(focus ? { id: focus.id, prizeEn: focus.prizeEn, prizeHi: focus.prizeHi, status: "pending", at: Date.now() } : null);
+  const [editing, setEditing] = useState<FestivalClaim | null>(focus ? { id: focus.id, kind: focus.kind ?? "item", prizeEn: focus.prizeEn, prizeHi: focus.prizeHi, status: "pending", at: Date.now() } : null);
   const load = useCallback(() => {
     setFailed(false);
     fetchClaims().then(setItems, () => setFailed(true));
@@ -132,7 +185,9 @@ export default function FestivalPrizes({ focus, onBack }: { focus?: { id: string
         {back && <button type="button" onClick={back} data-testid="festival-claims-back" className="rounded-full border border-white/25 px-3 py-1 text-xs font-bold text-white"><span>‹ {tx.back}</span></button>}
         <h3 className="text-base font-extrabold text-white">{tx.mine}</h3>
       </div>
-      {editing ? (
+      {editing?.kind === "digital" ? (
+        <AccountForm key={editing.id} claim={editing} tx={tx} hi={hi} onDone={() => { setEditing(null); load(); }} />
+      ) : editing ? (
         <AddressForm key={editing.id} claim={editing} tx={tx} hi={hi} onDone={() => { setEditing(null); load(); }} />
       ) : failed ? (
         <div className="py-10 text-center"><button onClick={load} className="rounded-full border border-[#ffc93c]/60 px-5 py-2 font-bold text-[#ffc93c]"><span>{tx.retry}</span></button></div>
@@ -148,16 +203,16 @@ export default function FestivalPrizes({ focus, onBack }: { focus?: { id: string
                 <Gift className="h-10 w-10 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-extrabold text-[#ffe58a]">{(hi ? c.prizeHi : c.prizeEn) || c.prizeEn}</div>
-                  <div className={`text-xs font-bold ${c.status === "shipped" ? "text-[#7dff9a]" : c.status === "rejected" ? "text-[#ff9db5]" : "text-[#d7c8ff]"}`}>{tx[c.status]}</div>
+                  <div className={`text-xs font-bold ${c.status === "shipped" ? "text-[#7dff9a]" : c.status === "rejected" ? "text-[#ff9db5]" : "text-[#d7c8ff]"}`}>{c.kind === "digital" && c.status !== "rejected" ? { pending: tx.dPending, submitted: tx.dSubmitted, shipped: tx.dShipped }[c.status] : tx[c.status]}</div>
                 </div>
               </div>
-              {c.status === "shipped" && c.tracking && <p className="mt-2 break-all text-xs text-white">{tx.tracking}: <b>{c.tracking}</b></p>}
+              {c.status === "shipped" && c.tracking && <p className="mt-2 break-all text-xs text-white">{c.kind === "digital" ? tx.code : tx.tracking}: <b>{c.tracking}</b></p>}
               {c.status === "rejected" && c.note && <p className="mt-2 text-xs text-white">{c.note}</p>}
               {c.status === "submitted" && <p className="mt-2 text-xs leading-relaxed text-[#b9c3e6]">{[c.name, c.phone, c.line1, c.line2, c.city, c.state, c.pin].filter(Boolean).join(", ")}</p>}
               {(c.status === "pending" || c.status === "submitted") && (
                 <button type="button" onClick={() => setEditing(c)} data-testid="festival-claim-edit"
                   className={c.status === "pending" ? "mt-2.5 w-full rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] py-2.5 font-black text-[#4a2500] shadow-[0_3px_0_#a85a00]" : "mt-2 rounded-full border border-[#ffc93c]/60 px-4 py-1.5 font-bold text-[#ffe58a]"}>
-                  <span className={c.status === "pending" ? "text-sm font-black" : "text-xs font-bold"}>{c.status === "pending" ? tx.add : tx.edit}</span>
+                  <span className={c.status === "pending" ? "text-sm font-black" : "text-xs font-bold"}>{c.status === "pending" ? (c.kind === "digital" ? tx.dAdd : tx.add) : tx.edit}</span>
                 </button>
               )}
             </li>

@@ -108,7 +108,6 @@ import {
   festivalState,
   festivalStats,
   myClaims,
-  parseAddress,
   publicFestival,
   submitClaim,
 } from './festival';
@@ -725,8 +724,7 @@ export function createApp() {
     const now = Date.now();
     const userId = c.get('userId');
     await enforce(c.env.DB, `festival-claim:user:${userId}`, 20, 600, now);
-    const a = parseAddress(await body(c));
-    return c.json(await submitClaim(c.env, userId, c.req.param('id'), a, now));
+    return c.json(await submitClaim(c.env, userId, c.req.param('id'), await body(c), now));
   });
 
   // ---------- 开局（收开局费：先阳光桶，后钱包） ----------

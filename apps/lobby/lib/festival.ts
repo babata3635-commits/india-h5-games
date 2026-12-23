@@ -6,7 +6,7 @@ import { usePromo } from "@/lib/promo";
 import { SERVER_WALLET, currentToken, publishWallet, refreshWallet, setServerBalance, sunApi } from "@/lib/server-wallet";
 import { deviceDigest } from "@/lib/tasks";
 
-export type FestivalPrize = { id: string; nameEn: string; nameHi: string; kind: "sun" | "item"; amount: number; pct?: number; big: boolean };
+export type FestivalPrize = { id: string; nameEn: string; nameHi: string; kind: "sun" | "item" | "digital"; amount: number; pct?: number; big: boolean };
 export type FestivalState =
   | { active: false; phase?: string; /** 等填地址的实物奖 */ pendingClaims?: number; /** 还没完结（或刚发货）的实物奖，>0 时活动关了入口也留着 */ openClaims?: number }
   | {
@@ -20,8 +20,9 @@ export type DrawResult =
   | { ok: false; reason: "sign_up" | "no_hammer" | "limit" | "device" | "busy" };
 
 export type ClaimAddress = { name: string; phone: string; line1: string; line2: string; city: string; state: string; pin: string };
+/** kind = digital（会员、话费等线上奖品）时只填充值账号：name 是账号，line1 是玩家备注 */
 export type FestivalClaim = Partial<ClaimAddress> & {
-  id: string; prizeEn: string; prizeHi: string; status: "pending" | "submitted" | "shipped" | "rejected";
+  id: string; kind?: "item" | "digital" | null; prizeEn: string; prizeHi: string; status: "pending" | "submitted" | "shipped" | "rejected";
   tracking?: string | null; note?: string | null; at: number;
 };
 
@@ -77,7 +78,7 @@ export async function fetchClaims(): Promise<FestivalClaim[]> {
 }
 
 /** 填或改收货信息。发货、拒绝之后服务端不让再改（ok:false）。 */
-export async function submitAddress(id: string, a: ClaimAddress): Promise<{ ok: boolean; status: string }> {
+export async function submitAddress(id: string, a: ClaimAddress | { account: string; remark: string }): Promise<{ ok: boolean; status: string }> {
   const r = await sunApi<{ ok: boolean; status: string }>("POST", `/festival/claims/${encodeURIComponent(id)}/address`, a);
   void refreshFestival();
   return r;

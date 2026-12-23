@@ -234,7 +234,8 @@ async function claims(page: Page, first: object[]) {
   await page.route('**/v1/festival/claims/*/address', (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
     st.sent = r.request().postDataJSON();
-    st.items = st.items.map((c) => ({ ...c, ...st.sent, status: 'submitted' }));
+    const id = r.request().url().split('/').at(-2);
+    st.items = st.items.map((c) => (c.id === id ? { ...c, ...st.sent, status: 'submitted' } : c));
     return r.fulfill({ headers: CORS, json: { ok: true, status: 'submitted' } });
   });
   return st;
@@ -312,4 +313,42 @@ test('印地语：实物和表单都是印地语', async ({ page }) => {
   await expect(page.getByTestId('festival-claim')).toContainText('सनी सॉफ्ट टॉय');
   await page.getByTestId('festival-claim-edit').click();
   await expect(page.getByTestId('festival-address')).toContainText('पिन कोड');
+});
+
+test('线上奖品（会员、话费）：只填充值账号，发放后看到兑换码', async ({ page }) => {
+  const card = { ...TOY, id: 'prime', nameEn: 'Prime 1 month', kind: 'digital' };
+  const st = await claims(page, [
+    { ...CLAIM, kind: 'digital', prizeEn: card.nameEn },
+    {
+      ...CLAIM,
+      id: 'c9',
+      kind: 'digital',
+      prizeEn: 'Gift code',
+      status: 'shipped',
+      tracking: 'CODE-1234',
+    },
+  ]);
+  await open(page, {
+    festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
+    state: { ...STATE, hammers: 1, prizes: [...PRIZES, card] },
+    draw: { ok: true, prize: card, claimId: 'c1', balance: 1, hammers: 0, drawn: 1, perDay: 3 },
+  });
+  await page.getByTestId('festival-entry').click();
+  await page.getByTestId('festival-egg').click();
+  await expect(page.getByTestId('festival-prize')).toContainText('Prime 1 month');
+  await expect(page.getByTestId('festival-fill')).toHaveText('Add account details');
+  await page.getByTestId('festival-fill').click();
+  // 不问地址，只有账号和备注
+  await expect(page.getByTestId('festival-address')).toHaveCount(0);
+  const form = page.getByTestId('festival-account');
+  await expect(form.locator('input')).toHaveCount(2);
+  await page.getByTestId('festival-addr-save').click();
+  await expect(page.getByTestId('festival-addr-error')).toBeVisible();
+  expect(st.sent).toBeNull();
+  await page.getByTestId('festival-addr-account').fill('9876543210');
+  await page.getByTestId('festival-addr-remark').fill('Jio prepaid');
+  await page.getByTestId('festival-addr-save').click();
+  await expect(page.getByTestId('festival-claim')).toHaveCount(2);
+  expect(st.sent).toEqual({ account: '9876543210', remark: 'Jio prepaid' });
+  await expect(page.getByTestId('festival-claims')).toContainText('CODE-1234');
 });

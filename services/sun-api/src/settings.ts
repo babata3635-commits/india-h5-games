@@ -112,7 +112,8 @@ export interface FestivalPrize {
   nameEn: string;
   nameHi: string;
   /** sun = 阳光，当场进钱包；item = 实物，中奖后玩家填收货信息，后台发货（amount 固定 0，必须设库存） */
-  kind: 'sun' | 'item';
+  /** sun 阳光（自动进钱包）；item 实物（填收货地址）；digital 线上奖品，如会员、话费（只填要充值的账号） */
+  kind: 'sun' | 'item' | 'digital';
   amount: number;
   /** 概率（百分比，最多两位小数）。所有奖加起来必须是 100 */
   pct: number;
@@ -560,13 +561,14 @@ function parsePrizes(list: unknown): FestivalPrize[] {
     if (!id || seen.has(id)) throw bad(`${at}.id must be unique (letters, digits, - or _)`);
     seen.add(id);
     const kind = x.kind === undefined ? 'sun' : x.kind;
-    if (kind !== 'sun' && kind !== 'item') throw bad(`${at}.kind must be sun or item`);
+    if (kind !== 'sun' && kind !== 'item' && kind !== 'digital')
+      throw bad(`${at}.kind must be sun, item or digital`);
     const stock = intIn(x.stock ?? 0, `${at}.stock`, 0, 100_000_000);
-    // 实物必须限量：不限量的实物等于可以无限中
-    if (kind === 'item' && stock < 1)
+    // 实物、线上奖品必须限量：不限量等于可以无限中
+    if (kind !== 'sun' && stock < 1)
       throw bad(`${at}.stock: a physical prize needs a stock of 1 or more`);
     const nameEn = text('nameEn');
-    if (kind === 'item' && !nameEn) throw bad(`${at}.nameEn: a physical prize needs a name`);
+    if (kind !== 'sun' && !nameEn) throw bad(`${at}.nameEn: a physical prize needs a name`);
     const pct = x.pct;
     // 0.07 * 100 在浮点里不是整 7，所以留一点误差
     if (
@@ -579,8 +581,8 @@ function parsePrizes(list: unknown): FestivalPrize[] {
       id,
       nameEn,
       nameHi: text('nameHi'),
-      kind: kind as 'sun' | 'item',
-      amount: kind === 'item' ? 0 : intIn(x.amount, `${at}.amount`, 1, 100_000_000),
+      kind: kind as 'sun' | 'item' | 'digital',
+      amount: kind !== 'sun' ? 0 : intIn(x.amount, `${at}.amount`, 1, 100_000_000),
       pct: Math.round(pct * 100) / 100,
       stock,
       big: boolOf(x.big ?? false, `${at}.big`),

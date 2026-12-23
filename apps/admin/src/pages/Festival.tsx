@@ -9,7 +9,7 @@ interface Prize {
   id: string;
   nameEn: string;
   nameHi: string;
-  kind: 'sun' | 'item';
+  kind: 'sun' | 'item' | 'digital';
   amount: number;
   pct: number;
   stock: number;
@@ -298,8 +298,9 @@ export function FestivalSettings({ conn }: PageProps) {
             概率加起来必须正好 100%。库存 0 =
             不限量，至少留一个不限量的奖：限量奖出完、或当天预算用完后，
             玩家拿到的是不限量里金额最小的那个（保底奖）。玩家在活动页能看到每个奖的概率。
-            类型选「实物」的奖不发阳光：玩家中奖后在活动页填收货信息，你在下面「实物发放」里看到后发货。实物必须填库存（至少
-            1），出完就不会再中。
+            类型选「实物」的奖不发阳光：玩家中奖后在活动页填收货信息，你在下面「奖品发放」里看到后发货。
+            类型选「线上奖品」（会员月卡、话费充值等）时，玩家只填要充值的账号或手机号，你充值后标记已发放，也可以把兑换码填进去给玩家看。
+            这两种都必须填库存（至少 1），出完就不会再中。
           </p>
           <div className="scroll">
             <table className="fest-prizes">
@@ -348,19 +349,27 @@ export function FestivalSettings({ conn }: PageProps) {
                         onChange={(e) =>
                           prize(
                             i,
-                            e.target.value === 'item'
-                              ? { kind: 'item', amount: 0, stock: Math.max(1, p.stock), big: true }
+                            e.target.value === 'item' || e.target.value === 'digital'
+                              ? {
+                                  kind: e.target.value,
+                                  amount: 0,
+                                  stock: Math.max(1, p.stock),
+                                  big: true,
+                                }
                               : { kind: 'sun', amount: p.amount || 10_000 },
                           )
                         }
                       >
                         <option value="sun">阳光</option>
                         <option value="item">实物</option>
+                        <option value="digital">线上奖品</option>
                       </select>
                     </td>
                     <td>
-                      {p.kind === 'item' ? (
-                        <span className="muted small">填地址后发货</span>
+                      {p.kind !== 'sun' ? (
+                        <span className="muted small">
+                          {p.kind === 'item' ? '填地址后发货' : '填账号后充值'}
+                        </span>
                       ) : (
                         <input
                           inputMode="numeric"
@@ -488,6 +497,8 @@ export function FestivalSettings({ conn }: PageProps) {
 
 interface Claim {
   id: string;
+  /** item 实物；digital 线上奖品（name = 充值账号，line1 = 玩家备注） */
+  kind?: string | null;
   playerId: string | null;
   nickname: string | null;
   eventId: string;
@@ -506,9 +517,9 @@ interface Claim {
   submittedAt: number | null;
 }
 const CLAIM_STATUS = {
-  pending: '等玩家填地址',
-  submitted: '待发货',
-  shipped: '已发货',
+  pending: '等玩家填信息',
+  submitted: '待发放',
+  shipped: '已发放',
   rejected: '已拒绝',
 };
 export const addressLine = (c: Pick<Claim, 'line1' | 'line2' | 'city' | 'state' | 'pin'>) =>
@@ -543,6 +554,7 @@ function Claims({ conn }: PageProps) {
       fmtTime(c.at),
       c.playerId ?? '',
       c.prizeEn,
+      c.kind === 'digital' ? '线上' : '实物',
       CLAIM_STATUS[c.status],
       c.name ?? '',
       c.phone ?? '',
@@ -553,7 +565,18 @@ function Claims({ conn }: PageProps) {
     download(
       'festival-prizes.csv',
       toCsv([
-        ['中奖时间', '玩家 ID', '奖品', '状态', '收货人', '电话', '地址', '快递单号', '备注'],
+        [
+          '中奖时间',
+          '玩家 ID',
+          '奖品',
+          '类型',
+          '状态',
+          '收货人或充值账号',
+          '电话',
+          '地址或玩家备注',
+          '快递单号或兑换码',
+          '备注',
+        ],
         ...rows,
       ]),
     );
@@ -561,10 +584,12 @@ function Claims({ conn }: PageProps) {
   const n = load.data?.counts;
   return (
     <section className="card">
-      <h2>实物发放</h2>
+      <h2>奖品发放（实物和线上奖品）</h2>
       <p className="muted small">
         中奖记录绑定玩家账号，不能转给别人。玩家联系客服时报玩家 ID，在这里就能核对。
-        「拒绝」时请在备注里写原因，玩家在活动页能看到备注和快递单号。收货信息只有这里能看到，玩家注销账号后会被清空。
+        「拒绝」时请在备注里写原因，玩家在活动页能看到备注和快递单号。线上奖品如果发的是兑换码，
+        把兑换码填在「快递单号 /
+        兑换码」里再标记已发放，玩家就能看到。收货信息和充值账号只有这里能看到，玩家注销账号后会被清空。
       </p>
       <div className="row">
         {(['submitted', 'pending', 'shipped', 'rejected', ''] as const).map((k) => (
@@ -587,7 +612,7 @@ function Claims({ conn }: PageProps) {
       </div>
       <Status {...load} />
       {load.error && (
-        <p className="muted small">如果提示找不到表，说明线上还没建实物奖的表（迁移 0031）。</p>
+        <p className="muted small">如果提示找不到表，说明线上还没建奖品发放的表（迁移 0031）。</p>
       )}
       {load.data && !load.data.items.length && <p className="muted">这一栏现在是空的。</p>}
       {!!load.data?.items.length && (
@@ -599,8 +624,8 @@ function Claims({ conn }: PageProps) {
                 <th>玩家 ID</th>
                 <th>奖品</th>
                 <th>状态</th>
-                <th>收货人 / 电话 / 地址</th>
-                <th>快递单号</th>
+                <th>收货信息 / 充值账号</th>
+                <th>快递单号 / 兑换码</th>
                 <th>备注（玩家可见）</th>
                 <th />
               </tr>
@@ -613,10 +638,18 @@ function Claims({ conn }: PageProps) {
                     {c.playerId ?? '—'}
                     {c.nickname ? <div className="muted small">{c.nickname}</div> : null}
                   </td>
-                  <td>{c.prizeEn}</td>
+                  <td>
+                    {c.prizeEn}
+                    <div className="muted small">{c.kind === 'digital' ? '线上奖品' : '实物'}</div>
+                  </td>
                   <td>{CLAIM_STATUS[c.status]}</td>
                   <td className="clip">
-                    {c.name ? (
+                    {c.name && c.kind === 'digital' ? (
+                      <>
+                        <div>账号：{c.name}</div>
+                        {c.line1 ? <div className="muted small">{c.line1}</div> : null}
+                      </>
+                    ) : c.name ? (
                       <>
                         <div>
                           {c.name} · {c.phone}
@@ -652,7 +685,7 @@ function Claims({ conn }: PageProps) {
                         disabled={!c.name}
                         onClick={() => void act(c, 'shipped')}
                       >
-                        标记已发货
+                        标记已发放
                       </button>
                     )}{' '}
                     {c.status !== 'rejected' && c.status !== 'shipped' && (
@@ -662,7 +695,7 @@ function Claims({ conn }: PageProps) {
                     )}
                     {(c.status === 'shipped' || c.status === 'rejected') && !!c.name && (
                       <button type="button" onClick={() => void act(c, 'submitted')}>
-                        退回待发货
+                        退回待发放
                       </button>
                     )}
                   </td>

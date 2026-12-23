@@ -21,7 +21,7 @@ const TEXT = {
     how: (n: number, m: number, v: number) => `Finish ${n} game${n === 1 ? "" : "s"}${v > 0 ? ` or watch ${v} video${v === 1 ? "" : "s"}` : ""} to get 1 hammer. Up to ${m} a day.`,
     device: "Another account on this phone already played today.", busy: "Please try again.", error: "Something went wrong. Try again.", retry: "Try again",
     test: "Test mode: only test accounts can see this",
-    mine: "My prizes", addAddress: "Add delivery details", later: "Later", itemHint: "We will send it to you. Tell us where.",
+    mine: "My prizes", addAddress: "Add delivery details", addAccount: "Add account details", later: "Later", itemHint: "We will send it to you. Tell us where.", digitalHint: "Tell us which account or number to top up.",
   },
   hi: {
     close: "बंद करें", tap: "अंडा फोड़ने के लिए टैप करें!", hammers: (n: number) => `${n} हथौड़ा`,
@@ -31,7 +31,7 @@ const TEXT = {
     how: (n: number, m: number, v: number) => `${n} गेम पूरा करें${v > 0 ? ` या ${v} वीडियो देखें` : ""}, 1 हथौड़ा पाएँ। रोज़ ज़्यादा से ज़्यादा ${m}।`,
     device: "इस फ़ोन पर आज दूसरा अकाउंट खेल चुका है।", busy: "फिर कोशिश करें।", error: "कुछ गड़बड़ हुई। फिर कोशिश करें।", retry: "फिर कोशिश करें",
     test: "टेस्ट मोड: सिर्फ़ टेस्ट अकाउंट को दिखता है",
-    mine: "मेरे इनाम", addAddress: "डिलीवरी की जानकारी भरें", later: "बाद में", itemHint: "हम इसे आपके पास भेजेंगे। बताएँ कहाँ।",
+    mine: "मेरे इनाम", addAddress: "डिलीवरी की जानकारी भरें", addAccount: "अकाउंट की जानकारी भरें", later: "बाद में", itemHint: "हम इसे आपके पास भेजेंगे। बताएँ कहाँ।", digitalHint: "बताएँ कि किस अकाउंट या नंबर पर रिचार्ज करना है।",
   },
 };
 function useTx() {
@@ -147,7 +147,7 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
   // 中了实物时的领奖记录；view = claims 时弹窗换成「我的奖品」
   const [claimId, setClaimId] = useState<string | null>(null);
   const [view, setView] = useState<"egg" | "claims">("egg");
-  const [focus, setFocus] = useState<{ id: string; prizeEn: string; prizeHi: string } | null>(null);
+  const [focus, setFocus] = useState<{ id: string; prizeEn: string; prizeHi: string; kind: "item" | "digital" } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const busy = useRef(false);
   useBackClose(true, onClose);
@@ -172,7 +172,7 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
       const [r] = await Promise.all([drawFestival(), new Promise((ok) => setTimeout(ok, 640))]);
       if (r.ok) {
         setPrize(r.prize);
-        setClaimId(r.prize.kind === "item" ? (r.claimId ?? null) : null);
+        setClaimId(r.prize.kind !== "sun" ? (r.claimId ?? null) : null);
         setStage("open");
       } else {
         setStage("idle");
@@ -188,7 +188,7 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
   };
   const reset = () => { setPrize(null); setClaimId(null); setStage("idle"); };
   const openClaims = (f: typeof focus = null) => { setFocus(f); setView("claims"); };
-  const fillNow = () => { if (prize && claimId) { openClaims({ id: claimId, prizeEn: prize.nameEn, prizeHi: prize.nameHi }); reset(); } };
+  const fillNow = () => { if (prize && claimId) { openClaims({ id: claimId, prizeEn: prize.nameEn, prizeHi: prize.nameHi, kind: prize.kind === "digital" ? "digital" : "item" }); reset(); } };
   // 活动已经结束（或关了），但我还有实物奖没完结：弹窗里只有「我的奖品」
   const onlyClaims = !!s && !s.active && (s.openClaims ?? 0) > 0;
 
@@ -261,7 +261,7 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
                   </div>
                   <div data-testid="festival-prize" className="fz-pop absolute left-1/2 top-[34px] w-max max-w-[300px] -translate-x-1/2 text-center">
                     <div className="text-xs font-extrabold uppercase tracking-widest text-[#ffe58a]">{tx.won}</div>
-                    {prize.kind === "item" ? (
+                    {prize.kind !== "sun" ? (
                       <>
                         <Gift className="mx-auto mt-1 h-[64px] w-[64px] drop-shadow-[0_4px_14px_rgba(255,201,60,.8)]" />
                         <div className="mt-1 max-w-[280px] whitespace-normal text-[26px] font-black leading-tight text-white" style={{ fontFamily: '"Baloo 2",system-ui,sans-serif', textShadow: "0 3px 0 #b35c00,0 0 22px rgba(255,201,60,.9)" }}>{name(prize)}</div>
@@ -281,10 +281,10 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
 
             {/* 状态和按钮 */}
             <div className="relative z-10 mt-1 text-center" data-testid="festival-status">
-              {stage === "open" && prize?.kind === "item" && claimId ? (
+              {stage === "open" && prize && prize.kind !== "sun" && claimId ? (
                 <>
-                  <p className="text-sm font-bold text-white">{tx.itemHint}</p>
-                  <button onClick={fillNow} data-testid="festival-fill" className="mt-2 rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-7 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px]"><span className="text-base font-black">{tx.addAddress}</span></button>
+                  <p className="text-sm font-bold text-white">{prize.kind === "digital" ? tx.digitalHint : tx.itemHint}</p>
+                  <button onClick={fillNow} data-testid="festival-fill" className="mt-2 rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-7 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px]"><span className="text-base font-black">{prize.kind === "digital" ? tx.addAccount : tx.addAddress}</span></button>
                   <div><button onClick={live.hammers > 0 ? reset : onClose} data-testid="festival-next" className="mt-2 px-4 py-1.5 text-[#d7c8ff] underline"><span className="text-sm font-bold">{live.hammers > 0 ? `${tx.again} (${live.hammers})` : tx.later}</span></button></div>
                 </>
               ) : stage === "open" ? (
@@ -322,7 +322,7 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
               <ul className="mt-2 space-y-1.5">
                 {live.prizes.map((p) => (
                   <li key={p.id} className="flex items-center gap-2">
-                    {p.kind === "item" ? <Gift className="h-[1.1em] w-[1.1em] shrink-0" /> : <SunMark className="text-[#ffc93c]" />}
+                    {p.kind !== "sun" ? <Gift className="h-[1.1em] w-[1.1em] shrink-0" /> : <SunMark className="text-[#ffc93c]" />}
                     <span className={`min-w-0 flex-1 truncate ${p.big ? "font-extrabold text-[#ffe58a]" : ""}`}>{name(p)}</span>
                     <span className="shrink-0 tabular-nums text-[#b9c3e6]">{p.pct}%</span>
                   </li>

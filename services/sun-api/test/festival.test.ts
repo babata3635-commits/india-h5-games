@@ -485,6 +485,43 @@ describe('实物奖', () => {
     expect((await state(g)).json).toMatchObject({ pendingClaims: 0, openClaims: 1 });
   });
 
+  it('线上奖品（会员、话费）：只填充值账号，后台填兑换码后玩家看得到', async () => {
+    const card = { ...item('prime', 100, 2), nameEn: 'Prime 1 month', kind: 'digital' };
+    expect((await put({ prizes: [{ ...card, stock: 0 }, sun('small', 5000, 0)] })).status).toBe(
+      400,
+    );
+    await put({ freeHammers: 1, prizes: [card, sun('small', 5000, 0)] });
+    const g = await registered();
+    const before = (await t.call('GET', '/wallet', { token: g.token })).json.balance;
+    const r = await draw(g);
+    expect(r.json).toMatchObject({ ok: true, prize: { kind: 'digital', amount: 0 } });
+    const id = r.json.claimId as string;
+    expect((await t.call('GET', '/wallet', { token: g.token })).json.balance).toBe(before);
+    // 不用地址，只要账号；太短不收
+    expect((await fill(g, id, { account: 'a' })).status).toBe(400);
+    expect((await fill(g, id, { account: ' 98765 43210 ', remark: 'Jio' })).json.ok).toBe(true);
+    const mine = (await t.call('GET', '/festival/claims', { token: g.token })).json.items[0];
+    expect(mine).toMatchObject({
+      kind: 'digital',
+      status: 'submitted',
+      name: '98765 43210',
+      line1: 'Jio',
+    });
+    const list = (await t.call('GET', '/admin/festival/claims?status=submitted', { token: ADMIN }))
+      .json;
+    expect(list.items[0]).toMatchObject({ id, kind: 'digital', name: '98765 43210' });
+    await t.call('PUT', `/admin/festival/claims/${id}`, {
+      token: ADMIN,
+      body: { status: 'shipped', tracking: 'CODE-1234' },
+    });
+    expect(
+      (await t.call('GET', '/festival/claims', { token: g.token })).json.items[0],
+    ).toMatchObject({
+      status: 'shipped',
+      tracking: 'CODE-1234',
+    });
+  });
+
   it('连点时实物也只出一个', async () => {
     await put({
       freeHammers: 1,

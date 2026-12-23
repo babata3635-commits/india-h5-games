@@ -66,7 +66,7 @@ export async function publicFestival(db: D1Database, now: number) {
   const phase = phaseOf(s, now);
   // testers：有测试账号时让大厅去问一下 /v1/festival（只有测试账号会拿到 active）
   // 活动结束（或关掉）后，中了实物的人还要回来填收货信息、看发货状态：奖池里有实物时也让大厅问一下
-  const hasItems = phase !== 'soon' && s.prizes.some((p) => p.kind === 'item');
+  const hasItems = phase !== 'soon' && s.prizes.some((p) => p.kind !== 'sun');
   if (phase !== 'live') return { active: false, testers: s.testIds.length > 0 || hasItems };
   return {
     active: true,
@@ -245,9 +245,9 @@ async function writeDraw(
         guard ? s.dailyBudget : 0,
         ref,
       ),
-    ...(prize.kind === 'item'
+    ...(prize.kind !== 'sun'
       ? [
-          // 实物：不动钱包，写一条绑定账号的领取记录，等玩家填收货信息
+          // 实物、线上奖品：不动钱包，写一条绑定账号的领取记录，等玩家填收货信息
           db
             .prepare(
               `INSERT INTO festival_claims (id, event_id, user_id, prize_id, prize_en, prize_hi, created_at, updated_at)
@@ -320,7 +320,7 @@ export async function festivalDraw(env: Env, userId: string, now: number) {
       big: prize.big,
     },
     /** 实物奖：领取记录的编号，接着用它填收货信息 */
-    claimId: prize.kind === 'item' ? done.id : null,
+    claimId: prize.kind !== 'sun' ? done.id : null,
     balance,
     hammers: Math.max(0, earned - seq),
     drawn: seq,
@@ -359,7 +359,7 @@ async function openClaims(db: D1Database, userId: string) {
   }
 }
 
-const CLAIM_COLS = `id, event_id AS eventId, prize_id AS prizeId, prize_en AS prizeEn, prize_hi AS prizeHi, status,
+const CLAIM_COLS = `id, (SELECT d.kind FROM festival_draws d WHERE d.id = festival_claims.id) AS kind, event_id AS eventId, prize_id AS prizeId, prize_en AS prizeEn, prize_hi AS prizeHi, status,
   name, phone, line1, line2, city, state, pin, tracking, note, created_at AS at, submitted_at AS submittedAt`;
 
 /** GET /v1/festival/claims：我中过的实物奖（活动结束后也能看、能填）。 */
@@ -406,14 +406,43 @@ export function parseAddress(b: Record<string, unknown>): ClaimAddress {
   };
 }
 
-/** POST /v1/festival/claims/:id/address：填或改收货信息。发货、拒绝之后不能再改。 */
+/**
+ * 线上奖品（会员、话费）只要一个充值账号：account 存在 name 列，备注存在 line1 列，其余留空。
+ * 这样不用给表加列，后台列表、注销清空都和实物走同一套。
+ */
+export function parseAccount(b: Record<string, unknown>): ClaimAddress {
+  const text = (k: string, min: number, max: number) => {
+    const v = typeof b[k] === 'string' ? (b[k] as string).replace(/\s+/g, ' ').trim() : '';
+    if (v.length < min || v.length > max)
+      throw new ApiError('BAD_REQUEST', `${k} must be ${min} to ${max} characters`);
+    return v;
+  };
+  return {
+    name: text('account', 3, 120),
+    phone: '',
+    line1: text('remark', 0, 120),
+    line2: '',
+    city: '',
+    state: '',
+    pin: '',
+  };
+}
+
+/** POST /v1/festival/claims/:id/address：填或改收货信息（线上奖品填充值账号）。发货、拒绝之后不能再改。 */
 export async function submitClaim(
   env: Env,
   userId: string,
   claimId: string,
-  a: ClaimAddress,
+  b: Record<string, unknown>,
   now: number,
 ) {
+  const kind = await env.DB.prepare(
+    `SELECT d.kind FROM festival_claims f JOIN festival_draws d ON d.id = f.id WHERE f.id = ? AND f.user_id = ?`,
+  )
+    .bind(claimId, userId)
+    .first<{ kind: string }>();
+  if (!kind) throw new ApiError('NOT_FOUND', 'unknown prize');
+  const a = kind.kind === 'digital' ? parseAccount(b) : parseAddress(b);
   const r = await env.DB.prepare(
     `UPDATE festival_claims SET name = ?3, phone = ?4, line1 = ?5, line2 = ?6, city = ?7, state = ?8, pin = ?9,
             status = 'submitted', submitted_at = ?10, updated_at = ?10
@@ -438,7 +467,7 @@ export async function adminClaims(env: Env, status: string | undefined, limit: n
   const ok = ['pending', 'submitted', 'shipped', 'rejected'];
   const filter = status && ok.includes(status) ? status : null;
   const r = await env.DB.prepare(
-    `SELECT f.id, f.user_id AS userId, c.code AS playerId, p.nickname, f.event_id AS eventId, f.prize_id AS prizeId,
+    `SELECT f.id, (SELECT d.kind FROM festival_draws d WHERE d.id = f.id) AS kind, f.user_id AS userId, c.code AS playerId, p.nickname, f.event_id AS eventId, f.prize_id AS prizeId,
             f.prize_en AS prizeEn, f.status, f.name, f.phone, f.line1, f.line2, f.city, f.state, f.pin,
             f.tracking, f.note, f.created_at AS at, f.submitted_at AS submittedAt, f.updated_at AS updatedAt
      FROM festival_claims f LEFT JOIN profiles p ON p.user_id = f.user_id

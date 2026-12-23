@@ -109,3 +109,12 @@
 
 - `GET /v1/admin/festival/claims?status=&limit=` → `{ items, counts }`（带玩家 ID、昵称）
 - `PUT /v1/admin/festival/claims/:id`，body `{ status?: "shipped" | "rejected" | "submitted", tracking?, note? }`。没有地址的不能标记发货。
+
+### 线上奖品（`kind = "digital"`，会员月卡、话费充值等）
+
+和实物走同一张表、同一套状态和接口，不需要新迁移，区别只有玩家填的内容：
+
+- 规则同实物：必须限量、要有名字、不进钱包、绑定账号。
+- `POST /v1/festival/claims/:id/address` 的 body 换成 `{ account, remark? }`（account 3–120 字，remark 最多 120 字）。服务端按这条记录对应的 `festival_draws.kind` 决定按哪种格式校验。
+- 存储：`account` 存在 `name` 列，`remark` 存在 `line1` 列，其余地址列为空。领奖记录接口多返回一项 `kind`（`item` 或 `digital`，取自 `festival_draws.kind`）。
+- 后台发放后把状态改成 `shipped`；`tracking` 可以填兑换码，玩家在「我的奖品」里看得到。
