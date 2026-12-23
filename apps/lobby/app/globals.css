@@ -83,3 +83,16 @@ h1,h2,h3,.k24-title { font-family:"Sun Mark","Baloo 2","Noto Sans","Noto Sans De
 @keyframes k24-sun-blink { 0%,94%,100% { transform:none; } 97% { transform:scaleY(.1); } }
 @keyframes k24-cloud-cta { 0%,80%,100% { transform:none; } 86% { transform:scale(1.07) rotate(-2deg); } 93% { transform:scale(1.03) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .k24-cloud,.k24-sun-peek,.k24-sun-rays,.k24-sun-eyes,.k24-cloud-cta { animation:none; } }
+
+/* 圣诞装饰（lib/xmas.ts 按日期给 html 加 data-xmas）。平时全部隐藏 */
+html:not([data-xmas]) .xmas-only { display:none !important; }
+.xmas-flake { animation:xmas-fall linear infinite; }
+.xmas-glow { opacity:.2; animation:xmas-glow 2.4s ease-in-out infinite; }
+.xmas-bauble { animation:xmas-bauble 2.4s ease-in-out infinite; }
+.xmas-glow-1 { animation-delay:-.8s; } .xmas-glow-2 { animation-delay:-1.6s; }
+.xmas-swing { animation:xmas-swing 3.4s ease-in-out infinite; }
+@keyframes xmas-fall { from { transform:translate3d(0,0,0); } 50% { transform:translate3d(18px,55vh,0); } to { transform:translate3d(-8px,110vh,0); } }
+@keyframes xmas-glow { 0%,100% { opacity:.12; } 50% { opacity:.5; } }
+@keyframes xmas-bauble { 0%,100% { opacity:1; } 50% { opacity:.65; } }
+@keyframes xmas-swing { 0%,100% { transform:rotate(-7deg); } 50% { transform:rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { .xmas-flake { display:none; } .xmas-glow,.xmas-bauble,.xmas-swing { animation:none; } }

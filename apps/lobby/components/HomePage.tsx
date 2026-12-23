@@ -6,6 +6,7 @@ import { forShell } from "@/lib/app-shell";
 import { useInApp } from "@/lib/use-in-app";
 import GameCard, { CardBadges, GameCover } from "@/components/GameCard";
 import InstallCloud from "@/components/InstallCloud";
+import { Snowfall, XmasLights } from "@/components/Xmas";
 import HeroBanner from "@/components/HeroBanner";
 import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
 import ScrollRow from "@/components/ScrollRow";
@@ -107,6 +108,8 @@ export default function Home() {
   }
 
   return (
+    <>
+    <div className="relative"><XmasLights /></div>
     <main className="mx-auto max-w-7xl px-3 pb-16 pt-3 sm:px-6 sm:pt-6">
       {!query && <HeroBanner />}
 
@@ -173,6 +176,8 @@ export default function Home() {
         </section>
       )}
       <InstallCloud />
+      <Snowfall />
     </main>
+    </>
   );
 }
