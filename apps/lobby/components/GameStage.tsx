@@ -49,31 +49,15 @@ function useTheater() {
   return [theater, () => setTheater((v) => !v)] as const;
 }
 
-// 全屏时的悬浮球：可拖动，点一下退出全屏。只在手机端显示（手机全屏时顶栏收起）；不显示余额（12-22 用户要求）
-function FloatBall({ onExit, label }: { onExit: () => void; label: string }) {
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
-  const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
-  useEffect(() => {
-    if (pos === null) setPos({ x: window.innerWidth - 50, y: window.innerHeight - 96 });
-  }, [pos]);
-  const onDown = (e: React.PointerEvent) => {
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = { dx: e.clientX - (pos?.x || 0), dy: e.clientY - (pos?.y || 0), moved: false };
-  };
-  const onMove = (e: React.PointerEvent) => {
-    if (!drag.current) return;
-    const dx = Math.abs(e.clientX - (pos?.x || 0)), dy = Math.abs(e.clientY - (pos?.y || 0));
-    if (dx > 4 || dy > 4) drag.current.moved = true;
-    setPos({ x: Math.min(window.innerWidth - 48, Math.max(8, e.clientX - drag.current.dx)), y: Math.min(window.innerHeight - 48, Math.max(8, e.clientY - drag.current.dy)) });
-  };
-  const onUp = () => {
-    if (drag.current && !drag.current.moved) onExit();
-    drag.current = null;
-  };
-  if (!pos) return null;
+// 手机全屏时最顶上的窄条，只放退出按钮。单独占一条、不盖在游戏上：
+// 放在画面里（原来的悬浮球）玩的时候容易误按（12-22 用户反馈）
+function ExitBar({ onExit, label }: { onExit: () => void; label: string }) {
   return (
-    <div role="button" aria-label={label} data-testid="exit-fullscreen" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} className="fixed z-[90] grid h-10 w-10 touch-none place-items-center rounded-full border border-white/35 bg-black/45 text-white/90 md:hidden" style={{ left: pos.x, top: pos.y }} title={label}>
-      <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+    <div className="flex h-7 shrink-0 items-center justify-end px-1.5 md:hidden">
+      <button type="button" onClick={onExit} data-testid="exit-fullscreen" className="flex h-7 items-center gap-1.5 rounded-full px-3 text-[#c2cce2]">
+        <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+        <span className="text-[11px] font-bold leading-none">{label}</span>
+      </button>
     </div>
   );
 }
@@ -290,8 +274,9 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
         {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
         <div id="k24-stage" className={`k24-stage-box mt-1 rounded-3xl border border-[#253a68] bg-[#0f1a38] p-2 sm:mt-3 sm:p-4 ${full ? "flex h-[100dvh] flex-col max-md:!m-0 max-md:!rounded-none max-md:!border-0 max-md:!p-0 max-md:!pt-[env(safe-area-inset-top)]" : ""} ${immersive ? "fixed inset-0 z-[55] !m-0 !rounded-none !border-0" : ""}`}>
+          {full && <ExitBar onExit={exitFull} label={t("exitFullScreen")} />}
           <div className={`mb-2 flex items-center justify-between gap-2 sm:mb-3 ${full ? "shrink-0 px-1 max-md:hidden" : ""}`}>
-            {/* 手机全屏时这一行整行收起，把高度全给游戏（否则 iPhone 上游戏左右留缝），用悬浮球退出 */}
+            {/* 手机全屏时这一行整行收起，换成一条窄的退出条，把高度让给游戏（否则 iPhone 上游戏左右留缝） */}
             {/* 返回主页；手机端这一行是：返回 · 挂屏广告 · 玩法说明（搜索、Theater、全屏只在电脑端） */}
             <Link href={href("/")} aria-label={t("backHome")} data-testid="stage-home" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1e3160] text-base font-black text-[#ffc93c] hover:bg-[#243a6e] md:flex md:w-auto md:gap-1 md:px-3 md:text-xs">←<span className="hidden md:inline">{t("backHome")}</span></Link>
             <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8a9bc4] ${bannerOn ? "hidden md:inline" : "mr-auto"}`}>Live stage</span>
@@ -334,8 +319,6 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
           </div>
           {panelOn && <MoreGamesPanel games={moreGames} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}
           </div>
-          {/* 要放在 k24-stage 里面：真全屏时浏览器只显示这个框里的内容 */}
-          {full && <FloatBall onExit={exitFull} label={t("exitFullScreen")} />}
         </div>
       </div>
       {/* 玩法说明从游戏框顶栏挪到游戏下面（第一次进游戏仍会自动弹出） */}

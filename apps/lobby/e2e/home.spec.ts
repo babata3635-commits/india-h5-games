@@ -103,12 +103,15 @@ test('mobile game page: top-right button goes full screen and covers the ad bar'
   await page.getByTestId('stage-fullscreen').click();
   await expect(page.getByTestId('fullscreen-tip')).toHaveCount(0);
   await expect(page.getByTestId('ad-banner')).toHaveCount(0);
-  // 全屏时顶栏收起，游戏框铺满整个屏幕，靠悬浮球退出
+  // 全屏时顶栏换成一条窄的退出条，下面全是游戏，退出按钮不盖在游戏上
   await expect(page.getByTestId('stage-fullscreen')).toBeHidden();
   const box = (await page.getByTestId('game-frame').boundingBox())!;
   const view = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
   expect(Math.abs(box.width - view.w)).toBeLessThan(2);
-  expect(Math.abs(box.height - view.h)).toBeLessThan(2);
+  expect(Math.abs(box.y + box.height - view.h)).toBeLessThan(2);
+  const exit = (await page.getByTestId('exit-fullscreen').boundingBox())!;
+  expect(exit.y + exit.height).toBeLessThanOrEqual(box.y + 1);
+  expect(box.y).toBeLessThan(40);
   // 退出全屏后广告横幅回来
   await page.getByTestId('exit-fullscreen').click();
   await expect(page.getByTestId('ad-banner')).toBeVisible();
