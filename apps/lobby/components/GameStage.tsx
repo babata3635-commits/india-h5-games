@@ -269,7 +269,7 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
 html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-behavior:none}
 .k24-theater .k24-stage-box{border-radius:0!important;border-left:none!important;border-right:none!important}
 `}</style>
-      <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-0 pb-4 sm:px-6">
+      <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-0 pb-4 sm:px-6 lg:px-0">
         {/* 自研游戏在游戏里通过阳光 SDK 花 Sun，不显示站外道具栏。
             接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
         {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
@@ -279,7 +279,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             {/* 全屏时这一行整行收起，换成一条窄的退出条，把高度让给游戏（否则 iPhone 上游戏左右留缝） */}
             {/* 返回主页；手机端这一行是：返回 · 挂屏广告 · 玩法说明（搜索、Theater、全屏只在电脑端） */}
             <Link href={href("/")} aria-label={t("backHome")} data-testid="stage-home" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1e3160] text-base font-black text-[#ffc93c] hover:bg-[#243a6e] md:flex md:w-auto md:gap-1 md:px-3 md:text-xs">←<span className="hidden md:inline">{t("backHome")}</span></Link>
-            <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8a9bc4] ${bannerOn ? "hidden md:inline" : "mr-auto"}`}>Live stage</span>
+            <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8a9bc4] ${bannerOn ? "hidden md:inline lg:mr-auto" : "mr-auto"}`}>Live stage</span>
             {bannerOn && <ScreenAd slides={barSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="bar" testId="ad-banner" onClose={closeAds} className={`min-w-0 flex-1 md:max-w-[440px] ${sideOn ? "lg:hidden" : ""}`} />}
             <div className="flex shrink-0 items-center gap-2">
               {guest && mode === "time" && !gated && left !== null && left > 0 && left <= 120 && (() => {
@@ -322,7 +322,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
         </div>
       </div>
       {/* 玩法说明从游戏框顶栏挪到游戏下面（第一次进游戏仍会自动弹出） */}
-      {guided && <div className="mx-auto flex w-full max-w-6xl justify-end px-3 sm:px-6"><HowToButton onClick={() => setHowto(true)} /></div>}
+      {guided && <div className="mx-auto flex w-full max-w-6xl justify-end px-3 sm:px-6 lg:px-0"><HowToButton onClick={() => setHowto(true)} /></div>}
       {ad && promo?.ads.enabled && <PopupAd cfg={promo.ads} onClose={closeAd} />}
     </>
   );

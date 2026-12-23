@@ -10,7 +10,7 @@ import HeroBanner from "@/components/HeroBanner";
 import { HypeTicker, OnlineBadge, PlayingBadge } from "@/components/HypeBits";
 import ScrollRow from "@/components/ScrollRow";
 import { MobileRecordEntry } from "@/components/RecordBoardSlots";
-import { TaskHallEntry } from "@/components/TaskHall";
+import { TaskHallChip, TaskHallEntry } from "@/components/TaskHall";
 import { TASK_HALL, RECORD_BOARD } from "@/lib/features";
 import { useI18n } from "@/lib/i18n";
 import { recordPlay } from "@/lib/store";
@@ -48,7 +48,7 @@ function RankCard({ game, rank }: { game: GameDefinition; rank: number }) {
   const { lang, cat, href } = useI18n();
   const title = lang === "hi" ? game.hindiTitle : game.title;
   return (
-    <Link href={href(`/game/${game.slug}`)} onClick={() => recordPlay({ slug: game.slug, title: game.title, thumb: game.thumb })} className="group relative block w-[222px] shrink-0 snap-start pl-[50px] sm:w-[260px]">
+    <Link href={href(`/game/${game.slug}`)} onClick={() => recordPlay({ slug: game.slug, title: game.title, thumb: game.thumb })} className="group relative block w-[222px] shrink-0 snap-start pl-[50px] sm:w-[260px] xl:w-0 xl:flex-1">
       <span className="relative block overflow-hidden rounded-2xl ring-1 ring-white/10 shadow-[0_10px_30px_rgba(0,0,0,.45)]">
         <GameCover game={game} className="aspect-[4/3]" eager />
         <CardBadges game={game} className="absolute right-2 top-2" end />
@@ -111,9 +111,9 @@ export default function Home() {
       {!query && <HeroBanner />}
 
       {/* 任务大厅（只在接了 sun-api 时显示，见 lib/features.ts）和记录榜：手机上同一行各一半，点开弹窗；
-          电脑上记录榜在横幅右侧，这里只剩任务大厅整条 */}
+          电脑上这一行不显示：记录榜在横幅右侧，任务大厅缩成分类条右边的按钮 */}
       {!query && (TASK_HALL || RECORD_BOARD) && (
-        <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2.5 lg:block" data-testid="home-entries">
+        <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2.5 lg:hidden" data-testid="home-entries">
           {TASK_HALL && <TaskHallEntry />}
           {RECORD_BOARD && <MobileRecordEntry />}
         </div>
@@ -121,14 +121,15 @@ export default function Home() {
       {!query && <HypeTicker />}
 
       {/* 分类：吸顶，随时切换 */}
-      <nav id="games" aria-label="Categories" style={{ top: headerH, scrollMarginTop: headerH }} className="sticky z-30 -mx-3 mt-3 bg-[#0c1530]/80 px-3 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6">
-        <div className="hide-scrollbar flex gap-2 overflow-x-auto">
+      <nav id="games" aria-label="Categories" style={{ top: headerH, scrollMarginTop: headerH }} className="sticky z-30 -mx-3 mt-3 bg-[#0c1530]/80 px-3 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:flex lg:items-center lg:gap-4">
+        <div className="hide-scrollbar flex gap-2 overflow-x-auto lg:min-w-0 lg:gap-1.5 xl:gap-2 lg:flex-1 lg:pb-1">
           {categories.filter((c) => !(inApp && c === "Prediction")).map((c) => (
-            <button key={c} onClick={() => pick(c)} aria-pressed={category === c} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition-colors ${category === c ? "k24-candy !text-xs" : "bg-[#172850] text-[#b5c1de] ring-1 ring-[#2f4a82] hover:text-white"}`}>
+            <button key={c} onClick={() => pick(c)} aria-pressed={category === c} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition-colors lg:px-3 lg:text-[13px] xl:px-3.5 ${category === c ? "k24-candy !text-xs lg:!text-[13px]" : "bg-[#172850] text-[#b5c1de] ring-1 ring-[#2f4a82] hover:text-white"}`}>
               <CatIcon name={c} />{cat(c)}
             </button>
           ))}
         </div>
+        {TASK_HALL && <TaskHallChip />}
       </nav>
 
       {browsing ? (
