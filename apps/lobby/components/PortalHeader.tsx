@@ -85,7 +85,6 @@ export default function PortalHeader() {
   const langRef = useOutsideClose(langOpen, () => setLangOpen(false));
   const [langOpenM, setLangOpenM] = useState(false);
   const langRefM = useOutsideClose(langOpenM, () => setLangOpenM(false));
-  const current = LANGS.find((l) => l.id === lang) || LANGS[0];
   // 游戏页手机端不要搜索那一行（游戏框上方放广告栏），把位置让给游戏
   const onGamePage = /^(\/hi)?\/game\//.test(usePathname() || "");
   const [pop, setPop] = useState(0); // 点了几次太阳标志（每次换 key 重新播放动画）
@@ -107,7 +106,8 @@ export default function PortalHeader() {
     const setOpen = desk ? setLangOpen : setLangOpenM;
     return (
       <div ref={desk ? langRef : langRefM} className="relative">
-        <button onClick={() => setOpen((o) => !o)} className="shrink-0 whitespace-nowrap rounded-full border border-[#2f4a82] px-2.5 py-1.5 text-xs font-bold text-[#dbe3f4] lg:px-3 lg:py-2 lg:text-[13px]" aria-label="Language"><span className="hidden sm:inline">🌐 </span>{current.short}</button>
+        {/* 固定显示 EN，不随当前语言变（12-23 用户要求）；菜单里照样标出当前语言 */}
+        <button onClick={() => setOpen((o) => !o)} className="shrink-0 whitespace-nowrap rounded-full border border-[#2f4a82] px-2.5 py-1.5 text-xs font-bold text-[#dbe3f4] lg:px-3 lg:py-2 lg:text-[13px]" aria-label="Language"><span className="hidden sm:inline">🌐 </span>EN</button>
         {open && (
           <div className={`absolute ${desk ? "right-0" : "left-0"} mt-2 w-44 overflow-hidden rounded-xl border border-[#2f4a82] bg-[#14234a] shadow-2xl`}>
             {LANGS.map((l) => (

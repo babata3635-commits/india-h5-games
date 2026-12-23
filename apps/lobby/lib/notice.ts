@@ -29,6 +29,21 @@ export function noticeAt(cfg: { intervalSec: number; items: Pick<Notice, "holdSe
   return null;
 }
 
+/** 离下一次变化（出现、换条、消失）还有多少毫秒 */
+export function noticeNext(cfg: { intervalSec: number; items: Pick<Notice, "holdSec">[] }, now: number, alone: boolean): number {
+  const gap = alone ? 0 : cfg.intervalSec * 1000;
+  const total = cfg.items.reduce((n, x) => n + gap + x.holdSec * 1000, 0);
+  if (total <= 0) return 60_000;
+  let left = now % total;
+  for (const x of cfg.items) {
+    for (const part of [gap, x.holdSec * 1000]) {
+      if (left < part) return part - left;
+      left -= part;
+    }
+  }
+  return 1000;
+}
+
 /** 按语言取文字；这种语言没填就用另一种 */
 export const pickLang = (lang: string, en: string, hi: string) => (lang === "hi" ? hi || en : en || hi);
 
@@ -93,19 +108,27 @@ export const useNoticeConfig = (where: keyof Both): NoticeConfig => useSyncExter
 export type Playing = { notice: Notice; since: number };
 const NONE: Notice[] = [];
 
-/** 现在该放哪条（null = 间隔，或没有通知）。没有通知时不走计时器。ready = 可以开始放了。 */
+/** 现在该放哪条（null = 间隔，或没有通知）。只在要出现、换条、消失的那一刻才更新，平时不占用游戏的时间。ready = 可以开始放了。 */
 export function usePlaying(cfg: NoticeConfig, alone: boolean, ready = true): Playing | null {
   const items = cfg.enabled ? cfg.items : NONE;
   const [now, setNow] = useState(0);
   const [cut, setCut] = useState<{ key: string; since: number; until: number } | null>(null);
   const on = ready && items.length > 0;
+  const intervalSec = cfg.enabled ? cfg.intervalSec : 0;
+  const cutUntil = cut?.until ?? 0;
 
   useEffect(() => {
     if (!on) return;
-    setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [on]);
+    let id = 0;
+    const tick = () => {
+      const t = Date.now();
+      setNow(t);
+      const wait = Math.min(noticeNext({ intervalSec, items }, t, alone), cutUntil > t ? cutUntil - t : Infinity, 60_000);
+      id = window.setTimeout(tick, wait + 5);
+    };
+    tick();
+    return () => window.clearTimeout(id);
+  }, [on, items, intervalSec, alone, cutUntil]);
 
   // 插播：没播过的先播一遍，几条就一条接一条
   useEffect(() => {
