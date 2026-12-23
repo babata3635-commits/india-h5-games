@@ -312,9 +312,9 @@ for (const ios of [false, true]) {
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => localStorage.getItem('k24_games_started'))).toBe('1');
 
-    // 点悬浮球退出全屏：广告不再回来，游戏还在
+    // 点顶上的退出按钮退出全屏：广告不再回来，游戏还在
     if (ios) {
-      await page.locator('[title^="Drag to move"]').click();
+      await page.getByTestId('exit-fullscreen').click();
     } else {
       await page.evaluate(() => document.exitFullscreen());
     }

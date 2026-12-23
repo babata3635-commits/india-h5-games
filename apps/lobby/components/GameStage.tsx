@@ -49,11 +49,11 @@ function useTheater() {
   return [theater, () => setTheater((v) => !v)] as const;
 }
 
-// 手机全屏时最顶上的窄条，只放退出按钮。单独占一条、不盖在游戏上：
+// 全屏时最顶上的窄条，只放退出按钮（iPad、电脑页面内铺满时也靠它退出）。单独占一条、不盖在游戏上：
 // 放在画面里（原来的悬浮球）玩的时候容易误按（12-22 用户反馈）
 function ExitBar({ onExit, label }: { onExit: () => void; label: string }) {
   return (
-    <div className="flex h-7 shrink-0 items-center justify-end px-1.5 md:hidden">
+    <div className="flex h-7 shrink-0 items-center justify-end px-1.5">
       <button type="button" onClick={onExit} data-testid="exit-fullscreen" className="flex h-7 items-center gap-1.5 rounded-full px-3 text-[#c2cce2]">
         <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
         <span className="text-[11px] font-bold leading-none">{label}</span>
@@ -275,8 +275,8 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
         {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
         <div id="k24-stage" className={`k24-stage-box mt-1 rounded-3xl border border-[#253a68] bg-[#0f1a38] p-2 sm:mt-3 sm:p-4 ${full ? "flex h-[100dvh] flex-col max-md:!m-0 max-md:!rounded-none max-md:!border-0 max-md:!p-0 max-md:!pt-[env(safe-area-inset-top)]" : ""} ${immersive ? "fixed inset-0 z-[55] !m-0 !rounded-none !border-0" : ""}`}>
           {full && <ExitBar onExit={exitFull} label={t("exitFullScreen")} />}
-          <div className={`mb-2 flex items-center justify-between gap-2 sm:mb-3 ${full ? "shrink-0 px-1 max-md:hidden" : ""}`}>
-            {/* 手机全屏时这一行整行收起，换成一条窄的退出条，把高度让给游戏（否则 iPhone 上游戏左右留缝） */}
+          <div className={`mb-2 items-center justify-between gap-2 sm:mb-3 ${full ? "hidden" : "flex"}`}>
+            {/* 全屏时这一行整行收起，换成一条窄的退出条，把高度让给游戏（否则 iPhone 上游戏左右留缝） */}
             {/* 返回主页；手机端这一行是：返回 · 挂屏广告 · 玩法说明（搜索、Theater、全屏只在电脑端） */}
             <Link href={href("/")} aria-label={t("backHome")} data-testid="stage-home" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1e3160] text-base font-black text-[#ffc93c] hover:bg-[#243a6e] md:flex md:w-auto md:gap-1 md:px-3 md:text-xs">←<span className="hidden md:inline">{t("backHome")}</span></Link>
             <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8a9bc4] ${bannerOn ? "hidden md:inline" : "mr-auto"}`}>Live stage</span>
