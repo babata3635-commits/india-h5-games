@@ -80,6 +80,8 @@ export default function PortalHeader() {
   const [langOpen, setLangOpen] = useState(false);
   const menuRef = useOutsideClose(menu, () => setMenu(false));
   const langRef = useOutsideClose(langOpen, () => setLangOpen(false));
+  const [langOpenM, setLangOpenM] = useState(false);
+  const langRefM = useOutsideClose(langOpenM, () => setLangOpenM(false));
   const current = LANGS.find((l) => l.id === lang) || LANGS[0];
   // 游戏页手机端不要搜索那一行（游戏框上方放广告栏），把位置让给游戏
   const onGamePage = /^(\/hi)?\/game\//.test(usePathname() || "");
@@ -96,7 +98,32 @@ export default function PortalHeader() {
     </div>
   );
 
-  // 手机上页头已经很挤，音乐按钮放到搜索框那一行
+  // 语言按钮：手机非游戏页放在第一行最左边（标志居中），其他情况在右边
+  const langPicker = (desk = true) => {
+    const open = desk ? langOpen : langOpenM;
+    const setOpen = desk ? setLangOpen : setLangOpenM;
+    return (
+      <div ref={desk ? langRef : langRefM} className="relative">
+        <button onClick={() => setOpen((o) => !o)} className="shrink-0 whitespace-nowrap rounded-full border border-[#2f4a82] px-2.5 py-1.5 text-xs font-bold text-[#dbe3f4]" aria-label="Language"><span className="hidden sm:inline">🌐 </span>{current.short}</button>
+        {open && (
+          <div className={`absolute ${desk ? "right-0" : "left-0"} mt-2 w-44 overflow-hidden rounded-xl border border-[#2f4a82] bg-[#14234a] shadow-2xl`}>
+            {LANGS.map((l) => (
+              <button key={l.id} onClick={() => { switchLang(l.id); setOpen(false); }} className={`block w-full px-4 py-2.5 text-left text-sm font-bold ${l.id === lang ? "bg-[#1e3160] text-[#ffc93c]" : "text-[#dbe3f4] hover:bg-[#1e3160]"}`}>{l.label}</button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  // 手机搜索收成一个图标，点开在下面展开搜索框
+  const searchBtn = (
+    <button type="button" onClick={() => setSearchOpen((o) => !o)} aria-expanded={searchOpen} aria-label={t("search")} data-testid="search-toggle" className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border ${searchOpen ? "border-[#ffc93c]/70 text-[#ffc93c]" : "border-[#2f4a82] text-[#dbe3f4]"}`}>
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
+    </button>
+  );
+
+  // 电脑端在第一行；手机非游戏页和搜索图标一起放在余额右边
   const muteBtn = (
     <button data-testid="mute-toggle" onClick={() => setMusicOn(musicOff)} aria-pressed={!musicOff} aria-label={musicOff ? t("musicOff") : t("musicOn")} title={musicOff ? t("musicOff") : t("musicOn")}
       className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full border transition ${musicOff ? "border-[#2f4a82] text-[#7a88aa]" : "border-[#ffc93c]/70 text-[#ffc93c] shadow-[0_0_12px_rgba(255,201,60,.35)]"}`}>
@@ -111,8 +138,10 @@ export default function PortalHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#253a68] bg-[#0c1530]/90 backdrop-blur-xl">
       <style>{STYLES}</style>
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
-        <Link href={href("/")} onClick={() => setPop((n) => n + 1)} className="flex shrink-0 items-center gap-2">
+      <div className="relative mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
+        {!onGamePage && <div className="md:hidden">{langPicker(false)}</div>}
+        {/* 手机非游戏页：标志 + SunQQ 居中（12-22 用户要求）；电脑端和游戏页在最左 */}
+        <Link href={href("/")} onClick={() => setPop((n) => n + 1)} className={`flex shrink-0 items-center gap-2 ${onGamePage ? "" : "absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0"}`}>
           {/* 太阳标志：平时轻轻呼吸发光，点一下弹跳 + 光芒散开（系统开了"减少动态"时不动） */}
           <span className="k24-sun relative grid h-[38px] w-[38px] place-items-center" data-testid="logo-sun">
             <img key={pop} src="/icons/icon.svg" alt="" width={38} height={38} className={`k24-sun-img h-[38px] w-[38px] ${pop ? "k24-sun-pop" : ""}`} />
@@ -127,28 +156,14 @@ export default function PortalHeader() {
         </Link>
         <SearchBox className="mx-2 hidden max-w-md flex-1 md:flex" />
         <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
-          {/* 电脑端（和手机游戏页）阳光桶、余额在第一行；手机其他页面在第二行，各占一半 */}
+          {/* 电脑端（和手机游戏页）阳光桶、余额在第一行；手机其他页面在第二行，右边跟着搜索和音乐 */}
           <div className={`min-w-0 items-center gap-1.5 sm:gap-2 ${onGamePage ? "flex" : "hidden md:flex"}`}>
             <SunBucket />
             {wallet()}
           </div>
-          {!onGamePage && (
-            <button type="button" onClick={() => setSearchOpen((o) => !o)} aria-expanded={searchOpen} aria-label={t("search")} data-testid="search-toggle" className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border md:hidden ${searchOpen ? "border-[#ffc93c]/70 text-[#ffc93c]" : "border-[#2f4a82] text-[#dbe3f4]"}`}>
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>
-            </button>
-          )}
           {/* 顶部 Key 兑换按钮已去掉：兑换在个人中心和头像菜单里（改版第 9 条）。阳光桶接口好了放在余额旁边 */}
-          <span className={onGamePage ? "hidden md:block" : "block"}>{muteBtn}</span>
-          <div ref={langRef} className="relative">
-            <button onClick={() => setLangOpen((o) => !o)} className="shrink-0 whitespace-nowrap rounded-full border border-[#2f4a82] px-2.5 py-1.5 text-xs font-bold text-[#dbe3f4]" aria-label="Language"><span className="hidden sm:inline">🌐 </span>{current.short}</button>
-            {langOpen && (
-              <div className="absolute right-0 mt-2 w-44 overflow-hidden rounded-xl border border-[#2f4a82] bg-[#14234a] shadow-2xl">
-                {LANGS.map((l) => (
-                  <button key={l.id} onClick={() => { switchLang(l.id); setLangOpen(false); }} className={`block w-full px-4 py-2.5 text-left text-sm font-bold ${l.id === lang ? "bg-[#1e3160] text-[#ffc93c]" : "text-[#dbe3f4] hover:bg-[#1e3160]"}`}>{l.label}</button>
-                ))}
-              </div>
-            )}
-          </div>
+          <span className="hidden md:block">{muteBtn}</span>
+          <span className={onGamePage ? "block" : "hidden md:block"}>{langPicker()}</span>
           {user ? (
             <div ref={menuRef} className="relative">
               <button onClick={() => setMenu((m) => !m)} className="flex items-center gap-1.5 rounded-full border border-[#2f4a82] bg-[#14234a] py-1 pl-1 pr-2">
@@ -183,6 +198,8 @@ export default function PortalHeader() {
           <div className="flex items-center gap-2 px-3 pb-2.5" data-testid="header-wallet-row">
             <SunBucket wide />
             {wallet(true)}
+            {searchBtn}
+            {muteBtn}
           </div>
           {searchOpen && <div className="px-3 pb-3"><SearchBox className="w-full" autoFocus /></div>}
         </div>
