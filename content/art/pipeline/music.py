@@ -572,6 +572,13 @@ TRACKS = {
                    progA=[0, 3, 4, 0], progB=[5, 3, 1, 4], lead="flute", leadB="santoor", feel="mid", arp="santoor",
                    arp_pat=[0, 2, 1, 3, 2, 1, 3, 2], arp_gain=.11, arp_from_start=True, bass="pulse", bass_kind="pluck",
                    pad="pad", echo="bell", swing=.12),
+    # Gaon Raste: quiet village morning — bansuri over santoor ripples and a soft tabla walk.
+    "gaon": dict(out="games/gaon/assets/audio/music", bpm=92, root=64, mode="bhupali", mel=PENTA_MAJ, seed=181,
+                 progA=[0, 5, 3, 4], progB=[5, 3, 0, 4], lead="flute", leadB="santoor", feel="mid", arp="santoor",
+                 arp_pat=[0, 2, 1, 3, 2, 1, 3, 2], arp_gain=.1, arp_from_start=True, bass="pulse", bass_kind="pluck",
+                 pad="pad", echo="bell", rev=2.6, swing=.12,
+                 perc={"kick": "x.......x.......", "na": "....o.......o...", "te": "..o...o...o...o.",
+                       "shaker": "o...o...o...o..."}),
     "bagh": dict(out="games/bagh/assets/audio/music", bpm=118, root=64, mode="kafi", mel=PENTA_MIN, seed=97,
                  progA=[0, 3, 0, 6], progB=[2, 3, 6, 4], lead="flute", leadB="marimba", feel="mid", arp="marimba",
                  arp_pat=[0, 2, 1, 2, 3, 2, 1, 2], arp_gain=.12, arp_from_start=True, bass="walk", bass_kind="pluck",

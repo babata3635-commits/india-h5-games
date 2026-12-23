@@ -2306,6 +2306,37 @@
           "price": 10000
         }
       ]
+    },
+    "gaon": {
+      "gameId": "gaon",
+      "items": [
+        {
+          "item": "extra_moves",
+          "price": 2000
+        },
+        {
+          "item": "shield",
+          "price": 2000
+        },
+        {
+          "item": "revive",
+          "price": 6000
+        },
+        {
+          "item": "revive",
+          "level": 1,
+          "price": 3000
+        },
+        {
+          "item": "revive",
+          "level": 2,
+          "price": 6000
+        },
+        {
+          "item": "skip_level",
+          "price": 10000
+        }
+      ]
     }
   },
   "limits": {
@@ -2349,7 +2380,10 @@
       "bhoot.extra_moves": 3,
       "bhoot.shield": 3,
       "bhoot.reroll": 3,
-      "bhoot.revive": 2
+      "bhoot.revive": 2,
+      "gaon.revive": 2,
+      "gaon.extra_moves": 3,
+      "gaon.shield": 2
     },
     "dailySpendCapSun": 60000,
     "gameLimits": [
@@ -2460,6 +2494,12 @@
         "maxScorePerSec": 60,
         "maxScoreBase": 3500,
         "maxLevel": 30
+      },
+      {
+        "gameId": "gaon",
+        "maxScorePerSec": 6,
+        "maxScoreBase": 200,
+        "maxLevel": 999
       }
     ]
   }

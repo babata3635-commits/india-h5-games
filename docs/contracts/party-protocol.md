@@ -14,7 +14,7 @@ sun-api 用 Cloudflare Durable Objects（类 `PartyRoom`，绑定 `PARTY`）实�
   自己结束了 `race.finish(score)`；计时条、对手分数、倒计时、结算、再来一局都在 kit 叠加场景 `Race`（`games/_kit/src/race.ts`）里。
   连闯关（解完一关重启场景进下一关）用 `continueRace` 接着用原来的比分层、`raceLevelAt(seed, step, from, to)` 挑关。
   关卡菜单游戏（stageui）在 DEF 里加 `party: true`，塔防（tdui）同样。参考 `games/kancha`（无尽）、`games/diya`（连闯关）、`games/qila`（塔防）。
-  已接：kancha、jod、bazaar、bhoot、jet、sadak（无尽）、chakka（Super Over）、runner、match3、cricket、diya、rang、qila、bagh。
+  已接：kancha、jod、bazaar、bhoot、jet、sadak（无尽）、gaon（对战专用参数 raceParams）、chakka（Super Over）、runner、match3、cricket、diya、rang、qila、bagh。
 - 轮流出手类（服务器跑规则，`turns`）：在 `games.ts` 实现 `TurnRules`（create / turn / over / play / bot / results），
   例：`services/sun-api/src/party/carrom.ts`（Carrom Adda，2 人，服务器跑物理和判定，超时 / 掉线用 AI 代打）。
 - 不接：竞猜游戏（不主动推广）。

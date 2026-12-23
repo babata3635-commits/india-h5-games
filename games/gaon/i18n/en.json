@@ -1,0 +1,104 @@
+{
+  "games": {
+    "gaon": {
+      "name": "Gaon Raste",
+      "short": "Draw village paths and keep every well, market and field happy!",
+      "store": "A calm, clever village planner. Draw dirt paths with your finger so villagers can walk from their homes to the well, the market, the temple, the fields and the school of the same colour. The village keeps growing, the map slowly opens up, and each place gets impatient if nobody comes for too long. Bridge the river, sandbag the banks before the monsoon flood, and get ready for crowds at the village fair. Every three days pick one of three rewards: bricks, bridges, stone paths, rickshaw lanes, chaupal rest stops or a brand-new well. 999 stages plus Endless. Use Sun for +25 bricks, a monsoon embankment or a Sarpanch revive."
+    }
+  },
+  "gaon": {
+    "day": "Day {n}",
+    "goalDays": "Keep everyone happy",
+    "goalServe": "Served {n}/{m}",
+    "goalRace": "Serve the most!",
+    "expand": "The village is growing!",
+    "cloudsComing": "Monsoon clouds coming",
+    "monsoon": "Monsoon flood!",
+    "held": "Embankment holds!",
+    "sunBack": "The sun is back",
+    "mela": "Village fair!",
+    "melaStart": "Fair at the {place}! Double points",
+    "melaEnd": "Fair bonus: +{n} bricks",
+    "newSite": "New place to visit",
+    "noItem": "None left. Earn more every 3 days.",
+    "noRoute": "No path yet: draw one from a same-colour home",
+    "secs": "{n}s walk",
+    "shieldOn": "Embankment ready for the next monsoon",
+    "angry": "Too slow! -3",
+    "failTitle": "The {place} ran out of patience!",
+    "reviveBody": "Call the Sarpanch: queues are cut in half and every timer resets.",
+    "failReason": "A place waited too long",
+    "weekTitle": "Week {n} reward",
+    "weekSub": "Pick one.",
+    "tut1": "Drag from a home's door to the place of the same colour to draw a path.",
+    "tut2": "Villagers walk on their own. Tap a place to see who comes and how long it takes.",
+    "tutBridge": "Rivers need a bridge: pick Bridge and drag from one bank across the water.",
+    "tutMonsoon": "When clouds come, the riverside paths will flood. Sandbag them or build another way round.",
+    "site": {
+      "0": "Well",
+      "1": "Market",
+      "2": "Temple",
+      "3": "Field",
+      "4": "School"
+    },
+    "tool": {
+      "road": "Path",
+      "erase": "Erase",
+      "bridge": "Bridge",
+      "stone": "Stone",
+      "dam": "Sandbag",
+      "chaupal": "Chaupal",
+      "cart": "Rickshaw",
+      "axe": "Axe"
+    },
+    "hint": {
+      "road": "Drag to draw a path",
+      "erase": "Drag over paths to remove them. Bricks come back.",
+      "bridge": "Drag from a bank across the river",
+      "stone": "Drag over a path to pave it: walkers go faster",
+      "dam": "Tap a riverside cell: it won't flood",
+      "chaupal": "Tap a path: places nearby wait 50% longer",
+      "cart": "Drag from one path cell to another (up to 12): a fast rickshaw lane",
+      "axe": "Tap a tree to clear it"
+    },
+    "card": {
+      "bricks": "Bricks",
+      "bridge": "Bridge",
+      "stone": "Stone slabs",
+      "cart": "Rickshaw lane",
+      "chaupal": "Chaupal",
+      "site": "",
+      "axe": "Axe",
+      "dam": "Sandbags"
+    },
+    "cardDesc": {
+      "bricks": "Draw more paths",
+      "bridge": "Cross the river",
+      "stone": "Paved paths are 60% faster",
+      "cart": "A lane where walkers zoom",
+      "chaupal": "Nearby places wait longer",
+      "site": "Shares the crowd, shorter walks",
+      "axe": "Clear 3 trees",
+      "dam": "Stops monsoon flooding"
+    },
+    "got": {
+      "bridges": "+{n} bridge",
+      "stones": "+{n} stone slabs",
+      "dams": "+{n} sandbags",
+      "chaupals": "+{n} chaupal",
+      "carts": "+{n} rickshaw lane",
+      "axes": "+{n} axes",
+      "bricks": "+{n} bricks"
+    },
+    "why": {
+      "noBricks": "Out of bricks! New ones arrive at dawn.",
+      "terrain": "Can't build here",
+      "building": "Something is in the way",
+      "reserved": "Saved for a new house",
+      "shape": "A bridge must go straight across the river",
+      "noPath": "Those cells aren't connected by path",
+      "tooLong": "Too long: 12 cells max",
+      "useless": "Nothing to protect here"
+    }
+  }
+}

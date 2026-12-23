@@ -107,6 +107,13 @@ export const HOWTO: Record<string, HowTo> = {
       sunTip("Use Sun for a crash shield, a full nitro tank, more time in Endless or a skip.", "Sun से क्रैश शील्ड, पूरा नाइट्रो, एंडलेस में ज़्यादा समय या स्किप लें।"),
     ],
   },
+  gaon: {
+    steps: [
+      { gesture: "drag", icon: "🛤️", en: "Drag from a home's door to the well, market or field of the same colour to draw a path.", hi: "घर के दरवाज़े से उसी रंग के कुएँ, बाज़ार या खेत तक खींचकर रास्ता बनाएँ।" },
+      { gesture: "watch", icon: "⏳", en: "Villagers walk by themselves. Don't let any place wait too long, bridge the river and get ready for the monsoon.", hi: "गाँव वाले ख़ुद चलते हैं। किसी जगह को ज़्यादा इंतज़ार न कराएँ, नदी पर पुल बनाएँ और मानसून के लिए तैयार रहें।" },
+      sunTip("Use Sun for +25 bricks, a monsoon embankment, a Sarpanch revive or a skip.", "Sun से +25 ईंटें, मानसून का बाँध, सरपंच से रिवाइव या स्किप लें।"),
+    ],
+  },
   bazaar: {
     steps: [
       { gesture: "tap", icon: "🛍️", en: "Tap any item that isn't covered. It drops into the tray at the bottom.", hi: "जो चीज़ ढकी न हो उस पर टैप करें। वह नीचे की ट्रे में आ जाएगी।" },
