@@ -14,6 +14,8 @@ interface Video {
   link: string;
   /** 时长（秒） */
   sec: number;
+  /** 每人每天最多看这条几次，0 = 不限 */
+  perUser?: number;
   enabled: boolean;
 }
 
@@ -213,6 +215,7 @@ export function TaskSettings({ conn }: PageProps) {
                     <th>标题</th>
                     <th>视频地址（https，mp4）</th>
                     <th>时长（秒）</th>
+                    <th>每人每天最多几次（0 = 不限）</th>
                     <th>封面（可空）</th>
                     <th>看完跳转（可空）</th>
                     <th>启用</th>
@@ -246,6 +249,14 @@ export function TaskSettings({ conn }: PageProps) {
                           {v.sec >= t.videoMinSec ? fmt(t.videoReward) : fmt(t.videoShortReward)}{' '}
                           Sun
                         </span>
+                      </td>
+                      <td>
+                        <input
+                          inputMode="numeric"
+                          style={{ width: 70 }}
+                          value={v.perUser ?? 0}
+                          onChange={(e) => setVideo(i, { perUser: num(e.target.value) })}
+                        />
                       </td>
                       <td>
                         <input
@@ -294,6 +305,7 @@ export function TaskSettings({ conn }: PageProps) {
                       title: '',
                       link: '',
                       sec: 30,
+                      perUser: 0,
                       enabled: true,
                     },
                   ],
@@ -304,7 +316,7 @@ export function TaskSettings({ conn }: PageProps) {
             </button>
             <p className="muted small">
               任意尺寸都行：竖版、横版、方形都按原比例完整显示，不裁切。建议 H.264 MP4、5 MB
-              左右，填好地址会自动识别时长。按顺序轮着放，同一个人先放没看过的。
+              左右，填好地址会自动识别时长。按列表顺序轮着放，每次打开都换下一条。每条可以单独限制每人每天最多放几次；如果每条都限了，加起来不到每天总次数时，当天就按加起来的次数算。
             </p>
           </section>
 

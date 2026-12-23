@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { SunMark } from "@/components/SunMark";
-import { claimDailyTask, claimInvites, claimVideo, claimVideoGoal, inviteUrl, refreshTasks, startVideo, useTasks, type TaskList, type VideoStart } from "@/lib/tasks";
+import { claimDailyTask, claimInvites, claimVideo, claimVideoGoal, inviteUrl, nextVideo, refreshTasks, startVideo, useTasks, type TaskList, type VideoGoal, type VideoStart } from "@/lib/tasks";
 
 const TEXT = {
   en: {
@@ -17,7 +17,8 @@ const TEXT = {
     friends: "Your invites", st: { pending: "Playing", ready: "Ready", paid: "Paid", rejected: "Not counted" } as Record<string, string>,
     noName: "New player", signup: "Sign up", signupSub: "Create an account, keep your Sun safe", got: (n: string) => `+${n} Sun!`,
     rewardIn: (s: number) => `Reward in ${s}s`, rewardReady: "Reward unlocked!", fullDrama: "See more", tapPlay: "Tap to play",
-    leave: "Leave now and you won't get the reward.", tomorrow: "Come back tomorrow", waiting: (n: number) => `${n} more tomorrow`, error: "Something went wrong. Try again.", retry: "Try again",
+    leave: "Leave now?", leaveSub: (s: number, n: string) => `The video isn't finished. Watch ${s}s more to get ${n} Sun. If you leave now, you get nothing.`, stay: "Keep watching", quit: "Leave",
+    wellDone: "Reward received!", today: (a: number, b: number) => `Today ${a}/${b}`, next: "Next video", back: "Back to tasks", settling: "Adding your reward…", tomorrow: "Come back tomorrow", waiting: (n: number) => `${n} more tomorrow`, error: "Something went wrong. Try again.", retry: "Try again", cantPlay: "Videos can't play right now", cantPlaySub: "Check your internet. If you use an ad blocker, turn it off for SunQQ.",
     shareText: (n: number) => `Play free games on SunQQ with me!${n > 0 ? ` Sign up with my link and get ☀${fmt(n)} Sun.` : ""}`,
   },
   hi: {
@@ -29,7 +30,8 @@ const TEXT = {
     friends: "आपके बुलाए दोस्त", st: { pending: "खेल रहे हैं", ready: "तैयार", paid: "मिल गया", rejected: "नहीं गिना" } as Record<string, string>,
     noName: "नया खिलाड़ी", signup: "साइन अप", signupSub: "अकाउंट बनाएँ, अपना Sun सुरक्षित रखें", got: (n: string) => `+${n} Sun!`,
     rewardIn: (s: number) => `${s} सेकंड में इनाम`, rewardReady: "इनाम खुल गया!", fullDrama: "और देखें", tapPlay: "चलाने के लिए टैप करें",
-    leave: "अभी छोड़ेंगे तो इनाम नहीं मिलेगा।", tomorrow: "कल फिर आएँ", waiting: (n: number) => `${n} कल मिलेंगे`, error: "कुछ गड़बड़ हुई। फिर कोशिश करें।", retry: "फिर कोशिश करें",
+    leave: "अभी छोड़ें?", leaveSub: (s: number, n: string) => `वीडियो पूरा नहीं हुआ। ${n} Sun के लिए ${s} सेकंड और देखें। अभी छोड़ेंगे तो कुछ नहीं मिलेगा।`, stay: "देखते रहें", quit: "छोड़ें",
+    wellDone: "इनाम मिल गया!", today: (a: number, b: number) => `आज ${a}/${b}`, next: "अगला वीडियो", back: "टास्क पर वापस", settling: "इनाम जोड़ा जा रहा है…", tomorrow: "कल फिर आएँ", waiting: (n: number) => `${n} कल मिलेंगे`, error: "कुछ गड़बड़ हुई। फिर कोशिश करें।", retry: "फिर कोशिश करें", cantPlay: "वीडियो अभी नहीं चल रहा", cantPlaySub: "इंटरनेट जाँचें। ऐड ब्लॉकर हो तो SunQQ के लिए बंद करें।",
     shareText: (n: number) => `मेरे साथ SunQQ पर मुफ़्त गेम खेलें!${n > 0 ? ` मेरे लिंक से साइन अप करें और ☀${fmt(n)} Sun पाएँ।` : ""}`,
   },
 };
@@ -173,7 +175,7 @@ function VideoBlock({ t, tx, busy, now, run, signup, onStart }: { t: TaskList; t
       <div className="flex items-center gap-3">
         <Icon kind="play" />
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="text-sm font-black text-white">{tx.video}</span><span className="text-xs font-bold text-[#93a3c9]" data-testid="task-video-count">{v.done}/{v.perDay}</span></div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><span className="text-sm font-black text-white">{tx.video}</span><span className="rounded-full bg-[#1fa398]/25 px-2 py-0.5 text-xs font-black text-[#7fe3d8]" data-testid="task-video-count">{tx.today(v.done, v.perDay)}</span></div>
           <p className="mt-0.5 text-[11px] font-bold leading-4 text-[#ffd76a]">{full ? tx.nextIn(clock(v.nextAt - now)) : rates}</p>
         </div>
         <div className="shrink-0">
@@ -201,16 +203,24 @@ function VideoBlock({ t, tx, busy, now, run, signup, onStart }: { t: TaskList; t
   );
 }
 
-/** 看视频：按视频本身的比例完整显示（竖版、横版、方形都不裁切），播放满规定秒数（start.minSec）才能领。 */
-function VideoWatch({ start, tx, onClose }: { start: VideoStart; tx: Tx; onClose: () => void }) {
+/** 这么久连视频信息都没读到，就当放不出来（有的拦截方式不报错，只是一直没有回应） */
+const LOAD_TIMEOUT_MS = 20_000;
+
+/** 看视频：按视频本身的比例完整显示（竖版、横版、方形都不裁切），播放满规定秒数（start.minSec）自动结算奖励。放不出来时自动换下一条，都不行才提示。 */
+function VideoWatch({ start, tx, goals, onNext, onClose }: { start: VideoStart; tx: Tx; goals: VideoGoal[]; onNext: (v: VideoStart) => void; onClose: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [watched, setWatched] = useState(0);
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [claimed, setClaimed] = useState(false);
+  /** 结算结果：今天看满几次；null = 还没到账 */
+  const [doneNow, setDoneNow] = useState<number | null>(null);
+  const claimed = doneNow !== null;
   const [err, setErr] = useState("");
   const [warn, setWarn] = useState(false);
+  const [dead, setDead] = useState(false);
   const last = useRef<number | null>(null);
+  const mounted = useRef(false);
+  const switching = useRef(false);
   const need = start.minSec;
   const left = Math.max(0, Math.ceil(need - watched));
 
@@ -222,6 +232,34 @@ function VideoWatch({ start, tx, onClose }: { start: VideoStart; tx: Tx; onClose
       v.muted = true;
       v.play().catch(() => setBlocked(true));
     });
+  }, []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  const swap = async (get: () => Promise<VideoStart>) => {
+    if (switching.current) return;
+    switching.current = true;
+    try {
+      const next = await get();
+      if (mounted.current) onNext(next); // 等的时候玩家已经关掉了就算了
+    } catch {
+      if (mounted.current) setDead(true);
+    }
+    switching.current = false;
+  };
+  const onFail = () => {
+    if (claimed || left === 0) return; // 已经看满了，照样能领
+    void swap(() => nextVideo(start.video.id));
+  };
+  const failRef = useRef(onFail);
+  failRef.current = onFail;
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      if ((ref.current?.readyState ?? 0) < HTMLMediaElement.HAVE_METADATA) failRef.current();
+    }, LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(id);
   }, []);
   // 只累计真正在播放的时间（暂停、切到后台、拖进度都不算）
   const onTime = () => {
@@ -240,11 +278,30 @@ function VideoWatch({ start, tx, onClose }: { start: VideoStart; tx: Tx; onClose
     setErr("");
     try {
       const r = await claimVideo(start.watchId);
-      if (r.granted) setClaimed(true);
-      else if (r.reason === "too_soon" && r.waitMs) setErr(tx.rewardIn(Math.ceil(r.waitMs / 1000)));
+      if (r.granted) {
+        setDoneNow(r.done ?? start.done + 1);
+        setWarn(false);
+        ref.current?.pause();
+      } else if (r.reason === "too_soon" && r.waitMs) setErr(tx.rewardIn(Math.ceil(r.waitMs / 1000)));
       else setErr(tx.error);
     } catch { setErr(tx.error); }
     setBusy(false);
+  };
+
+  // 看满就自动结算；没成功（断网等）底部留着领取按钮，可以手动再点
+  const claimRef = useRef(claim);
+  claimRef.current = claim;
+  const finished = left === 0;
+  useEffect(() => { if (finished) void claimRef.current(); }, [finished]);
+
+  const close = () => {
+    if (claimed || finished || dead) return onClose();
+    ref.current?.pause();
+    setWarn(true);
+  };
+  const stay = () => {
+    setWarn(false);
+    ref.current?.play().catch(() => setBlocked(true));
   };
 
   const pct = Math.min(1, watched / need);
@@ -255,9 +312,10 @@ function VideoWatch({ start, tx, onClose }: { start: VideoStart; tx: Tx; onClose
           <div className="truncate text-sm font-black text-white">{start.video.title || tx.video}</div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-gradient-to-r from-[#ffd166] to-[#ff9f1c] transition-[width] duration-300" style={{ width: `${pct * 100}%` }} /></div>
         </div>
-        <button onClick={() => (claimed || left === 0 || warn ? onClose() : setWarn(true))} aria-label={tx.close} data-testid="task-video-close" className="k24-round-btn shrink-0 text-lg">×</button>
+        <button onClick={close} aria-label={tx.close} data-testid="task-video-close" className="k24-round-btn shrink-0 text-lg">×</button>
       </div>
-      <div className="relative grid min-h-0 flex-1 place-items-center">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        {/* 用绝对定位撑满：放在 grid/流式布局里竖版视频会按原高溢出，盖住下面的领取按钮 */}
         <video
           ref={ref}
           src={start.video.url}
@@ -266,29 +324,86 @@ function VideoWatch({ start, tx, onClose }: { start: VideoStart; tx: Tx; onClose
           loop
           preload="auto"
           onTimeUpdate={onTime}
+          onError={onFail}
           onSeeking={() => { last.current = null; }}
-          className="block h-full max-h-full w-full max-w-full object-contain"
+          className="absolute inset-0 h-full w-full object-contain"
           data-testid="task-video-el"
         />
-        {blocked && (
+        {dead && (
+          <div className="absolute inset-0 grid place-items-center bg-black px-6 text-center" role="alert" data-testid="task-video-failed">
+            <div>
+              <p className="text-base font-black text-white">{tx.cantPlay}</p>
+              <p className="mt-1 text-xs font-bold text-[#a8b5d6]">{tx.cantPlaySub}</p>
+              <button onClick={() => void swap(startVideo)} className={`${btn} mt-4 px-6 py-3`}>{tx.retry}</button>
+            </div>
+          </div>
+        )}
+        {warn && !claimed && !finished && !dead && (
+          <div className="absolute inset-0 z-10 grid place-items-center bg-black/75 p-5" data-testid="task-video-leave">
+            <div role="alertdialog" aria-label={tx.leave} className="k24-panel relative w-full max-w-xs p-5 text-center">
+              <p className="relative text-lg font-black text-white">{tx.leave}</p>
+              <p className="relative mt-2 text-sm leading-5 text-[#c7d2ec]">{tx.leaveSub(left, fmt(start.reward))}</p>
+              <button onClick={stay} className="k24-candy relative mt-4 w-full py-3 text-sm">▶ {tx.stay}</button>
+              <button onClick={onClose} className="relative mt-2 w-full py-2"><span className="text-sm font-bold text-[#a8b5d6] underline">{tx.quit}</span></button>
+            </div>
+          </div>
+        )}
+        {doneNow !== null && <VideoResult start={start} tx={tx} done={doneNow} goals={goals} onNext={() => void swap(startVideo)} onClose={onClose} />}
+        {blocked && !dead && !warn && (
           <button onClick={() => { const v = ref.current; if (v) { v.muted = false; void v.play().then(() => setBlocked(false)).catch(() => {}); } }} className="absolute inset-0 grid place-items-center bg-black/50 text-sm font-black text-white">
             <span className="k24-candy px-5 py-3">▶ {tx.tapPlay}</span>
           </button>
         )}
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        {claimed ? (
-          <>
-            <span className="text-sm font-black text-[#ffd76a]">{tx.got(fmt(start.reward))}</span>
-            {start.video.link && <a href={start.video.link} target="_blank" rel="noopener" className="k24-candy k24-candy-teal px-5 py-2.5 text-sm">{tx.fullDrama}</a>}
-          </>
-        ) : left > 0 ? (
+        {claimed || dead ? null : left > 0 ? (
           <span className="rounded-full bg-white/10 px-4 py-2 text-sm font-black text-white" data-testid="task-video-left">{tx.rewardIn(left)}</span>
         ) : (
-          <button disabled={busy} onClick={claim} data-testid="task-video-claim" className={`${btn} px-6 py-3 text-sm`}>{tx.rewardReady} · <SunMark /> {fmt(start.reward)}</button>
+          <button disabled={busy} onClick={claim} data-testid="task-video-claim" className={`${btn} px-6 py-3 text-sm`}>{busy ? tx.settling : <>{tx.rewardReady} · <SunMark /> {fmt(start.reward)}</>}</button>
         )}
-        {warn && !claimed && left > 0 && <span className="w-full text-center text-xs font-bold text-[#ffd76a]">{tx.leave}</span>}
         {err && <span className="w-full text-center text-xs font-bold text-[#ff8aa0]">{err}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** 看完后的结算：到账数、今日次数、离下一个达标奖还差几次（达标了可以直接领） */
+function VideoResult({ start, tx, done, goals, onNext, onClose }: { start: VideoStart; tx: Tx; done: number; goals: VideoGoal[]; onNext: () => void; onClose: () => void }) {
+  const ui = useUI();
+  const [busy, setBusy] = useState(false);
+  const goal = goals.find((g) => !g.claimed);
+  const goalReady = !!goal && done >= goal.count;
+  const claimGoal = async () => {
+    if (!goal) return;
+    setBusy(true);
+    try {
+      const r = await claimVideoGoal(goal.count);
+      if (r.granted) ui.toast(tx.got(fmt(r.amount ?? goal.reward)));
+    } catch { ui.toast(tx.error); }
+    setBusy(false);
+  };
+  return (
+    <div className="absolute inset-0 z-10 grid place-items-center overflow-y-auto bg-black/75 p-5">
+      <div role="dialog" aria-label={tx.wellDone} data-testid="task-video-result" className="k24-panel relative w-full max-w-xs p-5 text-center">
+        <div className="relative">
+          <p className="text-lg font-black text-white">{tx.wellDone}</p>
+          <p className="mt-2 text-3xl font-black text-[#ffd76a]"><SunMark /> +{fmt(start.reward)}</p>
+          <p className="mt-3 text-sm font-black text-[#7fe3d8]" data-testid="task-video-progress">{tx.today(done, start.perDay)}</p>
+          {goal && (
+            <div className="mt-3 rounded-xl bg-[#0c1530]/70 p-3 ring-1 ring-[#2f4a82]">
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-white">{tx.goal(goal.count)}</span><Reward n={goal.reward} /></div>
+              {goalReady ? <button disabled={busy} onClick={claimGoal} className={`${btn} mt-2 w-full`}>{tx.claim}</button> : (
+                <div className="mt-2 flex items-center gap-2">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-[#ffd166] to-[#ff9f1c]" style={{ width: `${(done / goal.count) * 100}%` }} /></div>
+                  <span className="text-[11px] font-black text-[#93a3c9]">{done}/{goal.count}</span>
+                </div>
+              )}
+            </div>
+          )}
+          {start.video.link && <a href={start.video.link} target="_blank" rel="noopener" className="k24-candy k24-candy-teal mt-3 block py-2.5 text-sm">{tx.fullDrama}</a>}
+          {done < start.perDay && <button onClick={onNext} className="k24-candy mt-3 w-full py-3 text-sm">▶ {tx.next}</button>}
+          <button onClick={onClose} className="mt-2 w-full py-2"><span className="text-sm font-bold text-[#a8b5d6] underline">{tx.back}</span></button>
+        </div>
       </div>
     </div>
   );
@@ -361,7 +476,7 @@ export default function TaskHallModal({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-      {video && <VideoWatch start={video} tx={tx} onClose={() => { setVideo(null); void refreshTasks(); }} />}
+      {video && <VideoWatch key={video.watchId} start={video} tx={tx} goals={t?.video.goals ?? []} onNext={setVideo} onClose={() => { setVideo(null); void refreshTasks(); }} />}
     </>
   );
 }

@@ -181,6 +181,8 @@ export interface TaskVideo {
   link: string;
   /** 视频时长（秒，后台填地址时自动识别）：达到 videoMinSec 算长视频，不到的算短视频 */
   sec: number;
+  /** 每人每天最多看这条几次；0 或没有 = 不限（只受 videoPerDay 限制） */
+  perUser?: number;
   enabled: boolean;
 }
 
@@ -381,6 +383,7 @@ function parseVideos(list: unknown): TaskVideo[] {
       title,
       link: httpsUrl(x.link, `videos[${i}].link`, true),
       sec: intIn(x.sec ?? 30, `videos[${i}].sec`, 5, 7200),
+      perUser: intIn(x.perUser ?? 0, `videos[${i}].perUser`, 0, 500),
       enabled: x.enabled === undefined ? true : boolOf(x.enabled, `videos[${i}].enabled`),
     };
   });

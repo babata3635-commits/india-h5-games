@@ -66,9 +66,9 @@
 
 同 `/v1/daily/claim`。
 
-### `POST /v1/tasks/video/start`　`{ "videoId"? }`
+### `POST /v1/tasks/video/start`　`{ "videoId"?, "skip"? }`
 
-不传 `videoId` 时放这个人看过次数最少的。返回 `{ watchId, video: { id, url, poster, title, link }, minSec, claimAt, reward, done, perDay }`。当天看满返回 429 `DAILY_LIMIT`；游客（默认）返回 403。
+不传 `videoId` 时按列表顺序轮着放：从这个人上次打开的那条往后排，没看完就关掉的也算放过；后台给某条设了每人每天上限（`videos[].perUser`，0 = 不限）时，到了就跳过，每条都设了且都到了就算当天看满，`perDay` 也按各条上限之和算。`skip` 是放不出来的视频 id 列表（大厅播放失败时自动换下一条用），全被跳过时返回 404 `NOT_FOUND`。返回 `{ watchId, video: { id, url, poster, title, link }, minSec, claimAt, reward, done, perDay }`。当天看满返回 429 `DAILY_LIMIT`；游客（默认）返回 403。
 
 ### `POST /v1/tasks/video/claim`　`{ "watchId" }`
 
