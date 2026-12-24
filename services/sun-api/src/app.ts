@@ -419,6 +419,7 @@ export function createApp() {
         await readAuth(c),
         ip(c),
         Date.now(),
+        cleanDev(b.dev),
       ),
     );
   });

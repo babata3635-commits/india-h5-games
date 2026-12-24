@@ -2,6 +2,8 @@
 // 任务大厅（改版第 4–6 条）：每日登录、看视频、邀请好友、注册。接口见 docs/contracts/tasks.md。
 // 奖励都由 sun-api 发进钱包，这里只调接口、同步页头余额。
 import { useEffect, useState } from "react";
+import { deviceDigest } from "@/lib/device-digest";
+export { deviceDigest };
 import { SERVER_WALLET, currentToken, getHttpWallet, publishWallet, refreshWallet, setServerBalance, sunApi } from "@/lib/server-wallet";
 
 export type InviteFriend = { name: string | null; status: "pending" | "ready" | "paid" | "rejected"; registered: boolean; plays: number; at: number };
@@ -24,18 +26,6 @@ const EVT = "k24:tasks";
 let cache: TaskList | null = null;
 /** cache 是哪个账号的（登录、登出后要重新拉） */
 let cacheToken: string | null = null;
-
-/** 设备摘要（防刷用：邀请双方是不是同一台设备）。只发摘要，不发游客账号的设备 ID 原文。 */
-export async function deviceDigest(): Promise<string | undefined> {
-  try {
-    const id = localStorage.getItem("k24_device_id");
-    if (!id || !crypto.subtle) return undefined;
-    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`k24dev|${id}`));
-    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-  } catch {
-    return undefined;
-  }
-}
 
 function set(next: TaskList) {
   cache = next;

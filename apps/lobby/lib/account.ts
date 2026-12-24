@@ -6,6 +6,7 @@
 // 这个文件不能 import lib/store.ts（store 要 import 它）。
 import { announceBonus, type BonusReply } from "./guest-bonus";
 import { forgetLastAccount, rememberAccount } from "./last-account";
+import { deviceDigest } from "./device-digest";
 import { identify, syncAttribution, track } from "./track";
 import {
   ACCOUNT_LOST,
@@ -168,7 +169,9 @@ export async function verifyOtp(otpId: string, code: string) {
 
 /** 设密码注册（可带自定义用户名）：登录名是 8 位玩家 ID（结果里的 loginId）或用户名。游客会被升级，注册账号是加一个密码登录方式。 */
 export async function passwordRegister(password: string, username?: string) {
-  return afterSignIn(await api<SignInData>("POST", "/auth/password/register", username ? { password, username } : { password }, { auth: false }), "password");
+  // dev：设备摘要，服务端按它限每台设备用用户名建号的个数（谷歌、邮箱不限）
+  const dev = await deviceDigest();
+  return afterSignIn(await api<SignInData>("POST", "/auth/password/register", { password, ...(username ? { username } : {}), ...(dev ? { dev } : {}) }, { auth: false }), "password");
 }
 
 /** login = 8 位玩家 ID 或用户名 */

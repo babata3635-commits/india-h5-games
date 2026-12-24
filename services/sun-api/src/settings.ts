@@ -9,6 +9,13 @@ export interface BonusSettings {
   register: number;
   /** 同一个 IP 每天最多领几次（两种奖励分别计） */
   perIpPerDay: number;
+  /**
+   * 用户名（ID + 密码）注册：同一台设备一共最多建几个号，0 = 不限。手机、电脑（每个浏览器）各算一台。
+   * 谷歌、邮箱、手机验证码注册不受限（用户 12-23 定）。游客升级成注册账号也算一个。
+   */
+  pwSignupPerDevice: number;
+  /** 用户名注册：同一个 IP（IPv6 按 /64）每天最多建几个号，0 = 不限（默认关：印度手机网络很多人共用 IP） */
+  pwSignupPerIp: number;
 }
 
 export interface AdCreative {
@@ -298,7 +305,13 @@ export interface TaskSettings {
 }
 
 export const DEFAULTS = {
-  bonus: { guestStart: 10_000, register: 50_000, perIpPerDay: 3 } as BonusSettings,
+  bonus: {
+    guestStart: 10_000,
+    register: 50_000,
+    perIpPerDay: 3,
+    pwSignupPerDevice: 2,
+    pwSignupPerIp: 0,
+  } as BonusSettings,
   economy: {
     playFee: 5_000,
     freeRounds: 3,
@@ -651,6 +664,8 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       guestStart: intIn(o.guestStart, 'guestStart', 0, 10_000_000),
       register: intIn(o.register, 'register', 0, 10_000_000),
       perIpPerDay: intIn(o.perIpPerDay, 'perIpPerDay', 0, 10_000),
+      pwSignupPerIp: intIn(o.pwSignupPerIp, 'pwSignupPerIp', 0, 10_000),
+      pwSignupPerDevice: intIn(o.pwSignupPerDevice, 'pwSignupPerDevice', 0, 10_000),
     };
   }
   if (key === 'economy') {

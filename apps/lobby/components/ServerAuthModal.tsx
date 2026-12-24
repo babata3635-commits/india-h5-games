@@ -85,6 +85,13 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const googleBox = useRef<HTMLDivElement>(null);
+  // 这台设备用用户名建号满了（服务端 SIGNUP_LIMIT）：有邮箱注册就切过去，谷歌按钮一直在下面
+  const [limited, setLimited] = useState(false);
+  useEffect(() => {
+    if (!limited || !methods) return;
+    if (methods.email) setChannel("email");
+    else if (!methods.googleClientId) { setPwMode("login"); setError(t("signupLimitNoAlt")); }
+  }, [limited, methods]);
   const codeRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { void authMethods().then((m) => {
@@ -134,6 +141,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
       case "IDENTITY_TAKEN": return channel === "password" ? t("idAlreadySet") : t("identityTaken");
       case "PASSWORD_WRONG": return t("pwWrong");
       case "USERNAME_TAKEN": return t("usernameTaken");
+      case "SIGNUP_LIMIT": return t("signupLimit");
       case "BAD_REQUEST":
         if (channel === "password") {
           if (f.message?.includes("player id")) return t("usernameLikeId");
@@ -153,6 +161,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     setBusy(false);
     if (!r.ok) {
       setError(errorText(r));
+      if (r.code === "SIGNUP_LIMIT") setLimited(true);
       if (r.code === "OTP_EXPIRED") { setCode(""); }
       else if (r.code === "OTP_INVALID") { setCode(""); codeRef.current?.focus(); }
       return;

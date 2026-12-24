@@ -117,7 +117,13 @@ describe('新人奖励', () => {
       token: ADMIN,
       body: { guestStart: 0, register: 5000, perIpPerDay: 1 },
     });
-    expect(put.json).toEqual({ guestStart: 0, register: 5000, perIpPerDay: 1 });
+    expect(put.json).toEqual({
+      guestStart: 0,
+      register: 5000,
+      perIpPerDay: 1,
+      pwSignupPerDevice: 2,
+      pwSignupPerIp: 0,
+    });
     const ip = freshIp();
     const g = await t.guest(ip);
     expect(

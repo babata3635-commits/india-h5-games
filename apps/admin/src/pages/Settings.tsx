@@ -10,6 +10,8 @@ interface Bonus {
   guestStart: number;
   register: number;
   perIpPerDay: number;
+  pwSignupPerDevice: number;
+  pwSignupPerIp: number;
 }
 interface Creative {
   id: string;
@@ -103,6 +105,22 @@ export function Settings({ conn }: PageProps) {
                   inputMode="numeric"
                   value={bonus.perIpPerDay}
                   onChange={(e) => setBonus({ ...bonus, perIpPerDay: num(e.target.value) })}
+                />
+              </label>
+              <label>
+                每台设备用用户名注册最多（个，0 = 不限）
+                <input
+                  inputMode="numeric"
+                  value={bonus.pwSignupPerDevice}
+                  onChange={(e) => setBonus({ ...bonus, pwSignupPerDevice: num(e.target.value) })}
+                />
+              </label>
+              <label>
+                每个 IP 每天用用户名注册最多（个，0 = 不限）
+                <input
+                  inputMode="numeric"
+                  value={bonus.pwSignupPerIp}
+                  onChange={(e) => setBonus({ ...bonus, pwSignupPerIp: num(e.target.value) })}
                 />
               </label>
             </div>
