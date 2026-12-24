@@ -334,6 +334,20 @@ header nav {
   overflow-x: auto;
   scrollbar-width: none;
 }
+/* 电脑上标签多了就换行：横向滚动没有滚动条，最右边的标签（投放数据）会被挡住找不到 */
+@media (min-width: 900px) {
+  header nav {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+/* 手机上标题、地址、退出已经占满一行，标签栏被挤到只剩几十像素：让它单独占一行再横向滑 */
+@media (max-width: 899px) {
+  header nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
 button.tab {
   white-space: nowrap;
 }

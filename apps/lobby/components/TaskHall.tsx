@@ -12,7 +12,7 @@ const TEXT = {
   en: {
     hall: "Task Hall", hallSub: "Daily reward · Watch videos · Invite friends", ready: (n: number) => `${n} ready`, close: "Close",
     daily: "Daily login", dailySub: "Come back every day for free Sun", claim: "Claim", claimed: "Claimed", nextIn: (t: string) => `Next in ${t}`,
-    signupFirst: "Sign up first", video: "Watch a video", videoLong: (s: number, n: string) => `${s}s video: ${n}`, videoShort: (n: string) => `Short video: ${n}`, goal: (n: number) => `Watch ${n} videos today`, watch: "Watch", doneToday: "Done for today",
+    signupFirst: "Sign up first", video: "Watch a video", videoLong: (s: number, n: string) => `${s}s video: ${n}`, videoShort: (n: string) => `Short video: ${n}`, goal: (n: number) => `Watch ${n} video${n === 1 ? "" : "s"} today`, watch: "Watch", doneToday: "Done for today",
     invite: "Invite friends", inviteSub: (n: number) => `Your friend signs up and plays ${n} games`, copy: "Copy link", copied: "Link copied", share: "Share",
     inviteNote: (n: number) => `Up to ${n} rewards a day. A second account on the same phone does not count.`, claimAll: (n: number) => `Claim ${n}`,
     friends: "Your invites", st: { pending: "Playing", ready: "Ready", paid: "Paid", rejected: "Not counted" } as Record<string, string>,
