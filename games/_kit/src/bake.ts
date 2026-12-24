@@ -18,8 +18,7 @@ import { digest, measure, sameCommands, type Box } from './bakebox';
  * - 带坐标变换命令的、用作遮罩的、挂了后期特效的不碰；
  * - 只烘焙「贵」的（有圆弧 / 很多路径点），一个矩形那种本来就便宜的不占显存。
  *
- * 目前默认关闭：只在电脑上模拟手机测过，等真机确认后再默认打开（把 optedIn 换成默认 true 即可）。
- * 试用：打开任意游戏页时在地址后面加 ?bake=1，这台设备上就一直开着；?bake=0 关掉。
+ * 默认打开。对比或排查时：打开任意游戏页时在地址后面加 ?bake=0，这台设备上就一直关着；?bake=1 恢复。
  * 开着的时候 window.__bake 能看占了多少显存，window.__bake.enabled 可以临时开关。
  */
 
@@ -646,28 +645,32 @@ function install() {
 
 const FLAG = 'khelo:bake';
 
-/** 这台设备有没有打开试用开关（地址栏 ?bake=1 打开并记住，?bake=0 关掉）。游戏在大厅的 iframe 里，所以也看外层页面的地址 */
-function optedIn() {
+/**
+ * 这台设备上烘焙开不开。默认开；地址栏 ?bake=0 关掉并记住，?bake=1 恢复。
+ * 留着这个开关是为了在真机上对比画面、以及个别机型出问题时能让玩家自己关。
+ * 游戏在大厅的 iframe 里，所以也看外层页面的地址。
+ */
+function bakeWanted() {
+  let ask: string | null = null;
   try {
-    let ask = new URLSearchParams(window.location.search).get('bake');
-    if (ask === null) {
-      try {
-        ask = new URLSearchParams(window.top?.location.search ?? '').get('bake');
-      } catch {
-        /* 外层页面不同源，读不到 */
-      }
-    }
-    if (ask === '1') window.localStorage.setItem(FLAG, '1');
-    else if (ask === '0') window.localStorage.removeItem(FLAG);
-    return window.localStorage.getItem(FLAG) === '1';
+    ask = new URLSearchParams(window.location.search).get('bake');
+    if (ask === null) ask = new URLSearchParams(window.top?.location.search ?? '').get('bake');
   } catch {
-    return false;
+    /* 外层页面不同源，读不到 */
+  }
+  try {
+    if (ask === '0') window.localStorage.setItem(FLAG, '0');
+    else if (ask === '1') window.localStorage.removeItem(FLAG);
+    return window.localStorage.getItem(FLAG) !== '0';
+  } catch {
+    // 存不了（隐私模式等）：只看这一次的地址
+    return ask !== '0';
   }
 }
 
-/** 给这个游戏启用静态 Graphics 烘焙（只在 WebGL 渲染器下；Canvas 渲染器照旧）。没打开试用开关时什么都不做 */
+/** 给这个游戏启用静态 Graphics 烘焙（只在 WebGL 渲染器下；Canvas 渲染器照旧）。这台设备关掉了就什么都不做 */
 export function enableGraphicsBake(game: Phaser.Game) {
-  if (!optedIn()) return;
+  if (!bakeWanted()) return;
   const start = () => {
     const renderer = game.renderer;
     if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) || bakers.has(game)) return;
