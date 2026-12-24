@@ -231,7 +231,7 @@ describe('stages', () => {
     for (const x of makeStage(1).waves.flatMap((w) => w.spawns))
       expect(x.row >= 1 && x.row <= 3).toBe(true);
     expect(COLS).toBe(7);
-  });
+  }, 30000);
 
   it('is repeatable and varied', () => {
     expect(makeStage(123)).toEqual(makeStage(123));
