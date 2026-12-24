@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, setup, type T } from './helpers';
+import { ipKey } from '../src/bonus';
 
 let t: T;
 beforeAll(async () => {
@@ -40,6 +41,23 @@ describe('新人奖励', () => {
     }
     expect(results.map((r) => r.granted)).toEqual([true, true, true, false]);
     expect(results[3].reason).toBe('ip_limit');
+  });
+
+  it('IPv6 按 /64 段算：手机换临时地址也算同一个 IP', async () => {
+    const results = [];
+    for (let i = 0; i < 4; i++) {
+      const ip = `2a00:f29:1050:9227:${(0x1000 + i).toString(16)}:533b:94e4:7f40`;
+      const g = await t.guest(ip);
+      results.push(
+        (await t.call('POST', '/bonus/guest-start', { token: g.token, ip, body: {} })).json,
+      );
+    }
+    expect(results.map((r) => r.granted)).toEqual([true, true, true, false]);
+    expect(ipKey('2a00:0f29:1050:9227:5d1c:533b:94e4:7f40')).toBe('2a00:f29:1050:9227::/64');
+    expect(ipKey('2a00:f29::1')).toBe('2a00:f29:0:0::/64');
+    expect(ipKey('2a00:f29:1050:9227::')).toBe('2a00:f29:1050:9227::/64');
+    expect(ipKey('::ffff:10.1.2.3')).toBe('::ffff:10.1.2.3');
+    expect(ipKey('10.1.2.3')).toBe('10.1.2.3');
   });
 
   it('并发重复请求只发一次', async () => {

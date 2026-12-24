@@ -5,6 +5,27 @@
 import { getSetting } from './settings';
 import { hit, peek } from './ratelimit';
 
+/**
+ * 限次用的 IP 键。IPv6 手机网络（Jio 等）每台设备分到一整段 /64，系统还会隔一会儿换后半段的"临时地址"，
+ * 按完整地址算的话换个地址就又能领（12-23 线上看到同一段 /64 一小时内注册了 7 个号）。所以 IPv6 只取前 4 组。
+ */
+export function ipKey(ip: string): string {
+  if (!ip.includes(':') || ip.includes('.')) return ip; // IPv4（含 ::ffff:1.2.3.4 这种写法）按完整地址
+  const [head, tail] = ip.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail === undefined ? [] : tail ? tail.split(':') : [];
+  const groups =
+    tail === undefined
+      ? left
+      : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return (
+    groups
+      .slice(0, 4)
+      .map((g) => g.replace(/^0+(?=.)/, '') || '0')
+      .join(':') + '::/64'
+  );
+}
+
 export type BonusKind = 'guest-start' | 'register';
 export type BonusResult =
   | { granted: true; amount: number; balance: number }
@@ -26,7 +47,7 @@ export async function grantBonus(
     .bind(ref)
     .first();
   if (had) return { granted: false, reason: 'already' };
-  const bucket = `bonus:${kind}:ip:${ip}`;
+  const bucket = `bonus:${kind}:ip:${ipKey(ip)}`;
   if ((await peek(db, bucket, 86_400, now)) >= s.perIpPerDay)
     return { granted: false, reason: 'ip_limit' };
 
