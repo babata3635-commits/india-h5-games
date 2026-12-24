@@ -30,6 +30,7 @@ export type ErrorCode =
   | 'WAGER_DISABLED'
   | 'WAGER_FUNDS'
   | 'WAGER_REGION'
+  | 'REGION_BLOCKED'
   | 'TRANSFER_DISABLED'
   | 'TRANSFER_FUNDS'
   | 'TRANSFER_TOO_SOON'
@@ -72,6 +73,8 @@ const STATUS: Record<ErrorCode, ContentfulStatusCode> = {
   WAGER_DISABLED: 403,
   WAGER_FUNDS: 402,
   WAGER_REGION: 451,
+  // 不用 401（前端当成登录失效）；403 和封号一样是“不让用”
+  REGION_BLOCKED: 403,
   TRANSFER_DISABLED: 403,
   TRANSFER_FUNDS: 402,
   TRANSFER_TOO_SOON: 403,

@@ -1,3 +1,4 @@
+import { accessExempt, accessSettings, clearAccessCache, judge } from './access';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import {
@@ -295,7 +296,25 @@ export function createApp() {
     }),
   );
 
+  // 按国家限制访问（access.ts）。放在 CORS 后面，被拦的浏览器也能读到 REGION_BLOCKED。
+  app.use('*', async (c, next) => {
+    if (accessExempt(c.req.method, c.req.path, c.req.header('user-agent'))) return next();
+    const s = await accessSettings(c.env.DB, Date.now());
+    if (!judge(s, country(c), ip(c)).allowed)
+      throw new ApiError('REGION_BLOCKED', 'not available in your region', {
+        country: country(c) ?? '',
+      });
+    await next();
+  });
+
   app.get('/', (c) => c.json({ service: 'sun-api', version: 1 }));
+  /** 大厅用：这位访客能不能用本站。也回访客自己的 IP 和国家，方便管理员把自己的 IP 加进白名单。 */
+  app.get('/v1/access', async (c) => {
+    const s = await accessSettings(c.env.DB, Date.now());
+    const v = judge(s, country(c), ip(c));
+    c.header('Cache-Control', 'no-store');
+    return c.json({ allowed: v.allowed, reason: v.reason, country: country(c) ?? '', ip: ip(c) });
+  });
   app.get('/v1/health', async (c) => {
     await c.env.DB.prepare('SELECT 1').first();
     return c.json({ ok: true });
@@ -1369,6 +1388,7 @@ export function createApp() {
     if (!SETTING_KEYS.includes(key)) throw new ApiError('NOT_FOUND', 'unknown setting');
     const v = await putSetting(c.env.DB, key, await body(c), Date.now());
     if (key === 'records' || key === 'hype') clearRecordCache(c.env.DB);
+    if (key === 'access') clearAccessCache(c.env.DB);
     await audit(c, `settings.${key}`, v);
     return c.json(v);
   });

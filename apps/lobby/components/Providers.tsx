@@ -25,6 +25,7 @@ import { usePathname } from "next/navigation";
 import { musicPlaying, useLobbyMusic } from "@/lib/music";
 import { SunText } from "@/components/SunMark";
 import InstallGuide from "@/components/InstallGuide";
+import RegionGate from "@/components/RegionGate";
 import { takeInstallPrompt } from "@/lib/install";
 
 /** 注册账号保存过语言偏好时，换设备登录后自动切过去。 */
@@ -112,6 +113,7 @@ export default function Providers({ children }: { children: ReactNode }) {
         {redeem && <RedeemModal need={redeem.need} onClose={(redeemed) => { redeem.resolve?.(redeemed); setRedeem(null); }} />}
         {guide && <InstallGuide onClose={() => setGuide(false)} />}
         {shareOpen && <ShareSheet open={shareOpen} onClose={() => setShareOpen(null)} />}
+        {SERVER_WALLET && <RegionGate />}
         {toastMsg && <div className="fixed inset-x-0 bottom-6 z-[80] mx-auto w-fit max-w-[90vw] rounded-full border border-[#2f4a82] bg-[#1e3160] px-5 py-3 text-xs font-bold text-[#ffc93c] shadow-2xl"><SunText text={toastMsg} /></div>}
         </PopupLayer>
       </UICtx.Provider>

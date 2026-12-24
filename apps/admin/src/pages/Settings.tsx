@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, fmt } from '../api';
+import { AccessSettings } from './AccessSettings';
 import { BannerSettings } from './BannerSettings';
 import { Status, useLoad, type PageProps } from './common';
 
@@ -329,6 +330,7 @@ export function Settings({ conn }: PageProps) {
       )}
 
       <BannerSettings conn={conn} />
+      <AccessSettings conn={conn} />
     </>
   );
 }
