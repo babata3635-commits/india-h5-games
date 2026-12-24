@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { digest, measure, sameCommands, type Box } from './bakebox';
+import { renderScale } from './hd';
 
 /**
  * 静态 Graphics 自动烘焙：按钮底板、面板、圆角框这类画完就不再变的 Graphics，
@@ -257,16 +258,18 @@ class Baker {
     // 半透明时：原来是每个形状各自半透明叠上去，贴图是先叠好再整体半透明，重叠处会不一样
     if (src.alpha < 0.999 || camera.alpha < 0.999) return false;
     if (src.blendMode !== Phaser.BlendModes.NORMAL) return false;
+    // 高画质档（hd.ts）画布按设计尺寸的 k 倍画，贴图要按屏幕像素算够不够清楚
+    const k = renderScale();
     if (entry.scale === 1) {
       // 1 倍贴图：只有和屏幕像素一一对齐时才和原来一样清楚，对不齐的这一帧照原样画
-      if (!aligned(src, camera, parent)) return false;
+      if (k > 1.01 || !aligned(src, camera, parent)) return false;
     } else {
-      let zoom = Math.max(Math.abs(src.scaleX), Math.abs(src.scaleY)) * camera.zoom;
+      let zoom = Math.max(Math.abs(src.scaleX), Math.abs(src.scaleY)) * camera.zoom * k;
       if (parent) {
         zoom *= Math.max(Math.hypot(parent.a, parent.b), Math.hypot(parent.c, parent.d));
       }
       // 放得太大贴图会发虚，这一帧照原样画
-      if (zoom > entry.scale * 0.8) return false;
+      if (zoom > entry.scale * 0.8 + 1e-6) return false;
     }
     image.x = src.x;
     image.y = src.y;

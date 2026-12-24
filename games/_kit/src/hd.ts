@@ -1,0 +1,656 @@
+import Phaser from 'phaser';
+import uiHd from '../../../content/art/ui/hd/ui.webp?url';
+
+/**
+ * 高画质档（先给克朗棋、Bhoot Bhagao 试水，GameDef.hd 打开）。
+ *
+ * 为什么要做：游戏按 720 宽的设计尺寸画，画布也只有 720 像素宽。iPhone 14、小米 14 这类手机屏幕
+ * 横向有 1170–1200 个物理像素，浏览器把 720 的画面放大 1.6 倍贴上去，线条和字都是糊的。
+ * 高画质档做三件事，玩法、布局、坐标一点不变：
+ *  1. 画布按屏幕真实像素画（最多 1.6 倍）。各游戏仍然用 720 宽的坐标，换算只在最底层的 WebGL 调用里做
+ *     （见 wrapContext：视口、裁剪框乘倍数；离屏渲染目标照旧）；
+ *  2. 文字按同样倍数排版，不再是放大的小字；
+ *  3. 进到游戏以后再在后台下载 2 倍美术（assets/hd/），下好一张换一张。帧坐标和 1 倍图集完全一致，
+ *     换的只是贴图内容，所以第一次打开要下载的东西一点没变。
+ *
+ * 怎么决定开不开（网页认不准具体机型，所以看实际表现）：
+ *  - 屏幕像素本来就不比画面多（普通 1080p 电脑、低分屏手机）：开了也看不出，不开；
+ *  - 第一次进菜单时按普通画质量 2.5 秒帧率，稳在 60（或 120）帧才升到高画质，然后一直盯着：
+ *    连续两段（每段 3 秒）掉到 48 帧以下就自动退回普通画质，并记住这台手机这款游戏 3 天内不再试；
+ *  - 高画质稳定玩过 12 秒就记住，下次一进来直接高画质；
+ *  - 暂停面板里有 HD 开关：自动 / 开 / 关，选了开或关就不再自动改。
+ * 低端机：测帧率那几秒用的就是现在的画面，不达标什么都不变，也不会下载任何高清素材。
+ *
+ * 调试：window.__hd.state()；地址加 ?hd=1 / ?hd=0 等于手动选开 / 关（记在这台设备上），?hd=auto 恢复自动。
+ */
+
+export type GfxPref = 'auto' | 'high' | 'normal';
+type Verdict = { tier: 'high' | 'normal'; at: number };
+
+/** 画布最多按设计尺寸的几倍画。1.6 覆盖 iPhone 14 / 小米 14（约 1.63–1.67），再高看不出区别，每帧要多画的像素却按平方涨 */
+const MAX_SCALE = 1.6;
+/** 屏幕像素至少是画面的这么多倍才值得开 */
+const MIN_GAIN = 1.2;
+/** 画布像素上限（iOS 对单个画布有面积限制，也防止超大屏电脑画太多） */
+const MAX_PIXELS = 4_200_000;
+const PROBE_DELAY_MS = 1200;
+const PROBE_MS = 2500;
+const WINDOW_MS = 3000;
+/** 平均每帧超过这么多毫秒（低于约 48 帧）算这一段卡 */
+const SLOW_MEAN_MS = 21;
+/** 超过 25ms 的帧占比超过这个也算卡 */
+const SLOW_JANK = 0.12;
+/** 测试阶段：普通画质下要稳到这个程度才升档 */
+const PROBE_MEAN_MS = 18.5;
+const PROBE_JANK = 0.05;
+const BAD_WINDOWS = 2;
+const GOOD_WINDOWS_TO_REMEMBER = 4;
+const NORMAL_TTL = 3 * 864e5;
+const HIGH_TTL = 14 * 864e5;
+/** 整张背景不在屏幕上多久后换回 1 倍 */
+const IDLE_RELEASE_MS = 8000;
+const PREF_KEY = 'khelo:gfx';
+const verdictKey = (gameId: string) => `khelo:gfx:${gameId}`;
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function write(key: string, v: string | null) {
+  try {
+    if (v === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, v);
+  } catch {
+    // 无痕模式等写不进去：只影响下次要不要重新测
+  }
+}
+
+export function getPref(): GfxPref {
+  const v = read(PREF_KEY);
+  return v === 'high' || v === 'normal' ? v : 'auto';
+}
+
+function readVerdict(gameId: string): Verdict | null {
+  try {
+    const v = JSON.parse(read(verdictKey(gameId)) ?? 'null') as Verdict | null;
+    if (!v || (v.tier !== 'high' && v.tier !== 'normal')) return null;
+    const ttl = v.tier === 'high' ? HIGH_TTL : NORMAL_TTL;
+    return Date.now() - v.at < ttl ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** ?hd=1 / ?hd=0 / ?hd=auto：对比和排查用，记在这台设备上 */
+function prefFromUrl() {
+  const q = new URLSearchParams(location.search).get('hd');
+  if (q === '1') write(PREF_KEY, 'high');
+  else if (q === '0') write(PREF_KEY, 'normal');
+  else if (q === 'auto') write(PREF_KEY, null);
+}
+
+// ---------------------------------------------------------------- 画布倍数
+
+const canvasProto = HTMLCanvasElement.prototype;
+const realWidth = Object.getOwnPropertyDescriptor(canvasProto, 'width')!;
+const realHeight = Object.getOwnPropertyDescriptor(canvasProto, 'height')!;
+
+interface Surface {
+  canvas: HTMLCanvasElement;
+  /** Phaser 看到的画布大小（设计尺寸） */
+  w: number;
+  h: number;
+  /** 当前倍数 */
+  k: number;
+  apply(): void;
+}
+
+/**
+ * 给 Phaser 用的画布：Phaser 读写 width/height 时看到的永远是设计尺寸，真实像素是设计尺寸 × k。
+ * WebGL 上下文创建时包一层（见 wrapContext）。
+ */
+function makeSurface(): Surface {
+  const canvas = document.createElement('canvas');
+  const s: Surface = {
+    canvas,
+    w: 300,
+    h: 150,
+    k: 1,
+    apply() {
+      realWidth.set!.call(canvas, Math.max(1, Math.round(s.w * s.k)));
+      realHeight.set!.call(canvas, Math.max(1, Math.round(s.h * s.k)));
+    },
+  };
+  Object.defineProperty(canvas, 'width', {
+    configurable: true,
+    get: () => s.w,
+    set: (v: number) => {
+      s.w = Math.max(1, Math.floor(v));
+      s.apply();
+    },
+  });
+  Object.defineProperty(canvas, 'height', {
+    configurable: true,
+    get: () => s.h,
+    set: (v: number) => {
+      s.h = Math.max(1, Math.floor(v));
+      s.apply();
+    },
+  });
+  const getContext = canvas.getContext.bind(canvas) as (
+    id: string,
+    o?: unknown,
+  ) => RenderingContext | null;
+  (canvas as unknown as { getContext: typeof getContext }).getContext = (id, o) => {
+    const ctx = getContext(id, o);
+    if (ctx && (id === 'webgl' || id === 'experimental-webgl' || id === 'webgl2')) {
+      wrapContext(ctx as WebGLRenderingContext, s);
+    }
+    return ctx;
+  };
+  return s;
+}
+
+const wrapped = new WeakSet<object>();
+
+/**
+ * 画到屏幕上（没绑离屏帧缓冲）时，把视口和裁剪框从设计坐标换成真实像素；
+ * drawingBufferWidth/Height 报设计尺寸，Phaser 里所有「从下往上翻 y」的算式就都在设计坐标里算。
+ * 离屏的渲染目标（烘焙、镜头特效）不受影响。
+ */
+function wrapContext(gl: WebGLRenderingContext, s: Surface) {
+  if (wrapped.has(gl)) return;
+  wrapped.add(gl);
+  let onScreen = true;
+  const bind = gl.bindFramebuffer.bind(gl);
+  const viewport = gl.viewport.bind(gl);
+  const scissor = gl.scissor.bind(gl);
+  const DRAW_FRAMEBUFFER = 0x8ca9;
+  const g = gl as unknown as Record<string, unknown>;
+  type Rect = [number, number, number, number];
+  // Phaser 设的（设计坐标里的）视口和裁剪框。切换屏幕/离屏时要按新目标重新换算：
+  // 镜头特效绑离屏目标时不重设视口，默认沿用屏幕的视口（两者原本一样大）
+  let vp: Rect | null = null;
+  let sc: Rect | null = null;
+  const put = (fn: (...r: Rect) => void, r: Rect) => {
+    if (!onScreen || s.k === 1) return fn(...r);
+    const kx = realWidth.get!.call(s.canvas) / s.w;
+    const ky = realHeight.get!.call(s.canvas) / s.h;
+    const [x, y, w, h] = r;
+    const x0 = Math.round(x * kx);
+    const y0 = Math.round(y * ky);
+    fn(x0, y0, Math.round((x + w) * kx) - x0, Math.round((y + h) * ky) - y0);
+  };
+  g.bindFramebuffer = (target: number, fb: WebGLFramebuffer | null) => {
+    bind(target, fb);
+    if (target !== gl.FRAMEBUFFER && target !== DRAW_FRAMEBUFFER) return;
+    const was = onScreen;
+    onScreen = !fb;
+    if (was !== onScreen && s.k !== 1) {
+      if (vp) put(viewport, vp);
+      if (sc) put(scissor, sc);
+    }
+  };
+  g.viewport = (...r: Rect) => put(viewport, (vp = r));
+  g.scissor = (...r: Rect) => put(scissor, (sc = r));
+  Object.defineProperty(gl, 'drawingBufferWidth', { configurable: true, get: () => s.w });
+  Object.defineProperty(gl, 'drawingBufferHeight', { configurable: true, get: () => s.h });
+}
+
+// ---------------------------------------------------------------- 文字
+
+let textRes = 1;
+let textPatched = false;
+
+/** Phaser 的文字默认按 1 倍画；高画质时按画布倍数画，字边不再发虚 */
+function patchText() {
+  if (textPatched) return;
+  textPatched = true;
+  const proto = Phaser.GameObjects.Text.prototype as unknown as {
+    updateText: (this: Phaser.GameObjects.Text) => Phaser.GameObjects.Text;
+  };
+  const update = proto.updateText;
+  proto.updateText = function (this: Phaser.GameObjects.Text) {
+    if (this.style && this.style.resolution !== textRes) this.style.resolution = textRes;
+    return update.call(this);
+  };
+}
+
+function eachText(game: Phaser.Game, fn: (t: Phaser.GameObjects.Text) => void) {
+  const walk = (list: Phaser.GameObjects.GameObject[]) => {
+    for (const o of list) {
+      if (o instanceof Phaser.GameObjects.Text) fn(o);
+      else if (o instanceof Phaser.GameObjects.Container) walk(o.list);
+    }
+  };
+  for (const scene of game.scene.getScenes(false)) walk(scene.children.list);
+}
+
+// ---------------------------------------------------------------- 高清贴图
+
+interface HdTexture {
+  key: string;
+  url: string;
+  img: HTMLImageElement | null;
+  /** 已经换上去了 */
+  on: boolean;
+  failed: boolean;
+  loading: boolean;
+  /** 整张背景：从什么时候起没在屏幕上（0 = 正在用） */
+  idleAt: number;
+}
+
+// ---------------------------------------------------------------- 控制器
+
+let current: HdController | null = null;
+
+class HdController {
+  pref: GfxPref;
+  tier: 'high' | 'normal' = 'normal';
+  phase: 'idle' | 'probe' | 'watch' | 'off' = 'idle';
+  /** 屏幕能撑到的倍数（不看帧率） */
+  target = 1;
+  reason = '';
+  private renderer: Phaser.Renderer.WebGL.WebGLRenderer | null = null;
+  private pendingK: number | null = null;
+  private samples: number[] = [];
+  private windowStart = 0;
+  private bad = 0;
+  private good = 0;
+  private graceUntil = 0;
+  private textures: HdTexture[];
+  private originals = new Map<string, unknown>();
+  private chain: Promise<void> = Promise.resolve();
+  private lastPoll = 0;
+  private swapQueue: HdTexture[] = [];
+  private bootDone = false;
+
+  constructor(
+    private game: Phaser.Game,
+    readonly surface: Surface,
+    private gameId: string,
+    hd: Record<string, string>,
+  ) {
+    this.pref = getPref();
+    this.textures = Object.entries({ ui: uiHd, ...hd }).map(([key, url]) => ({
+      key,
+      url,
+      img: null,
+      on: false,
+      failed: false,
+      loading: false,
+      idleAt: 0,
+    }));
+    game.events.once(Phaser.Core.Events.READY, () => this.ready());
+  }
+
+  private ready() {
+    const r = this.game.renderer;
+    if (!(r instanceof Phaser.Renderer.WebGL.WebGLRenderer)) {
+      this.phase = 'off';
+      this.reason = 'no-webgl';
+      return;
+    }
+    this.renderer = r;
+    patchText();
+    this.measureTarget();
+    this.game.scale.on(Phaser.Scale.Events.RESIZE, () => this.onResize());
+    this.game.events.on(Phaser.Core.Events.PRE_STEP, this.preStep, this);
+    this.game.events.on(Phaser.Core.Events.POST_RENDER, this.postRender, this);
+    // 换了贴图内容的，显卡上下文丢失后 Phaser 会用 source.image 重建，我们换的就是它，所以自动是高清的
+    this.game.scene.getScene('Boot')?.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.bootDone = true;
+      this.decide();
+    });
+    // 已经确定要高画质的，从第一帧就按高画质画（加载画面也清楚）
+    if (
+      this.pref === 'high' ||
+      (this.pref === 'auto' && readVerdict(this.gameId)?.tier === 'high')
+    ) {
+      if (this.eligible()) this.setTier('high');
+    }
+  }
+
+  /** 屏幕上这块画布实际对应多少物理像素 → 应该按几倍画 */
+  private measureTarget() {
+    const rect = this.surface.canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const css = rect.width > 0 ? rect.width : window.innerWidth;
+    let k = (css * dpr) / this.surface.w;
+    k = Math.min(MAX_SCALE, k, Math.sqrt(MAX_PIXELS / (this.surface.w * this.surface.h)));
+    this.target = Math.max(1, Math.floor(k * 20) / 20);
+  }
+
+  private onResize() {
+    this.measureTarget();
+    if (this.tier === 'high') this.pendingK = this.target;
+  }
+
+  private eligible() {
+    if (!this.renderer) return false;
+    if (this.pref === 'high') return true;
+    if (this.target < MIN_GAIN) {
+      this.reason = 'screen';
+      return false;
+    }
+    const mem = (navigator as { deviceMemory?: number }).deviceMemory;
+    if (mem !== undefined && mem < 4) {
+      this.reason = 'memory';
+      return false;
+    }
+    return true;
+  }
+
+  private decide() {
+    if (this.pref === 'normal') {
+      this.phase = 'off';
+      this.reason = 'pref';
+      return;
+    }
+    if (this.pref === 'high') {
+      this.setTier('high');
+      this.phase = 'off';
+      return;
+    }
+    if (!this.eligible()) {
+      this.phase = 'off';
+      return;
+    }
+    const v = readVerdict(this.gameId);
+    if (v?.tier === 'normal') {
+      this.phase = 'off';
+      this.reason = 'remembered';
+      return;
+    }
+    if (v?.tier === 'high') {
+      this.setTier('high');
+      this.startWindow('watch');
+      return;
+    }
+    this.graceUntil = performance.now() + PROBE_DELAY_MS;
+    this.startWindow('probe');
+  }
+
+  private startWindow(phase: 'probe' | 'watch') {
+    this.phase = phase;
+    this.samples = [];
+    this.windowStart = 0;
+  }
+
+  private preStep() {
+    if (this.pendingK !== null) {
+      const k = this.pendingK;
+      this.pendingK = null;
+      this.applyScale(k);
+    }
+    // 一帧最多换一张（4096 的大图集上传一次要几十毫秒）
+    const next = this.swapQueue.shift();
+    if (next && this.tier === 'high') this.swap(next, true);
+    if (this.tier === 'high' && this.bootDone) this.pollUsage(performance.now());
+  }
+
+  private postRender() {
+    if (this.phase !== 'probe' && this.phase !== 'watch') return;
+    const now = performance.now();
+    if (document.hidden || now < this.graceUntil) {
+      this.samples = [];
+      this.windowStart = 0;
+      return;
+    }
+    const d = this.game.loop.rawDelta;
+    if (d > 250) return; // 刚从后台回来、断点调试
+    if (!this.windowStart) this.windowStart = now;
+    this.samples.push(d);
+    const span = this.phase === 'probe' ? PROBE_MS : WINDOW_MS;
+    if (now - this.windowStart < span) return;
+    const n = this.samples.length;
+    const mean = this.samples.reduce((a, b) => a + b, 0) / n;
+    const jank = this.samples.filter((x) => x > 25).length / n;
+    this.samples = [];
+    this.windowStart = 0;
+    if (this.phase === 'probe') {
+      if (mean <= PROBE_MEAN_MS && jank <= PROBE_JANK) {
+        this.setTier('high');
+        this.startWindow('watch');
+      } else {
+        this.remember('normal');
+        this.phase = 'off';
+        this.reason = `probe ${mean.toFixed(1)}ms`;
+      }
+      return;
+    }
+    if (mean > SLOW_MEAN_MS || jank > SLOW_JANK) {
+      this.good = 0;
+      if (++this.bad >= BAD_WINDOWS) {
+        this.setTier('normal');
+        this.remember('normal');
+        this.phase = 'off';
+        this.reason = `slow ${mean.toFixed(1)}ms`;
+      }
+    } else {
+      this.bad = 0;
+      if (++this.good === GOOD_WINDOWS_TO_REMEMBER) this.remember('high');
+    }
+  }
+
+  private remember(tier: 'high' | 'normal') {
+    write(verdictKey(this.gameId), JSON.stringify({ tier, at: Date.now() } satisfies Verdict));
+  }
+
+  setTier(tier: 'high' | 'normal') {
+    if (!this.renderer) return;
+    this.tier = tier;
+    this.bad = this.good = 0;
+    // 换档后头 2 秒（贴图上传、文字重排）不算帧率
+    this.graceUntil = performance.now() + 2000;
+    this.pendingK = tier === 'high' ? this.target : 1;
+    if (tier === 'high') {
+      if (this.bootDone) this.download();
+    } else {
+      this.swapQueue = [];
+      for (const t of this.textures) if (t.on) this.swap(t, false);
+    }
+  }
+
+  private applyScale(k: number) {
+    const s = this.surface;
+    if (k === s.k) return;
+    s.k = k;
+    s.apply();
+    const r = this.renderer!;
+    r.resize(s.w, s.h);
+    textRes = k;
+    eachText(this.game, (t) => {
+      if (t.style.resolution !== k) t.updateText();
+    });
+  }
+
+  private canDownload() {
+    if (this.pref === 'high') return true;
+    const c = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } })
+      .connection;
+    if (c?.saveData) return false;
+    return !c?.effectiveType || c.effectiveType === '4g';
+  }
+
+  /** 只有一张图的贴图（整屏背景）：屏幕上用到才下载高清、换上；不再用了就换回去，省显存 */
+  private isSingle(t: HdTexture) {
+    return this.game.textures.exists(t.key) && this.game.textures.get(t.key).frameTotal <= 2;
+  }
+
+  /** 后台一张一张下（低优先级），不和游戏本身的资源抢网。图集一升档就下；背景等用到时再下（见 pollUsage） */
+  private download() {
+    if (!this.canDownload()) return;
+    for (const t of this.textures) if (!this.isSingle(t)) this.want(t);
+  }
+
+  private want(t: HdTexture) {
+    if (t.on || t.failed || t.loading || this.tier !== 'high' || !this.canDownload()) return;
+    if (!this.game.textures.exists(t.key)) return;
+    if (t.img) {
+      if (!this.swapQueue.includes(t)) this.swapQueue.push(t);
+      return;
+    }
+    t.loading = true;
+    this.chain = this.chain.then(async () => {
+      try {
+        if (this.tier !== 'high') return;
+        const img = new Image();
+        img.decoding = 'async';
+        (img as { fetchPriority?: string }).fetchPriority = 'low';
+        img.src = t.url;
+        await img.decode();
+        const max = this.renderer!.getMaxTextureSize();
+        if (img.naturalWidth > max || img.naturalHeight > max) {
+          t.failed = true;
+          return;
+        }
+        t.img = img;
+        if (this.tier === 'high') this.swapQueue.push(t);
+      } catch {
+        t.failed = true;
+      } finally {
+        t.loading = false;
+      }
+    });
+  }
+
+  /** 每秒看一次哪些整张背景正显示着 */
+  private pollUsage(now: number) {
+    if (now - this.lastPoll < 1000) return;
+    this.lastPoll = now;
+    const singles = this.textures.filter((t) => this.isSingle(t));
+    if (!singles.length) return;
+    const used = new Set<string>();
+    const walk = (list: Phaser.GameObjects.GameObject[]) => {
+      for (const o of list) {
+        const key = (o as { texture?: Phaser.Textures.Texture }).texture?.key;
+        if (key && (o as { visible?: boolean }).visible !== false) used.add(key);
+        if (o instanceof Phaser.GameObjects.Container) walk(o.list);
+      }
+    };
+    for (const scene of this.game.scene.getScenes(true)) walk(scene.children.list);
+    for (const t of singles) {
+      if (used.has(t.key)) {
+        t.idleAt = 0;
+        this.want(t);
+      } else if (t.on) {
+        if (!t.idleAt) t.idleAt = now;
+        else if (now - t.idleAt > IDLE_RELEASE_MS) this.swap(t, false);
+      }
+    }
+  }
+
+  /** 换贴图内容。帧坐标按 1 倍图的宽高算 UV（比例），高清图正好 2 倍，所以 UV 不用动 */
+  private swap(t: HdTexture, on: boolean) {
+    const tex = this.game.textures.get(t.key);
+    const src = tex?.source[0];
+    const gl = src?.glTexture;
+    if (!src || !gl || tex.key === '__MISSING') return;
+    if (!this.originals.has(t.key)) this.originals.set(t.key, src.image);
+    const image = (on ? t.img : this.originals.get(t.key)) as HTMLImageElement | null;
+    if (!image || on === t.on) return;
+    this.renderer!.flush();
+    src.image = image;
+    gl.update(
+      image,
+      image.naturalWidth || image.width,
+      image.naturalHeight || image.height,
+      gl.flipY,
+      gl.wrapS,
+      gl.wrapT,
+      gl.minFilter,
+      gl.magFilter,
+      gl.format,
+    );
+    t.on = on;
+    if (!on) t.img = null; // 退回普通画质就把高清图放掉，省内存
+    this.graceUntil = performance.now() + 1000;
+  }
+
+  /** 暂停面板的开关：自动 → 开 → 关 → 自动 */
+  cyclePref(): GfxPref {
+    const next: GfxPref = this.pref === 'auto' ? 'high' : this.pref === 'high' ? 'normal' : 'auto';
+    this.pref = next;
+    write(PREF_KEY, next === 'auto' ? null : next);
+    if (next === 'high') {
+      this.phase = 'off';
+      this.setTier('high');
+    } else if (next === 'normal') {
+      this.phase = 'off';
+      this.setTier('normal');
+    } else {
+      // 回到自动：清掉记住的结论，按当前画质重新测
+      write(verdictKey(this.gameId), null);
+      this.setTier('normal');
+      if (this.eligible()) {
+        this.graceUntil = performance.now() + PROBE_DELAY_MS;
+        this.startWindow('probe');
+      } else this.phase = 'off';
+    }
+    return next;
+  }
+
+  state() {
+    return {
+      pref: this.pref,
+      tier: this.tier,
+      phase: this.phase,
+      scale: this.surface.k,
+      target: this.target,
+      reason: this.reason,
+      canvas: [realWidth.get!.call(this.surface.canvas), realHeight.get!.call(this.surface.canvas)],
+      textures: this.textures.map(
+        (t) => `${t.key}:${t.on ? 'hd' : t.img ? 'ready' : t.failed ? 'failed' : '-'}`,
+      ),
+    };
+  }
+}
+
+/** 试建一个 WebGL 上下文（马上释放）。Phaser 的设备检测要等游戏建好才能读 */
+export function webglAvailable() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * startGame 在建 Phaser.Game 之前调：返回要交给 Phaser 的画布。
+ * hd：贴图键 → 2 倍图地址（ui 图集 kit 自己会加）。
+ */
+export function prepareHd(gameId: string, hd: Record<string, string>) {
+  prefFromUrl();
+  const surface = makeSurface();
+  return {
+    canvas: surface.canvas,
+    attach(game: Phaser.Game) {
+      current = new HdController(game, surface, gameId, hd);
+      (window as unknown as { __hd?: unknown }).__hd = current;
+    },
+  };
+}
+
+/** 当前画布倍数（烘焙要按它决定贴图够不够清楚） */
+export function renderScale() {
+  return current?.surface.k ?? 1;
+}
+
+/** 这款游戏有没有高画质档（暂停面板据此显示开关） */
+export function hdAvailable() {
+  return !!current && current.reason !== 'no-webgl';
+}
+
+export function hdPref(): GfxPref {
+  return current?.pref ?? getPref();
+}
+
+export function cycleHdPref(): GfxPref {
+  return current ? current.cyclePref() : getPref();
+}
