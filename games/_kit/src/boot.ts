@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Sfx } from './audio';
+import { enableGraphicsBake } from './bake';
 import { fillScreen } from './fill';
 import { getLang } from './i18n';
 import { SunSDK, initSdk } from './sdk';
@@ -131,6 +132,7 @@ export async function startGame(def: GameDef) {
   });
   Sfx.attach(game);
   releaseOnLeave(game);
+  enableGraphicsBake(game);
   fillScreen(game);
 
   let timer = 0;
