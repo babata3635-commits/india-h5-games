@@ -239,6 +239,9 @@ interface HdTexture {
   on: boolean;
   failed: boolean;
   loading: boolean;
+  /** 换的是哪个贴图对象、它原来的 1 倍图。按章节加载的游戏会把贴图删掉再重建，对象变了就要重新换 */
+  tex: Phaser.Textures.Texture | null;
+  original: HTMLImageElement | null;
   /** 整张背景：从什么时候起没在屏幕上（0 = 正在用） */
   idleAt: number;
 }
@@ -262,7 +265,6 @@ class HdController {
   private good = 0;
   private graceUntil = 0;
   private textures: HdTexture[];
-  private originals = new Map<string, unknown>();
   private chain: Promise<void> = Promise.resolve();
   private lastPoll = 0;
   private swapQueue: HdTexture[] = [];
@@ -282,6 +284,8 @@ class HdController {
       on: false,
       failed: false,
       loading: false,
+      tex: null,
+      original: null,
       idleAt: 0,
     }));
     game.events.once(Phaser.Core.Events.READY, () => this.ready());
@@ -518,10 +522,23 @@ class HdController {
     });
   }
 
-  /** 每秒看一次哪些整张背景正显示着 */
+  /** 游戏把这张贴图删了（或删了又重新加载）：之前换上的高清图已经不在了，放掉引用、从头来 */
+  private dropStale(t: HdTexture) {
+    if (!t.tex) return;
+    if (this.game.textures.exists(t.key) && this.game.textures.get(t.key) === t.tex) return;
+    t.tex = t.original = t.img = null;
+    t.on = false;
+    t.idleAt = 0;
+  }
+
+  /** 每秒看一次：后来才加载的图集补上高清；整张背景看是不是正显示着 */
   private pollUsage(now: number) {
     if (now - this.lastPoll < 1000) return;
     this.lastPoll = now;
+    for (const t of this.textures) {
+      this.dropStale(t);
+      if (!this.isSingle(t)) this.want(t);
+    }
     const singles = this.textures.filter((t) => this.isSingle(t));
     if (!singles.length) return;
     const used = new Set<string>();
@@ -532,7 +549,10 @@ class HdController {
         if (o instanceof Phaser.GameObjects.Container) walk(o.list);
       }
     };
-    for (const scene of this.game.scene.getScenes(true)) walk(scene.children.list);
+    // 暂停着的场景（盖着暂停面板）也还在画，不能当成没在用
+    for (const scene of this.game.scene.getScenes(false)) {
+      if (scene.sys.isActive() || scene.sys.isPaused()) walk(scene.children.list);
+    }
     for (const t of singles) {
       if (used.has(t.key)) {
         t.idleAt = 0;
@@ -546,13 +566,21 @@ class HdController {
 
   /** 换贴图内容。帧坐标按 1 倍图的宽高算 UV（比例），高清图正好 2 倍，所以 UV 不用动 */
   private swap(t: HdTexture, on: boolean) {
+    this.dropStale(t);
+    if (!this.game.textures.exists(t.key)) {
+      t.img = null; // 下载期间游戏已经把这张贴图删了
+      return;
+    }
     const tex = this.game.textures.get(t.key);
-    const src = tex?.source[0];
+    const src = tex.source[0];
     const gl = src?.glTexture;
-    if (!src || !gl || tex.key === '__MISSING') return;
-    if (!this.originals.has(t.key)) this.originals.set(t.key, src.image);
-    const image = (on ? t.img : this.originals.get(t.key)) as HTMLImageElement | null;
-    if (!image || on === t.on) return;
+    if (!src || !gl || on === t.on) return;
+    if (!t.tex) {
+      t.tex = tex;
+      t.original = src.image as HTMLImageElement;
+    }
+    const image = on ? t.img : t.original;
+    if (!image) return;
     this.renderer!.flush();
     src.image = image;
     gl.update(
