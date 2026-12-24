@@ -5,18 +5,22 @@
 const INK = "#1d2b53";
 const o = { stroke: INK, strokeWidth: 3, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
 
-/** 圣诞帽。位置和大小由 className 决定。 */
-export function SantaHat({ className = "" }: { className?: string }) {
+/** 圣诞帽的图形（72×54 画布），可以嵌进别的 SVG。 */
+export function SantaHatShape() {
   return (
-    <svg viewBox="0 0 72 54" className={`xmas-only pointer-events-none ${className}`} aria-hidden>
+    <>
       <path d="M9 42C10 20 24 5 42 6c13 1 20 11 20 23-6-6-11-7-14-5 3 6 4 12 4 18Z" fill="#e23b4e" {...o} />
       <path d="M40 12c9 1 14 6 16 11-5-2-9-1-12 1-1-5-2-9-4-12Z" fill="#b3223a" />
       <path d="M18 30c2-8 7-14 13-17" fill="none" stroke="#ff8d8d" strokeWidth="3.5" strokeLinecap="round" />
       <path d="M9 37q5-4 10-1 5-4 11-1 5-3 11 0 6-3 11 1c7 0 7 12 0 13-15 3-30 3-44 0-7-1-6-12 1-12Z" fill="#fff" {...o} />
       <path d="M10 46c13 2.5 27 2.5 42 0" fill="none" stroke="#c9dcf5" strokeWidth="3" strokeLinecap="round" />
       <circle cx="62" cy="31" r="7.5" fill="#fff" {...o} />
-    </svg>
+    </>
   );
+}
+/** 圣诞帽。位置和大小由 className 决定。 */
+export function SantaHat({ className = "" }: { className?: string }) {
+  return <svg viewBox="0 0 72 54" className={`xmas-only pointer-events-none ${className}`} aria-hidden><SantaHatShape /></svg>;
 }
 
 const BULBS = ["#ff5a6e", "#ffc93c", "#3cc4b8", "#6cb6ff", "#ff9f1c"];
@@ -30,7 +34,7 @@ const bulbY = (x: number) => 3 + 13 * (1 - ((x - 65) / 65) ** 2);
  * 这样动画全由 GPU 合成。原来是给 SVG 里上百个圆各自做透明度动画，浏览器每一帧都要重画整排，挂着首页手机会发烫。
  * 叠放顺序和原来一样：电线、光晕、灯泡、星灯。
  */
-function LightRow({ from, count, className }: { from: number; count: number; className: string }) {
+export function LightRow({ from, count, className }: { from: number; count: number; className: string }) {
   const spans = Array.from({ length: count }, (_, i) => from + i);
   const box = `0 0 ${SPAN_W * count} 40`;
   const layer = "absolute inset-0 h-full w-full";
@@ -84,10 +88,10 @@ export function XmasLights() {
   );
 }
 
-/** 轮播上沿的积雪。 */
-export function SnowCap() {
+/** 一条积雪，贴在轮播（默认高度）或弹窗的上沿。 */
+export function SnowCap({ className = "h-[26px] sm:h-[34px]" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 400 34" preserveAspectRatio="none" className="xmas-only pointer-events-none absolute inset-x-0 top-0 z-10 h-[26px] w-full sm:h-[34px]" aria-hidden>
+    <svg viewBox="0 0 400 34" preserveAspectRatio="none" className={`xmas-only pointer-events-none absolute inset-x-0 top-0 z-10 w-full ${className}`} aria-hidden>
       <path d="M0 0H400V24q-5 8-11 1-6-9-17-10-14-1-20 5-4 6-9 0-8-8-22-7-13 1-19 4-3 9-8 9t-8-9q-10-6-25-4-13 2-18 7-4 5-9 0-12-8-29-6-10 1-14 5-3 10-8 10t-8-10q-9-6-26-4-11 1-15 6-4 5-9 0-10-7-25-6-13 1-18 6-5 6-10 0-7-7-20-6-11 1-15 6-4 9-8 9t-7-9Q7 14 0 17Z" fill="#a9c9f2" transform="translate(0 3)" />
       <path d="M0 0H400V24q-5 8-11 1-6-9-17-10-14-1-20 5-4 6-9 0-8-8-22-7-13 1-19 4-3 9-8 9t-8-9q-10-6-25-4-13 2-18 7-4 5-9 0-12-8-29-6-10 1-14 5-3 10-8 10t-8-10q-9-6-26-4-11 1-15 6-4 5-9 0-10-7-25-6-13 1-18 6-5 6-10 0-7-7-20-6-11 1-15 6-4 9-8 9t-7-9Q7 14 0 17Z" fill="#fff" />
     </svg>

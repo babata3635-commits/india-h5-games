@@ -3,6 +3,7 @@
 // 活动在后台「节日活动」里开关；关着时入口不渲染，页面和平时完全一样。接口见 docs/contracts/festival.md。
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import FestivalPrizes, { Gift } from "@/components/FestivalPrizes";
+import { EggBelt, EggHat, HammerTrim, ModalSnow, PedestalSnow, StageDecor } from "@/components/FestivalXmas";
 import { SunMark } from "@/components/SunMark";
 import { useBackClose } from "@/lib/back-close";
 import { drawFestival, refreshFestival, useFestivalEntry, useFestivalState, type FestivalPrize } from "@/lib/festival";
@@ -65,7 +66,10 @@ const STYLES = `
 .fz-pop{animation:fz-pop .5s cubic-bezier(.2,1.4,.4,1) both}
 .fz-spark i{position:absolute;left:50%;top:50%;width:8px;height:16px;margin:-8px 0 0 -4px;border-radius:4px;animation:fz-spark .9s ease-out forwards}
 .fz-flash{animation:fz-flash .5s ease-out forwards}
-@media (prefers-reduced-motion: reduce){.fz-entry-egg,.fz-rays,.fz-float,.fz-shake{animation:none}}
+@keyframes fz-snow{from{transform:translate3d(0,0,0)}50%{transform:translate3d(10px,130px,0)}to{transform:translate3d(-4px,262px,0)}}
+.fz-snow{animation:fz-snow linear infinite}
+html[data-xmas] .fz-card{background:linear-gradient(180deg,#7c1533 0%,#3d1548 42%,#0f3b44 100%)}
+@media (prefers-reduced-motion: reduce){.fz-entry-egg,.fz-rays,.fz-float,.fz-shake{animation:none}.fz-snow{display:none}}
 `;
 
 /** 金蛋。part：whole 整颗；top / bottom 砸开后的两半（锯齿裂口）。 */
@@ -73,7 +77,7 @@ function Egg({ part = "whole", className = "" }: { part?: "whole" | "top" | "bot
   const id = useId().replace(/:/g, "");
   const crack = "0,84 14,72 28,88 44,70 60,86 76,70 92,88 106,72 120,84";
   return (
-    <svg viewBox="0 0 120 150" className={className} aria-hidden>
+    <svg viewBox="0 0 120 150" className={`overflow-visible ${className}`} aria-hidden>
       <defs>
         <radialGradient id={`g${id}`} cx="38%" cy="28%" r="80%">
           <stop offset="0" stopColor="#fffbe0" /><stop offset=".22" stopColor="#ffe27a" /><stop offset=".58" stopColor="#ffb81f" /><stop offset="1" stopColor="#c46f00" />
@@ -94,6 +98,7 @@ function Egg({ part = "whole", className = "" }: { part?: "whole" | "top" | "bot
           <path d="M0 92h120M0 116h120" stroke="#fff3b0" strokeWidth="2.5" />
           {Array.from({ length: 7 }, (_, i) => <path key={i} d={`M${i * 20 - 2} 104l10-8 10 8-10 8Z`} fill="#fff3b0" />)}
           {Array.from({ length: 7 }, (_, i) => <circle key={i} cx={i * 20 + 8} cy="104" r="2.6" fill="#b5179e" />)}
+          <EggBelt />
           {Array.from({ length: 6 }, (_, i) => <circle key={i} cx={i * 22 + 5} cy={i % 2 ? 126 : 130} r="2.2" fill="#fff6c8" opacity=".85" />)}
           <path d="M22 60c6-14 15-26 25-33" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" opacity=".35" />
           <ellipse cx="42" cy="44" rx="13" ry="20" fill="#fff" opacity=".5" transform="rotate(-24 42 44)" />
@@ -101,6 +106,7 @@ function Egg({ part = "whole", className = "" }: { part?: "whole" | "top" | "bot
           <path d="M60 6C91 6 111 60 111 96c0 31-23 48-51 48S9 127 9 96C9 60 29 6 60 6Z" fill="none" stroke="#8a4b00" strokeWidth="3" opacity=".55" />
         </g>
       </g>
+      {part !== "bottom" && <EggHat />}
     </svg>
   );
 }
@@ -113,6 +119,7 @@ function Hammer({ className = "" }: { className?: string }) {
       <rect x="12" y="8" width="16" height="34" rx="7" fill="#ffc93c" stroke="#8a4b00" strokeWidth="2.5" />
       <rect x="72" y="8" width="16" height="34" rx="7" fill="#ffc93c" stroke="#8a4b00" strokeWidth="2.5" />
       <rect x="32" y="13" width="34" height="6" rx="3" fill="#fff" opacity=".45" />
+      <HammerTrim />
     </svg>
   );
 }
@@ -201,7 +208,8 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[70] grid place-items-end bg-black/80 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose}>
       <style>{STYLES}</style>
       <div role="dialog" aria-modal="true" aria-label={title || "Golden Egg"} data-testid="festival-modal" onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[94vh] w-full max-w-md overflow-y-auto rounded-t-[26px] bg-[linear-gradient(180deg,#3a1560_0%,#1d1650_45%,#101a44_100%)] p-5 pb-6 shadow-[inset_0_0_0_2px_rgba(255,201,60,.55),0_18px_50px_rgba(0,0,0,.6)] sm:rounded-[26px]">
+        className="fz-card relative max-h-[94vh] w-full max-w-md overflow-y-auto rounded-t-[26px] bg-[linear-gradient(180deg,#3a1560_0%,#1d1650_45%,#101a44_100%)] p-5 pb-6 shadow-[inset_0_0_0_2px_rgba(255,201,60,.55),0_18px_50px_rgba(0,0,0,.6)] sm:rounded-[26px]">
+        <ModalSnow />
         <div className="flex items-center gap-3">
           <h2 className="flex-1 truncate text-2xl text-[#ffe58a]" style={{ fontFamily: '"Baloo 2",system-ui,sans-serif', fontWeight: 800, textShadow: "0 2px 0 #7a3d00" }}>{title || "…"}</h2>
           <button onClick={onClose} aria-label={tx.close} className="k24-round-btn relative z-10 text-lg">×</button>
@@ -236,8 +244,10 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
             {/* 舞台：光芒、金蛋、锤子、奖品 */}
             <div className="relative mx-auto mt-2 h-[250px] w-full max-w-[320px]">
               <div className="fz-rays pointer-events-none absolute left-1/2 top-[118px] h-[330px] w-[330px] -translate-x-1/2 -translate-y-1/2 rounded-full" aria-hidden />
+              <StageDecor />
               <div className="absolute bottom-[14px] left-1/2 h-[26px] w-[170px] -translate-x-1/2 rounded-[50%] bg-black/45 blur-[6px]" aria-hidden />
               <div className="absolute bottom-[10px] left-1/2 h-[34px] w-[150px] -translate-x-1/2 rounded-[50%] bg-[linear-gradient(180deg,#e03a6f,#8f1747)] shadow-[inset_0_3px_0_rgba(255,255,255,.35),0_4px_0_#5c0c2c]" aria-hidden />
+              <PedestalSnow />
               <button type="button" onClick={() => void smash()} disabled={!canSmash} aria-label={tx.tap} data-testid="festival-egg"
                 className={`absolute bottom-[26px] left-1/2 h-[188px] w-[150px] -translate-x-1/2 ${canSmash ? "cursor-pointer" : "cursor-default"}`}>
                 {stage === "open" ? (
