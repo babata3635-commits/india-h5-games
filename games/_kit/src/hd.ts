@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import uiHd from '../../../content/art/ui/hd/ui.webp?url';
+import { isKnownHighEnd, isSevere } from './hdrules';
 
 /**
  * 高画质档（先给克朗棋、Bhoot Bhagao 试水，GameDef.hd 打开）。
@@ -13,13 +14,14 @@ import uiHd from '../../../content/art/ui/hd/ui.webp?url';
  *  3. 进到游戏以后再在后台下载 2 倍美术（assets/hd/），下好一张换一张。帧坐标和 1 倍图集完全一致，
  *     换的只是贴图内容，所以第一次打开要下载的东西一点没变。
  *
- * 怎么决定开不开（网页认不准具体机型，所以看实际表现）：
- *  - 屏幕像素本来就不比画面多（普通 1080p 电脑、低分屏手机）：开了也看不出，不开；
- *  - 第一次进菜单时按普通画质量 2.5 秒帧率，稳在 60（或 120）帧才升到高画质，然后一直盯着：
- *    连续两段（每段 3 秒）掉到 48 帧以下就自动退回普通画质，并记住这台手机这款游戏 3 天内不再试；
- *  - 高画质稳定玩过 12 秒就记住，下次一进来直接高画质；
- *  - 暂停面板里有 HD 开关：自动 / 开 / 关，选了开或关就不再自动改。
- * 低端机：测帧率那几秒用的就是现在的画面，不达标什么都不变，也不会下载任何高清素材。
+ * 怎么决定开不开（原则：宁可少开，不让普通手机卡住或发烫）：
+ *  - 只有能确认是高端机的才会自动开（见 hdrules.ts）；认不出来的一律普通画质，也不下载高清素材；
+ *  - 屏幕像素本来就不比画面多的（普通 1080p 电脑、低分屏手机）开了也看不出，不开；
+ *  - 准许的机器第一次进菜单时先按普通画质量 2.5 秒帧率，稳在 60（或 120）帧才升，然后一直盯着：
+ *    连续两段（每段 3 秒）低于约 48 帧就退回；严重卡顿（1 秒内平均低于约 22 帧）马上退回。30 天内不再试；
+ *  - 开着高画质时异常退出（卡死、闪退），下次进来所有游戏都用普通画质，30 天内不自动开；
+ *  - 高刷屏开高画质时限到 60 帧左右，不让显卡又画得多又画得勤；
+ *  - 暂停面板里有 HD 开关：自动 / 开 / 关。手动开的也受严重卡顿和卡死两条保护。
  *
  * 调试：window.__hd.state()；地址加 ?hd=1 / ?hd=0 等于手动选开 / 关（记在这台设备上），?hd=auto 恢复自动。
  */
@@ -45,11 +47,18 @@ const PROBE_MEAN_MS = 18.5;
 const PROBE_JANK = 0.05;
 const BAD_WINDOWS = 2;
 const GOOD_WINDOWS_TO_REMEMBER = 4;
-const NORMAL_TTL = 3 * 864e5;
+const NORMAL_TTL = 30 * 864e5;
 const HIGH_TTL = 14 * 864e5;
 /** 整张背景不在屏幕上多久后换回 1 倍 */
 const IDLE_RELEASE_MS = 8000;
+/** 屏幕刷新比这还快（约 105Hz 以上）的，开高画质时限帧 */
+const FAST_SCREEN_MS = 9.5;
+/** 限帧时两帧至少隔这么久：120Hz 屏正好隔一帧画一次（16.7ms），144Hz 约 72 帧 */
+const LIMIT_MS = 13;
 const PREF_KEY = 'khelo:gfx';
+/** 高画质开着、页面在前台时留着这个记号，正常离开会删掉。进来时还在 = 上次卡死或闪退了 */
+const liveKey = (gameId: string) => `khelo:gfx:live:${gameId}`;
+const CRASH_KEY = 'khelo:gfx:crash';
 const verdictKey = (gameId: string) => `khelo:gfx:${gameId}`;
 
 function read(key: string): string | null {
@@ -90,6 +99,23 @@ function prefFromUrl() {
   if (q === '1') write(PREF_KEY, 'high');
   else if (q === '0') write(PREF_KEY, 'normal');
   else if (q === 'auto') write(PREF_KEY, null);
+}
+
+/** 上次开着高画质没有正常离开：记下来，手动选的「开」也收回 */
+function checkCrash(gameId: string) {
+  if (read(liveKey(gameId)) === null) return;
+  write(liveKey(gameId), null);
+  write(CRASH_KEY, String(Date.now()));
+  write(PREF_KEY, null);
+}
+function crashedRecently() {
+  const at = Number(read(CRASH_KEY));
+  return at > 0 && Date.now() - at < NORMAL_TTL;
+}
+
+function gpuName(gl: WebGLRenderingContext): string {
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  return String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? '');
 }
 
 // ---------------------------------------------------------------- 画布倍数
@@ -253,13 +279,17 @@ let current: HdController | null = null;
 class HdController {
   pref: GfxPref;
   tier: 'high' | 'normal' = 'normal';
-  phase: 'idle' | 'probe' | 'watch' | 'off' = 'idle';
+  /** guard = 手动开的：只防严重卡顿，不因为小掉帧退回 */
+  phase: 'idle' | 'probe' | 'watch' | 'guard' | 'off' = 'idle';
   /** 屏幕能撑到的倍数（不看帧率） */
   target = 1;
   reason = '';
   private renderer: Phaser.Renderer.WebGL.WebGLRenderer | null = null;
   private pendingK: number | null = null;
   private samples: number[] = [];
+  /** 最近约 1 秒的每帧用时，看有没有严重卡顿 */
+  private recent: number[] = [];
+  private lastNow = 0;
   private windowStart = 0;
   private bad = 0;
   private good = 0;
@@ -301,6 +331,12 @@ class HdController {
     this.renderer = r;
     patchText();
     this.measureTarget();
+    window.addEventListener('pagehide', () => write(liveKey(this.gameId), null));
+    document.addEventListener('visibilitychange', () => {
+      this.resetSamples();
+      this.graceUntil = Math.max(this.graceUntil, performance.now() + 1000);
+      this.markLive();
+    });
     this.game.scale.on(Phaser.Scale.Events.RESIZE, () => this.onResize());
     this.game.events.on(Phaser.Core.Events.PRE_STEP, this.preStep, this);
     this.game.events.on(Phaser.Core.Events.POST_RENDER, this.postRender, this);
@@ -340,12 +376,51 @@ class HdController {
       this.reason = 'screen';
       return false;
     }
-    const mem = (navigator as { deviceMemory?: number }).deviceMemory;
-    if (mem !== undefined && mem < 4) {
-      this.reason = 'memory';
+    if (crashedRecently()) {
+      this.reason = 'crashed';
+      return false;
+    }
+    if (
+      !isKnownHighEnd({
+        ua: navigator.userAgent,
+        gpu: gpuName(this.renderer.gl),
+        memory: (navigator as { deviceMemory?: number }).deviceMemory,
+        touchPoints: navigator.maxTouchPoints,
+        screenW: screen.width,
+        screenH: screen.height,
+      })
+    ) {
+      this.reason = 'device';
       return false;
     }
     return true;
+  }
+
+  private markLive() {
+    const live = this.tier === 'high' && !document.hidden;
+    write(liveKey(this.gameId), live ? '1' : null);
+  }
+
+  private resetSamples() {
+    this.samples = [];
+    this.recent = [];
+    this.windowStart = 0;
+    this.lastNow = 0;
+  }
+
+  /** 高刷屏开高画质时隔帧画。直接换掉循环每帧调的函数（Phaser 只在启动时按配置选一次） */
+  private limitFps(on: boolean) {
+    const loop = this.game.loop as unknown as {
+      hasFpsLimit: boolean;
+      _limitRate: number;
+      raf: { callback: (t: number) => void };
+      step(t: number): void;
+      stepLimitFPS(t: number): void;
+    };
+    if (loop.hasFpsLimit === on) return;
+    loop.hasFpsLimit = on;
+    loop._limitRate = on ? LIMIT_MS : 0;
+    loop.raf.callback = (on ? loop.stepLimitFPS : loop.step).bind(loop);
   }
 
   private decide() {
@@ -356,7 +431,7 @@ class HdController {
     }
     if (this.pref === 'high') {
       this.setTier('high');
-      this.phase = 'off';
+      this.startWindow('guard');
       return;
     }
     if (!this.eligible()) {
@@ -378,10 +453,9 @@ class HdController {
     this.startWindow('probe');
   }
 
-  private startWindow(phase: 'probe' | 'watch') {
+  private startWindow(phase: 'probe' | 'watch' | 'guard') {
     this.phase = phase;
-    this.samples = [];
-    this.windowStart = 0;
+    this.resetSamples();
   }
 
   private preStep() {
@@ -397,17 +471,23 @@ class HdController {
   }
 
   private postRender() {
-    if (this.phase !== 'probe' && this.phase !== 'watch') return;
+    if (this.phase === 'idle' || this.phase === 'off') return;
     const now = performance.now();
-    if (document.hidden || now < this.graceUntil) {
-      this.samples = [];
-      this.windowStart = 0;
-      return;
+    if (document.hidden || now < this.graceUntil) return this.resetSamples();
+    // 自己算两次画面之间隔了多久：限帧时 loop.rawDelta 是屏幕刷新的间隔，不是画面的
+    const at = this.game.loop.now;
+    const d = at - this.lastNow;
+    const first = !this.lastNow;
+    this.lastNow = at;
+    if (first) return;
+    if (this.tier === 'high') {
+      this.recent.push(d);
+      if (isSevere(this.recent)) return this.giveUp(`severe ${Math.round(d)}ms`);
+      let sum = this.recent.reduce((a, b) => a + b, 0);
+      while (sum > 1500 && this.recent.length > 3) sum -= this.recent.shift()!;
     }
-    const d = this.game.loop.rawDelta;
-    if (d > 250) return; // 刚从后台回来、断点调试
     if (!this.windowStart) this.windowStart = now;
-    this.samples.push(d);
+    this.samples.push(Math.min(d, 250));
     const span = this.phase === 'probe' ? PROBE_MS : WINDOW_MS;
     if (now - this.windowStart < span) return;
     const n = this.samples.length;
@@ -415,6 +495,8 @@ class HdController {
     const jank = this.samples.filter((x) => x > 25).length / n;
     this.samples = [];
     this.windowStart = 0;
+    if (this.tier === 'high' && mean < FAST_SCREEN_MS) this.limitFps(true);
+    if (this.phase === 'guard') return;
     if (this.phase === 'probe') {
       if (mean <= PROBE_MEAN_MS && jank <= PROBE_JANK) {
         this.setTier('high');
@@ -428,16 +510,23 @@ class HdController {
     }
     if (mean > SLOW_MEAN_MS || jank > SLOW_JANK) {
       this.good = 0;
-      if (++this.bad >= BAD_WINDOWS) {
-        this.setTier('normal');
-        this.remember('normal');
-        this.phase = 'off';
-        this.reason = `slow ${mean.toFixed(1)}ms`;
-      }
+      if (++this.bad >= BAD_WINDOWS) this.giveUp(`slow ${mean.toFixed(1)}ms`);
     } else {
       this.bad = 0;
       if (++this.good === GOOD_WINDOWS_TO_REMEMBER) this.remember('high');
     }
+  }
+
+  /** 撑不住：退回普通画质并记住。手动开的也改回自动，免得下次进来又卡 */
+  private giveUp(reason: string) {
+    this.setTier('normal');
+    this.remember('normal');
+    if (this.pref === 'high') {
+      this.pref = 'auto';
+      write(PREF_KEY, null);
+    }
+    this.phase = 'off';
+    this.reason = reason;
   }
 
   private remember(tier: 'high' | 'normal') {
@@ -448,6 +537,9 @@ class HdController {
     if (!this.renderer) return;
     this.tier = tier;
     this.bad = this.good = 0;
+    this.resetSamples();
+    this.markLive();
+    if (tier === 'normal') this.limitFps(false);
     // 换档后头 2 秒（贴图上传、文字重排）不算帧率
     this.graceUntil = performance.now() + 2000;
     this.pendingK = tier === 'high' ? this.target : 1;
@@ -605,8 +697,8 @@ class HdController {
     this.pref = next;
     write(PREF_KEY, next === 'auto' ? null : next);
     if (next === 'high') {
-      this.phase = 'off';
       this.setTier('high');
+      this.startWindow('guard');
     } else if (next === 'normal') {
       this.phase = 'off';
       this.setTier('normal');
@@ -654,6 +746,7 @@ export function webglAvailable() {
  * hd：贴图键 → 2 倍图地址（ui 图集 kit 自己会加）。
  */
 export function prepareHd(gameId: string, hd: Record<string, string>) {
+  checkCrash(gameId);
   prefFromUrl();
   const surface = makeSurface();
   return {
