@@ -30,7 +30,8 @@ export default function SiteFooter() {
           <span className="shrink-0 rounded-md border border-[#ff8a1f]/50 px-1.5 py-0.5 text-[10px] font-black text-[#ff8fd3]">18+</span>
           <span>{t("footerNote")}</span>
         </p>
-        <p className="mt-3 text-[11px] text-[#7183ad]">© {year} SunQQ</p>
+        {/* 页面是提前生成的，跨年后年份和浏览器算出来的不同；不放过这处差异，React 会整页重画，把 <html> 上的 data-xmas / data-app 抹掉 */}
+        <p suppressHydrationWarning className="mt-3 text-[11px] text-[#7183ad]">{`© ${year} SunQQ`}</p>
       </div>
     </footer>
   );

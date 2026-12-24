@@ -159,6 +159,23 @@ test('圣诞装扮只叠在画面上：开关前后位置不变，不挡点击',
   await expect(page.getByTestId('festival-prize')).toContainText('5,000');
 });
 
+test('圣诞装饰日期：12 月 20 日到 1 月 3 日，首页和金蛋一起', async ({ page }) => {
+  for (const [day, on] of [
+    ['2026-12-19T23:00:00', false],
+    ['2026-12-31T12:00:00', true],
+    ['2027-01-03T23:00:00', true],
+    ['2027-01-04T01:00:00', false],
+  ] as const) {
+    await page.clock.setSystemTime(new Date(day));
+    await page.unrouteAll();
+    await open(page, { festival: { active: true, titleEn: 'Golden Egg', titleHi: '' } });
+    await expect(page.getByTestId('xmas-lights')).toBeVisible({ visible: on });
+    await page.getByTestId('festival-entry').click();
+    await expect(page.getByTestId('festival-hammers')).toBeVisible();
+    await expect(page.getByTestId('festival-xmas')).toBeVisible({ visible: on });
+  }
+});
+
 test('连点金蛋只发一次请求', async ({ page }) => {
   const api = await open(page, { festival: { active: true, titleEn: 'Golden Egg', titleHi: '' } });
   await page.getByTestId('festival-entry').click();
