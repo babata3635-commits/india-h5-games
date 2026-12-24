@@ -52,6 +52,39 @@ for i in 1 2 3 4 5 6 7; do
   python3 hd/pack_hd.py image $G/bg/venue_$i.webp /tmp/sh/png2/venue_bg/venue_$i.png $G/hd/venue_$i.webp 78
 done
 
+# Goti Raja
+python3 goti/art.py /tmp/goti/svg && $R /tmp/goti/svg /tmp/goti/png2 $F 2
+G=../../../games/goti/assets
+python3 hd/pack_hd.py atlas $G/goti.json /tmp/goti/png2/goti $G/hd/goti.webp 88
+python3 hd/pack_hd.py image $G/bg/board.webp /tmp/goti/png2/goti_board/board.png $G/hd/board.webp 88
+python3 hd/pack_hd.py image $G/bg/bg_goti.webp /tmp/goti/png2/goti_bg/bg_goti.png $G/hd/bg_goti.webp 82
+
+# Laddu Jod（jk 管线，和 Kancha Blast 同一次渲染）
+G=../../../games/jod/assets
+python3 hd/pack_hd.py atlas $G/jod.json /tmp/jk/png2/jod $G/hd/jod.webp 88
+python3 hd/pack_hd.py image $G/bg/bg_jod.webp /tmp/jk/png2/jod_bg/bg_jod.png $G/hd/bg_jod.webp 82
+
+# Chakka Champs（球衣可染色的帧要先拆成底图和遮罩）
+(cd chakka && python3 art.py /tmp/ck/svg) && $R /tmp/ck/svg /tmp/ck/png2 $F 2
+for p in chakka chakka_bat; do python3 chakka/tint.py /tmp/ck/png2/$p; done
+G=../../../games/chakka/assets
+python3 hd/pack_hd.py atlas $G/chakka.json /tmp/ck/png2/chakka $G/hd/chakka.webp 84
+python3 hd/pack_hd.py atlas $G/batter.json /tmp/ck/png2/chakka_bat $G/hd/batter.webp 84
+for f in $G/bg/*.webp; do n=$(basename $f .webp); python3 hd/pack_hd.py image $f /tmp/ck/png2/chakka_bg/$n.png $G/hd/$n.webp 78; done
+
+# Jugaad Jet
+python3 jet/art.py /tmp/jet/svg && $R /tmp/jet/svg /tmp/jet/png2 $F 2
+G=../../../games/jet/assets
+python3 hd/pack_hd.py atlas $G/jet.json /tmp/jet/png2/jet $G/hd/jet.webp 86
+for f in $G/bg/*.webp; do n=$(basename $f .webp); python3 hd/pack_hd.py image $f /tmp/jet/png2/jet_bg/$n.png $G/hd/$n.webp 80; done
+
+# Sadak Rush
+python3 sadak/art.py /tmp/sadak/svg && $R /tmp/sadak/svg /tmp/sadak/png2 $F 2
+cp /tmp/sadak/png2/sadak_gate/*.png /tmp/sadak/png2/sadak/
+G=../../../games/sadak/assets
+python3 hd/pack_hd.py atlas $G/sadak.json /tmp/sadak/png2/sadak $G/hd/sadak.webp 84
+for f in $G/bg/*.webp; do n=$(basename $f .webp); python3 hd/pack_hd.py image $f /tmp/sadak/png2/sadak_bg/$n.png $G/hd/$n.webp 80; done
+
 # 共用 UI 图集
 python3 art.py /tmp/ui/svg && $R /tmp/ui/svg /tmp/ui/png2 $F 2
 python3 hd/pack_hd.py atlas ../ui/ui.json /tmp/ui/png2/ui ../ui/hd/ui.webp 88

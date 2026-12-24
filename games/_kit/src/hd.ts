@@ -246,10 +246,57 @@ function patchText() {
 }
 
 function eachText(game: Phaser.Game, fn: (t: Phaser.GameObjects.Text) => void) {
+  eachObject(game, (o) => {
+    if (o instanceof Phaser.GameObjects.Text) fn(o);
+  });
+}
+
+// ---------------------------------------------------------------- 滚动贴图
+
+let tilePatched = false;
+
+/**
+ * 滚动贴图（赛车远景、Jet 云层）把原图按 1 倍的帧坐标画进自己的小画布再平铺。
+ * 原图换成 2 倍后坐标也要跟着放大，不然只取到左上角四分之一。平铺画布大小不变，不多占显存。
+ */
+function patchTileSprite() {
+  if (tilePatched) return;
+  tilePatched = true;
+  const proto = Phaser.GameObjects.TileSprite.prototype as unknown as {
+    updateTileTexture: (this: TileInternals) => void;
+  };
+  const update = proto.updateTileTexture;
+  proto.updateTileTexture = function (this: TileInternals) {
+    const frame = this.displayFrame;
+    const image = frame?.source.image as HTMLImageElement;
+    const r = image?.naturalWidth ? image.naturalWidth / frame.source.width : 1;
+    if (r === 1) return update.call(this);
+    this.displayFrame = Object.create(frame, {
+      cutX: { value: frame.cutX * r },
+      cutY: { value: frame.cutY * r },
+      cutWidth: { value: frame.cutWidth * r },
+      cutHeight: { value: frame.cutHeight * r },
+    }) as Phaser.Textures.Frame;
+    try {
+      update.call(this);
+    } finally {
+      this.displayFrame = frame;
+    }
+  };
+}
+
+interface TileInternals {
+  displayFrame: Phaser.Textures.Frame;
+  displayTexture: Phaser.Textures.Texture;
+  dirty: boolean;
+  updateTileTexture(): void;
+}
+
+function eachObject(game: Phaser.Game, fn: (o: Phaser.GameObjects.GameObject) => void) {
   const walk = (list: Phaser.GameObjects.GameObject[]) => {
     for (const o of list) {
-      if (o instanceof Phaser.GameObjects.Text) fn(o);
-      else if (o instanceof Phaser.GameObjects.Container) walk(o.list);
+      fn(o);
+      if (o instanceof Phaser.GameObjects.Container) walk(o.list);
     }
   };
   for (const scene of game.scene.getScenes(false)) walk(scene.children.list);
@@ -330,6 +377,7 @@ class HdController {
     }
     this.renderer = r;
     patchText();
+    patchTileSprite();
     this.measureTarget();
     window.addEventListener('pagehide', () => write(liveKey(this.gameId), null));
     document.addEventListener('visibilitychange', () => {
@@ -636,7 +684,11 @@ class HdController {
     const used = new Set<string>();
     const walk = (list: Phaser.GameObjects.GameObject[]) => {
       for (const o of list) {
-        const key = (o as { texture?: Phaser.Textures.Texture }).texture?.key;
+        // 滚动贴图的 texture 是它自己的小画布，原图在 displayTexture
+        const { displayTexture, texture } = o as Partial<TileInternals> & {
+          texture?: Phaser.Textures.Texture;
+        };
+        const key = (displayTexture ?? texture)?.key;
         if (key && (o as { visible?: boolean }).visible !== false) used.add(key);
         if (o instanceof Phaser.GameObjects.Container) walk(o.list);
       }
@@ -686,6 +738,12 @@ class HdController {
       gl.magFilter,
       gl.format,
     );
+    eachObject(this.game, (o) => {
+      const tile = o as unknown as TileInternals;
+      if (!(o instanceof Phaser.GameObjects.TileSprite) || tile.displayTexture !== tex) return;
+      tile.dirty = true;
+      tile.updateTileTexture();
+    });
     t.on = on;
     if (!on) t.img = null; // 退回普通画质就把高清图放掉，省内存
     this.graceUntil = performance.now() + 1000;
