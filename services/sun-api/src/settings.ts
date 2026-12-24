@@ -304,7 +304,24 @@ export interface TaskSettings {
   inviteBlockSameDevice: boolean;
 }
 
+/**
+ * 按国家限制访问（见 access.ts）。默认开：只放行印度、巴基斯坦、孟加拉、美国、英国（用户 12-24 定）。
+ * 运营后台不受这项限制，所以人在名单外也能进后台把自己的 IP 加进白名单。
+ */
+export interface AccessSettings {
+  enabled: boolean;
+  /** 放行的国家，两位字母代码（ISO 3166-1），例如 IN、PK、BD、US、GB */
+  countries: string[];
+  /** IP 白名单：完整地址，或 IPv4 网段（1.2.3.0/24）。IPv6 按 /64 比 */
+  allowIps: string[];
+}
+
 export const DEFAULTS = {
+  access: {
+    enabled: true,
+    countries: ['IN', 'PK', 'BD', 'US', 'GB'],
+    allowIps: [],
+  } as AccessSettings,
   bonus: {
     guestStart: 10_000,
     register: 50_000,
@@ -659,6 +676,38 @@ function parseNotices(list: unknown, canPopup: boolean): NoticeItem[] {
 export function parseSetting(key: SettingKey, v: unknown): Record<string, unknown> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('value must be an object');
   const o = { ...DEFAULTS[key], ...(v as Record<string, unknown>) } as Record<string, unknown>;
+  if (key === 'access') {
+    const countries = o.countries;
+    const ips = o.allowIps;
+    if (!Array.isArray(countries) || countries.length > 250) throw bad('countries is invalid');
+    if (!Array.isArray(ips) || ips.length > 200) throw bad('allowIps is invalid');
+    const cc = [
+      ...new Set(
+        countries.map((c) => {
+          if (typeof c !== 'string' || !/^[A-Za-z]{2}$/.test(c.trim()))
+            throw bad('countries must be 2-letter country codes, e.g. IN');
+          return c.trim().toUpperCase();
+        }),
+      ),
+    ];
+    const enabled = boolOf(o.enabled, 'enabled');
+    // 开着但一个国家都不放行 = 所有玩家都进不来，多半是手误
+    if (enabled && cc.length === 0) throw bad('countries must not be empty when enabled');
+    return {
+      enabled,
+      countries: cc,
+      allowIps: [
+        ...new Set(
+          ips.map((ip) => {
+            const t = typeof ip === 'string' ? ip.trim().toLowerCase() : '';
+            if (!/^(\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?|[0-9a-f:]{2,39}(\/\d{1,3})?)$/.test(t))
+              throw bad(`allowIps: "${String(ip).slice(0, 60)}" is not an IP address`);
+            return t;
+          }),
+        ),
+      ],
+    };
+  }
   if (key === 'bonus') {
     return {
       guestStart: intIn(o.guestStart, 'guestStart', 0, 10_000_000),

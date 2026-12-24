@@ -1,3 +1,4 @@
+import { accessSettings } from '../src/access';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ADMIN, setup, type T } from './helpers';
 
@@ -398,7 +399,7 @@ describe('按地区屏蔽', () => {
     const other = await t.call('GET', '/rounds/config?gameId=rally', {
       token: g.token,
       env,
-      country: 'AE',
+      country: 'US',
     });
     expect(other.json.info.regionBlocked).toBe(false);
     // 已开的 Hi-Lo 局：不加注的操作（换风筝）可以继续
@@ -445,6 +446,9 @@ describe('走一步要跑几趟数据库', () => {
     const g = await t.fundedGuest(50_000);
     const r0 = (await start(g.token, 'hilo', { stake: 1000 })).json.round;
     const c = countingDb(t.db);
+    // 地区限制的设置在内存里记 30 秒（access.ts），平时不占一趟：先读一次再开始数
+    await accessSettings(c.db, Date.now());
+    c.reset();
     // 牌面是最大点时猜不了「大」（会返回 400）：按牌面选一个一定能猜的方向，避免测试偶发失败
     const guess = r0.state.card <= 7 ? 'hi' : 'lo';
     const res = await act(g.token, r0, { type: 'guess', guess }, rid(), { DB: c.db });
