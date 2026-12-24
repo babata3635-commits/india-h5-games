@@ -79,8 +79,9 @@ h1,h2,h3,.k24-title { font-family:"Sun Mark","Baloo 2","Noto Sans","Noto Sans De
 .k24-cloud { transition:transform .38s cubic-bezier(.3,1.2,.5,1); animation:k24-cloud-in .6s cubic-bezier(.3,1.3,.5,1); }
 .k24-cloud-away { transform:translateY(110%); }
 .k24-sun-peek { animation:k24-sun-peek 3.6s ease-in-out infinite; }
-.k24-sun-rays { transform-origin:50px 50px; animation:vip-spin 24s linear infinite; }
-.k24-sun-eyes { transform-origin:50px 46px; animation:k24-sun-blink 4.2s linear infinite; }
+/* 光芒和眼睛各是一张单独的图（见 SunBuddy），所以原点用百分比 */
+.k24-sun-rays { transform-origin:50% 50%; animation:vip-spin 24s linear infinite; }
+.k24-sun-eyes { transform-origin:50% 46%; animation:k24-sun-blink 4.2s linear infinite; }
 .k24-cloud-cta { animation:k24-cloud-cta 3.6s ease-in-out infinite; }
 @keyframes k24-cloud-in { from { transform:translateY(110%); } to { transform:none; } }
 @keyframes k24-sun-peek { 0%,100% { transform:translateY(4px) rotate(-4deg); } 50% { transform:translateY(-1px) rotate(4deg); } }
@@ -100,3 +101,10 @@ html:not([data-xmas]) .xmas-only { display:none !important; }
 @keyframes xmas-bauble { 0%,100% { opacity:1; } 50% { opacity:.65; } }
 @keyframes xmas-swing { 0%,100% { transform:rotate(-7deg); } 50% { transform:rotate(7deg); } }
 @media (prefers-reduced-motion: reduce) { .xmas-flake { display:none; } .xmas-glow,.xmas-bauble,.xmas-swing { animation:none; } }
+
+/* 挂机省电：一分钟没人碰屏幕，或页面不在前台时（components/IdleCalm.tsx 给 <html> 加 data-calm），
+   装饰动画停在当前画面，一碰就接着动。轮播、通知滚动、弹窗这些有用的动画不在名单里，照常走。
+   新加的常驻装饰动画请写进这个名单；并且只对 HTML 元素（或整张 <svg>）做 transform / opacity 动画，
+   不要给 filter、background-position 或 SVG 里面的图形做动画，那些每一帧都要主线程重画。 */
+html[data-calm] :is(.xmas-flake,.xmas-glow,.xmas-bauble,.xmas-swing,.k24-logo,.k24-sun-img,.k24-sun-glow,.k24-sun-peek,.k24-sun-rays,.k24-sun-eyes,.k24-cloud-cta,.fz-entry-egg,.animate-pulse,.vip-sheen,.vip-glow,.vip-spin,.vip-ring-spin,.vip-spin-rev,.vip-twinkle,.vip-tag-sheen),
+html[data-calm] .k24-shimmer::after { animation-play-state:paused !important; }

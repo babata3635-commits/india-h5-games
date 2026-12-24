@@ -20,38 +20,66 @@ export function SantaHat({ className = "" }: { className?: string }) {
 }
 
 const BULBS = ["#ff5a6e", "#ffc93c", "#3cc4b8", "#6cb6ff", "#ff9f1c"];
-/** 一段彩灯：两个弧，中间挂一盏印度圣诞常见的纸星灯。横向重复铺满。 */
-function LightSpan({ n }: { n: number }) {
-  const y = (x: number) => 3 + 13 * (1 - ((x - 65) / 65) ** 2);
+const SPAN_W = 130; // 一段彩灯在画布上的宽度：两个弧，中间挂一盏印度圣诞常见的纸星灯
+const BULB_X = [14, 39, 91, 116];
+const bulbY = (x: number) => 3 + 13 * (1 - ((x - 65) / 65) ** 2);
+
+/**
+ * 一排彩灯，从第 from 段起共 count 段。
+ * 会动的东西各占一层：三组轮流亮的光晕各一张整排的图，只变整张图的透明度；每盏星灯是一个小块，只做旋转。
+ * 这样动画全由 GPU 合成。原来是给 SVG 里上百个圆各自做透明度动画，浏览器每一帧都要重画整排，挂着首页手机会发烫。
+ * 叠放顺序和原来一样：电线、光晕、灯泡、星灯。
+ */
+function LightRow({ from, count, className }: { from: number; count: number; className: string }) {
+  const spans = Array.from({ length: count }, (_, i) => from + i);
+  const box = `0 0 ${SPAN_W * count} 40`;
+  const layer = "absolute inset-0 h-full w-full";
+  const bulbs = spans.flatMap((n, s) => BULB_X.map((x, i) => ({ key: `${n}-${i}`, x: s * SPAN_W + x, y: bulbY(x).toFixed(1), c: BULBS[(n * 4 + i) % BULBS.length], phase: (n + i) % 3 })));
   return (
-    <svg viewBox="0 0 130 40" className="h-8 w-[104px] shrink-0 sm:h-10 sm:w-[130px]" aria-hidden>
-      <path d="M0 3Q65 29 130 3" fill="none" stroke="#0a1230" strokeWidth="3" />
-      <path d="M0 3Q65 29 130 3" fill="none" stroke="#3f7d5c" strokeWidth="1.6" />
-      {[14, 39, 91, 116].map((x, i) => {
-        const c = BULBS[(n * 4 + i) % BULBS.length];
-        return (
-          <g key={x} transform={`translate(${x} ${y(x).toFixed(1)})`}>
-            <circle className={`xmas-glow xmas-glow-${(n + i) % 3}`} cy="8" r="9" fill={c} />
-            <path d="M0 2c5 3 5.5 11 0 13.5-5.5-2.5-5-10.5 0-13.500Z" fill={c} stroke={INK} strokeWidth="1.8" />
+    <div className={`relative shrink-0 ${className}`}>
+      <svg viewBox={box} className={layer} aria-hidden>
+        {spans.map((n, s) => (
+          <g key={n} transform={`translate(${s * SPAN_W} 0)`}>
+            <path d="M0 3Q65 29 130 3" fill="none" stroke="#0a1230" strokeWidth="3" />
+            <path d="M0 3Q65 29 130 3" fill="none" stroke="#3f7d5c" strokeWidth="1.6" />
+          </g>
+        ))}
+      </svg>
+      {[0, 1, 2].map((k) => (
+        <svg key={k} viewBox={box} className={`xmas-glow xmas-glow-${k} ${layer}`} aria-hidden>
+          {bulbs.filter((b) => b.phase === k).map((b) => <circle key={b.key} cx={b.x} cy={Number(b.y) + 8} r="9" fill={b.c} />)}
+        </svg>
+      ))}
+      <svg viewBox={box} className={layer} aria-hidden>
+        {bulbs.map((b) => (
+          <g key={b.key} transform={`translate(${b.x} ${b.y})`}>
+            <path d="M0 2c5 3 5.5 11 0 13.5-5.5-2.5-5-10.5 0-13.500Z" fill={b.c} stroke={INK} strokeWidth="1.8" />
             <rect x="-2.5" y="-1" width="5" height="4.5" rx="1" fill="#3f7d5c" stroke={INK} strokeWidth="1.4" />
           </g>
-        );
-      })}
-      <g className="xmas-swing" style={{ transformOrigin: "65px 16px" }}>
-        <circle className="xmas-glow xmas-glow-1" cx="65" cy="27" r="12" fill="#ffd166" />
-        <path d="M65 16v2" stroke={INK} strokeWidth="1.6" />
-        <path d="m65 17 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8-6.1-3.4-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8Z" fill={n % 2 ? "#ff5a6e" : "#ffc93c"} stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
-        <circle cx="65" cy="27" r="2.2" fill="#fff4dc" />
-      </g>
-    </svg>
+        ))}
+      </svg>
+      {spans.map((n, s) => (
+        <span key={n} className="xmas-swing absolute top-0 h-full" style={{ left: `${(s * 100) / count}%`, width: `${100 / count}%`, transformOrigin: "50% 40%" }}>
+          <svg viewBox="0 0 130 40" className="xmas-glow xmas-glow-1 absolute inset-0 h-full w-full" aria-hidden><circle cx="65" cy="27" r="12" fill="#ffd166" /></svg>
+          <svg viewBox="0 0 130 40" className="absolute inset-0 h-full w-full" aria-hidden>
+            <path d="M65 16v2" stroke={INK} strokeWidth="1.6" />
+            <path d="m65 17 2.9 6.3 6.9.8-5.1 4.7 1.4 6.8-6.1-3.4-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8Z" fill={n % 2 ? "#ff5a6e" : "#ffc93c"} stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+            <circle cx="65" cy="27" r="2.2" fill="#fff4dc" />
+          </svg>
+        </span>
+      ))}
+    </div>
   );
 }
 
-/** 页头下面的一排彩灯（跟着页面滚走，不吸顶）。 */
+/** 页头下面的一排彩灯（跟着页面滚走，不吸顶）。整排 20 段居中铺开；手机屏幕窄，只铺正中间的 8 段（832px），省显存。 */
 export function XmasLights() {
   return (
     <div className="xmas-only pointer-events-none absolute inset-x-0 top-0 z-[25] overflow-hidden" data-testid="xmas-lights" aria-hidden>
-      <div className="flex justify-center"><div className="flex shrink-0">{Array.from({ length: 20 }, (_, i) => <LightSpan key={i} n={i} />)}</div></div>
+      <div className="flex justify-center">
+        <LightRow from={6} count={8} className="h-8 w-[832px] sm:hidden" />
+        <LightRow from={0} count={20} className="hidden h-10 w-[2600px] sm:block" />
+      </div>
     </div>
   );
 }
@@ -83,19 +111,24 @@ export function Snowfall() {
   );
 }
 
-/** 小圣诞树（立在「安装到桌面」云朵上）。 */
+const BAUBLES = [[34, 40, "#ff5a6e"], [52, 42, "#ffc93c"], [31, 61, "#6cb6ff"], [57, 62, "#ff5a6e"], [27, 84, "#ffc93c"], [47, 80, "#ff5a6e"], [64, 85, "#6cb6ff"]] as const;
+/** 小圣诞树（立在「安装到桌面」云朵上）。三组轮流闪的彩球各占一层，只变整层的透明度（原因同彩灯）。 */
 export function Tree({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 90 112" className={`xmas-only pointer-events-none ${className}`} aria-hidden>
-      <rect x="38" y="90" width="14" height="18" rx="3" fill="#8a4b22" {...o} />
-      <path d="M45 50 77 92q-32 9-64 0Z" fill="#178a5c" {...o} />
-      <path d="M45 32 71 69q-26 8-52 0Z" fill="#1fa36c" {...o} />
-      <path d="M45 15 64 46q-19 7-38 0Z" fill="#35bd80" {...o} />
-      <path d="M22 84q24 9 44-3M27 62q20 7 33-4" fill="none" stroke="#ffd166" strokeWidth="3" strokeLinecap="round" />
-      {([[34, 40, "#ff5a6e"], [52, 42, "#ffc93c"], [31, 61, "#6cb6ff"], [57, 62, "#ff5a6e"], [27, 84, "#ffc93c"], [47, 80, "#ff5a6e"], [64, 85, "#6cb6ff"]] as const).map(([x, y, c], i) => (
-        <circle key={i} className={`xmas-bauble xmas-glow-${i % 3}`} cx={x} cy={y} r="4.2" fill={c} stroke={INK} strokeWidth="2" />
+    <span className={`xmas-only pointer-events-none ${className}`} aria-hidden>
+      <svg viewBox="0 0 90 112" className="block h-full">
+        <rect x="38" y="90" width="14" height="18" rx="3" fill="#8a4b22" {...o} />
+        <path d="M45 50 77 92q-32 9-64 0Z" fill="#178a5c" {...o} />
+        <path d="M45 32 71 69q-26 8-52 0Z" fill="#1fa36c" {...o} />
+        <path d="M45 15 64 46q-19 7-38 0Z" fill="#35bd80" {...o} />
+        <path d="M22 84q24 9 44-3M27 62q20 7 33-4" fill="none" stroke="#ffd166" strokeWidth="3" strokeLinecap="round" />
+        <path d="m45 3 4.1 8.6 9.4 1.2-6.9 6.5 1.7 9.3-8.3-4.5-8.3 4.5 1.7-9.3-6.9-6.5 9.4-1.200Z" fill="#ffc93c" {...o} strokeWidth="2.6" />
+      </svg>
+      {[0, 1, 2].map((k) => (
+        <svg key={k} viewBox="0 0 90 112" className={`xmas-bauble xmas-glow-${k} absolute inset-0 h-full w-full`}>
+          {BAUBLES.map(([x, y, c], i) => i % 3 === k && <circle key={i} cx={x} cy={y} r="4.2" fill={c} stroke={INK} strokeWidth="2" />)}
+        </svg>
       ))}
-      <path d="m45 3 4.1 8.6 9.4 1.2-6.9 6.5 1.7 9.3-8.3-4.5-8.3 4.5 1.7-9.3-6.9-6.5 9.4-1.200Z" fill="#ffc93c" {...o} strokeWidth="2.6" />
-    </svg>
+    </span>
   );
 }

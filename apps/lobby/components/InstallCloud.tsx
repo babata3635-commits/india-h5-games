@@ -17,21 +17,30 @@ const RAYS = Array.from({ length: 12 }, (_, i) => {
   return `M${p(31, i * 30 - 11)}L${p(46, i * 30)}L${p(31, i * 30 + 11)}Z`;
 }).join("");
 
-/** 小太阳角色（和品牌标志同一套金色圆盘 + 橙色光芒）。 */
+/**
+ * 小太阳角色（和品牌标志同一套金色圆盘 + 橙色光芒）。
+ * 光芒、脸、眼睛各是一张叠在一起的图：转动和眨眼只动整张图，由 GPU 合成。
+ * 原来是给一张 SVG 里面的光芒做旋转动画，浏览器每一帧都要重排重画。
+ */
 export function SunBuddy({ className = "" }: { className?: string }) {
+  const layer = "absolute inset-0 h-full w-full";
   return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden>
-      <path className="k24-sun-rays" d={RAYS} fill="#ff9f1c" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-      <circle cx="50" cy="50" r="31" fill="#ffc93c" stroke={INK} strokeWidth="4" />
-      <path d="M27 60a25 25 0 0 0 46 0 27 27 0 0 1-46 0Z" fill="#ff9f1c" opacity=".55" />
-      <ellipse cx="37" cy="32" rx="8" ry="4.5" fill="#fff" opacity=".6" transform="rotate(-32 37 32)" />
-      <g className="k24-sun-eyes" fill={INK}>
+    <span className={`relative block ${className}`} aria-hidden>
+      <svg viewBox="0 0 100 100" className={`k24-sun-rays ${layer}`}>
+        <path d={RAYS} fill="#ff9f1c" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+      </svg>
+      <svg viewBox="0 0 100 100" className={layer}>
+        <circle cx="50" cy="50" r="31" fill="#ffc93c" stroke={INK} strokeWidth="4" />
+        <path d="M27 60a25 25 0 0 0 46 0 27 27 0 0 1-46 0Z" fill="#ff9f1c" opacity=".55" />
+        <ellipse cx="37" cy="32" rx="8" ry="4.5" fill="#fff" opacity=".6" transform="rotate(-32 37 32)" />
+        <circle cx="31.5" cy="55" r="4" fill="#ff6b5e" opacity=".55" /><circle cx="68.5" cy="55" r="4" fill="#ff6b5e" opacity=".55" />
+        <path d="M41 55h18a9 9 0 0 1-18 0Z" fill="#a8323e" stroke={INK} strokeWidth="2.8" strokeLinejoin="round" />
+      </svg>
+      <svg viewBox="0 0 100 100" className={`k24-sun-eyes ${layer}`} fill={INK}>
         <ellipse cx="40" cy="46" rx="4.2" ry="5.6" /><ellipse cx="60" cy="46" rx="4.2" ry="5.6" />
         <circle cx="41.5" cy="43.8" r="1.6" fill="#fff" /><circle cx="61.5" cy="43.8" r="1.6" fill="#fff" />
-      </g>
-      <circle cx="31.5" cy="55" r="4" fill="#ff6b5e" opacity=".55" /><circle cx="68.5" cy="55" r="4" fill="#ff6b5e" opacity=".55" />
-      <path d="M41 55h18a9 9 0 0 1-18 0Z" fill="#a8323e" stroke={INK} strokeWidth="2.8" strokeLinejoin="round" />
-    </svg>
+      </svg>
+    </span>
   );
 }
 
