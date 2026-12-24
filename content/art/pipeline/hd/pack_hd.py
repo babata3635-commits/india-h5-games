@@ -18,6 +18,11 @@ def atlas(js, pngdir, out, q):
     for name, f in meta['frames'].items():
         fr = f['frame']
         im = Image.open(os.path.join(pngdir, name + '.png')).convert('RGBA')
+        src, off = f['sourceSize'], f['spriteSourceSize']
+        if (fr['w'], fr['h']) != (src['w'], src['h']) and im.size == (src['w'] * S, src['h'] * S):
+            # 1 倍打包时裁掉过透明边的帧（shaadi）：按同样的位置裁
+            x0, y0 = off['x'] * S, off['y'] * S
+            im = im.crop((x0, y0, x0 + fr['w'] * S, y0 + fr['h'] * S))
         assert im.size == (fr['w'] * S, fr['h'] * S), (name, im.size, fr)
         x, y = fr['x'] * S, fr['y'] * S
         # 边缘像素往外扩 S 像素（1 倍下的 1 像素），线性采样时帧边不会混进旁边的透明色或别的帧

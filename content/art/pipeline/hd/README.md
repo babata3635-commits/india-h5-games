@@ -23,6 +23,35 @@ python3 hd/pack_hd.py atlas $G/bhoot.json /tmp/bh/png2/bhoot $G/hd/bhoot.webp 82
 python3 hd/pack_hd.py atlas $G/bhoot_ui.json /tmp/bh/png2/bhoot_ui $G/hd/bhoot_ui.webp 86
 for f in $G/bg/*.webp; do n=$(basename $f .webp); python3 hd/pack_hd.py image $f /tmp/bh/png2/bg/$n.png $G/hd/$n.webp 80; done
 
+# Kancha Blast（jk 管线）
+python3 jk/art.py /tmp/jk/svg && $R /tmp/jk/svg /tmp/jk/png2 $F 2
+G=../../../games/kancha/assets
+python3 hd/pack_hd.py atlas $G/kancha.json /tmp/jk/png2/kancha $G/hd/kancha.webp 88
+python3 hd/pack_hd.py image $G/bg/bg_kancha.webp /tmp/jk/png2/kancha_bg/bg_kancha.png $G/hd/bg_kancha.webp 82
+
+# Gulal Drop / Mithai Box
+python3 wager2.py /tmp/w2/svg && $R /tmp/w2/svg /tmp/w2/png2 $F 2
+for g in drop mines; do G=../../../games/$g/assets
+  python3 hd/pack_hd.py atlas $G/$g.json /tmp/w2/png2/$g $G/hd/$g.webp 88
+  python3 hd/pack_hd.py image $G/bg/bg.webp /tmp/w2/png2/${g}_bg/bg.png $G/hd/bg.webp 82
+done
+
+# Bazaar Jodi（货物图标要先按 2 倍尺寸统一大小）
+(cd bazaar && python3 art.py /tmp/bz/svg) && $R /tmp/bz/svg /tmp/bz/png2 $F 2 && python3 bazaar/fit.py /tmp/bz/png2 2
+G=../../../games/bazaar/assets
+for p in bazaar items_a items_b; do python3 hd/pack_hd.py atlas $G/$p.json /tmp/bz/png2/$p $G/hd/$p.webp 86; done
+for i in 0 1 2 3; do python3 hd/pack_hd.py image $G/bg/bg_bazaar_$i.webp /tmp/bz/png2/bg/bg_bazaar_$i.png $G/hd/bg_bazaar_$i.webp 80; done
+
+# Shaadi Sajao
+(cd shaadi && python3 art.py /tmp/sh/svg) && $R /tmp/sh/svg /tmp/sh/png2 $F 2
+G=../../../games/shaadi/assets
+python3 hd/pack_hd.py atlas $G/shaadi.json /tmp/sh/png2/main $G/hd/shaadi.webp 85
+python3 hd/pack_hd.py image $G/bg/bg_board.webp /tmp/sh/png2/bg/bg_board.png $G/hd/bg_board.webp 80
+for i in 1 2 3 4 5 6 7; do
+  python3 hd/pack_hd.py atlas $G/venue/c$i.json /tmp/sh/png2/c$i $G/hd/c$i.webp 74
+  python3 hd/pack_hd.py image $G/bg/venue_$i.webp /tmp/sh/png2/venue_bg/venue_$i.png $G/hd/venue_$i.webp 78
+done
+
 # 共用 UI 图集
 python3 art.py /tmp/ui/svg && $R /tmp/ui/svg /tmp/ui/png2 $F 2
 python3 hd/pack_hd.py atlas ../ui/ui.json /tmp/ui/png2/ui ../ui/hd/ui.webp 88
@@ -30,3 +59,4 @@ python3 hd/pack_hd.py atlas ../ui/ui.json /tmp/ui/png2/ui ../ui/hd/ui.webp 88
 
 新游戏要接：游戏的 `assets/hd/<贴图键>.webp` 放好，`main.ts` 里把它们作为 `hd` 传给 `startGame`（照抄 carrom/bhoot 的写法）。
 整张背景（只有一帧的贴图）只在屏幕上用到时才下载、换上，不用时换回 1 倍。
+按章节才加载的图集（shaadi 的 c1–c7）加载出来后会自动补上高清，游戏删掉贴图时高清图也一起放掉。
