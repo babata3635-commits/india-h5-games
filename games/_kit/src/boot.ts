@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Sfx } from './audio';
+import { enableGraphicsBake } from './bake';
 import { fillScreen } from './fill';
 import { getLang } from './i18n';
 import { SunSDK, initSdk } from './sdk';
@@ -82,6 +83,30 @@ export function designSize(def: GameDef) {
   };
 }
 
+/**
+ * 玩家退出游戏（大厅移除 iframe）时马上释放显存和解码后的声音。
+ * 不主动释放的话浏览器要过很久才回收，连着玩几款内存会一直往上涨，小内存手机可能闪退。
+ * 不销毁场景：场景的 shutdown 里有结算逻辑，不该在离开页面时触发。
+ */
+function releaseOnLeave(game: Phaser.Game) {
+  window.addEventListener('pagehide', (e) => {
+    if (e.persisted) return; // 页面进了浏览器的后退缓存，回来还要接着玩
+    game.loop.stop();
+    // Phaser 在 window.top（大厅）上挂了鼠标和触摸监听，不摘掉的话整个游戏会被大厅一直引用，永远回收不了
+    game.input.mouse?.stopListeners();
+    game.input.touch?.stopListeners();
+    const { sound, renderer } = game;
+    if (sound instanceof Phaser.Sound.WebAudioSoundManager && sound.context.state !== 'closed') {
+      void sound.context.close().catch(() => undefined);
+    }
+    game.cache.audio.entries.clear();
+    if (renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) {
+      renderer.gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    game.canvas.width = game.canvas.height = 1;
+  });
+}
+
 export async function startGame(def: GameDef) {
   // 字体和 SDK 初始化都要走网络：一开始就发出去，和引擎启动、资源加载并行，
   // Boot 场景结束时一起等（见 scenes.ts）。以前是 字体 → 资源 → SDK 依次等。
@@ -97,12 +122,17 @@ export async function startGame(def: GameDef) {
     height: size.height,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     render: { antialias: true, powerPreference: 'high-performance' },
+    // Phaser 默认给「对象特效」（preFX：发光、模糊…）预留二十多块画布大小的显存，每款游戏约 80MB。
+    // 我们没有任何地方用 preFX，关掉不影响画面。镜头特效（postFX，见 fx2 的 loseFx）还要用，不能关。
+    disablePreFX: true,
     // windowEvents 默认 true：Phaser 会在 window.top（同源的大厅）上听按下/松开，
     // 大厅里的点击会被当成游戏里的点击。游戏可以用 def.windowEvents=false 关掉。
     input: { activePointers: 2, windowEvents: def.windowEvents ?? true },
     scene: def.scenes,
   });
   Sfx.attach(game);
+  releaseOnLeave(game);
+  enableGraphicsBake(game);
   fillScreen(game);
 
   let timer = 0;
