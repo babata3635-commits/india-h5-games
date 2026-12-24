@@ -5,6 +5,7 @@ import PortalHeader from "@/components/PortalHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { APP_SHELL_CSS, APP_SHELL_SCRIPT } from "@/lib/app-shell";
 import { INSTALL_CAPTURE_SCRIPT } from "@/lib/install";
+import IdleCalm from "@/components/IdleCalm";
 import { XMAS_SCRIPT } from "@/lib/xmas";
 import { DEFAULT_OG_IMAGE, HOME_META, SITE_NAME, SITE_URL } from "@/lib/seo";
 
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <SiteFooter />
         </Providers>
+        <IdleCalm />
       </body>
     </html>
   );

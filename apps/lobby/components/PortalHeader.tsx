@@ -26,13 +26,27 @@ const STYLES = `
 .k24-shimmer{position:relative;overflow:hidden}
 .k24-shimmer:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:k24-shine 2.6s ease-in-out infinite}
 @keyframes k24-shine{60%,100%{transform:translateX(120%)}}
-.k24-sun-img{filter:drop-shadow(0 0 8px rgba(155,92,255,.8));animation:k24-sun-breathe 3.2s ease-in-out infinite}
-@keyframes k24-sun-breathe{0%,100%{filter:drop-shadow(0 0 7px rgba(155,92,255,.75));transform:scale(1)}50%{filter:drop-shadow(0 0 13px rgba(255,201,60,.95));transform:scale(1.05)}}
+.k24-sun-img{position:relative;display:block;animation:k24-sun-breathe 3.2s ease-in-out infinite}
+.k24-sun-img img{display:block;width:100%;height:100%}
+.k24-sun-glow{position:absolute;inset:0}
+.k24-sun-glow-a{animation:k24-sun-glow-a 3.2s ease-in-out infinite}
+.k24-sun-glow-a img{filter:drop-shadow(0 0 7px rgba(155,92,255,.75))}
+.k24-sun-glow-b{opacity:0;animation:k24-sun-glow-b 3.2s ease-in-out infinite}
+.k24-sun-glow-b img{filter:drop-shadow(0 0 13px rgba(255,201,60,.95))}
+.k24-sun-glow-c{opacity:0}
+.k24-sun-glow-c img{filter:drop-shadow(0 0 16px rgba(255,214,90,1))}
+@keyframes k24-sun-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes k24-sun-glow-a{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes k24-sun-glow-b{0%,100%{opacity:0}50%{opacity:1}}
 .k24-sun-pop{animation:k24-sun-pop .6s cubic-bezier(.3,1.6,.5,1),k24-sun-breathe 3.2s ease-in-out .6s infinite}
-@keyframes k24-sun-pop{0%{transform:scale(1) rotate(0)}30%{transform:scale(.82) rotate(-12deg)}65%{transform:scale(1.2) rotate(10deg);filter:drop-shadow(0 0 16px rgba(255,214,90,1))}100%{transform:scale(1) rotate(0)}}
+.k24-sun-pop .k24-sun-glow-a{animation-delay:.6s}
+.k24-sun-pop .k24-sun-glow-b{animation-delay:.6s}
+.k24-sun-pop .k24-sun-glow-c{animation:k24-sun-pop-glow .6s ease-out}
+@keyframes k24-sun-pop{0%{transform:scale(1) rotate(0)}30%{transform:scale(.82) rotate(-12deg)}65%{transform:scale(1.2) rotate(10deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes k24-sun-pop-glow{0%,100%{opacity:0}65%{opacity:1}}
 .k24-sun-burst i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:9px;background:#ffd23f;box-shadow:0 0 6px #ffc93c;transform:rotate(var(--a)) translateY(0);opacity:0;animation:k24-sun-ray .7s ease-out forwards}
 @keyframes k24-sun-ray{0%{opacity:1;transform:rotate(var(--a)) translateY(-10px) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-30px) scale(.4)}}
-@media (prefers-reduced-motion:reduce){.k24-sun-img,.k24-sun-pop{animation:none!important}.k24-sun-burst{display:none}}
+@media (prefers-reduced-motion:reduce){.k24-sun-img,.k24-sun-pop,.k24-sun-glow{animation:none!important}.k24-sun-glow-a img{filter:drop-shadow(0 0 8px rgba(155,92,255,.8))}.k24-sun-burst{display:none}}
 `;
 
 function SearchBox({ className = "", autoFocus = false }: { className?: string; autoFocus?: boolean }) {
@@ -150,7 +164,14 @@ export default function PortalHeader() {
         <Link href={href("/")} aria-label="SunQQ" onClick={() => setPop((n) => n + 1)} className={`flex shrink-0 items-center gap-2 ${onGamePage ? "" : "absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0"}`}>
           {/* 太阳标志：平时轻轻呼吸发光，点一下弹跳 + 光芒散开（系统开了"减少动态"时不动） */}
           <span className="k24-sun relative grid h-[38px] w-[38px] place-items-center" data-testid="logo-sun">
-            <img key={pop} src="/icons/icon.svg" alt="" width={38} height={38} className={`k24-sun-img h-[38px] w-[38px] ${pop ? "k24-sun-pop" : ""}`} />
+            {/* 光晕是三张叠在下面的同一个图标（紫、金、点击时的亮金），只变透明度；整体只做缩放。
+                这样动画全由 GPU 合成，不用每帧重算模糊（原来直接给 filter 做动画，挂着首页手机会发烫） */}
+            <span key={pop} className={`k24-sun-img h-[38px] w-[38px] ${pop ? "k24-sun-pop" : ""}`}>
+              {(["a", "b", "c"] as const).map((g) => (
+                <span key={g} aria-hidden className={`k24-sun-glow k24-sun-glow-${g}`}><img src="/icons/icon.svg" alt="" width={38} height={38} /></span>
+              ))}
+              <img src="/icons/icon.svg" alt="" width={38} height={38} className="relative" />
+            </span>
             <SantaHat className="absolute left-[9px] top-[-10px] w-[28px] rotate-[12deg]" />
             {pop > 0 && (
               <span key={`b${pop}`} aria-hidden className="k24-sun-burst pointer-events-none absolute inset-0">
