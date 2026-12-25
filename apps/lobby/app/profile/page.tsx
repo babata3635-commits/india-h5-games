@@ -4,6 +4,7 @@ import { PageBack } from "@/components/PageBack";
 import { useEffect, useState, type FormEvent } from "react";
 import { SERVER_WALLET, refreshLedger, refreshWallet, serverStars, type ServerTx, type ServerTxType } from "@/lib/server-wallet";
 import { changePassword, deleteServerAccount, setUsername, ledgerPage, refreshFavorites, refreshHistory, refreshMe, saveProfile, serverMe } from "@/lib/account";
+import { autoPassword, confirmLogout, forgetAutoPassword } from "@/lib/auto-password";
 import { friendsText } from "@/lib/friends-text";
 import { allGames as games } from "@/data/games";
 import GameCard, { GameCover } from "@/components/GameCard";
@@ -145,7 +146,8 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
   useBackClose(true, onClose);
   const { t } = useI18n();
   const { toast } = useUI();
-  const [oldPw, setOldPw] = useState("");
+  // 一键注册的号：当前密码是自动生成的，本机记着就直接填好
+  const [oldPw, setOldPw] = useState(() => autoPassword(serverMe()?.loginId)?.password ?? "");
   const [newPw, setNewPw] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -160,6 +162,7 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
       setErr(r.code === "PASSWORD_WRONG" ? t("pwOldWrong") : r.code === "RATE_LIMITED" ? t("tooMany") : r.code === "BAD_REQUEST" ? t("pwLength") : t("netError"));
       return;
     }
+    forgetAutoPassword(); // 自己设了密码：本机不再记自动生成的那个
     toast(t("passwordChanged"));
     onClose();
   }
@@ -260,8 +263,10 @@ export default function ProfilePage() {
     setLang(l);
     if (SERVER_WALLET) void saveProfile({ lang: l });
   }
+  // 一键注册的自动密码（本机记着，直到自己改密码）：显示出来，免得忘了登不回去
+  const savedPw = mounted && me?.loginId ? autoPassword(me.loginId)?.password ?? null : null;
   async function signOut() {
-    if (!window.confirm(t("logoutConfirm"))) return;
+    if (!confirmLogout(me?.loginId, lang, t("logoutConfirm"))) return;
     await backend.signOut();
     toast(t("loggedOut"));
   }
@@ -449,7 +454,7 @@ export default function ProfilePage() {
           <ul className={`divide-y divide-[#253a68] ${card}`} data-testid="login-methods">
             <li className="flex items-center gap-3 px-4 py-3" data-testid="login-id-row">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#1e3160] text-lg">🔑</span>
-              <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{t("viaId")}</span><span className={`block truncate font-mono text-xs ${me.loginId ? "text-[#7ee2a8]" : "text-[#7183ad]"}`}>{me.loginId ? `✓ ${me.username ? `@${me.username} · ` : ""}${me.loginId.slice(0, 4)} ${me.loginId.slice(4)}` : t("notLinked")}</span></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-black text-white">{t("viaId")}</span><span className={`block truncate font-mono text-xs ${me.loginId ? "text-[#7ee2a8]" : "text-[#7183ad]"}`}>{me.loginId ? `✓ ${me.username ? `@${me.username} · ` : ""}${me.loginId.slice(0, 4)} ${me.loginId.slice(4)}` : t("notLinked")}</span>{savedPw && <span data-testid="saved-password" className="mt-0.5 block text-xs text-[#ffd75e]">{t("passwordLabel")}: <span className="font-mono font-black">{savedPw}</span> · {t("savedPwHint")}</span>}</span>
               {me.loginId
                 ? <span className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row">
                     {!me.username && <button onClick={() => setSettingName(true)} className="rounded-lg border border-[#2f4a82] px-3 py-1.5 text-xs font-black text-[#dbe3f4] hover:border-[#ffc93c]">{t("setUsername")}</button>}
