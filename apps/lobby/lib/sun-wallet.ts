@@ -142,6 +142,8 @@ class ServerWallet implements WalletBackend {
     const play = getWalletSnapshot()?.play;
     publishWallet({ balance: r.balance, bucket: r.bucket, ...(play ? { play: { ...play, freeLeft: r.freeLeft } } : {}) });
     if (r.xp.leveledUp) void refreshWallet();
+    // 顶栏阳光桶第一次看到开局时冒一句说明（components/SunBucket.tsx）
+    try { window.dispatchEvent(new CustomEvent("sun:play-fee", { detail: { fee: r.fee, free: r.free, party: r.party } })); } catch { /* 没有 window */ }
     return r;
   }
   async endPlay(req: EndPlayRequest) {

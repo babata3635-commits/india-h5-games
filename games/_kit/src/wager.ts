@@ -167,33 +167,56 @@ export function showModal(scene: Phaser.Scene, o: ModalOpts) {
 }
 
 const GATE_KEY = 'khelo:wager-ok';
+/**
+ * 大厅的首次玩法说明里已经点过「我已满 18 岁」（apps/lobby/components/HowToPlay.tsx 写这个键，值 = 确认的年龄）。
+ * 那边只写了固定的三句（18+、不能提现、注意休息），所以只有这里也只有这三句时才算数。
+ */
+const LOBBY_GATE_KEY = 'khelo:wager-ok-lobby';
 
 /**
  * 第一次进入竞猜游戏：18+ 确认 + 「Sun 只能在游戏里用，不能提现/兑换/转让」+ 每日上限。
- * 已经确认过就直接回调。
+ * 已经确认过就直接回调。大厅的玩法说明盖在游戏上面时，玩家在那边确认了，这里的弹窗跟着关掉，不用点两次。
  */
 export function ageGate(scene: Phaser.Scene, info: WagerInfo | null, onOk: () => void) {
   const age = info?.minAge ?? 18;
   if (age <= 0 || loadJSON<number>(GATE_KEY, 0) >= age) return onOk();
-  const lines = [
-    t('wager.gate18', { age }),
-    t('wager.gateNoCash'),
+  const extra = [
     ...(info?.freeSunOnly ? [t('wager.gatePaid')] : []),
     ...(info && info.dailyLossCap > 0
       ? [t('wager.gateLimit', { cap: num(info.dailyLossCap) })]
       : []),
-    t('wager.gateBreak'),
   ];
-  showModal(scene, {
+  const lobbyOk = () => extra.length === 0 && loadJSON<number>(LOBBY_GATE_KEY, 0) >= age;
+  const accept = () => {
+    saveJSON(GATE_KEY, age);
+    onOk();
+  };
+  if (lobbyOk()) return accept();
+  const lines = [t('wager.gate18', { age }), t('wager.gateNoCash'), ...extra, t('wager.gateBreak')];
+  let done = false;
+  const stop = () => {
+    done = true;
+    window.removeEventListener('storage', onStorage);
+  };
+  // 同源的大厅页面写 localStorage 时，iframe 里会收到 storage 事件
+  const onStorage = () => {
+    if (done || !lobbyOk()) return;
+    stop();
+    close();
+    accept();
+  };
+  const close = showModal(scene, {
     title: t('wager.gateTitle'),
     lines,
     ok: t('wager.gateOk', { age }),
     icon: 'sun',
     onOk: () => {
-      saveJSON(GATE_KEY, age);
-      onOk();
+      stop();
+      accept();
     },
   });
+  window.addEventListener('storage', onStorage);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, stop);
 }
 
 /** 屏幕最下面一行小字：18+ · 不能提现。 */

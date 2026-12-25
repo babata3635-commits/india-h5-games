@@ -54,6 +54,13 @@ test('游客第一次启动游戏：送的 Sun 动态加到余额上，只领一
   expect(calls).toBe(1); // 这台设备问过了，不再问
 });
 
+test('注册弹窗里直接写注册送多少 Sun（跟后台设置走）', async ({ page }) => {
+  await mockPromo(page, { enabled: false });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Login / Sign Up' }).first().click();
+  await expect(page.getByTestId('signup-bonus')).toContainText('20,000');
+});
+
 /** 当作这台设备已经玩完过一局（新玩家第一局前不弹广告） */
 const playedOneRound = (page: Page) =>
   page.addInitScript(() => localStorage.setItem('k24_ad_rounds', '1'));

@@ -23,6 +23,7 @@ const TEXT = {
     device: "Another account on this phone already played today.", busy: "Please try again.", error: "Something went wrong. Try again.", retry: "Try again",
     test: "Test mode: only test accounts can see this",
     mine: "My prizes", addAddress: "Add delivery details", addAccount: "Add account details", later: "Later", itemHint: "We will send it to you. Tell us where.", digitalHint: "Tell us which account or number to top up.",
+    giftHow: "Won a gift? Tap the button after your win and tell us where to send it. You can also find it later under “My prizes” here.",
   },
   hi: {
     close: "बंद करें", tap: "अंडा फोड़ने के लिए टैप करें!", hammers: (n: number) => `${n} हथौड़ा`,
@@ -33,6 +34,7 @@ const TEXT = {
     device: "इस फ़ोन पर आज दूसरा अकाउंट खेल चुका है।", busy: "फिर कोशिश करें।", error: "कुछ गड़बड़ हुई। फिर कोशिश करें।", retry: "फिर कोशिश करें",
     test: "टेस्ट मोड: सिर्फ़ टेस्ट अकाउंट को दिखता है",
     mine: "मेरे इनाम", addAddress: "डिलीवरी की जानकारी भरें", addAccount: "अकाउंट की जानकारी भरें", later: "बाद में", itemHint: "हम इसे आपके पास भेजेंगे। बताएँ कहाँ।", digitalHint: "बताएँ कि किस अकाउंट या नंबर पर रिचार्ज करना है।",
+    giftHow: "गिफ़्ट जीता? जीतने के बाद बटन दबाकर बताएँ कि कहाँ भेजना है। बाद में यह यहीं “मेरे इनाम” में भी मिलेगा।",
   },
 };
 function useTx() {
@@ -326,7 +328,10 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
               )}
             </div>
 
-            <p className="mt-4 text-center text-xs text-[#b9c3e6]">{tx.how(live.playsPerHammer, live.perDay, live.videosPerHammer ?? 0)}</p>
+            {/* 没锤子、今天一局还没攒时，上面那句「再玩 3 局或看 2 条」和规则是同样的数字，这里就不重复（每天上限顶上「今天 0/10」有） */}
+            {!(stage === "idle" && live.allowed && live.hammers <= 0 && live.drawn < live.perDay && live.playsToNext === live.playsPerHammer && (live.videosToNext ?? 0) === (live.videosPerHammer ?? 0)) && (
+              <p className="mt-4 text-center text-xs text-[#b9c3e6]" data-testid="festival-how">{tx.how(live.playsPerHammer, live.perDay, live.videosPerHammer ?? 0)}</p>
+            )}
             <details className="mt-3 rounded-2xl bg-black/25 px-4 py-2.5 text-sm text-white" data-testid="festival-prizes">
               <summary className="cursor-pointer select-none font-bold text-[#ffe58a]">{tx.prizes}</summary>
               <ul className="mt-2 space-y-1.5">
@@ -338,6 +343,7 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
                   </li>
                 ))}
               </ul>
+              {live.prizes.some((p) => p.kind !== "sun") && <p className="mt-2.5 border-t border-white/10 pt-2 text-xs leading-snug text-[#d7c8ff]" data-testid="festival-gift-how">🎁 {tx.giftHow}</p>}
             </details>
           </>
         )}

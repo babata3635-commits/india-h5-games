@@ -13,6 +13,7 @@ import { SafeInput } from "@/components/SafeInput";
 import { SunMark } from "@/components/SunMark";
 import { useBackClose } from "@/lib/back-close";
 import { lastAccount } from "@/lib/last-account";
+import { useSignupBonus } from "@/lib/promo";
 
 type GoogleId = {
   accounts: { id: {
@@ -64,6 +65,8 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   const { t } = useI18n();
   const { toast } = useUI();
   const bind = open.mode === "bind";
+  // 注册奖励（后台「运营设置」里的数额）：直接写在弹窗里，不用点开任务大厅才知道
+  const signupBonus = useSignupBonus();
   const [methods, setMethods] = useState<AuthMethods | null | undefined>(undefined);
   // 这台设备上次登录过的号：先让玩家登录回去，不要一键新建（登出后点"注册"会误建新号，见 lib/last-account.ts）
   const [last] = useState(() => (bind ? null : lastAccount()));
@@ -261,6 +264,9 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#2f4a82] sm:hidden" />
           <div className="k24-logo text-2xl font-black tracking-[-.04em]">SunQQ</div>
           <h2 className="mt-3 text-xl font-black text-white">{bind ? t("bindTitle") : t("authTitle")}</h2>
+          {!bind && !created && !last && signupBonus > 0 && (
+            <p data-testid="signup-bonus" className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#ffc93c]/50 bg-[#3a2408]/50 px-3 py-1 text-sm font-black text-[#ffd75e]">🎁 {t("gateBonus").replace("{n}", signupBonus.toLocaleString("en-IN"))}</p>
+          )}
           {!bind && <p className="mt-1 text-sm font-bold text-[#ffc93c]"><SunMark /> {t("authSubServer")}</p>}
 
           {(methods === undefined || quickBusy) && <div className="mt-6 h-28 animate-pulse rounded-2xl bg-[#14234a]" />}

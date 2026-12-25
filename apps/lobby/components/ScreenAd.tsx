@@ -42,7 +42,7 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
           <Link key={s.id} href={s.href} tabIndex={show ? 0 : -1} aria-hidden={!show} className={cls} data-game={s.id}>
             {near(k) && <img src={s.image} alt="" loading="lazy" draggable={false} className={`h-full w-full object-cover ${bar ? "object-right" : "object-center"}`} />}
             {bar ? (
-              <span className="absolute inset-0 flex items-center justify-between gap-2 bg-gradient-to-r from-[#0f1a38] via-[#0f1a38]/80 to-transparent pl-3 pr-2">
+              <span className={`absolute inset-0 flex items-center justify-between gap-2 bg-gradient-to-r from-[#0f1a38] via-[#0f1a38]/80 to-transparent pl-3 ${onClose ? "pr-12" : "pr-2"}`}>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-black text-white">{s.title}</span>
                   {s.tagline && <span className="block truncate text-[10px] font-bold text-[#dbe3f4]">{s.tagline}</span>}
@@ -65,8 +65,9 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
         </span>
       )}
       {/* 关掉广告（用户 12-21 要求）：点了游戏自动占满屏幕，见 GameStage */}
+      {/* 关闭键：32px、点按范围再外扩 6px；横条上竖直居中放最右边，Play 让开位置，免得想关却点进了广告 */}
       {onClose && (
-        <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }} aria-label={t("adClose")} data-testid={`${testId}-close`} className="absolute right-1 top-1 z-10 grid h-6 w-6 place-items-center rounded-full bg-black/65 text-sm font-black leading-none text-white ring-1 ring-white/30 hover:bg-black/85">×</button>
+        <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClose(); }} aria-label={t("adClose")} data-testid={`${testId}-close`} className={`absolute z-10 grid h-8 w-8 place-items-center rounded-full bg-black/65 text-base font-black leading-none text-white ring-1 ring-white/30 before:absolute before:-inset-1.5 before:content-[''] hover:bg-black/85 ${bar ? "right-1.5 top-1/2 -translate-y-1/2" : "right-1.5 top-1.5"}`}>×</button>
       )}
     </div>
   );

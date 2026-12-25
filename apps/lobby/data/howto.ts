@@ -184,6 +184,9 @@ export const HOWTO_TEXT = {
     reopen: "How to play",
     sunNote: "Items cost Sun. You always see the price and confirm first.",
     wagerNote: "18+ only. Sun is for in-game fun and can't be withdrawn.",
+    // 竞猜游戏第一次进入的 18+ 确认，和游戏里那道提示（content/i18n 的 wager.gate*）同文，改一处要同步另一处
+    gate: ["18+ only. You must be at least 18 to play.", "Sun is an in-game currency. It cannot be withdrawn, exchanged for money or transferred to anyone.", "Take breaks. Stop when it stops being fun."],
+    gateOk: "I am 18+ — Let's play",
     step: "Step",
   },
   hi: {
@@ -192,6 +195,8 @@ export const HOWTO_TEXT = {
     reopen: "कैसे खेलें",
     sunNote: "आइटम Sun से मिलते हैं। Sun ख़र्च होने से पहले कीमत दिखती है और आप पुष्टि करते हैं।",
     wagerNote: "सिर्फ़ 18+ के लिए। Sun सिर्फ़ खेल के मज़े के लिए है, निकाला नहीं जा सकता।",
+    gate: ["केवल 18+। खेलने के लिए आपकी उम्र कम से कम 18 साल होनी चाहिए।", "सन खेल के अंदर की मुद्रा है। इसे निकाला, पैसों में बदला या किसी और को भेजा नहीं जा सकता।", "बीच-बीच में ब्रेक लें। मज़ा न आए तो रुक जाएँ।"],
+    gateOk: "मेरी उम्र 18+ है — खेलें",
     step: "चरण",
   },
 } as const;
