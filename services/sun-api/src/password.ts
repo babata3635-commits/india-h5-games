@@ -300,3 +300,36 @@ export async function changePassword(
     .run();
   return { loginId: await ensurePlayerId(db, userId, now) };
 }
+
+/** 后台重置密码用的随机密码：8 位小写字母和数字，去掉容易看错的 0 o 1 l i（和大厅一键注册一样）。 */
+function randomPassword(): string {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+  return Array.from(crypto.getRandomValues(new Uint32Array(8)), (n) => abc[n % abc.length]).join(
+    '',
+  );
+}
+
+/**
+ * 后台帮玩家重置密码（玩家忘了密码、又没绑邮箱/谷歌，只能找客服）。
+ * 生成新的随机密码，旧登录全部下线。新密码只在这次返回里出现，不进审计日志。
+ */
+export async function adminResetPassword(db: D1Database, userId: string, now: number) {
+  const row = await db
+    .prepare('SELECT login_id AS loginId FROM password_logins WHERE user_id = ?')
+    .bind(userId)
+    .first<{ loginId: string }>();
+  if (!row) throw new ApiError('NOT_FOUND', 'this account has no id + password login');
+  const password = randomPassword();
+  const salt = uuid();
+  await db.batch([
+    db
+      .prepare(
+        'UPDATE password_logins SET pw_hash = ?, salt = ?, iterations = ?, updated_at = ? WHERE user_id = ?',
+      )
+      .bind(await hashPassword(password, salt, ITERATIONS), salt, ITERATIONS, now, userId),
+    db
+      .prepare('UPDATE auth_sessions SET revoked_at = ?1 WHERE user_id = ?2 AND revoked_at IS NULL')
+      .bind(now, userId),
+  ]);
+  return { loginId: row.loginId, password };
+}

@@ -6,6 +6,7 @@
 // 这个文件不能 import lib/store.ts（store 要 import 它）。
 import { announceBonus, type BonusReply } from "./guest-bonus";
 import { forgetLastAccount, rememberAccount } from "./last-account";
+import { forgetAutoPassword } from "./auto-password";
 import { deviceDigest } from "./device-digest";
 import { identify, syncAttribution, track } from "./track";
 import {
@@ -214,6 +215,7 @@ export async function deleteServerAccount(): Promise<boolean> {
   const r = await api("POST", "/me/delete", { confirm: "DELETE" });
   if (!r.ok) return false;
   forgetLastAccount(); // 号已注销：不要再提示"登录回这个号"
+  forgetAutoPassword();
   setSessionToken(null);
   forgetAccount();
   return true;
