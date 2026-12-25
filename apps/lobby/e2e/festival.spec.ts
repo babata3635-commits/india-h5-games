@@ -203,6 +203,26 @@ test('没锤子：提示再玩几局；印地语', async ({ page }) => {
   await expect(page.getByTestId('festival-modal')).toHaveCount(0);
 });
 
+test('没锤子、今天还没攒：规则不重复写；有礼品奖时奖品表下面说明怎么领', async ({ page }) => {
+  await open(page, {
+    festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
+    state: {
+      ...STATE,
+      hammers: 0,
+      playsToNext: 3,
+      prizes: [
+        ...PRIZES,
+        { id: 'g', nameEn: 'Recharge', nameHi: '', kind: 'digital', amount: 0, pct: 0, big: true },
+      ],
+    },
+  });
+  await page.getByTestId('festival-entry').click();
+  await expect(page.getByTestId('festival-status')).toContainText('Play 3 more games');
+  await expect(page.getByTestId('festival-how')).toHaveCount(0);
+  await page.getByTestId('festival-prizes').locator('summary').click();
+  await expect(page.getByTestId('festival-gift-how')).toContainText('My prizes');
+});
+
 test('看视频也给锤子：提示再看几条，按钮打开任务大厅', async ({ page }) => {
   await open(page, {
     festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },

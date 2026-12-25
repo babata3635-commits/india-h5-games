@@ -122,9 +122,11 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   useEffect(() => {
     if (howto) return;
     try { if (localStorage.getItem(FS_TIP_KEY)) return; } catch { return; }
-    const show = window.setTimeout(() => setFsTip(true), 1500);
-    const hide = window.setTimeout(() => dismissFsTip(setFsTip), 7500);
-    return () => { window.clearTimeout(show); window.clearTimeout(hide); };
+    // 提示盖在游戏右上角（声音键那里）：出现后玩家一点游戏（焦点进了 iframe，这边收到 blur）就收起，不挡操作
+    const onBlur = () => dismissFsTip(setFsTip);
+    const show = window.setTimeout(() => { setFsTip(true); window.addEventListener("blur", onBlur); }, 1500);
+    const hide = window.setTimeout(() => dismissFsTip(setFsTip), 6000);
+    return () => { window.clearTimeout(show); window.clearTimeout(hide); window.removeEventListener("blur", onBlur); };
   }, [howto]);
   const tapFull = useCallback(() => { dismissFsTip(setFsTip); enterFull(); }, [enterFull]);
   const exitFull = useCallback(() => {
@@ -296,7 +298,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
                   <FullIcon />
                 </button>
                 {fsTip && (
-                  <span role="status" onClick={() => dismissFsTip(setFsTip)} data-testid="fullscreen-tip" className="k24-tip absolute right-0 top-[calc(100%+8px)] z-30 w-max max-w-[60vw] rounded-xl px-3 py-2 text-xs font-black">{t("fullScreenTip")}</span>
+                  <span role="status" data-testid="fullscreen-tip" className="k24-tip pointer-events-none absolute right-0 top-[calc(100%+8px)] z-30 w-max max-w-[60vw] rounded-xl px-3 py-2 text-xs font-black">{t("fullScreenTip")}</span>
                 )}
               </span>
               <button onClick={toggleTheater} className={`hidden rounded-full px-4 py-2 md:inline-block text-xs font-black transition-colors ${theater ? "bg-[#ffc93c] text-[#1d2b53]" : "bg-[#1e3160] text-[#ffc93c] hover:bg-[#243a6e]"}`}> Theater {theater ? "✕" : "▭"}</button>
