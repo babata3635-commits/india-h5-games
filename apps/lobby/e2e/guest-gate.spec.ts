@@ -225,7 +225,10 @@ test('一键注册：自动建号，显示 ID 和密码，关掉后游戏接着�
   await page.getByRole('button', { name: /Log out/ }).click();
   await expect.poll(() => warned).toContain(password);
   await expect(page.getByTestId('login-methods')).toHaveCount(0);
-  await page.getByRole('button', { name: /Log in|Sign up/ }).first().click();
+  await page
+    .getByRole('button', { name: /Log in|Sign up/ })
+    .first()
+    .click();
   await expect(page.getByTestId('last-account-hint')).toBeVisible();
   await expect(page.locator('input[name=password]')).toHaveValue(password);
   await page.locator('form').getByRole('button', { name: 'Log in' }).click();
