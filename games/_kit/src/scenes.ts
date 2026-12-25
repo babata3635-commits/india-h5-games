@@ -4,6 +4,7 @@ import uiImage from '../../../content/art/ui/ui.webp';
 import { Sfx, queueCommonAudio } from './audio';
 import { whenFontsReady } from './boot';
 import { FONT, makeFxTextures } from './fx';
+import { cycleHdPref, hdAvailable, hdPref, type GfxPref } from './hd';
 import { t } from './i18n';
 import { SunSDK, initSdk } from './sdk';
 import { audioButtons, dim, iconButton, label, makeButton, makePanel, popIn } from './ui';
@@ -124,7 +125,13 @@ export class PauseScene extends Phaser.Scene {
         { width: 400, style: 'secondary', height: 88 },
       ),
     );
-    panel.add(audioButtons(this, 43, y + 100, 72));
+    if (hdAvailable()) {
+      // 有高画质档的游戏：音乐、声音、HD 三个开关一排居中
+      panel.add(audioButtons(this, -40, y + 100, 72));
+      panel.add(hdButton(this, 112, y + 100));
+    } else {
+      panel.add(audioButtons(this, 43, y + 100, 72));
+    }
     panel.add(iconButton(this, 250, -ph / 2 + 20, 'btn_close', () => this.resumeGame(data), 64));
     popIn(this, panel);
   }
@@ -133,6 +140,28 @@ export class PauseScene extends Phaser.Scene {
     this.scene.stop();
     this.scene.resume(data.from);
   }
+}
+
+const HD_LABEL: Record<GfxPref, string> = {
+  auto: 'common.hd_auto',
+  high: 'common.hd_on',
+  normal: 'common.hd_off',
+};
+
+/** 画质开关：HD 自动 → 开 → 关（见 hd.ts） */
+function hdButton(scene: Phaser.Scene, x: number, y: number) {
+  const btn = makeButton(
+    scene,
+    x,
+    y,
+    t(HD_LABEL[hdPref()]),
+    () => {
+      const tx = btn.list.find((o) => o instanceof Phaser.GameObjects.Text);
+      tx?.setText(t(HD_LABEL[cycleHdPref()]));
+    },
+    { width: 176, height: 72, style: 'secondary', fontSize: 28 },
+  );
+  return btn;
 }
 
 /**

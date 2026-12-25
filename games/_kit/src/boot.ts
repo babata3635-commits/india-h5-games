@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Sfx } from './audio';
 import { enableGraphicsBake } from './bake';
 import { fillScreen } from './fill';
+import { prepareHd, webglAvailable } from './hd';
 import { getLang } from './i18n';
 import { SunSDK, initSdk } from './sdk';
 
@@ -18,6 +19,11 @@ export interface GameDef {
   resizable?: string[];
   /** false = 不在 window.top 上听按下/松开（防止大厅里的点击穿进游戏）。默认 true。 */
   windowEvents?: boolean;
+  /**
+   * 高画质档：贴图键 → 2 倍图地址（见 hd.ts）。给了就在高配手机/高分屏电脑上自动按屏幕真实像素画，
+   * 并在进游戏后后台换成 2 倍美术。不给则和以前完全一样。
+   */
+  hd?: Record<string, string>;
 }
 
 const fontUrls = import.meta.glob<string>('../../../content/art/fonts/*.woff2', {
@@ -114,9 +120,12 @@ export async function startGame(def: GameDef) {
   void initSdk(def.gameId);
   SunSDK.onLang((l) => void loadFonts(l));
   const size = designSize(def);
+  // 自带画布时 Phaser 要明确的渲染器类型；没有 WebGL 的设备不做高画质，照旧让 Phaser 自己选
+  const hd = def.hd && webglAvailable() ? prepareHd(def.gameId, def.hd) : null;
   const game = new Phaser.Game({
-    type: Phaser.AUTO,
+    type: hd ? Phaser.WEBGL : Phaser.AUTO,
     parent: 'game',
+    ...(hd ? { canvas: hd.canvas } : {}),
     backgroundColor: def.backgroundColor,
     width: size.width,
     height: size.height,
@@ -131,6 +140,7 @@ export async function startGame(def: GameDef) {
     scene: def.scenes,
   });
   Sfx.attach(game);
+  hd?.attach(game);
   releaseOnLeave(game);
   enableGraphicsBake(game);
   fillScreen(game);
