@@ -185,6 +185,7 @@ describe('弹窗广告配置', () => {
       'bonus',
       'economy',
       'tasks',
+      'itemAds',
       'ads',
       'hype',
       'notice',
