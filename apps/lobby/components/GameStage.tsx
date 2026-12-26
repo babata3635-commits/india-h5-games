@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameDefinition } from "@/data/games";
 import GameRenderer from "@/components/GameRenderer";
+import { FestivalEntry } from "@/components/Festival";
 import FullscreenButton from "@/components/FullscreenButton";
 import ItemBar from "@/components/ItemBar";
 import { POSTERS } from "@/lib/posters";
@@ -293,6 +294,8 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
                 const label = t("gateLeft").replace("{m}:{s}", clock);
                 return <span title={label} aria-label={label} className="whitespace-nowrap rounded-full bg-[#3a2408] px-3 py-1.5 text-xs font-black tabular-nums text-[#ffc93c]" data-testid="guest-timer">⏳ {clock}</span>;
               })()}
+              {/* 节日活动（砸金蛋）入口：后台开着才有。这一行全屏时整行收起，所以全屏时它自动不见 */}
+              <FestivalEntry className="relative !h-9 !w-9" />
               <span className="relative md:hidden">
                 <button type="button" onClick={full ? exitFull : tapFull} aria-label={t("fullScreen")} aria-pressed={full} data-testid="stage-fullscreen" className="k24-round-btn">
                   <FullIcon />

@@ -125,11 +125,26 @@ async function countsToday(
   };
 }
 
+/** 玩游戏挣到的锤子。开了「首局先给」：第 1 局给 1 把，之后每 N 局再给 1 把（N=2 就是第 1、3、5 局）。 */
+const playHammers = (s: FestivalSettings, plays: number) =>
+  s.firstPlayHammer
+    ? plays >= 1
+      ? 1 + Math.floor((plays - 1) / s.playsPerHammer)
+      : 0
+    : Math.floor(plays / s.playsPerHammer);
+/** 再玩几局得下一把 */
+const playsToNext = (s: FestivalSettings, plays: number) =>
+  s.firstPlayHammer
+    ? plays < 1
+      ? 1
+      : s.playsPerHammer - ((plays - 1) % s.playsPerHammer)
+    : s.playsPerHammer - (plays % s.playsPerHammer);
+
 const earnedOf = (s: FestivalSettings, c: Counts) =>
   Math.min(
     s.hammersPerDay,
     s.freeHammers +
-      Math.floor(c.plays / s.playsPerHammer) +
+      playHammers(s, c.plays) +
       (s.videosPerHammer > 0 ? Math.floor(c.videos / s.videosPerHammer) : 0),
   );
 
@@ -155,7 +170,7 @@ export async function festivalState(env: Env, userId: string, now: number) {
   const earned = earnedOf(s, c);
   const allowed = !!u.registered || !s.registeredOnly;
   const full = earned >= s.hammersPerDay;
-  const toNext = full ? 0 : s.playsPerHammer - (c.plays % s.playsPerHammer);
+  const toNext = full ? 0 : playsToNext(s, c.plays);
   const videosToNext =
     full || s.videosPerHammer <= 0 ? 0 : s.videosPerHammer - (c.videos % s.videosPerHammer);
   return {
@@ -172,6 +187,7 @@ export async function festivalState(env: Env, userId: string, now: number) {
     drawn: c.drawn,
     perDay: s.hammersPerDay,
     playsPerHammer: s.playsPerHammer,
+    firstPlayHammer: s.firstPlayHammer,
     /** 再玩几局得下一把；今天的锤子已经拿满时为 0 */
     playsToNext: toNext,
     /** 每看几条视频得一把（0 = 看视频不给）；再看几条得下一把 */
@@ -318,6 +334,8 @@ export async function festivalDraw(env: Env, userId: string, now: number) {
       kind: prize.kind,
       amount: prize.amount,
       big: prize.big,
+      /** 兑奖链接只给中奖的人 */
+      claimUrl: prize.claimUrl ?? '',
     },
     /** 实物奖：领取记录的编号，接着用它填收货信息 */
     claimId: prize.kind !== 'sun' ? done.id : null,
@@ -368,8 +386,12 @@ export async function myClaims(env: Env, userId: string) {
     `SELECT ${CLAIM_COLS} FROM festival_claims WHERE user_id = ? ORDER BY created_at DESC LIMIT 50`,
   )
     .bind(userId)
-    .all();
-  return { items: r.results };
+    .all<Record<string, unknown>>();
+  // 奖品配了兑奖链接的，带给中奖的人（只认本期的奖品编号）
+  const s = await getSetting(env.DB, 'festival');
+  const link = (c: Record<string, unknown>) =>
+    c.eventId === s.eventId ? (s.prizes.find((p) => p.id === c.prizeId)?.claimUrl ?? '') : '';
+  return { items: r.results.map((c) => ({ ...c, claimUrl: link(c) })) };
 }
 
 export interface ClaimAddress {
