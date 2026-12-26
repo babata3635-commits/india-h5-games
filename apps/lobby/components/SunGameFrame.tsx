@@ -94,6 +94,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
         openRedeem: () => { if (!onOutOfSunRef.current?.(null)) uiRef.current.openRedeem(); },
         share: (req) => uiRef.current.share(req),
         outOfSun: (info) => uiRef.current.outOfSun(info),
+        watchItemAd: (req) => uiRef.current.watchItemAd(req),
       },
       onPlayEnd: (r) => {
         uiRef.current.playEnded(r);

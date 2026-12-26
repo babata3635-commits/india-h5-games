@@ -130,6 +130,11 @@ export type GameToHostType =
   | 'party'
   | 'share'
   | 'play';
+/** 大厅 → 游戏的 pause：quiet = 大厅自己要出声（放视频），游戏除了暂停还要先静音，resume 时恢复 */
+export interface PausePayload {
+  quiet?: boolean;
+}
+
 export type HostToGameType = 'response' | 'pause' | 'resume' | 'balance' | 'lang';
 
 /** 生成一条消息；name 是不带前缀的短名（例如 'spend'）。 */

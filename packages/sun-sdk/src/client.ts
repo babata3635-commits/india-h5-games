@@ -136,7 +136,7 @@ export class SunSDKClient {
   private prices: PriceItem[] = [];
   private balance = 0;
   private pending = new Map<string, (r: ResponsePayload) => void>();
-  private pauseCbs = new Set<() => void>();
+  private pauseCbs = new Set<(info: { quiet: boolean }) => void>();
   private resumeCbs = new Set<() => void>();
   private balanceCbs = new Set<(b: number) => void>();
   private langCbs = new Set<(lang: string) => void>();
@@ -261,9 +261,11 @@ export class SunSDKClient {
         }
         break;
       }
-      case 'pause':
-        this.pauseCbs.forEach((cb) => cb());
+      case 'pause': {
+        const quiet = (msg.payload as { quiet?: unknown } | undefined)?.quiet === true;
+        this.pauseCbs.forEach((cb) => cb({ quiet }));
         break;
+      }
       case 'resume':
         this.resumeCbs.forEach((cb) => cb());
         break;
@@ -400,7 +402,7 @@ export class SunSDKClient {
           ? Promise.resolve(true)
           : showMockDialog(document, { ...info, confirmText: 'OK', cancelText: 'Cancel' }));
     if (this.ads?.items.includes(item)) {
-      this.pauseCbs.forEach((cb) => cb());
+      this.pauseCbs.forEach((cb) => cb({ quiet: true }));
       try {
         const yes = await confirm({
           title: 'Watch an ad?',
@@ -416,7 +418,7 @@ export class SunSDKClient {
     const price = findPrice(this.prices, item, level);
     if (price === undefined) return { ok: false, reason: 'error' };
 
-    this.pauseCbs.forEach((cb) => cb());
+    this.pauseCbs.forEach((cb) => cb({ quiet: false }));
     try {
       const { balance } = await wallet.getWallet();
       if (balance < price) {
@@ -552,7 +554,8 @@ export class SunSDKClient {
     this.channel?.send(makeEnvelope('gameOver', p));
   }
 
-  onPause(cb: () => void): Unsub {
+  /** quiet = 大厅要放带声音的视频（看广告换道具）：除了暂停，游戏还要先静音，onResume 时恢复。 */
+  onPause(cb: (info: { quiet: boolean }) => void): Unsub {
     this.pauseCbs.add(cb);
     return () => this.pauseCbs.delete(cb);
   }

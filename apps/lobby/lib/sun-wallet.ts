@@ -181,6 +181,10 @@ class ServerWallet implements WalletBackend {
   endSession(req: { sessionId: string; score: number; level: number; tickets: string[] }) {
     return this.api.endSession(req);
   }
+  /** 看广告换道具：这个游戏开没开、哪些道具走广告（没开返回 null） */
+  itemAds(gameId: string) {
+    return this.api.itemAds(gameId);
+  }
   /** 好友房间入场券（游戏凭它建房、连实时对战） */
   partyTicket() {
     return this.api.partyTicket();

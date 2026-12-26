@@ -171,8 +171,11 @@ export class SunHost {
     else void this.endPlay(play.id, this.lastProgress).catch(() => undefined);
   }
 
-  pause() {
-    this.opts.channel.send(makeEnvelope('pause'));
+  /** quiet：大厅要放带声音的东西（看广告换道具的视频），让游戏顺便静音，resume 时恢复。 */
+  pause(opts?: { quiet?: boolean }) {
+    this.opts.channel.send(
+      opts?.quiet ? makeEnvelope('pause', { quiet: true }) : makeEnvelope('pause'),
+    );
   }
 
   resume() {
@@ -417,7 +420,7 @@ export class SunHost {
   private async onAdSpend(id: string, p: SpendPayload) {
     const { ui, gameId } = this.opts;
     this.spending = true;
-    this.pause();
+    this.pause({ quiet: true });
     try {
       const r = await ui.watchItemAd!({
         gameId,

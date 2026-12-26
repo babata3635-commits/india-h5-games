@@ -147,4 +147,21 @@ describe('gameOver 报输赢', () => {
     await vi.waitFor(() => expect(t.ended).toHaveLength(2));
     expect(t.ended[1]).not.toHaveProperty('cleared');
   });
+
+  it('放广告时让游戏安静：pause 带 quiet；花 Sun 的确认弹窗不带', async () => {
+    const t = setup();
+    await t.sdk.init({ gameId: 'jod' });
+    const pauses: boolean[] = [];
+    let resumes = 0;
+    t.sdk.onPause(({ quiet }) => pauses.push(quiet));
+    t.sdk.onResume(() => resumes++);
+    await t.sdk.requestSpend('extra_moves');
+    expect(pauses).toEqual([true]);
+    expect(resumes).toBe(1);
+    await t.sdk.requestSpend('skip_level', { level: 1 });
+    expect(pauses).toEqual([true, false]);
+    t.host.pause();
+    await Promise.resolve();
+    expect(pauses[pauses.length - 1]).toBe(false);
+  });
 });
