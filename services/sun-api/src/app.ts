@@ -27,6 +27,7 @@ import {
   whatsappAvailable,
 } from './otp';
 import {
+  adminResetPassword,
   changePassword,
   checkLogin,
   checkPassword,
@@ -1484,6 +1485,14 @@ export function createApp() {
     const id = c.req.param('id');
     const r = await clearProfileField(c.env.DB, id, b.field, reason, Date.now());
     await audit(c, `user.clear_${b.field}`, { userId: id, reason });
+    return c.json(r);
+  });
+
+  /** 重置密码：玩家忘了一键注册的随机密码等情况。返回新密码给客服转告；审计只记做过，不记密码。 */
+  app.post('/v1/admin/users/:id/password', async (c) => {
+    const id = c.req.param('id');
+    const r = await adminResetPassword(c.env.DB, id, Date.now());
+    await audit(c, 'user.reset_password', { userId: id, loginId: r.loginId });
     return c.json(r);
   });
 

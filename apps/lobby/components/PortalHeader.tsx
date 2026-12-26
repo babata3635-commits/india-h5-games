@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LANGS, useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { backend } from "@/lib/backend";
+import { serverMe } from "@/lib/account";
+import { confirmLogout } from "@/lib/auto-password";
 import { friendsText } from "@/lib/friends-text";
 import { SUPPORT_MAILTO } from "@/data/legal/config";
 import { SERVER_WALLET } from "@/lib/server-wallet";
@@ -211,7 +213,7 @@ export default function PortalHeader() {
                   {PAY_ENABLED && <Link href="/recharge" onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#dbe3f4] hover:bg-[#1e3160]"><SunMark /> {t("rechargeCenter")}</Link>}
                   <button onClick={() => { setMenu(false); openRedeem(); }} className="block w-full px-4 py-2.5 text-left text-sm font-bold text-[#dbe3f4] hover:bg-[#1e3160]">🎁 {t("redeemKey")}</button>
                   <a href={SUPPORT_MAILTO} onClick={() => setMenu(false)} className="block px-4 py-2.5 text-sm font-bold text-[#dbe3f4] hover:bg-[#1e3160]">✉️ {t("helpFeedback")}</a>
-                  <button onClick={() => { setMenu(false); backend.signOut(); }} className="block w-full border-t border-[#253a68] px-4 py-2.5 text-left text-sm font-bold text-[#ff7a9a] hover:bg-[#1e3160]">{t("logout")}</button>
+                  <button onClick={() => { setMenu(false); if (confirmLogout(serverMe()?.loginId, lang, t("logoutConfirm"))) void backend.signOut(); }} className="block w-full border-t border-[#253a68] px-4 py-2.5 text-left text-sm font-bold text-[#ff7a9a] hover:bg-[#1e3160]">{t("logout")}</button>
                 </div>
               )}
             </div>
