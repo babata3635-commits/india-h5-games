@@ -130,6 +130,8 @@ export class SunHost {
   private play?: { id: string; refundUntil: number };
   private lastProgress?: ProgressPayload;
   private startingPlay = false;
+  /** 正在开局（收开局费）时是一个没完成的 Promise：看广告换道具等它，才知道这一局的局号 */
+  private playSettled: Promise<void> = Promise.resolve();
 
   constructor(private opts: SunHostOptions) {
     this.off = opts.channel.onMessage((m) => void this.handle(m));
@@ -422,6 +424,8 @@ export class SunHost {
     this.spending = true;
     this.pause({ quiet: true });
     try {
+      // 刚开局就点了道具：等开局费收完，服务端才能把这次广告算进这一局的次数
+      await this.playSettled;
       const r = await ui.watchItemAd!({
         gameId,
         item: p.item,
@@ -493,6 +497,8 @@ export class SunHost {
     if (!wallet.startPlay) return this.respond(id, { ok: true, result: freePlay });
     if (this.startingPlay) return this.fail(id, 'error', 'busy');
     this.startingPlay = true;
+    let settled = () => {};
+    this.playSettled = new Promise<void>((ok) => (settled = ok));
     try {
       // 上一局没报结束就开了新的（重开本关）：按最后报的进度结束上一局
       const prev = this.play;
@@ -546,6 +552,7 @@ export class SunHost {
       throw e;
     } finally {
       this.startingPlay = false;
+      settled();
     }
   }
 

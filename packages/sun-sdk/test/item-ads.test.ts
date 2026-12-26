@@ -164,4 +164,14 @@ describe('gameOver 报输赢', () => {
     await Promise.resolve();
     expect(pauses[pauses.length - 1]).toBe(false);
   });
+
+  it('刚开局、开局费还没收完就点了道具：等收完再放广告，带上这一局的局号', async () => {
+    const t = setup();
+    await t.sdk.init({ gameId: 'jod' });
+    const starting = t.sdk.startPlay({ level: 1 }); // 不等它
+    const r = await t.sdk.requestSpend('extra_moves');
+    await starting;
+    expect(r.ok).toBe(true);
+    expect(t.watched[0]).toEqual({ gameId: 'jod', item: 'extra_moves', playId: 'p_1' });
+  });
 });
