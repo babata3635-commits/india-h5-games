@@ -348,6 +348,8 @@ test('砸中实物：不加阳光，填收货信息，我的奖品里看得到',
   expect(st.sent).toMatchObject({ name: 'Asha Devi', line1: '12 MG Road', pin: '411001' });
   await expect(page.getByTestId('festival-claim')).toContainText('12 MG Road');
   await expect(page.getByTestId('festival-claim-edit')).toHaveText('Edit details');
+  // 填过资料、后台还没发放：显示审核中
+  await expect(page.getByTestId('festival-claim-review')).toHaveText('Under review');
   // 返回金蛋
   await page.getByTestId('festival-claims-back').click();
   await expect(page.getByTestId('festival-egg')).toBeVisible();
@@ -370,6 +372,10 @@ test('活动结束后：还有没领完的实物，入口留着，点开是我�
   await expect(modal.getByTestId('festival-claim')).toHaveCount(2);
   await expect(modal).toContainText('DL123456');
   await expect(modal.getByTestId('festival-claim-edit')).toHaveCount(1);
+  // 没兑换的是金色小按钮「Claim」；后台发放后是灰色「Claimed」，点不了
+  await expect(modal.getByTestId('festival-claim-edit')).toHaveText('Claim');
+  await expect(modal.getByTestId('festival-claim-done')).toHaveCount(1);
+  await expect(modal.getByTestId('festival-claim-done')).toContainText('Claimed');
 });
 
 test('印地语：实物和表单都是印地语', async ({ page }) => {

@@ -126,3 +126,5 @@
 - **兑奖链接**：奖品多一项可选的 `claimUrl`（空，或 `https://` 开头、最长 300 字）。公开的奖品表里不带；只在 `POST /v1/festival/draw` 的 `prize.claimUrl` 和 `GET /v1/festival/claims` 每条的 `claimUrl` 里给中奖的人。配了链接时贺卡上的「Claim Now / इनाम लें」打开它（新标签页）；没配时，实物和线上奖品的按钮打开站内填写表单。
 - **游客**：`registeredOnly` 的默认值改成 `false`（游客不注册也能砸，不为游客另加限制，大奖发放时人工审核）。已保存过设置的环境以保存的值为准。
 - **首局给锤子**：新设置 `firstPlayHammer`（默认 `true`）。开着时当天玩完第 1 局给 1 把，之后每 `playsPerHammer` 局再给 1 把（`playsPerHammer = 2` 就是第 1、3、5 局）；`playsPerHammer` 的默认值改成 2。`GET /v1/festival` 多返回 `firstPlayHammer`。
+
+- 「我的奖品」每行右边有小按钮：没兑换是金色 Claim（配了兑奖链接就跳链接，没配就开站内表单）；填过资料等后台处理显示 Under review；后台标记已发放后变灰色 ✓ Claimed，点不了。点链接不算兑换完成，只认后台的「标记已发放」。
