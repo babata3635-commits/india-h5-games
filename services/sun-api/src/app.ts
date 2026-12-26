@@ -102,6 +102,7 @@ import {
   taskList,
   touchMarks,
 } from './tasks';
+import { claimItemAd, isAdOnly, itemAdInfo, itemAdStats, startItemAd } from './item-ads';
 import {
   adminClaims,
   adminUpdateClaim,
@@ -393,6 +394,8 @@ export function createApp() {
     '/v1/daily/*',
     '/v1/tasks',
     '/v1/tasks/*',
+    '/v1/item-ads',
+    '/v1/item-ads/*',
     '/v1/festival',
     '/v1/festival/*',
   ])
@@ -720,6 +723,43 @@ export function createApp() {
     return c.json(await claimInvites(c.env, userId, now));
   });
 
+  // ---------- 看广告换道具（docs/contracts/item-ads.md） ----------
+
+  /** 这个游戏开没开「看广告换道具」、哪些道具走广告、今天还能看几次。 */
+  app.get('/v1/item-ads', async (c) =>
+    c.json(await itemAdInfo(c.env, c.get('userId'), gameId(c.req.query('gameId')), Date.now())),
+  );
+
+  app.post('/v1/item-ads/start', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const b = await body(c);
+    if (!isItem(b.item)) throw bad('item is invalid');
+    const level =
+      b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 1, 100000);
+    const playId =
+      b.playId === undefined || b.playId === null ? undefined : str(b.playId, 'playId', 100);
+    await enforce(c.env.DB, `item-ad:user:${userId}`, 90, 600, now);
+    return c.json(
+      await startItemAd(
+        c.env,
+        userId,
+        { gameId: gameId(b.gameId), item: b.item, level, playId, skip: b.skip },
+        now,
+      ),
+    );
+  });
+
+  app.post('/v1/item-ads/claim', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const b = await body(c);
+    await enforce(c.env.DB, `item-ad-claim:user:${userId}`, 30, 60, now);
+    return c.json(
+      await claimItemAd(c.env, userId, str(b.adId, 'adId', 100), b.failed === true, now),
+    );
+  });
+
   // ---------- 节日活动·砸金蛋（docs/contracts/festival.md） ----------
 
   /** 活动内容、奖池和概率、我今天的锤子。?dev= 是大厅算的设备摘要（同设备限一个号用，可省）。 */
@@ -937,6 +977,9 @@ export function createApp() {
     const level =
       b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 1, 100000);
     await enforce(c.env.DB, `spend:user:${userId}`, getLimits(c.env).spendPerUser, 60, now);
+    // 开了「看广告换道具」的游戏：除跳关外的道具不能花 Sun 买
+    if (await isAdOnly(c.env.DB, gameId(b.gameId), b.item))
+      throw new ApiError('FORBIDDEN', 'this item is available by ad only');
     const r = await spend(
       c.env,
       userId,
@@ -1395,6 +1438,12 @@ export function createApp() {
   });
 
   // ---------- 节日活动（参数在 settings 的 festival 键，这里是数字和中奖记录） ----------
+
+  /** 看广告换道具：最近几天每款游戏、每种道具的广告次数 */
+  app.get('/v1/admin/item-ads/stats', async (c) => {
+    const days = Math.min(60, Math.max(1, Number(c.req.query('days')) || 7));
+    return c.json(await itemAdStats(c.env, days, Date.now()));
+  });
 
   app.get('/v1/admin/festival/stats', async (c) => c.json(await festivalStats(c.env, Date.now())));
 

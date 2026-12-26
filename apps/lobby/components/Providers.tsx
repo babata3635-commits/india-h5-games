@@ -14,8 +14,9 @@ import SpendConfirmModal from "@/components/SpendConfirmModal";
 import ShareSheet, { type ShareOpen } from "@/components/ShareSheet";
 import TelegramBridge from "@/components/TelegramBridge";
 import Tracking from "@/components/Tracking";
-import type { EndPlayResult, OutOfSunInfo, SpendPrompt } from "@khelo/sun-sdk";
+import type { EndPlayResult, ItemAdOutcome, ItemAdRequest, OutOfSunInfo, SpendPrompt } from "@khelo/sun-sdk";
 import OutOfSunModal from "@/components/OutOfSunModal";
+import ItemAdModal from "@/components/ItemAdModal";
 import TaskHallModal from "@/components/TaskHall";
 import FestivalModal from "@/components/Festival";
 import { captureInvite } from "@/lib/tasks";
@@ -44,6 +45,7 @@ export default function Providers({ children }: { children: ReactNode }) {
   const [guide, setGuide] = useState(false);
   const [shareOpen, setShareOpen] = useState<ShareOpen | null>(null);
   const [noSun, setNoSun] = useState<{ info: OutOfSunInfo; resolve: (retry: boolean) => void } | null>(null);
+  const [itemAd, setItemAd] = useState<{ req: ItemAdRequest; resolve: (o: ItemAdOutcome) => void } | null>(null);
   const [tasks, setTasks] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
   const toastTimer = useRef<number | undefined>(undefined);
@@ -89,15 +91,16 @@ export default function Providers({ children }: { children: ReactNode }) {
   const promptRedeem = useCallback((need: SpendPrompt) => new Promise<boolean>((resolve) => setRedeem((prev) => { prev?.resolve?.(false); return { need, resolve }; })), []);
   const confirmSpend = useCallback((prompt: SpendPrompt) => new Promise<boolean>((resolve) => setSpend((prev) => { prev?.resolve(false); return { prompt, resolve }; })), []);
   const outOfSun = useCallback((info: OutOfSunInfo) => new Promise<boolean>((resolve) => setNoSun((prev) => { prev?.resolve(false); return { info, resolve }; })), []);
+  const watchItemAd = useCallback((req: ItemAdRequest) => new Promise<ItemAdOutcome>((resolve) => setItemAd((prev) => { prev?.resolve("cancelled"); return { req, resolve }; })), []);
   // 升了军衔才提示（每局都弹经验会很吵）
   const playEnded = useCallback((r: EndPlayResult) => { if (r.xp.leveledUp) { const k = rankOf(r.xp.level); toast(`Rank up! ${k.en} · रैंक बढ़ी! ${k.hi}`); }; }, [toast]);
   const share = useCallback((req: ShareOpen) => setShareOpen(req), []);
   // 分享面板不暂停游戏：好友对战里时间照走，暂停也没用
-  const modalOpen = !!auth || !!redeem || !!spend || !!noSun || guide || tasks || festival;
+  const modalOpen = !!auth || !!redeem || !!spend || !!noSun || !!itemAd || guide || tasks || festival;
 
   return (
     <I18nProvider>
-      <UICtx.Provider value={{ openAuth, openRedeem, openTasks, openFestival, install, toast, confirmSpend, promptRedeem, outOfSun, playEnded, share, modalOpen }}>
+      <UICtx.Provider value={{ openAuth, openRedeem, openTasks, openFestival, install, toast, confirmSpend, promptRedeem, outOfSun, watchItemAd, playEnded, share, modalOpen }}>
         {children}
         <TelegramBridge />
         <Tracking />
@@ -108,6 +111,7 @@ export default function Providers({ children }: { children: ReactNode }) {
         {auth && <AuthModal open={auth} onClose={() => setAuth(null)} />}
         {spend && <SpendConfirmModal prompt={spend.prompt} onClose={(ok) => { spend.resolve(ok); setSpend(null); }} />}
         {noSun && <OutOfSunModal info={noSun.info} onClose={(retry) => { noSun.resolve(retry); setNoSun(null); }} />}
+        {itemAd && <ItemAdModal req={itemAd.req} onClose={(o) => { itemAd.resolve(o); setItemAd(null); }} />}
         {tasks && <TaskHallModal onClose={() => setTasks(false)} />}
         {festival && <FestivalModal onClose={() => setFestival(false)} />}
         {redeem && <RedeemModal need={redeem.need} onClose={(redeemed) => { redeem.resolve?.(redeemed); setRedeem(null); }} />}

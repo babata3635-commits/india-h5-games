@@ -14,6 +14,8 @@ const audio = import.meta.glob<string>('../../assets/audio/*.{ogg,mp3}', {
 export const BootScene = makeBootScene({
   gameId: GAME_CONFIG.gameId,
   next: 'Menu',
+  // 看广告换道具：每局送 1 个补给箱
+  freeKit: { extra_moves: 1 },
   preload(scene) {
     scene.load.atlas('qila', image, atlas as object);
     scene.load.image('bg_qila', bg);

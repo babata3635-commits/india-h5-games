@@ -39,6 +39,29 @@ export interface PriceItem {
   price: number;
 }
 
+/**
+ * 看广告换道具（docs/contracts/item-ads.md）。大厅给这个游戏开了这个玩法时，init 里带给游戏。
+ * items 里的道具不再花 Sun：游戏每局先送几个，用完后 requestSpend() 会让大厅放一条视频，看完才算成功。
+ */
+export interface ItemAdsInfo {
+  /** 走广告的道具；不在里面的（跳关）照旧花 Sun */
+  items: SunItem[];
+  /** 每局最多看几次 */
+  perRun: number;
+}
+
+/** 大厅放广告时拿到的请求 */
+export interface ItemAdRequest {
+  gameId: string;
+  item: SunItem;
+  level?: number;
+  /** 正在进行的这一局（收过开局费的才有）：服务端按它限每局次数 */
+  playId?: string;
+}
+
+/** ok = 看完了（或视频放不出来、按兜底规则白送）；limit = 今天 / 这一局的次数用完了 */
+export type ItemAdOutcome = 'ok' | 'cancelled' | 'limit' | 'error';
+
 export interface SpendRequest {
   gameId: string;
   item: SunItem;
@@ -241,6 +264,8 @@ export interface WalletBackend {
    * 不实现的后端（本地钱包）= 不收开局费。
    */
   startPlay?(req: StartPlayRequest): Promise<StartPlayResult>;
+  /** 看广告换道具：这个游戏开没开、哪些道具走广告。没开返回 null；不实现 = 没开。 */
+  itemAds?(gameId: string): Promise<ItemAdsInfo | null>;
   endPlay?(req: EndPlayRequest): Promise<EndPlayResult>;
   refundPlay?(playId: string): Promise<RefundPlayResult>;
 }

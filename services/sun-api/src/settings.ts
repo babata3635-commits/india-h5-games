@@ -316,6 +316,26 @@ export interface AccessSettings {
   allowIps: string[];
 }
 
+/**
+ * 看广告换道具（docs/contracts/item-ads.md，用户 2026-12-26 定：阳光只能跳关，其余道具免费的用完后看广告）。
+ * 名单里的游戏：除跳关外的道具不再花 Sun，每局先送几个（数量在游戏里定），用完看一条视频拿一个。
+ * 视频用任务大厅那一批（tasks.videos 里启用的）。
+ */
+export interface ItemAdSettings {
+  /** 总开关。关掉时所有游戏照旧花 Sun 买道具 */
+  enabled: boolean;
+  /** 开了这个玩法的游戏 */
+  games: string[];
+  /** 每局最多看几次广告 */
+  perRun: number;
+  /** 每个账号每天最多看几次 */
+  perDay: number;
+  /** 一条广告最多要看多少秒；视频更短就看完整条 */
+  maxSec: number;
+  /** 视频都放不出来时，每局最多白送几个（0 = 不送） */
+  fallbackFree: number;
+}
+
 export const DEFAULTS = {
   access: {
     enabled: true,
@@ -364,6 +384,14 @@ export const DEFAULTS = {
     inviteBlockSameIp: false,
     inviteBlockSameDevice: true,
   } as TaskSettings,
+  itemAds: {
+    enabled: false,
+    games: [],
+    perRun: 3,
+    perDay: 30,
+    maxSec: 30,
+    fallbackFree: 1,
+  } as ItemAdSettings,
   ads: {
     enabled: false,
     onEnterGame: true,
@@ -740,6 +768,23 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       feeExempt: [...new Set(list as string[])],
       partyFee: boolOf(o.partyFee, 'partyFee'),
       partyXp: boolOf(o.partyXp, 'partyXp'),
+    };
+  }
+  if (key === 'itemAds') {
+    const games = o.games;
+    if (
+      !Array.isArray(games) ||
+      games.length > 100 ||
+      games.some((g) => typeof g !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(g))
+    )
+      throw bad('games must be a list of game ids');
+    return {
+      enabled: boolOf(o.enabled, 'enabled'),
+      games: [...new Set(games as string[])],
+      perRun: intIn(o.perRun, 'perRun', 1, 20),
+      perDay: intIn(o.perDay, 'perDay', 1, 1000),
+      maxSec: intIn(o.maxSec, 'maxSec', 5, 120),
+      fallbackFree: intIn(o.fallbackFree, 'fallbackFree', 0, 5),
     };
   }
   if (key === 'tasks') {

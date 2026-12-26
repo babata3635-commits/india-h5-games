@@ -1,8 +1,10 @@
 import type { RoundRequest, RoundResponse, RoundView, WagerInfo } from '@khelo/sun-rounds';
 import {
   WalletError,
+  type ItemAdsInfo,
   type PriceItem,
   type SpendRequest,
+  type SunItem,
   type SpendResult,
   type WalletBackend,
   type WalletErrorCode,
@@ -172,6 +174,15 @@ export class HttpWallet implements WalletBackend {
       `/prices?gameId=${encodeURIComponent(gameId)}`,
     );
     return r.items;
+  }
+
+  /** 看广告换道具（docs/contracts/item-ads.md）：没开返回 null。旧服务端没有这个接口，也当没开。 */
+  async itemAds(gameId: string): Promise<ItemAdsInfo | null> {
+    const r = await this.call<{ on: boolean; items?: SunItem[]; perRun?: number }>(
+      'GET',
+      `/item-ads?gameId=${encodeURIComponent(gameId)}`,
+    );
+    return r.on && r.items?.length ? { items: r.items, perRun: r.perRun ?? 3 } : null;
   }
 
   spend(req: SpendRequest) {

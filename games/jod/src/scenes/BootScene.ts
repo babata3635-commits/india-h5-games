@@ -14,6 +14,8 @@ const audio = import.meta.glob<string>('../../assets/audio/*.{ogg,mp3}', {
 export const BootScene = makeBootScene({
   gameId: GAME_CONFIG.gameId,
   next: 'Menu',
+  // 看广告换道具：每局送 1 个甜点盒（+5 步）
+  freeKit: { extra_moves: 1 },
   preload(scene) {
     scene.load.atlas('jod', image, atlas as object);
     scene.load.image('bg_jod', bg);

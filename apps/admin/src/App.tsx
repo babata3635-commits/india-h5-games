@@ -4,6 +4,7 @@ import { Dashboard } from './pages/Dashboard';
 import { EconomySettings } from './pages/Economy';
 import { FestivalSettings } from './pages/Festival';
 import { HypeSettings } from './pages/Hype';
+import { ItemAdSettings } from './pages/ItemAds';
 import { Keys } from './pages/Keys';
 import { Leaderboard } from './pages/Leaderboard';
 import { Ledger } from './pages/Ledger';
@@ -23,6 +24,7 @@ const TABS = [
   { id: 'prices', name: '价格', el: Prices },
   { id: 'economy', name: '经营参数', el: EconomySettings },
   { id: 'tasks', name: '任务大厅', el: TaskSettings },
+  { id: 'itemAds', name: '道具广告', el: ItemAdSettings },
   { id: 'festival', name: '节日活动', el: FestivalSettings },
   { id: 'transfers', name: '好友互转', el: Transfers },
   { id: 'records', name: '记录榜', el: RecordsSettings },

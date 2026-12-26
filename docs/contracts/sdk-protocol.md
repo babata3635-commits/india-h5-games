@@ -52,13 +52,13 @@ interface Envelope {
 
 ### 游戏 → 大厅
 
-| type       | payload                           | 需要响应 | 超时                         |
-| ---------- | --------------------------------- | -------- | ---------------------------- |
-| `init`     | `{ gameId, sdkVersion }`          | 是       | 5 秒                         |
-| `spend`    | `{ item, level?, clientOrderId }` | 是       | 120 秒（含玩家看弹窗的时间） |
-| `progress` | `{ level, score, cleared? }`      | 否       | —                            |
-| `gameOver` | `{ level, score }`                | 否       | —                            |
-| `step`     | `{ step }`                        | 否       | —                            |
+| type       | payload                           | 需要响应 | 超时                                 |
+| ---------- | --------------------------------- | -------- | ------------------------------------ |
+| `init`     | `{ gameId, sdkVersion }`          | 是       | 5 秒                                 |
+| `spend`    | `{ item, level?, clientOrderId }` | 是       | 300 秒（含玩家看弹窗、看视频的时间） |
+| `progress` | `{ level, score, cleared? }`      | 否       | —                                    |
+| `gameOver` | `{ level, score }`                | 否       | —                                    |
+| `step`     | `{ step }`                        | 否       | —                                    |
 
 ### 大厅 → 游戏
 
@@ -138,3 +138,9 @@ SDK 把 `spend` 的结果转换成 `{ ok:true, ticket, balance }` / `{ ok:false,
 `step`（可选，只做统计）：新玩家走到了哪一步，`play` 开始第一局、`move1` / `move5` 自己走完第 1 / 5 步，用 `SunSDK.reportStep()` 报。可以重复报，大厅每台设备只记第一款游戏、每步一次。目前只有 carrom 报。
 
 `progress` / `gameOver` 的 `cleared`（可选）：玩家累计已通过的关卡数。有关卡的游戏应该报，大厅的游客试玩限制（apps/lobby/lib/guest-gate.ts）据此在通关第 2 关后提示注册（可以继续以游客身份玩）；不报时按 `level > 2` 判断。
+
+## 7. 看广告换道具（可选，约定见 `item-ads.md`）
+
+- `init` 的结果可能带 `ads: { items, perRun }`：这些道具不再花 Sun。游戏照旧发 `spend`，大厅改为放一条视频，看完返回成功（`result.ad = true`，`ticket`、`orderId` 为空，余额不变）；失败时 `error.message` 为 `ad_limit`（次数用完）或 `ad_error`。
+- 放视频时的 `pause` 带 payload `{ quiet: true }`：游戏除了暂停还要静音，`resume` 时恢复。其他情况的 `pause` 没有 payload。
+- `gameOver` 可以多带 `won`（布尔）：这一局过没过关。大厅用它记通过率。

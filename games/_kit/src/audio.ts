@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { SunSDK } from '@khelo/sun-sdk';
 import { loadJSON, saveJSON } from './storage';
 
 /** 全部声音（音效+音乐）静音。大厅、游戏模板、各游戏共用。 */
@@ -69,9 +70,22 @@ class SfxPlayer {
   private musicVolume = 0.35;
   private wantMusic = false;
 
+  /** 大厅在放带声音的视频（看广告换道具）：先整体静音，回来再恢复 */
+  private hushed = false;
+
   attach(game: Phaser.Game) {
     this.game = game;
     game.sound.mute = this.muted;
+    SunSDK.onPause(({ quiet }) => {
+      if (!quiet) return;
+      this.hushed = true;
+      game.sound.mute = true;
+    });
+    SunSDK.onResume(() => {
+      if (!this.hushed) return;
+      this.hushed = false;
+      game.sound.mute = this.muted;
+    });
   }
 
   play(key: string, opts: { volume?: number; rate?: number; detune?: number } = {}) {
