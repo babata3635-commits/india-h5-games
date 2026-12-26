@@ -128,7 +128,25 @@ export interface FestivalPrize {
   stock: number;
   /** 大奖：大厅里用更隆重的动画 */
   big: boolean;
+  /** 兑奖链接（可空）：填了的话，中奖贺卡上的「领奖」按钮打开它。只告诉中奖的人，不放进公开的奖品表 */
+  claimUrl?: string;
 }
+/** 兑奖链接：空，或一个 https:// 网址（最长 300 字） */
+function claimUrlOf(v: unknown, at: string): string {
+  if (v === undefined || v === null || v === '') return '';
+  if (typeof v !== 'string' || v.length > 300)
+    throw bad(`${at} must be a link up to 300 characters`);
+  const url = v.trim();
+  let ok = false;
+  try {
+    ok = new URL(url).protocol === 'https:';
+  } catch {
+    ok = false;
+  }
+  if (!ok) throw bad(`${at} must start with https://`);
+  return url;
+}
+
 export interface FestivalSettings {
   enabled: boolean;
   /** 这一期的编号。换一期（换编号）后库存、次数、记录都从头算 */
@@ -140,6 +158,8 @@ export interface FestivalSettings {
   endAt: number;
   /** 每玩完几局得一把锤子 */
   playsPerHammer: number;
+  /** 当天玩完第 1 局先给 1 把，之后每 playsPerHammer 局再给 1 把（12-26 用户定：新来的人玩一局金蛋就亮数字） */
+  firstPlayHammer: boolean;
   /** 每看完几条任务大厅的视频得一把锤子。0 = 看视频不给 */
   videosPerHammer: number;
   /** 每天白送几把（不用玩） */
@@ -420,11 +440,13 @@ export const DEFAULTS = {
     titleHi: 'सुनहरा अंडा',
     startAt: 0,
     endAt: 0,
-    playsPerHammer: 3,
+    playsPerHammer: 2,
+    firstPlayHammer: true,
     videosPerHammer: 5,
     freeHammers: 0,
     hammersPerDay: 3,
-    registeredOnly: true,
+    // 12-26 用户定：游客不注册也能砸（留住投流进来的人），大奖发放时人工审核
+    registeredOnly: false,
     oneDevice: true,
     dailyBudget: 20_000_000,
     testIds: [],
@@ -616,6 +638,7 @@ function parsePrizes(list: unknown): FestivalPrize[] {
       pct: Math.round(pct * 100) / 100,
       stock,
       big: boolOf(x.big ?? false, `${at}.big`),
+      claimUrl: claimUrlOf(x.claimUrl, `${at}.claimUrl`),
     };
   });
   const total = prizes.reduce((n, p) => n + Math.round(p.pct * 100), 0);
@@ -782,6 +805,7 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       startAt,
       endAt,
       playsPerHammer: intIn(o.playsPerHammer, 'playsPerHammer', 1, 100),
+      firstPlayHammer: boolOf(o.firstPlayHammer ?? true, 'firstPlayHammer'),
       videosPerHammer: intIn(o.videosPerHammer, 'videosPerHammer', 0, 500),
       freeHammers: intIn(o.freeHammers, 'freeHammers', 0, 100),
       hammersPerDay: intIn(o.hammersPerDay, 'hammersPerDay', 1, 100),
