@@ -1,5 +1,5 @@
 import type { RoundRequest } from '@khelo/sun-rounds';
-import type { PlayFeeInfo, PriceItem, SunItem } from './types';
+import type { ItemAdsInfo, PlayFeeInfo, PriceItem, SunItem } from './types';
 
 /** 协议主版本号，见 docs/contracts/sdk-protocol.md */
 export const PROTOCOL_VERSION = 1 as const;
@@ -12,7 +12,8 @@ export const SDK_VERSION = '1.0.0';
 
 export const TIMEOUTS = {
   init: 5_000,
-  spend: 120_000,
+  /** 含玩家看确认弹窗、兑换 Key 或看一条广告的时间 */
+  spend: 300_000,
   round: 20_000,
   party: 15_000,
   /** 开局：余额不够时含玩家看「阳光不够」面板的时间 */
@@ -45,6 +46,8 @@ export interface ProgressPayload {
   cleared?: number;
   /** 可选：这一局的获胜用时（毫秒），只在 gameOver 里报。比最快用时的游戏才报（克朗棋：困难档、经典局赢了） */
   timeMs?: number;
+  /** 可选：这一局赢了没有（过关 = true），只在 gameOver 里报。大厅记进这一局的 cleared，用来算真实通过率 */
+  won?: boolean;
 }
 /** 新玩家走到了哪一步（只做统计）：play 开始第一局，move1 / move5 自己走完第 1 / 5 步 */
 export const PLAY_STEPS = ['play', 'move1', 'move5'] as const;
@@ -78,11 +81,16 @@ export interface InitResult {
   sessionId: string;
   /** 大厅支持开局费时才有；没有这个字段时 SDK 的 startPlay() 直接放行 */
   play?: PlayFeeInfo;
+  /** 大厅给这个游戏开了「看广告换道具」时才有 */
+  ads?: ItemAdsInfo;
 }
 export interface SpendOkResult {
+  /** 看广告拿的道具没有 ticket 和订单（空字符串） */
   ticket: string;
   orderId: string;
   balance: number;
+  /** true = 这次是看广告拿的，没花 Sun */
+  ad?: boolean;
 }
 export type ErrorCode = 'cancelled' | 'insufficient' | 'error';
 export type ResponsePayload =

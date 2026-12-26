@@ -1,0 +1,150 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  MockWallet,
+  SunHost,
+  SunSDKClient,
+  memoryChannelPair,
+  type EndPlayRequest,
+  type HostUI,
+  type ItemAdOutcome,
+  type ItemAdRequest,
+  type ItemAdsInfo,
+  type WalletBackend,
+} from '../src';
+
+/** 本地假钱包 + 「看广告换道具」开关 + 最简单的开局后端（只记局号和结束时报了什么）。 */
+function setup(o: { ads?: ItemAdsInfo | null; watch?: ItemAdOutcome; noUi?: boolean } = {}) {
+  const base = new MockWallet({ initialBalance: 50_000 });
+  const ended: EndPlayRequest[] = [];
+  let plays = 0;
+  const wallet: WalletBackend = {
+    login: () => base.login(),
+    getWallet: async () => ({ ...(await base.getWallet()), play: { fee: 0, freeLeft: 0 } }),
+    redeem: (c) => base.redeem(c),
+    getPrices: (g) => base.getPrices(g),
+    spend: vi.fn((r) => base.spend(r)),
+    startSession: (g) => base.startSession(g),
+    endSession: (r) => base.endSession(r),
+    itemAds: vi.fn(async (): Promise<ItemAdsInfo | null> =>
+      o.ads === undefined ? { items: ['extra_moves', 'revive'], perRun: 3 } : o.ads,
+    ),
+    async startPlay() {
+      const { balance } = await base.getWallet();
+      return {
+        playId: `p_${++plays}`,
+        fee: 0,
+        free: true,
+        fromBucket: 0,
+        fromWallet: 0,
+        balance,
+        bucket: { amount: 0, cap: 0, perMin: 0, fullAt: null, serverNow: Date.now() },
+        freeLeft: 0,
+        refundUntil: 0,
+        xp: { earned: 0, total: 0, level: 1, leveledUp: false },
+      };
+    },
+    async endPlay(req) {
+      ended.push(req);
+      return {
+        ok: true,
+        best: { score: req.score, level: req.level, newBest: false },
+        xp: { earned: 0, total: 0, level: 1, leveledUp: false },
+      };
+    },
+  };
+  const watched: ItemAdRequest[] = [];
+  const ui: HostUI = {
+    confirmSpend: vi.fn(async () => true),
+    promptRedeem: vi.fn(async () => false),
+    ...(o.noUi
+      ? {}
+      : {
+          watchItemAd: async (req) => {
+            watched.push(req);
+            return o.watch ?? 'ok';
+          },
+        }),
+  };
+  const [a, b] = memoryChannelPair();
+  const host = new SunHost({ gameId: 'jod', channel: a, wallet, ui });
+  const sdk = new SunSDKClient({ channel: b });
+  return { host, sdk, wallet, ui, watched, ended, base };
+}
+
+describe('看广告换道具', () => {
+  it('没开时 init 不带 ads，道具照旧花 Sun', async () => {
+    const t = setup({ ads: null });
+    const info = await t.sdk.init({ gameId: 'jod' });
+    expect(info.ads).toBeUndefined();
+    expect(t.sdk.getItemAds()).toBeUndefined();
+    const r = await t.sdk.requestSpend('extra_moves');
+    expect(r.ok).toBe(true);
+    expect(t.wallet.spend).toHaveBeenCalledTimes(1);
+    expect(t.watched).toEqual([]);
+  });
+
+  it('大厅不会放广告（没实现 watchItemAd）时不问后端，也算没开', async () => {
+    const t = setup({ noUi: true });
+    expect((await t.sdk.init({ gameId: 'jod' })).ads).toBeUndefined();
+    expect(t.wallet.itemAds).not.toHaveBeenCalled();
+  });
+
+  it('开了：走广告的道具放视频、不扣 Sun；跳关照旧花 Sun', async () => {
+    const t = setup();
+    const info = await t.sdk.init({ gameId: 'jod' });
+    expect(info.ads).toEqual({ items: ['extra_moves', 'revive'], perRun: 3 });
+    const before = (await t.base.getWallet()).balance;
+
+    const r = await t.sdk.requestSpend('revive', { level: 2 });
+    expect(r).toEqual({ ok: true, ticket: '', balance: before, ad: true });
+    expect(t.watched).toEqual([{ gameId: 'jod', item: 'revive', level: 2 }]);
+    expect(t.wallet.spend).not.toHaveBeenCalled();
+    expect(t.ui.confirmSpend).not.toHaveBeenCalled();
+    expect((await t.base.getWallet()).balance).toBe(before);
+
+    const s = await t.sdk.requestSpend('skip_level');
+    expect(s.ok).toBe(true);
+    expect(t.wallet.spend).toHaveBeenCalledTimes(1);
+    expect((await t.base.getWallet()).balance).toBeLessThan(before);
+  });
+
+  it('带上正在进行的这一局，服务端按它限每局次数', async () => {
+    const t = setup();
+    await t.sdk.init({ gameId: 'jod' });
+    await t.sdk.startPlay({ level: 3 });
+    await t.sdk.requestSpend('extra_moves');
+    expect(t.watched[0]).toEqual({ gameId: 'jod', item: 'extra_moves', playId: 'p_1' });
+  });
+
+  it.each([
+    ['cancelled', 'cancelled'],
+    ['limit', 'error'],
+    ['error', 'error'],
+  ] as const)('没看完（%s）→ 游戏收到 %s，道具不生效', async (watch, reason) => {
+    const t = setup({ watch });
+    await t.sdk.init({ gameId: 'jod' });
+    expect(await t.sdk.requestSpend('extra_moves')).toEqual({ ok: false, reason });
+  });
+
+  it('后端查不到开关时当没开，不卡住 init', async () => {
+    const t = setup();
+    (t.wallet.itemAds as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('down'));
+    expect((await t.sdk.init({ gameId: 'jod' })).ads).toBeUndefined();
+  });
+});
+
+describe('gameOver 报输赢', () => {
+  it('won 记进这一局的 cleared；不报就不带', async () => {
+    const t = setup();
+    await t.sdk.init({ gameId: 'jod' });
+    await t.sdk.startPlay({ level: 3 });
+    t.sdk.gameOver({ level: 3, score: 120, won: true });
+    await vi.waitFor(() => expect(t.ended).toHaveLength(1));
+    expect(t.ended[0]).toMatchObject({ playId: 'p_1', score: 120, level: 3, cleared: true });
+
+    await t.sdk.startPlay({ level: 4 });
+    t.sdk.gameOver({ level: 4, score: 10 });
+    await vi.waitFor(() => expect(t.ended).toHaveLength(2));
+    expect(t.ended[1]).not.toHaveProperty('cleared');
+  });
+});

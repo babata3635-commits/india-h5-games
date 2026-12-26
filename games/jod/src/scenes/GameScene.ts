@@ -3,7 +3,7 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, fadeIn, floatText } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend } from '../../../_kit/src/sdk';
+import { adsOn, canGet, payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
 import { loadProgress, showResult, showRevive } from '../../../_kit/src/stageui';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import { addBackground, mergeFx } from '../../../_kit/src/tdui';
@@ -18,12 +18,15 @@ import {
   type Goal,
   type MoveResult,
 } from '../logic/board';
-import { ENDLESS_SIZE, makeStage, stageSeed } from '../logic/stage';
+import { ENDLESS_SIZE, makeStage, stageSeed, tune } from '../logic/stage';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { DEF } from '../def';
 
 const MAX_REVIVES = 2;
 const MAX_BOXES = 3;
+/** 看广告换道具：前 10 关难度不动，之后步数富余乘这个数 */
+const AD_EASY_STAGES = 10;
+const AD_PAD = 0.6;
 const BOX_MOVES = 5;
 const SLIDE_MS = 110;
 
@@ -101,7 +104,7 @@ export class GameScene extends Phaser.Scene {
             : mixSeed(Date.now() & 0xffffff, this.attempt),
           ENDLESS_SIZE,
         )
-      : new Jod(makeStage(this.stageN), stageSeed(this.stageN, this.attempt));
+      : new Jod(this.makeStage(), stageSeed(this.stageN, this.attempt));
     for (const v of this.g.cells) if (v > 0) this.seen.add(v);
 
     // 棋盘：居中偏下，下面留道具栏
@@ -520,8 +523,9 @@ export class GameScene extends Phaser.Scene {
     }
     this.time.delayedCall(450, () => {
       if (s === 'stuck') Sfx.play('stuck');
-      if (s === 'out' && sdkReady() && this.boxes < MAX_BOXES) this.offerMoves();
-      else if (sdkReady() && this.revives < MAX_REVIVES) this.offerRevive();
+      if (s === 'out' && sdkReady() && this.boxes < MAX_BOXES && canGet('extra_moves'))
+        this.offerMoves();
+      else if (sdkReady() && this.revives < MAX_REVIVES && canGet('revive')) this.offerRevive();
       else this.finish();
     });
   }
@@ -545,6 +549,15 @@ export class GameScene extends Phaser.Scene {
       });
     }
     this.time.delayedCall(left * 70 + 500, () => this.finish());
+  }
+
+  /**
+   * 看广告换道具开着时：每局送 1 个甜点盒，第 11 关起步数富余收紧到 0.6 倍。
+   * 机器人演算（tools/adkit.ts 3 6 0.6）：带上送的甜点盒，一次通过率 会玩 80% / 新手 75%。
+   */
+  private makeStage() {
+    tune.pad = adsOn() && this.stageN > AD_EASY_STAGES ? AD_PAD : 1;
+    return makeStage(this.stageN);
   }
 
   private offerMoves() {
@@ -604,7 +617,7 @@ export class GameScene extends Phaser.Scene {
     if (r === 'ok') {
       Sfx.play('sun_spend');
       this.applyBox();
-    } else if (r === 'error') toast(this, t('spend.error'));
+    } else if (r === 'error') toast(this, spendError('extra_moves'));
   }
 
   private applyBox() {

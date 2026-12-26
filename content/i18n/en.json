@@ -104,7 +104,11 @@
       "hint": "Show a good move.",
       "reroll": "Replay this ball.",
       "shield": "Start the run with a shield that blocks one hit."
-    }
+    },
+    "free": "Free",
+    "ad": "Ad",
+    "adLimit": "No more ads this round.",
+    "adError": "The ad didn't finish, so nothing was added."
   },
   "gameover": {
     "title": "Game over",

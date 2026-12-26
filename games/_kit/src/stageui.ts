@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Sfx } from './audio';
 import { confetti, fadeIn, goto, INK } from './fx';
 import { num, t } from './i18n';
-import { SunSDK, sdkReady, spend, type SunItem } from './sdk';
+import { SunSDK, sdkReady, spend, spendError, type SunItem } from './sdk';
 import { roomFromUrl } from './party';
 import { autoJoin, openFriendsBattle, registerParty } from './partyui';
 import { loadJSON, saveJSON } from './storage';
@@ -269,7 +269,7 @@ export function showRevive(scene: Phaser.Scene, o: ReviveOpts) {
           close();
           Sfx.play('sun_spend');
           o.onRevive();
-        } else if (r === 'error') toast(scene, t('spend.error'));
+        } else if (r === 'error') toast(scene, spendError(item));
       });
     },
     { width: 480, height: 110 },
@@ -324,7 +324,14 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
   storeProgress(o.gameId, save);
   const level = o.endless ? Math.max(1, save.cleared) : o.stage;
   SunSDK.reportProgress({ level, score: o.score, cleared: save.cleared });
-  SunSDK.gameOver({ level, score: o.score, cleared: save.cleared, timeMs: o.timeMs });
+  SunSDK.gameOver({
+    level,
+    score: o.score,
+    cleared: save.cleared,
+    timeMs: o.timeMs,
+    // 闯关报输赢（大厅记进这一局，算真实通过率）；无尽模式没有输赢
+    ...(o.endless ? {} : { won: o.won }),
+  });
   if (o.won || newBest) {
     Sfx.play('win');
     confetti(scene, 90);

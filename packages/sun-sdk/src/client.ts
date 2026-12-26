@@ -21,8 +21,10 @@ import {
   type SpendOkResult,
 } from './protocol';
 import {
+  SUN_ITEMS,
   WalletError,
   findPrice,
+  type ItemAdsInfo,
   type PartyTicket,
   type PlayFeeInfo,
   type PriceItem,
@@ -48,10 +50,13 @@ export interface InitInfo {
   mock: boolean;
   /** 开局费（大厅开了收费才有）：可以在开始按钮上显示「☀5,000」或「Free」 */
   play?: PlayFeeInfo;
+  /** 大厅给这个游戏开了「看广告换道具」时才有 */
+  ads?: ItemAdsInfo;
 }
 
 export type SpendOutcome =
-  | { ok: true; ticket: string; balance: number }
+  /** ad = 这次是看广告拿的（没花 Sun，ticket 为空） */
+  | { ok: true; ticket: string; balance: number; ad?: boolean }
   | { ok: false; reason: 'cancelled' | 'insufficient' | 'error' };
 
 export type PlayOutcome =
@@ -107,6 +112,16 @@ function safeLocalStorage(): KVStorage | undefined {
   }
 }
 
+/** 模拟模式：地址带 ?ads=1 时除跳关外都走广告；?ads=extra_moves,revive 只这几个走。 */
+function mockAdsFromUrl(): ItemAdsInfo | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const v = new URLSearchParams(window.location.search).get('ads');
+  if (!v || v === '0') return undefined;
+  const all = SUN_ITEMS.filter((i) => i !== 'skip_level');
+  const items = v === '1' ? all : all.filter((i) => v.split(',').includes(i));
+  return items.length ? { items, perRun: 3 } : undefined;
+}
+
 function fmt(n: number) {
   return n.toLocaleString('en-US');
 }
@@ -129,6 +144,7 @@ export class SunSDKClient {
   private spending = false;
   private startingPlay = false;
   private playFee?: PlayFeeInfo;
+  private ads?: ItemAdsInfo;
 
   constructor(env: ClientEnv = {}) {
     this.env = env;
@@ -146,6 +162,14 @@ export class SunSDKClient {
   /** 查某个道具的价格（init 之后可用）。 */
   getPrice(item: SunItem, level?: number) {
     return findPrice(this.prices, item, level);
+  }
+
+  /**
+   * 看广告换道具（init 之后有；大厅没给这个游戏开时是 undefined）。
+   * items 里的道具不花 Sun：requestSpend() 会让大厅放一条视频，看完才返回 ok。
+   */
+  getItemAds(): ItemAdsInfo | undefined {
+    return this.ads;
   }
 
   private detectMode(allowMock: boolean): 'host' | 'mock' {
@@ -191,7 +215,15 @@ export class SunSDKClient {
       ]);
       this.prices = prices;
       this.balance = w.balance;
-      return { userId, balance: w.balance, prices, mock: true };
+      // 本地试「看广告换道具」：地址带 ?ads=1（或 ?ads=extra_moves,revive）
+      this.ads = mockAdsFromUrl();
+      return {
+        userId,
+        balance: w.balance,
+        prices,
+        mock: true,
+        ...(this.ads ? { ads: this.ads } : {}),
+      };
     }
 
     this.channel = this.env.channel ?? parentChannel(window, hostOriginFromUrl());
@@ -206,12 +238,14 @@ export class SunSDKClient {
     this.prices = r.prices;
     this.balance = r.balance;
     this.playFee = r.play;
+    this.ads = r.ads?.items.length ? r.ads : undefined;
     return {
       userId: r.userId,
       balance: r.balance,
       prices: r.prices,
       mock: false,
       ...(r.play ? { play: r.play } : {}),
+      ...(this.ads ? { ads: this.ads } : {}),
     };
   }
 
@@ -341,6 +375,7 @@ export class SunSDKClient {
       );
       if (res.ok) {
         const r = res.result as SpendOkResult;
+        if (r.ad) return { ok: true, ticket: '', balance: this.balance, ad: true };
         this.setBalance(r.balance);
         return { ok: true, ticket: r.ticket, balance: r.balance };
       }
@@ -358,14 +393,28 @@ export class SunSDKClient {
     clientOrderId: string,
   ): Promise<SpendOutcome> {
     const wallet = this.wallet!;
-    const price = findPrice(this.prices, item, level);
-    if (price === undefined) return { ok: false, reason: 'error' };
     const confirm =
       this.env.mockConfirm ??
       ((info: { title: string; message: string }) =>
         typeof document === 'undefined'
           ? Promise.resolve(true)
           : showMockDialog(document, { ...info, confirmText: 'OK', cancelText: 'Cancel' }));
+    if (this.ads?.items.includes(item)) {
+      this.pauseCbs.forEach((cb) => cb());
+      try {
+        const yes = await confirm({
+          title: 'Watch an ad?',
+          message: `${item}\n\nIn the lobby this plays a video.`,
+        });
+        return yes
+          ? { ok: true, ticket: '', balance: this.balance, ad: true }
+          : { ok: false, reason: 'cancelled' };
+      } finally {
+        this.resumeCbs.forEach((cb) => cb());
+      }
+    }
+    const price = findPrice(this.prices, item, level);
+    if (price === undefined) return { ok: false, reason: 'error' };
 
     this.pauseCbs.forEach((cb) => cb());
     try {
@@ -499,7 +548,7 @@ export class SunSDKClient {
     this.channel?.send(makeEnvelope('step', { step }));
   }
 
-  gameOver(p: { level: number; score: number; cleared?: number; timeMs?: number }) {
+  gameOver(p: { level: number; score: number; cleared?: number; timeMs?: number; won?: boolean }) {
     this.channel?.send(makeEnvelope('gameOver', p));
   }
 

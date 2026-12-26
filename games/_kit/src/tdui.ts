@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Sfx } from './audio';
 import { burst, confetti, fadeIn, floatText, goto, INK } from './fx';
 import { num, t } from './i18n';
-import { SunSDK, sdkReady, spend } from './sdk';
+import { SunSDK, sdkReady, spend, spendError } from './sdk';
 import { loadJSON, saveJSON } from './storage';
 import { roomFromUrl } from './party';
 import { autoJoin, openFriendsBattle } from './partyui';
@@ -492,7 +492,7 @@ export function showRevive(scene: Phaser.Scene, o: OutcomeOpts) {
           panel.destroy();
           Sfx.play('sun_spend');
           o.onRevive();
-        } else if (r === 'error') toast(scene, t('spend.error'));
+        } else if (r === 'error') toast(scene, spendError('revive'));
       });
     },
     { width: 480, height: 110 },
@@ -545,7 +545,12 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
   storeSave(o.def.gameId, save);
   const level = o.endless ? Math.max(1, save.cleared) : o.stage;
   SunSDK.reportProgress({ level, score: o.score, cleared: save.cleared });
-  SunSDK.gameOver({ level, score: o.score, cleared: save.cleared });
+  SunSDK.gameOver({
+    level,
+    score: o.score,
+    cleared: save.cleared,
+    ...(o.endless ? {} : { won: o.won }),
+  });
   if (o.won) {
     Sfx.play('win');
     confetti(scene, 90);

@@ -25,6 +25,9 @@ import {
   WalletError,
   findPrice,
   type EndPlayResult,
+  type ItemAdOutcome,
+  type ItemAdRequest,
+  type ItemAdsInfo,
   type PlayFeeInfo,
   type PriceItem,
   type ShareRequest,
@@ -65,6 +68,11 @@ export interface HostUI {
   outOfSun?(info: OutOfSunInfo): Promise<boolean>;
   /** 游戏要分享（邀请好友进房间 / 晒分数）：弹出分享面板。gameId 由 SunHost 填。可选。 */
   share?(req: ShareRequest & { gameId: string }): void;
+  /**
+   * 看广告换道具：放一条视频，看完（或按兜底规则白送）返回 'ok'。不实现 = 这个大厅不支持，
+   * 所有道具照旧花 Sun。
+   */
+  watchItemAd?(req: ItemAdRequest): Promise<ItemAdOutcome>;
 }
 
 export interface SunHostOptions {
@@ -94,6 +102,7 @@ interface InitData {
   balance: number;
   prices: PriceItem[];
   play?: PlayFeeInfo;
+  ads?: ItemAdsInfo;
 }
 
 const MAX_TOPUP_ROUNDS = 3;
@@ -107,6 +116,8 @@ const freePlay: PlayStartOk = { fee: 0, free: true };
 export class SunHost {
   private off: () => void;
   private prices: PriceItem[] = [];
+  /** 这个游戏走广告的道具（没开「看广告换道具」时是 undefined） */
+  private ads?: ItemAdsInfo;
   private sessionId = '';
   private tickets: string[] = [];
   private spending = false;
@@ -132,12 +143,20 @@ export class SunHost {
   private async loadInitData(): Promise<InitData> {
     const { wallet, gameId } = this.opts;
     const { userId } = await wallet.login();
-    const [w, prices] = await Promise.all([
+    const [w, prices, ads] = await Promise.all([
       wallet.getWallet(),
       wallet.getPrices(gameId),
+      // 查不到就当没开：游戏照旧花 Sun，不会卡住
+      this.opts.ui.watchItemAd && wallet.itemAds ? wallet.itemAds(gameId).catch(() => null) : null,
       this.startSession(),
     ]);
-    return { userId, balance: w.balance, prices, play: wallet.startPlay ? w.play : undefined };
+    return {
+      userId,
+      balance: w.balance,
+      prices,
+      play: wallet.startPlay ? w.play : undefined,
+      ...(ads?.items.length ? { ads } : {}),
+    };
   }
 
   destroy() {
@@ -247,12 +266,14 @@ export class SunHost {
     const { userId, prices } = data;
     this.prices = prices;
     this.balance = data.balance;
+    this.ads = data.ads;
     const result: InitResult = {
       userId,
       balance: data.balance,
       prices,
       sessionId: this.sessionId,
       ...(data.play ? { play: data.play } : {}),
+      ...(data.ads ? { ads: data.ads } : {}),
     };
     this.opts.onBalance?.(data.balance);
     this.respond(id, { ok: true, result });
@@ -285,6 +306,7 @@ export class SunHost {
       this.fail(id, 'error', 'busy');
       return;
     }
+    if (this.ads?.items.includes(p.item)) return this.onAdSpend(id, p);
     const price = findPrice(this.prices, p.item, p.level);
     if (price === undefined) {
       this.fail(id, 'error', 'no_price');
@@ -389,6 +411,38 @@ export class SunHost {
     if (typeof r.detail === 'string') req.detail = r.detail.slice(0, 80);
     if (req.kind === 'room' && !req.room) return;
     share(req);
+  }
+
+  /** 看广告换道具：大厅放一条视频，看完才告诉游戏成功。不动余额。 */
+  private async onAdSpend(id: string, p: SpendPayload) {
+    const { ui, gameId } = this.opts;
+    this.spending = true;
+    this.pause();
+    try {
+      const r = await ui.watchItemAd!({
+        gameId,
+        item: p.item,
+        ...(p.level === undefined ? {} : { level: p.level }),
+        ...(this.play ? { playId: this.play.id } : {}),
+      });
+      if (r === 'ok') {
+        const result: SpendOkResult = {
+          ticket: '',
+          orderId: '',
+          balance: this.balance ?? 0,
+          ad: true,
+        };
+        return this.respond(id, { ok: true, result });
+      }
+      if (r === 'cancelled') return this.fail(id, 'cancelled');
+      this.fail(id, 'error', r === 'limit' ? 'ad_limit' : 'ad_error');
+    } catch (e) {
+      this.opts.onError?.(e);
+      this.fail(id, 'error', 'ad_error');
+    } finally {
+      this.spending = false;
+      this.resume();
+    }
   }
 
   /** 结束一局（记成绩、给经验）。失败不影响游戏。 */
@@ -498,7 +552,7 @@ export class SunHost {
     const play = this.play;
     this.play = undefined;
     this.lastProgress = undefined;
-    if (play) await this.endPlay(play.id, p);
+    if (play) await this.endPlay(play.id, p, typeof p?.won === 'boolean' ? p.won : undefined);
     const sessionId = this.sessionId;
     const tickets = this.tickets;
     if (sessionId) {

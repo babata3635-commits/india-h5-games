@@ -2,7 +2,16 @@ import Phaser from 'phaser';
 import { Sfx } from './audio';
 import { FONT, INK } from './fx';
 import { num, t } from './i18n';
-import { SunSDK, priceOf, sdkReady, type SunItem } from './sdk';
+import {
+  SunSDK,
+  canGet,
+  freeLeft,
+  isAdItem,
+  onItemsChange,
+  priceOf,
+  sdkReady,
+  type SunItem,
+} from './sdk';
 import { isMax, setMax } from './max';
 
 export const UI = 'ui';
@@ -58,6 +67,32 @@ export interface ButtonOpts {
   icon?: string;
   /** 显示 ☀ 价格（放在文字右边） */
   price?: number;
+  /** 不显示价格，改显示一个小标签（「Free」「▶ Ad」）。有它时 price 不画 */
+  tag?: ItemTag;
+}
+
+/** 看广告换道具：按钮上代替价格的标签。free = 这一局送的还没用完；ad = 看一条广告拿 */
+export type ItemTag = { kind: 'free'; left: number } | { kind: 'ad' };
+
+/** 这个道具按钮上该显示什么：花 Sun 的返回 undefined（照旧显示价格） */
+export function itemTag(item: SunItem): ItemTag | undefined {
+  if (!isAdItem(item)) return undefined;
+  const left = freeLeft(item);
+  return left > 0 ? { kind: 'free', left } : { kind: 'ad' };
+}
+
+/** 画标签：「Free ×2」是一段字；「▶ Ad」是一个小三角加字。返回的部件从左到右排。 */
+function tagParts(scene: Phaser.Scene, tag: ItemTag, fontSize: number, color: string) {
+  const style = { fontFamily: FONT, fontSize: `${fontSize}px`, fontStyle: 'bold', color };
+  if (tag.kind === 'free') {
+    const str = tag.left > 1 ? `${t('spend.free')} ×${tag.left}` : t('spend.free');
+    return [scene.add.text(0, 0, str, style).setOrigin(0.5)];
+  }
+  const h = fontSize * 0.72;
+  const tri = scene.add
+    .triangle(0, 0, 0, 0, 0, h, h * 0.9, h / 2, Phaser.Display.Color.HexStringToColor(color).color)
+    .setOrigin(0.5);
+  return [tri, scene.add.text(0, 0, t('spend.ad'), style).setOrigin(0.5)];
 }
 
 /** 胶囊按钮（ui 图集九宫格）：按下回弹 + 点击音效。 */
@@ -91,7 +126,9 @@ export function makeButton(
 
   const fontSize = o.fontSize ?? Math.round(h * 0.42);
   const color = style === 'secondary' ? '#ffffff' : INK;
-  const parts: Array<Phaser.GameObjects.Image | Phaser.GameObjects.Text> = [];
+  const parts: Array<
+    Phaser.GameObjects.Image | Phaser.GameObjects.Text | Phaser.GameObjects.Triangle
+  > = [];
   if (o.icon) {
     const ic = scene.add.image(0, 0, UI, o.icon);
     ic.setScale((h * 0.62) / ic.height);
@@ -102,7 +139,8 @@ export function makeButton(
     .setOrigin(0.5);
   if (text) parts.push(tx);
   let priceTx: Phaser.GameObjects.Text | undefined;
-  if (o.price !== undefined) {
+  if (o.tag) parts.push(...tagParts(scene, o.tag, fontSize, color));
+  else if (o.price !== undefined) {
     const sun = scene.add.image(0, 0, UI, 'sun_mark');
     sun.setScale((h * 0.5) / sun.height);
     priceTx = scene.add
@@ -308,6 +346,7 @@ export function spendButton(
   return makeButton(scene, x, y, o.text ?? t(`spend.items.${item}`), onClick, {
     icon: ITEM_ICON[item],
     price: priceOf(item, level),
+    tag: itemTag(item),
     width: 460,
     ...o,
   });
@@ -326,24 +365,45 @@ export function itemChip(
   const icon = scene.add.image(0, 0, UI, ITEM_ICON[item] ?? item);
   icon.setScale(size / icon.height);
   const c = scene.add.container(x, y, [icon]);
-  const price = priceOf(item, level);
-  if (price !== undefined) {
-    const sun = scene.add.image(0, 0, UI, 'sun_mark').setScale(0.24);
-    const tx = scene.add
-      .text(0, 0, num(price), {
-        fontFamily: FONT,
-        fontSize: '26px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: INK,
-        strokeThickness: 5,
-      })
-      .setOrigin(0, 0.5);
-    const total = sun.displayWidth + 4 + tx.width;
-    sun.setPosition(-total / 2 + sun.displayWidth / 2, size / 2 + 20);
-    tx.setPosition(-total / 2 + sun.displayWidth + 4, size / 2 + 20);
-    c.add([sun, tx]);
-  }
+  // 图标下面那一行：☀ 价格，或者「Free」「▶ Ad」（看广告换道具时，用掉免费的之后会换）
+  let under: Phaser.GameObjects.GameObject[] = [];
+  const stroke = { stroke: INK, strokeThickness: 5 };
+  const drawUnder = () => {
+    under.forEach((o) => o.destroy());
+    under = [];
+    const ty = size / 2 + 20;
+    const tag = itemTag(item);
+    if (tag) {
+      const parts = tagParts(scene, tag, 26, '#ffffff');
+      for (const p of parts) if (p instanceof Phaser.GameObjects.Text) p.setStyle(stroke);
+      const total = parts.reduce((a, p) => a + p.displayWidth, 0) + 6 * (parts.length - 1);
+      let cx = -total / 2;
+      for (const p of parts) {
+        p.setPosition(cx + p.displayWidth / 2, ty);
+        cx += p.displayWidth + 6;
+      }
+      under = parts;
+    } else {
+      const price = priceOf(item, level);
+      if (price === undefined) return;
+      const sun = scene.add.image(0, 0, UI, 'sun_mark').setScale(0.24);
+      const tx = scene.add
+        .text(0, 0, num(price), {
+          fontFamily: FONT,
+          fontSize: '26px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          ...stroke,
+        })
+        .setOrigin(0, 0.5);
+      const total = sun.displayWidth + 4 + tx.width;
+      sun.setPosition(-total / 2 + sun.displayWidth / 2, ty);
+      tx.setPosition(-total / 2 + sun.displayWidth + 4, ty);
+      under = [sun, tx];
+    }
+    c.add(under);
+  };
+  drawUnder();
   c.setSize(size + 16, size + 60);
   c.setInteractive({ useHandCursor: true });
   let enabled = true;
@@ -358,10 +418,23 @@ export function itemChip(
     Sfx.play('ui_click');
     onClick();
   });
+  // 游戏说能不能用（wanted）之外，走广告的道具还要看这一局拿不拿得到（送的用完、广告次数也用完就灰掉）
+  let wanted = true;
+  const apply = () => {
+    enabled = wanted && (!isAdItem(item) || canGet(item));
+    c.setAlpha(enabled ? 1 : 0.45);
+  };
+  const off = onItemsChange(() => {
+    if (!c.scene) return;
+    drawUnder();
+    apply();
+  });
+  c.once('destroy', off);
+  apply();
   return Object.assign(c, {
     setEnabled(v: boolean) {
-      enabled = v;
-      c.setAlpha(v ? 1 : 0.45);
+      wanted = v;
+      apply();
       return c;
     },
   });
