@@ -32,6 +32,7 @@ interface Festival {
   registeredOnly: boolean;
   oneDevice: boolean;
   dailyBudget: number;
+  prizesPerDay?: number;
   testIds: string[];
   prizes: Prize[];
 }
@@ -284,6 +285,14 @@ export function FestivalSettings({ conn }: PageProps) {
                 inputMode="numeric"
                 value={fmt(f.dailyBudget)}
                 onChange={(e) => setF({ ...f, dailyBudget: num(e.target.value) })}
+              />
+            </label>
+            <label>
+              每人每天最多中几个实物/线上奖品（0 = 不限，阳光不受限）
+              <input
+                inputMode="numeric"
+                value={f.prizesPerDay ?? 1}
+                onChange={(e) => setF({ ...f, prizesPerDay: num(e.target.value) })}
               />
             </label>
             <label>

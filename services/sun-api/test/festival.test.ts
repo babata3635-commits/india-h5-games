@@ -302,6 +302,42 @@ describe('库存、预算、设备', () => {
     expect((await draw(a)).json.prize.id).toBe('small');
   });
 
+  it('实物和线上奖品每人每天最多中 1 个（可改），阳光不限，第二天重新算', async () => {
+    const prizes = [
+      { ...sun('prime', 0, 60), kind: 'digital', stock: 50 },
+      { ...sun('toy', 0, 40), kind: 'item', stock: 50 },
+      sun('small', 5000, 0),
+    ];
+    await put({ freeHammers: 4, hammersPerDay: 10, prizes });
+    const a = await registered();
+    const first = (await draw(a)).json;
+    expect(['prime', 'toy']).toContain(first.prize.id);
+    // 今天已经中过 1 个奖品：之后只出保底阳光，阳光照常进钱包
+    const before = await balance(a);
+    for (let i = 0; i < 3; i++) expect((await draw(a)).json.prize.id).toBe('small');
+    expect(await balance(a)).toBe(before + 15_000);
+    // 别人不受影响
+    const b = await registered();
+    expect(['prime', 'toy']).toContain((await draw(b)).json.prize.id);
+    // 把今天的记录挪到昨天 = 到了第二天，又能中
+    await t.db
+      .prepare(`UPDATE festival_draws SET day = day - 1 WHERE user_id = ?1`)
+      .bind(a.userId)
+      .run();
+    expect(['prime', 'toy']).toContain((await draw(a)).json.prize.id);
+
+    // 后台改成 2 个 / 不限
+    await put({ freeHammers: 4, hammersPerDay: 10, prizes, prizesPerDay: 2, eventId: 'cap2' });
+    const c = await registered();
+    const ids = [];
+    for (let i = 0; i < 4; i++) ids.push((await draw(c)).json.prize.id);
+    expect(ids.filter((x) => x !== 'small')).toHaveLength(2);
+    await put({ freeHammers: 4, hammersPerDay: 10, prizes, prizesPerDay: 0, eventId: 'cap0' });
+    const e = await registered();
+    for (let i = 0; i < 4; i++) expect((await draw(e)).json.prize.id).not.toBe('small');
+    expect((await put({ prizesPerDay: -1 })).status).toBe(400);
+  });
+
   it('同一台设备当天只有一个账号能砸', async () => {
     await put({ freeHammers: 2, oneDevice: true });
     const dev = 'cd'.repeat(16);

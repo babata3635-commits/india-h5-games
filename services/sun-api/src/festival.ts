@@ -244,7 +244,9 @@ async function writeDraw(
            AND NOT EXISTS (SELECT 1 FROM ledger WHERE type = 'bonus' AND ref = ?13)
            AND (?11 = 0 OR (SELECT COUNT(*) FROM festival_draws WHERE event_id = ?2 AND prize_id = ?6) < ?11)
            AND (?12 = 0 OR (SELECT COALESCE(SUM(amount), 0) FROM festival_draws
-                            WHERE event_id = ?2 AND day = ?4 AND kind = 'sun') + ?8 <= ?12)`,
+                            WHERE event_id = ?2 AND day = ?4 AND kind = 'sun') + ?8 <= ?12)
+           AND (?14 = 0 OR (SELECT COUNT(*) FROM festival_draws
+                            WHERE event_id = ?2 AND user_id = ?3 AND day = ?4 AND kind != 'sun') < ?14)`,
       )
       .bind(
         id,
@@ -260,6 +262,8 @@ async function writeDraw(
         guard ? prize.stock : 0,
         guard ? s.dailyBudget : 0,
         ref,
+        // 实物、线上奖品：每人每天最多中几个。阳光奖不限
+        guard && prize.kind !== 'sun' ? s.prizesPerDay : 0,
       ),
     ...(prize.kind !== 'sun'
       ? [
@@ -316,7 +320,7 @@ export async function festivalDraw(env: Env, userId: string, now: number) {
   let prize = rolled;
   let done = await writeDraw(db, s, userId, d.day, seq, prize, null, true, now);
   if (done === null && rolled.id !== fallback.id) {
-    // 没货或超预算：换保底奖再写一次。次数已被并发占掉时这次也写不进去
+    // 没货、超预算，或这个人今天的奖品次数满了：换保底奖再写一次。次数已被并发占掉时这次也写不进去
     prize = fallback;
     done = await writeDraw(db, s, userId, d.day, seq, prize, rolled.id, false, now);
   } else if (done === null) {
