@@ -14,6 +14,8 @@ export type FestivalState =
       registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; /** 当天第 1 局先给 1 把 */ firstPlayHammer?: boolean; /** 每天靠玩游戏、看视频各最多几把（0 = 不限）；一局至少几秒才算 */ playHammersPerDay?: number; videoHammersPerDay?: number; minPlaySec?: number; /** 转发一次给几把；今天转过没有；现在转发还能不能多拿 */ shareHammers?: number; shared?: boolean; canShare?: boolean; playsToNext: number; /** 旧服务端没有这两项 */ videosPerHammer?: number; videosToNext?: number; nextAt: number;
       pendingClaims?: number; openClaims?: number;
       prizes: FestivalPrize[];
+      /** 未砸中展示奖品：砸开后其余五个蛋里显示的东西（后台填；空或旧服务端没有时用奖池里别的奖） */
+      showcase?: { kind: "sun" | "gift"; nameEn: string; nameHi: string; amount: number }[];
     };
 export type DrawResult =
   | { ok: true; prize: FestivalPrize; /** 中了实物时的领奖记录 */ claimId?: string | null; balance: number; hammers: number; drawn: number; perDay: number }

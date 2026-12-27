@@ -150,3 +150,9 @@
 - 各来源加起来仍受 `hammersPerDay`（默认 10）限制。上限填 0 = 不限；`shareHammers` 填 0 = 转发不给。
 - `POST /v1/festival/share`：玩家点了转发（弹窗里的 Share 按钮，或游戏分享面板里任一按钮）。转没转出去验证不了，只认点击。每天记一次，记号存 user_marks（kind=dev，值 `fz-share:<期>:<天>:<账号>`）。返回和 `GET /v1/festival` 一样。
 - `GET /v1/festival` 多了 `playHammersPerDay`、`videoHammersPerDay`、`minPlaySec`、`shareHammers`、`shared`、`canShare`；某一项到上限后对应的 `playsToNext` / `videosToNext` 为 0。
+
+## 12-27 补充：未砸中展示奖品
+
+- 设置项 `festival.showcase`：最多 20 条 `{ kind: 'gift' | 'sun', nameEn, nameHi, amount }`（礼品要有英文名，阳光要有数量），默认空。后台「节日活动」奖池下面的「未砸中展示奖品」表格里填。
+- `GET /v1/festival` 带回 `showcase`。大厅揭晓时：砸的那个蛋放真正中的奖；其余五个从这张表里随机挑（不够五条就循环），表空着时放奖池里别的奖。
+- 只管展示，不影响中奖结果和概率。只应填玩家真的能中到的奖品。

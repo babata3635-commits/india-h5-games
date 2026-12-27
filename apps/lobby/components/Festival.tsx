@@ -161,13 +161,21 @@ export function FestivalEntry({ className = "" }: { className?: string }) {
 const EGGS = 6;
 /** 六个蛋揭晓后，过多久再弹恭喜贺卡 */
 const REVEAL_MS = 1500;
+type Showcase = { kind: "sun" | "gift"; nameEn: string; nameHi: string; amount: number }[];
 /**
- * 揭晓时六个蛋里各放什么：砸的那个放真正中的奖，其余放奖池里别的奖（大奖、实物排前面，不够六种就循环）。
- * 中什么奖是服务器定的，其余五个只是把奖池亮给玩家看。
+ * 揭晓时六个蛋里各放什么：砸的那个放真正中的奖。其余五个：后台填了「未砸中展示奖品」就从那张表里随机挑，
+ * 没填就放奖池里别的奖（大奖、实物排前面）。不够五种就循环。
+ * 中什么奖是服务器定的，其余五个只是展示。
  */
-function boardOf(prizes: FestivalPrize[], won: FestivalPrize, at: number): FestivalPrize[] {
-  const rest = prizes.filter((p) => p.id !== won.id)
-    .sort((a, b) => Number(b.big) - Number(a.big) || Number(b.kind !== "sun") - Number(a.kind !== "sun") || b.amount - a.amount);
+function boardOf(prizes: FestivalPrize[], won: FestivalPrize, at: number, showcase: Showcase = []): FestivalPrize[] {
+  let rest: FestivalPrize[];
+  if (showcase.length) {
+    rest = showcase.map((x, i): FestivalPrize => ({ id: `show${i}`, nameEn: x.nameEn, nameHi: x.nameHi, kind: x.kind === "sun" ? "sun" : "digital", amount: x.amount, big: false }));
+    for (let i = rest.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [rest[i], rest[k]] = [rest[k]!, rest[i]!]; }
+  } else {
+    rest = prizes.filter((p) => p.id !== won.id)
+      .sort((a, b) => Number(b.big) - Number(a.big) || Number(b.kind !== "sun") - Number(a.kind !== "sun") || b.amount - a.amount);
+  }
   const pool = rest.length ? rest : [won];
   let k = 0;
   return Array.from({ length: EGGS }, (_, i) => (i === at ? won : pool[k++ % pool.length]!));
@@ -216,7 +224,7 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
       const [r] = await Promise.all([drawFestival(), new Promise((ok) => setTimeout(ok, 640))]);
       if (r.ok) {
         setPrize(r.prize);
-        setBoard(boardOf(live.prizes, r.prize, i));
+        setBoard(boardOf(live.prizes, r.prize, i, live.showcase));
         setClaimId(r.prize.kind !== "sun" ? (r.claimId ?? null) : null);
         setStage("open");
       } else {

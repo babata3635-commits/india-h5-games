@@ -185,6 +185,30 @@ test('圣诞装饰日期：12 月 20 日到 1 月 3 日，首页和金蛋一起'
   }
 });
 
+test('后台填了未砸中展示奖品：其余五个蛋从那张表里显示', async ({ page }) => {
+  const showcase = [
+    { kind: 'gift', nameEn: 'Showcase Phone', nameHi: '', amount: 0 },
+    { kind: 'sun', nameEn: '', nameHi: '', amount: 77000 },
+  ];
+  await open(page, {
+    festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
+    state: { ...STATE, showcase },
+  });
+  await page.getByTestId('festival-entry').click();
+  await page.getByTestId('festival-egg').nth(2).click();
+  const shown = page.getByTestId('festival-egg-prize');
+  await expect(shown).toHaveCount(6);
+  // 砸的那个仍是真正中的奖
+  await expect(shown.nth(2)).toHaveAttribute('data-won', 'true');
+  await expect(shown.nth(2)).toContainText('5,000');
+  // 其余五个只出现表里的两样，奖池里的 Jackpot（5,00,000）不再出现
+  const dim = page.locator('[data-testid="festival-egg-prize"][data-won="false"]');
+  await expect(dim).toHaveCount(5);
+  for (const t of await dim.allTextContents()) expect(['Showcase Phone', '77,000']).toContain(t);
+  await expect(dim.filter({ hasText: 'Showcase Phone' }).first()).toBeVisible();
+  await expect(dim.filter({ hasText: '77,000' }).first()).toBeVisible();
+});
+
 test('次数规则写在弹窗里；点转发后多 2 把锤子', async ({ page }) => {
   const rules = {
     playsPerHammer: 2,

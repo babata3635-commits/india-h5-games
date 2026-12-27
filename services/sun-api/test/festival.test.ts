@@ -198,6 +198,27 @@ describe('锤子', () => {
     });
   });
 
+  it('未砸中展示奖品：后台填什么大厅拿到什么；默认空；不影响中奖', async () => {
+    await put({ freeHammers: 1 });
+    const g = await registered();
+    expect((await state(g)).json.showcase).toEqual([]);
+    const showcase = [
+      { kind: 'gift', nameEn: 'Amazon Prime', nameHi: 'अमेज़न प्राइम' },
+      { kind: 'sun', nameEn: '', nameHi: '', amount: 500000 },
+    ];
+    expect((await put({ freeHammers: 1, showcase })).status).toBe(200);
+    expect((await state(g)).json.showcase).toEqual([
+      { kind: 'gift', nameEn: 'Amazon Prime', nameHi: 'अमेज़न प्राइम', amount: 0 },
+      { kind: 'sun', nameEn: '', nameHi: '', amount: 500000 },
+    ]);
+    // 中的还是奖池里的奖
+    expect((await draw(g)).json.prize.id).toBe('small');
+    // 礼品要有名字，阳光要有数量，最多 20 条
+    expect((await put({ showcase: [{ kind: 'gift', nameEn: '' }] })).status).toBe(400);
+    expect((await put({ showcase: [{ kind: 'sun', amount: 0 }] })).status).toBe(400);
+    expect((await put({ showcase: Array(21).fill(showcase[0]) })).status).toBe(400);
+  });
+
   it('次数规则：玩游戏每天最多 5 把、看视频 1 条 1 把每天最多 3 把、转发一次给 2 把', async () => {
     await put({
       playsPerHammer: 2,

@@ -230,6 +230,8 @@ export async function festivalState(env: Env, userId: string, now: number) {
     pendingClaims: await pendingClaims(db, userId),
     openClaims: await openClaims(db, userId),
     prizes: publicPrizes(s),
+    /** 未砸中展示奖品：其余五个蛋里显示的东西（空 = 大厅用奖池里别的奖） */
+    showcase: s.showcase,
   };
 }
 
