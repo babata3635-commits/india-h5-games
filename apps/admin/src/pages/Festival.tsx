@@ -33,7 +33,8 @@ interface Festival {
   oneDevice: boolean;
   dailyBudget: number;
   prizesPerDay?: number;
-  ipPrizesPerDay?: number;
+  ipPrizes?: number;
+  ipPrizeDays?: number;
   testIds: string[];
   prizes: Prize[];
 }
@@ -297,11 +298,19 @@ export function FestivalSettings({ conn }: PageProps) {
               />
             </label>
             <label>
-              同一个 IP 每天最多中几个实物/线上奖品（0 = 不限）
+              同一个 IP 最多中几个实物/线上奖品（0 = 不限，换账号也算）
               <input
                 inputMode="numeric"
-                value={f.ipPrizesPerDay ?? 5}
-                onChange={(e) => setF({ ...f, ipPrizesPerDay: num(e.target.value) })}
+                value={f.ipPrizes ?? 2}
+                onChange={(e) => setF({ ...f, ipPrizes: num(e.target.value) })}
+              />
+            </label>
+            <label>
+              同一个 IP 最后一次中奖品后，过几天重新计数
+              <input
+                inputMode="numeric"
+                value={f.ipPrizeDays ?? 2}
+                onChange={(e) => setF({ ...f, ipPrizeDays: num(e.target.value) })}
               />
             </label>
             <label>

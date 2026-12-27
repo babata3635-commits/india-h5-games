@@ -118,11 +118,10 @@ test('有锤子：红点、砸蛋、出奖、再砸出大奖', async ({ page }) 
   const modal = page.getByTestId('festival-modal');
   await expect(modal).toBeVisible();
   await expect(page.getByTestId('festival-hammers')).toContainText('2');
-  await modal.getByTestId('festival-prizes').locator('summary').click();
-  await expect(modal.getByTestId('festival-prizes')).toContainText('99%');
-  await expect(modal.getByTestId('festival-prizes')).toContainText('Jackpot');
+  // 奖品列表已经拿掉：奖品在六个蛋揭晓时亮出来
+  await expect(modal.getByTestId('festival-prizes')).toHaveCount(0);
 
-  await page.getByTestId('festival-egg').click();
+  await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('5,000');
   // 恭喜中奖的贺卡在屏幕正中，不超出屏幕
   await expect(page.getByTestId('festival-congrats-title')).toContainText('Badhaai Ho!');
@@ -137,7 +136,7 @@ test('有锤子：红点、砸蛋、出奖、再砸出大奖', async ({ page }) 
   await expect(page.getByTestId('festival-dot')).toHaveText('1');
   await expect(page.getByTestId('festival-next')).toContainText('Smash again');
   await page.getByTestId('festival-next').click();
-  await page.getByTestId('festival-egg').click();
+  await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('5,00,000');
   await expect(page.getByTestId('festival-next')).toHaveText('OK');
   await page.getByTestId('festival-next').click();
@@ -147,7 +146,7 @@ test('有锤子：红点、砸蛋、出奖、再砸出大奖', async ({ page }) 
 });
 
 test('圣诞装扮只叠在画面上：开关前后位置不变，不挡点击', async ({ page }) => {
-  const ids = ['festival-modal', 'festival-egg', 'festival-status', 'festival-prizes'];
+  const ids = ['festival-modal', 'festival-board', 'festival-status', 'festival-how'];
   const layout = async (xmas: string) => {
     // 入口的网址参数决定装扮开关
     await page.unrouteAll();
@@ -165,7 +164,7 @@ test('圣诞装扮只叠在画面上：开关前后位置不变，不挡点击',
   await expect(page.getByTestId('festival-xmas')).toBeHidden();
   expect(await layout('1')).toEqual(plain);
   await expect(page.getByTestId('festival-xmas')).toBeVisible();
-  await page.getByTestId('festival-egg').click();
+  await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('5,000');
 });
 
@@ -186,10 +185,33 @@ test('圣诞装饰日期：12 月 20 日到 1 月 3 日，首页和金蛋一起'
   }
 });
 
+test('六个金蛋：砸哪个哪个亮出中的奖，其余五个暗色亮出别的奖', async ({ page }) => {
+  await open(page, { festival: { active: true, titleEn: 'Golden Egg', titleHi: '' } });
+  await page.getByTestId('festival-entry').click();
+  const eggs = page.getByTestId('festival-egg');
+  await expect(eggs).toHaveCount(6);
+  await expect(page.getByTestId('festival-egg-prize')).toHaveCount(0);
+  await eggs.nth(4).click();
+  const shown = page.getByTestId('festival-egg-prize');
+  await expect(shown).toHaveCount(6);
+  // 只有砸的那个是亮的，里面是真正中的奖；其余是奖池里别的奖
+  await expect(page.locator('[data-testid="festival-egg-prize"][data-won="true"]')).toHaveCount(1);
+  await expect(shown.nth(4)).toHaveAttribute('data-won', 'true');
+  await expect(shown.nth(4)).toContainText('5,000');
+  await expect(shown.nth(0)).toHaveAttribute('data-won', 'false');
+  await expect(shown.nth(0)).toContainText('5,00,000');
+  // 揭晓一会儿后才弹贺卡，贺卡里的奖和亮着的蛋一致
+  await expect(page.getByTestId('festival-prize')).toContainText('5,000');
+  // 再砸一次：六个蛋恢复原样
+  await page.getByTestId('festival-next').click();
+  await expect(page.getByTestId('festival-egg-prize')).toHaveCount(0);
+  await expect(eggs).toHaveCount(6);
+});
+
 test('连点金蛋只发一次请求', async ({ page }) => {
   const api = await open(page, { festival: { active: true, titleEn: 'Golden Egg', titleHi: '' } });
   await page.getByTestId('festival-entry').click();
-  const egg = page.getByTestId('festival-egg');
+  const egg = page.getByTestId('festival-egg').first();
   await egg.click();
   await egg.click({ force: true }).catch(() => {});
   await egg.click({ force: true }).catch(() => {});
@@ -207,13 +229,13 @@ test('没锤子：提示再玩几局；印地语', async ({ page }) => {
   await page.getByTestId('festival-entry').click();
   await expect(page.getByTestId('festival-modal')).toContainText('सुनहरा अंडा');
   await expect(page.getByTestId('festival-status')).toContainText('2');
-  await expect(page.getByTestId('festival-egg')).toBeDisabled();
+  await expect(page.getByTestId('festival-egg').first()).toBeDisabled();
   await expect(page.getByTestId('festival-watch')).toHaveCount(0);
   await page.getByTestId('festival-play').click();
   await expect(page.getByTestId('festival-modal')).toHaveCount(0);
 });
 
-test('没锤子、今天还没攒：规则不重复写；有礼品奖时奖品表下面说明怎么领', async ({ page }) => {
+test('没锤子、今天还没攒：规则不重复写', async ({ page }) => {
   await open(page, {
     festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
     state: {
@@ -229,8 +251,6 @@ test('没锤子、今天还没攒：规则不重复写；有礼品奖时奖品�
   await page.getByTestId('festival-entry').click();
   await expect(page.getByTestId('festival-status')).toContainText('Play 3 more games');
   await expect(page.getByTestId('festival-how')).toHaveCount(0);
-  await page.getByTestId('festival-prizes').locator('summary').click();
-  await expect(page.getByTestId('festival-gift-how')).toContainText('My prizes');
 });
 
 test('看视频也给锤子：提示再看几条，按钮打开任务大厅', async ({ page }) => {
@@ -253,7 +273,7 @@ test('游客：提示先注册', async ({ page }) => {
   });
   await page.getByTestId('festival-entry').click();
   await expect(page.getByTestId('festival-signup')).toBeVisible();
-  await expect(page.getByTestId('festival-egg')).toBeDisabled();
+  await expect(page.getByTestId('festival-egg').first()).toBeDisabled();
 });
 
 test('测试账号：活动关着，只有接口说可以的人看到入口', async ({ page }) => {
@@ -319,7 +339,7 @@ test('砸中实物：不加阳光，填收货信息，我的奖品里看得到',
     draw: { ok: true, prize: TOY, claimId: 'c1', balance: 123456, hammers: 0, drawn: 1, perDay: 3 },
   });
   await page.getByTestId('festival-entry').click();
-  await page.getByTestId('festival-egg').click();
+  await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('Sunny plush toy');
   await expect(page.getByTestId('festival-prize')).not.toContainText('+0');
   // 没填地址：入口红点提醒
@@ -352,7 +372,7 @@ test('砸中实物：不加阳光，填收货信息，我的奖品里看得到',
   await expect(page.getByTestId('festival-claim-review')).toHaveText('Under review');
   // 返回金蛋
   await page.getByTestId('festival-claims-back').click();
-  await expect(page.getByTestId('festival-egg')).toBeVisible();
+  await expect(page.getByTestId('festival-egg').first()).toBeVisible();
 });
 
 test('活动结束后：还有没领完的实物，入口留着，点开是我的奖品', async ({ page }) => {
@@ -368,7 +388,7 @@ test('活动结束后：还有没领完的实物，入口留着，点开是我�
   await page.getByTestId('festival-entry').click();
   const modal = page.getByTestId('festival-modal');
   await expect(modal).toContainText('My prizes');
-  await expect(modal.getByTestId('festival-egg')).toHaveCount(0);
+  await expect(modal.getByTestId('festival-board')).toHaveCount(0);
   await expect(modal.getByTestId('festival-claim')).toHaveCount(2);
   await expect(modal).toContainText('DL123456');
   await expect(modal.getByTestId('festival-claim-edit')).toHaveCount(1);
@@ -410,7 +430,7 @@ test('线上奖品（会员、话费）：只填充值账号，发放后看到�
     draw: { ok: true, prize: card, claimId: 'c1', balance: 1, hammers: 0, drawn: 1, perDay: 3 },
   });
   await page.getByTestId('festival-entry').click();
-  await page.getByTestId('festival-egg').click();
+  await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('Prime 1 month');
   await expect(page.getByTestId('festival-fill')).toHaveText('Claim Now');
   await page.getByTestId('festival-fill').click();
@@ -446,7 +466,7 @@ test('游戏页也有金蛋入口，能砸；全屏时入口收起，退出后�
   const frame = (await page.getByTestId('game-frame').boundingBox())!;
   expect(e.y + e.height).toBeLessThanOrEqual(frame.y + 1);
   await entry.click();
-  await page.getByTestId('festival-egg').click();
+  await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('5,000');
   await page.getByTestId('festival-next').click();
   await page.getByTestId('festival-modal').getByRole('button', { name: 'Close' }).click();
@@ -504,7 +524,7 @@ test('兑奖链接：后台给奖品配了链接时，贺卡上的领奖按钮�
     },
   });
   await page.getByTestId('festival-entry').click();
-  await page.getByTestId('festival-egg').click();
+  await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-congrats-title')).toContainText('बधाई हो!');
   await expect(page.getByTestId('festival-prize')).toContainText('आपने जीता:');
   const a = page.getByTestId('festival-congrats').getByTestId('festival-claim-link');
@@ -526,6 +546,6 @@ test('游客（后台没勾"只有注册账号"）：不用注册直接砸', asy
   });
   await page.getByTestId('festival-entry').click();
   await expect(page.getByTestId('festival-signup')).toHaveCount(0);
-  await page.getByTestId('festival-egg').click();
+  await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-congrats-title')).toBeVisible();
 });
