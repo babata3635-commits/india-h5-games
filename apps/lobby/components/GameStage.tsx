@@ -28,6 +28,8 @@ import Link from "next/link";
 import { recordAdShown, recordRoundDone, shouldShowAd, type AdTrigger } from "@/lib/ads";
 import { track } from "@/lib/track";
 import { beginSteps, recordStep } from "@/lib/play-steps";
+import { NO_AUTO_HOWTO } from "@/data/howto";
+import { GAME_LOADED_EVENT } from "@/components/DeferImg";
 
 const FS_TIP_KEY = "k24_fs_tip_seen";
 function dismissFsTip(set: (v: boolean) => void) {
@@ -74,7 +76,13 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   // 首次游戏指引：这台设备第一次打开这款游戏时自动弹出
   const guided = hasHowTo(game.slug);
   const [howto, setHowto] = useState(false);
-  useEffect(() => { if (guided && !hasSeenHowTo(game.slug)) setHowto(true); }, [guided, game.slug]);
+  useEffect(() => {
+    if (!guided || hasSeenHowTo(game.slug)) return;
+    if (!NO_AUTO_HOWTO.has(game.slug)) { setHowto(true); return; }
+    // 投流游戏不自动弹：当作已经看过，新玩家漏斗（开始第一局、走第 1 步…）从这里起算
+    beginSteps(game.slug);
+    markHowToSeen(game.slug);
+  }, [guided, game.slug]);
   const closeHowto = useCallback(() => { if (!hasSeenHowTo(game.slug)) beginSteps(game.slug); markHowToSeen(game.slug); setHowto(false); }, [game.slug]);
 
   // 游客注册提示（见 lib/guest-gate.ts）
@@ -231,6 +239,9 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   }, [tryAd, game.slug]);
 
   const onStep = useCallback((s: PlayStep) => recordStep(game.slug, s), [game.slug]);
+
+  // 游戏加载好了：页面上被按住的图片（挂屏广告、更多游戏的封面）可以开始下载了
+  useEffect(() => { if (loaded) window.dispatchEvent(new Event(GAME_LOADED_EVENT)); }, [loaded]);
 
   // 埋点：游戏加载好算开始一局（每次打开游戏页记一次）
   const startedRef = useRef("");

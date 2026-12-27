@@ -11,7 +11,8 @@ export const PREFIX = 'khelo24:' as const;
 export const SDK_VERSION = '1.0.0';
 
 export const TIMEOUTS = {
-  init: 5_000,
+  // 大厅在页面 HTML 一到就让游戏开始加载（抢跑），游戏的 init 可能比大厅脚本早到好几秒，要等得起
+  init: 15_000,
   /** 含玩家看确认弹窗、兑换 Key 或看一条广告的时间 */
   spend: 300_000,
   round: 20_000,

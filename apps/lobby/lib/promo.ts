@@ -36,8 +36,10 @@ let loading: Promise<Promo> | null = null;
 export function loadPromo(): Promise<Promo> {
   if (cached) return Promise.resolve(cached);
   if (!SUN_API) return Promise.resolve(EMPTY);
-  loading ??= fetch(`${SUN_API}/v1/promo`)
-    .then((r) => (r.ok ? (r.json() as Promise<Promo>) : EMPTY))
+  const get = () => fetch(`${SUN_API}/v1/promo`).then((r) => (r.ok ? (r.json() as Promise<Promo>) : EMPTY));
+  // <head> 里的抢跑脚本（lib/early-promo.ts）已经在拿了就用它的；它没拿到（返回 null）再自己拿一次
+  const early = typeof window === "undefined" ? undefined : (window as unknown as { __k24promo?: Promise<Promo | null> }).__k24promo;
+  loading ??= (early ? early.then((p) => p ?? get()) : get())
     .catch(() => EMPTY)
     .then((p) => (cached = p?.bonus && p?.ads ? { ...p, hype: p.hype ?? { enabled: false } } : EMPTY))
     .finally(() => { loading = null; });

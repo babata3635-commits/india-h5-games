@@ -29,32 +29,57 @@ const commonUrls = import.meta.glob<string>('../../../content/art/audio/*.{ogg,m
 });
 
 /**
- * 体积大又不影响开局的音频（背景音乐约 200KB）：不放进加载条，进菜单后在后台下载。
- * music 和 music_<场景>（比如 music_venue）都算。
+ * 声音都不放进加载条，免得玩家多等：
+ * - 音效（每款 20 到 60 个小文件）：菜单一出来就在后台下载（loadSfxInBackground），通常一两秒内到齐，
+ *   没到的音效这一下不响（Sfx.play 会跳过），不影响玩。
+ * - 背景音乐（约 200KB 一首，music 和 music_<场景>）：要放的时候才下载。
  */
-const isDeferred = (key: string) => key === MUSIC || key.startsWith('music_');
+const isMusic = (key: string) => key === MUSIC || key.startsWith('music_');
 const deferred: Record<string, string[]> = {};
+const sfxLater: Record<string, string[]> = {};
 
-export function queueAudio(scene: Phaser.Scene, urls: Record<string, string>) {
+export function queueAudio(_scene: Phaser.Scene, urls: Record<string, string>) {
   for (const [key, list] of Object.entries(audioSources(urls))) {
-    if (isDeferred(key)) deferred[key] = list;
-    else scene.load.audio(key, list);
+    if (isMusic(key)) deferred[key] = list;
+    else sfxLater[key] = list;
   }
 }
 
-/** 用一个常驻的空场景在后台下载延后的音频（普通场景的加载器在切场景时会被清掉）。 */
-function fetchAudio(game: Phaser.Game, key: string, urls: string[], done: () => void) {
-  const KEY = 'KitBackgroundLoader';
-  const scene = game.scene.getScene(KEY) ?? game.scene.add(KEY, {}, true);
+const BG_LOADER = 'KitBackgroundLoader';
+/** 常驻的空场景，用来在后台下载（普通场景的加载器在切场景时会被清掉）。 */
+function backgroundScene(game: Phaser.Game, ready: (scene: Phaser.Scene) => void) {
+  const scene = game.scene.getScene(BG_LOADER) ?? game.scene.add(BG_LOADER, {}, true);
   if (!scene) return;
-  const go = () => {
+  if (scene.sys.isActive()) ready(scene);
+  else scene.events.once('create', () => ready(scene));
+}
+
+/** 加载场景结束时调：在后台把音效下完。 */
+export function loadSfxInBackground(game: Phaser.Game) {
+  backgroundScene(game, (scene) => {
+    let any = false;
+    for (const [key, urls] of Object.entries(sfxLater)) {
+      delete sfxLater[key];
+      if (scene.cache.audio.exists(key)) continue;
+      scene.load.audio(key, urls);
+      any = true;
+    }
+    if (any && !scene.load.isLoading()) scene.load.start();
+  });
+}
+
+/** 某个音效下载好了没有。要自己 sound.add() 的地方（循环的引擎声）先问一下，没好就晚点再建。 */
+export function sfxReady(game: Phaser.Game, key: string) {
+  return game.cache.audio.exists(key);
+}
+
+function fetchAudio(game: Phaser.Game, key: string, urls: string[], done: () => void) {
+  backgroundScene(game, (scene) => {
     if (scene.cache.audio.exists(key)) return done();
     scene.load.audio(key, urls);
     scene.load.once(`filecomplete-audio-${key}`, done);
     if (!scene.load.isLoading()) scene.load.start();
-  };
-  if (scene.sys.isActive()) go();
-  else scene.events.once('create', go);
+  });
 }
 
 export function queueCommonAudio(scene: Phaser.Scene) {

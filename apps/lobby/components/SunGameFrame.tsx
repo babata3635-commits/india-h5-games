@@ -4,7 +4,8 @@
 // 游戏只报"要买什么道具"，价格由钱包后端决定，确认弹窗和余额不足引导都在大厅完成。
 // 它取代了原来的 GameBridge.tsx + khelo-bridge.js（那一版由游戏自己报 Sun 数额）。
 import { useEffect, useRef } from "react";
-import { SunHost, iframeChannel, type PlayStep, type ProgressPayload, type SpendPrompt } from "@khelo/sun-sdk";
+import { SunHost, iframeChannel, isEnvelope, type Channel, type PlayStep, type ProgressPayload, type SpendPrompt } from "@khelo/sun-sdk";
+import { earlyFrameScript, gameFrameUrl, takeEarlyFrame } from "@/lib/game-frame";
 import { useI18n } from "@/lib/i18n";
 import { getBalance, useStore } from "@/lib/store";
 import { saveScope } from "@/lib/save-scope";
@@ -29,6 +30,8 @@ type Props = {
   onBeforeSpend?: (prompt: SpendPrompt) => Promise<boolean> | null;
   /** 大厅要求暂停（例如游客试玩额度用完、弹窗广告） */ paused?: boolean;
 };
+
+const DEV = process.env.NODE_ENV === "development";
 
 /** 存档范围，前缀 t: 表示来自登录 token，n: 表示还没有 token */
 function scopeWithToken(): string {
@@ -72,21 +75,40 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   }
   const reloadKey = scopeRef.current.key;
 
+  // 大厅有弹窗（登录、兑换、确认）或要求暂停（游客额度用完）时暂停游戏
+  const hold = ui.modalOpen || paused;
+  const holdRef = useRef(hold);
+  holdRef.current = hold;
+
+  const frameLoaded = () => {
+    if (loadedRef.current || !iframeRef.current?.src) return;
+    loadedRef.current = true;
+    if (holdRef.current) hostRef.current?.pause();
+    onLoadRef.current?.();
+  };
+
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe || !reloadKey) return; // 账号还没读出来：等一下再加载，免得游戏加载两次
-    const base = process.env.NODE_ENV === "development" && devUrl ? devUrl : new URL(iframeUrl, window.location.origin).toString();
-    const url = new URL(base);
-    url.searchParams.set("host", window.location.origin);
-    url.searchParams.set("lang", langRef.current === "hi" ? "hi" : "en");
-    // 好友的邀请链接 /game/<slug>?room=XXXXXX：房间码交给游戏，游戏直接进房间
-    const room = new URLSearchParams(window.location.search).get("room");
-    if (room && /^[A-Za-z0-9]{6}$/.test(room)) url.searchParams.set("room", room.toUpperCase());
+    const url = gameFrameUrl(DEV && devUrl ? devUrl : iframeUrl, window.location.origin, langRef.current === "hi" ? "hi" : "en", window.location.search);
+    // 页面 HTML 里的抢跑脚本可能已经让这个 iframe 开始加载了（见 lib/game-frame.ts）：地址一样就接着用
+    const early = takeEarlyFrame(iframe, url.toString());
+    const direct = iframeChannel(iframe, url.origin);
+    // 接手时把游戏已经发来的消息（通常是 init）补交给 SunHost
+    const channel: Channel = !early ? direct : {
+      send: direct.send,
+      onMessage(cb) {
+        const off = direct.onMessage(cb);
+        const missed = early.q.splice(0).filter(isEnvelope);
+        queueMicrotask(() => missed.forEach(cb));
+        return off;
+      },
+    };
 
     // 先建好 SunHost 再设置 iframe 地址，保证不会漏掉游戏的 init 消息
     const host = new SunHost({
       gameId,
-      channel: iframeChannel(iframe, url.origin),
+      channel,
       wallet: getWalletBackend(),
       ui: {
         confirmSpend: async (p) => ((await onBeforeSpendRef.current?.(p)) ?? true) && uiRef.current.confirmSpend(p),
@@ -109,7 +131,8 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
     hostRef.current = host;
     const pushBalance = () => host.pushBalance(getBalance());
     window.addEventListener("sun:balance", pushBalance);
-    iframe.src = url.toString();
+    if (!early) iframe.src = url.toString();
+    else if (early.loaded) frameLoaded(); // 游戏比大厅脚本先加载完：load 事件已经过去了，这里补上
 
     return () => {
       window.removeEventListener("sun:balance", pushBalance);
@@ -126,9 +149,6 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   }, [lang]);
 
   // 大厅有弹窗（登录、兑换、确认）或要求暂停（游客额度用完）时暂停游戏
-  const hold = ui.modalOpen || paused;
-  const holdRef = useRef(hold);
-  holdRef.current = hold;
   useEffect(() => {
     if (!loadedRef.current) return;
     if (hold) hostRef.current?.pause();
@@ -136,19 +156,19 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   }, [hold]);
 
   return (
-    <iframe
-      ref={iframeRef}
-      title={title}
-      data-testid="game-frame"
-      onLoad={() => {
-        if (!iframeRef.current?.src) return;
-        loadedRef.current = true;
-        if (holdRef.current) hostRef.current?.pause();
-        onLoadRef.current?.();
-      }}
-      className="h-full w-full border-0"
-      allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-write; web-share"
-      allowFullScreen
-    />
+    <>
+      <iframe
+        ref={iframeRef}
+        title={title}
+        data-testid="game-frame"
+        onLoad={frameLoaded}
+        className="h-full w-full border-0"
+        allow="autoplay; fullscreen; gamepad; accelerometer; gyroscope; clipboard-write; web-share"
+        allowFullScreen
+        suppressHydrationWarning
+      />
+      {/* 抢跑：HTML 一到就开始加载游戏。只在直接打开游戏页时起作用（站内跳转时 React 不执行内联脚本，走上面的老路） */}
+      {!DEV && <script dangerouslySetInnerHTML={{ __html: earlyFrameScript(iframeUrl) }} />}
+    </>
   );
 }
