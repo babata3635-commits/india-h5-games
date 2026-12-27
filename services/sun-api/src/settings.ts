@@ -161,6 +161,18 @@ function claimUrlOf(v: unknown, at: string): string {
   return url;
 }
 
+/**
+ * 未砸中展示奖品：砸开一个蛋后，其余五个暗色的蛋里显示什么。只管展示，不影响中奖结果和概率。
+ * 空着时大厅显示奖池里别的奖。
+ */
+export interface FestivalShow {
+  kind: 'sun' | 'gift';
+  nameEn: string;
+  nameHi: string;
+  /** kind = sun 时的阳光数量 */
+  amount: number;
+}
+
 export interface FestivalSettings {
   enabled: boolean;
   /** 这一期的编号。换一期（换编号）后库存、次数、记录都从头算 */
@@ -200,6 +212,8 @@ export interface FestivalSettings {
   /** 测试账号（玩家 ID）：活动关着、没到时间也能看到入口并真的砸 */
   testIds: string[];
   prizes: FestivalPrize[];
+  /** 未砸中展示奖品（可空） */
+  showcase: FestivalShow[];
 }
 
 /**
@@ -511,6 +525,7 @@ export const DEFAULTS = {
     ipPrizes: 2,
     ipPrizeDays: 2,
     testIds: [],
+    showcase: [],
     prizes: [
       {
         id: 'p1',
@@ -652,6 +667,31 @@ function parseVideos(list: unknown): TaskVideo[] {
       sec: intIn(x.sec ?? 30, `videos[${i}].sec`, 5, 7200),
       perUser: intIn(x.perUser ?? 0, `videos[${i}].perUser`, 0, 500),
       enabled: x.enabled === undefined ? true : boolOf(x.enabled, `videos[${i}].enabled`),
+    };
+  });
+}
+
+/** 未砸中展示奖品：只管展示，最多 20 条。礼品要有名字，阳光要有数量。 */
+function parseShowcase(list: unknown): FestivalShow[] {
+  if (!Array.isArray(list) || list.length > 20) throw bad('showcase must be a list of up to 20');
+  return list.map((c, i) => {
+    const x = (c ?? {}) as Record<string, unknown>;
+    const at = `showcase[${i}]`;
+    const text = (name: string) => {
+      const v = x[name] ?? '';
+      if (typeof v !== 'string' || v.trim().length > 40)
+        throw bad(`${at}.${name} must be text up to 40 characters`);
+      return v.trim();
+    };
+    const kind = x.kind === undefined ? 'gift' : x.kind;
+    if (kind !== 'sun' && kind !== 'gift') throw bad(`${at}.kind must be sun or gift`);
+    const nameEn = text('nameEn');
+    if (kind === 'gift' && !nameEn) throw bad(`${at}.nameEn: a gift needs a name`);
+    return {
+      kind,
+      nameEn,
+      nameHi: text('nameHi'),
+      amount: kind === 'sun' ? intIn(x.amount, `${at}.amount`, 1, 100_000_000) : 0,
     };
   });
 }
@@ -902,6 +942,7 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       ipPrizeDays: intIn(o.ipPrizeDays ?? 2, 'ipPrizeDays', 1, 60),
       testIds: [...new Set(ids.map(String))],
       prizes: parsePrizes(o.prizes),
+      showcase: parseShowcase(o.showcase ?? []),
     };
   }
   if (key === 'hype') {

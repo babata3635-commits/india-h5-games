@@ -19,7 +19,7 @@ const TEXT = {
     close: "Close", tap: "Pick any egg and smash it!", hammers: (n: number) => `${n} hammer${n === 1 ? "" : "s"}`,
     playMore: (n: number, v: number, sh: boolean) => `${[n > 0 ? `Play ${n} more game${n === 1 ? "" : "s"}` : "", v > 0 ? `${n > 0 ? "watch" : "Watch"} ${v} more video${v === 1 ? "" : "s"}` : "", sh ? (n > 0 || v > 0 ? "share" : "Share") : ""].filter(Boolean).join(" or ")} to get a hammer`, play: "Play a game", watch: "Watch videos", today: (a: number, b: number) => `Today ${a}/${b}`,
     tomorrow: "All done for today. Come back tomorrow!", signup: "Sign up to smash the egg", signupBtn: "Sign up",
-    won: "You won:", congrats: "Badhaai Ho!", inWallet: "Added to your Sun wallet", claim: "Claim Now", details: "Fill in my details", again: "Smash again", ok: "OK", ends: (t: string) => `Ends in ${t}`,
+    won: "You won:", congrats: "Badhaai Ho!", inWallet: "Added to your Sun wallet", claim: "Claim Now", details: "Fill in my details", again: (n: number) => `Smash again (${n} left)`, more: "Get more hammers", ok: "OK", ends: (t: string) => `Ends in ${t}`,
     rPlay: (n: number, sec: number, cap: number, first = false) => `${first && n > 1 ? `Your 1st game, then every ${n} games` : `Finish ${n} game${n === 1 ? "" : "s"}`}${sec > 0 ? ` (${sec}s+ each)` : ""}: 1 hammer${cap > 0 ? `, up to ${cap} a day` : ""}`,
     rVideo: (v: number, cap: number) => `Watch ${v === 1 ? "a video" : `${v} videos`} in Tasks: 1 hammer${cap > 0 ? `, up to ${cap} a day` : ""}`,
     rShare: (k: number) => `Share with friends: ${k} hammer${k === 1 ? "" : "s"}, once a day`,
@@ -32,7 +32,7 @@ const TEXT = {
     close: "बंद करें", tap: "कोई भी अंडा चुनें और फोड़ें!", hammers: (n: number) => `${n} हथौड़ा`,
     playMore: (n: number, v: number, sh: boolean) => `हथौड़ा पाने के लिए ${[n > 0 ? `${n} गेम और खेलें` : "", v > 0 ? `${v} वीडियो और देखें` : "", sh ? "शेयर करें" : ""].filter(Boolean).join(" या ")}`, play: "गेम खेलें", watch: "वीडियो देखें", today: (a: number, b: number) => `आज ${a}/${b}`,
     tomorrow: "आज के लिए पूरा। कल फिर आएँ!", signup: "अंडा फोड़ने के लिए साइन अप करें", signupBtn: "साइन अप",
-    won: "आपने जीता:", congrats: "बधाई हो!", inWallet: "आपके Sun वॉलेट में जुड़ गया", claim: "इनाम लें", details: "मेरी जानकारी भरें", again: "फिर फोड़ें", ok: "ठीक है", ends: (t: string) => `${t} में ख़त्म`,
+    won: "आपने जीता:", congrats: "बधाई हो!", inWallet: "आपके Sun वॉलेट में जुड़ गया", claim: "इनाम लें", details: "मेरी जानकारी भरें", again: (n: number) => `फिर फोड़ें (${n} बाकी)`, more: "और हथौड़े पाएँ", ok: "ठीक है", ends: (t: string) => `${t} में ख़त्म`,
     rPlay: (n: number, sec: number, cap: number, first = false) => `${first && n > 1 ? `पहला गेम, फिर हर ${n} गेम` : `${n} गेम पूरा करें`}${sec > 0 ? ` (हर गेम ${sec} सेकंड+)` : ""}: 1 हथौड़ा${cap > 0 ? `, रोज़ ${cap} तक` : ""}`,
     rVideo: (v: number, cap: number) => `टास्क में ${v} वीडियो देखें: 1 हथौड़ा${cap > 0 ? `, रोज़ ${cap} तक` : ""}`,
     rShare: (k: number) => `दोस्तों को शेयर करें: ${k} हथौड़ा, रोज़ एक बार`,
@@ -161,13 +161,21 @@ export function FestivalEntry({ className = "" }: { className?: string }) {
 const EGGS = 6;
 /** 六个蛋揭晓后，过多久再弹恭喜贺卡 */
 const REVEAL_MS = 1500;
+type Showcase = { kind: "sun" | "gift"; nameEn: string; nameHi: string; amount: number }[];
 /**
- * 揭晓时六个蛋里各放什么：砸的那个放真正中的奖，其余放奖池里别的奖（大奖、实物排前面，不够六种就循环）。
- * 中什么奖是服务器定的，其余五个只是把奖池亮给玩家看。
+ * 揭晓时六个蛋里各放什么：砸的那个放真正中的奖。其余五个：后台填了「未砸中展示奖品」就从那张表里随机挑，
+ * 没填就放奖池里别的奖（大奖、实物排前面）。不够五种就循环。
+ * 中什么奖是服务器定的，其余五个只是展示。
  */
-function boardOf(prizes: FestivalPrize[], won: FestivalPrize, at: number): FestivalPrize[] {
-  const rest = prizes.filter((p) => p.id !== won.id)
-    .sort((a, b) => Number(b.big) - Number(a.big) || Number(b.kind !== "sun") - Number(a.kind !== "sun") || b.amount - a.amount);
+function boardOf(prizes: FestivalPrize[], won: FestivalPrize, at: number, showcase: Showcase = []): FestivalPrize[] {
+  let rest: FestivalPrize[];
+  if (showcase.length) {
+    rest = showcase.map((x, i): FestivalPrize => ({ id: `show${i}`, nameEn: x.nameEn, nameHi: x.nameHi, kind: x.kind === "sun" ? "sun" : "digital", amount: x.amount, big: false }));
+    for (let i = rest.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [rest[i], rest[k]] = [rest[k]!, rest[i]!]; }
+  } else {
+    rest = prizes.filter((p) => p.id !== won.id)
+      .sort((a, b) => Number(b.big) - Number(a.big) || Number(b.kind !== "sun") - Number(a.kind !== "sun") || b.amount - a.amount);
+  }
   const pool = rest.length ? rest : [won];
   let k = 0;
   return Array.from({ length: EGGS }, (_, i) => (i === at ? won : pool[k++ % pool.length]!));
@@ -216,7 +224,7 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
       const [r] = await Promise.all([drawFestival(), new Promise((ok) => setTimeout(ok, 640))]);
       if (r.ok) {
         setPrize(r.prize);
-        setBoard(boardOf(live.prizes, r.prize, i));
+        setBoard(boardOf(live.prizes, r.prize, i, live.showcase));
         setClaimId(r.prize.kind !== "sun" ? (r.claimId ?? null) : null);
         setStage("open");
       } else {
@@ -261,6 +269,10 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
   const title = onlyClaims ? tx.mine : live ? ((hi ? live.titleHi : live.titleEn) || live.titleEn) : noAccount ? ((hi ? flag?.titleHi : flag?.titleEn) || flag?.titleEn || "") : "";
   // 只认 https 链接（服务端也校验过）
   const claimLink = prize?.claimUrl && /^https:\/\//.test(prize.claimUrl) ? prize.claimUrl : "";
+  // 贺卡上的「继续砸」：还有锤子就接着砸；没有但今天还能再拿，就回到金蛋那页看怎么拿；今天真的没了才是 OK
+  const canGetMore = !!live && live.drawn < live.perDay && (live.playsToNext > 0 || (live.videosToNext ?? 0) > 0 || !!live.canShare);
+  const nextLabel = !live ? tx.ok : live.hammers > 0 ? tx.again(live.hammers) : canGetMore ? tx.more : tx.ok;
+  const nextAct = live && (live.hammers > 0 || canGetMore) ? reset : onClose;
   const canSmash = !!live && live.allowed && live.hammers > 0 && stage === "idle";
   return (
     <div className="fixed inset-0 z-[70] grid place-items-end bg-black/80 backdrop-blur-sm sm:place-items-center sm:p-4" onClick={onClose}>
@@ -387,10 +399,10 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
                         <div><button onClick={fillNow} data-testid="festival-fill" className="mt-2 px-4 py-1 text-[#ffe58a] underline"><span className="text-sm font-bold">{tx.details}</span></button></div>
                       )}
                       {claimLink || (prize.kind !== "sun" && claimId) ? (
-                        <div><button onClick={live.hammers > 0 ? reset : onClose} data-testid="festival-next" className="mt-1 px-4 py-1.5 text-[#d7c8ff] underline"><span className="text-sm font-bold">{live.hammers > 0 ? `${tx.again} (${live.hammers})` : tx.later}</span></button></div>
+                        <button onClick={nextAct} data-testid="festival-next" className="mt-3 w-full rounded-full border-2 border-[#ffc93c]/80 px-6 py-2.5 font-black text-[#ffe58a] active:translate-y-[1px]"><span className="text-base font-black">🔨 {nextLabel}</span></button>
                       ) : (
-                        <button onClick={live.hammers > 0 ? reset : onClose} data-testid="festival-next" className="mt-4 w-full rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-8 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px]">
-                          <span className="text-base font-black">{live.hammers > 0 ? `${tx.again} (${live.hammers})` : tx.ok}</span>
+                        <button onClick={nextAct} data-testid="festival-next" className="mt-4 w-full rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-8 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px]">
+                          <span className="text-base font-black">{nextLabel}</span>
                         </button>
                       )}
                     </div>

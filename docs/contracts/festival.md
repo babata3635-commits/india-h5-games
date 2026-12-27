@@ -150,3 +150,14 @@
 - 各来源加起来仍受 `hammersPerDay`（默认 10）限制。上限填 0 = 不限；`shareHammers` 填 0 = 转发不给。
 - `POST /v1/festival/share`：玩家点了转发（弹窗里的 Share 按钮，或游戏分享面板里任一按钮）。转没转出去验证不了，只认点击。每天记一次，记号存 user_marks（kind=dev，值 `fz-share:<期>:<天>:<账号>`）。返回和 `GET /v1/festival` 一样。
 - `GET /v1/festival` 多了 `playHammersPerDay`、`videoHammersPerDay`、`minPlaySec`、`shareHammers`、`shared`、`canShare`；某一项到上限后对应的 `playsToNext` / `videosToNext` 为 0。
+
+## 12-27 补充：未砸中展示奖品
+
+- 设置项 `festival.showcase`：最多 20 条 `{ kind: 'gift' | 'sun', nameEn, nameHi, amount }`（礼品要有英文名，阳光要有数量），默认空。后台「节日活动」奖池下面的「未砸中展示奖品」表格里填。
+- `GET /v1/festival` 带回 `showcase`。大厅揭晓时：砸的那个蛋放真正中的奖；其余五个从这张表里随机挑（不够五条就循环），表空着时放奖池里别的奖。
+- 只管展示，不影响中奖结果和概率。只应填玩家真的能中到的奖品。
+
+## 12-27 补充：继续砸、话费填手机号
+
+- 贺卡上的按钮：还有锤子时是「Smash again (N left)」，接着砸；锤子用完但今天还能再拿（玩游戏、看视频、转发任一项没到上限）时是「Get more hammers」，回到金蛋那页；今天都拿满了才是「OK」。锤子当天有效，不跨天累积。
+- 话费充值类的线上奖品（名字里带 recharge / top-up / रिचार्ज）：填写页的账号栏变成手机号栏，栏前固定显示 +91，玩家只填后面 6–9 开头的 10 位（粘贴进来的空格、+91、91、0 前缀自动去掉），保存到 `account` 时统一是 `+91XXXXXXXXXX`；Bitrefill 发放遇到已带 + 的号码原样使用，不会重复加。下面有英语、印地语小字：目前支持 Jio，其他运营商不保证充值成功。这是大厅里的检查，服务端仍按普通账号文字收。

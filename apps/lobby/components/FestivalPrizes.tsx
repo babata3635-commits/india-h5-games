@@ -14,6 +14,7 @@ const TEXT = {
     pending: "Tell us where to send it", submitted: "Details received. We will send it soon.", shipped: "Sent", rejected: "Not approved",
     claim: "Claim", claimed: "Claimed", review: "Under review", tracking: "Tracking", add: "Add delivery details", edit: "Edit details", form: "Delivery details",
     dPending: "Tell us which account to top up", dSubmitted: "Details received. We will top it up soon.", dShipped: "Done", code: "Code", dAdd: "Add account details", dForm: "Account details",
+    mobile: "Mobile number to recharge (10 digits after +91)", badMobile: "Please enter a valid 10-digit Indian mobile number.", jio: "Jio numbers are supported right now. Recharge on other operators may not go through. Sorry for the inconvenience.",
     account: "Account ID, phone number or email to top up", remark: "Note (optional), e.g. Jio prepaid", badAccount: "Please enter the account, phone number or email.", badRemark: "The note is too long.", dSaved: "Saved. We will top it up soon.",
     name: "Full name", phone: "Phone number", line1: "House no., street", line2: "Area, landmark (optional)", city: "City", state: "State", pin: "PIN code",
     save: "Save", saving: "Saving…", saved: "Saved. We will send your prize soon.", locked: "This prize can no longer be changed.",
@@ -25,6 +26,7 @@ const TEXT = {
     pending: "बताएँ कि इसे कहाँ भेजना है", submitted: "जानकारी मिल गई। हम इसे जल्द भेजेंगे।", shipped: "भेज दिया गया", rejected: "मंज़ूर नहीं हुआ",
     claim: "इनाम लें", claimed: "मिल गया", review: "जाँच जारी है", tracking: "ट्रैकिंग", add: "डिलीवरी की जानकारी भरें", edit: "जानकारी बदलें", form: "डिलीवरी की जानकारी",
     dPending: "बताएँ कि किस अकाउंट पर रिचार्ज करना है", dSubmitted: "जानकारी मिल गई। हम जल्द रिचार्ज करेंगे।", dShipped: "हो गया", code: "कोड", dAdd: "अकाउंट की जानकारी भरें", dForm: "अकाउंट की जानकारी",
+    mobile: "रिचार्ज के लिए मोबाइल नंबर (+91 के बाद 10 अंक)", badMobile: "सही 10 अंकों का भारतीय मोबाइल नंबर लिखें।", jio: "अभी Jio नंबर पर रिचार्ज होता है। दूसरे ऑपरेटर पर रिचार्ज सफल होने की गारंटी नहीं है। असुविधा के लिए क्षमा करें।",
     account: "रिचार्ज के लिए अकाउंट ID, फ़ोन नंबर या ईमेल", remark: "नोट (वैकल्पिक), जैसे Jio प्रीपेड", badAccount: "अकाउंट, फ़ोन नंबर या ईमेल लिखें।", badRemark: "नोट बहुत लंबा है।", dSaved: "सेव हो गया। हम जल्द रिचार्ज करेंगे।",
     name: "पूरा नाम", phone: "फ़ोन नंबर", line1: "मकान नं., गली", line2: "इलाक़ा, लैंडमार्क (वैकल्पिक)", city: "शहर", state: "राज्य", pin: "पिन कोड",
     save: "सेव करें", saving: "सेव हो रहा है…", saved: "सेव हो गया। हम आपका इनाम जल्द भेजेंगे।", locked: "यह इनाम अब बदला नहीं जा सकता।",
@@ -67,15 +69,26 @@ const INPUT = "mt-1 w-full rounded-xl border border-white/20 bg-black/35 px-3 py
 const GOLD = "rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-8 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px] disabled:opacity-60";
 
 /** 线上奖品（会员、话费）：只要一个充值账号和一句可选备注。 */
+/** 话费充值类的奖（名字里带 recharge / top-up / रिचार्ज）：填写页只要手机号 */
+export const isRecharge = (c: { prizeEn: string; prizeHi: string }) => /recharge|top[\s-]?up|रिचार्ज|रीचार्ज/i.test(`${c.prizeEn} ${c.prizeHi}`);
+/** 印度手机号：去掉空格、横线和 +91 / 0 前缀后是 6–9 开头的 10 位数。不对返回空串 */
+export function indianMobile(s: string): string {
+  const d = s.replace(/[\s().-]/g, "").replace(/^(\+?91|0)(?=\d{10}$)/, "");
+  return /^[6-9]\d{9}$/.test(d) ? d : "";
+}
+
 function AccountForm({ claim, tx, hi, onDone }: { claim: FestivalClaim; tx: Tx; hi: boolean; onDone: (saved: boolean) => void }) {
   const ui = useUI();
-  const v = useRef({ account: claim.name ?? "", remark: claim.line1 ?? "" });
+  const phone = isRecharge(claim);
+  // 话费：栏里只填后面 10 位，前面固定 +91；以前存过带 +91 的，回填时去掉
+  const v = useRef({ account: phone ? indianMobile(claim.name ?? "") || (claim.name ?? "") : (claim.name ?? ""), remark: claim.line1 ?? "" });
   const [bad, setBad] = useState<"account" | "remark" | null>(null);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (busy) return;
     const t = (s: string) => s.replace(/\s+/g, " ").trim();
-    const a = t(v.current.account), r = t(v.current.remark);
+    const ten = phone ? indianMobile(v.current.account) : "";
+    const a = phone ? (ten ? `+91${ten}` : "") : t(v.current.account), r = t(v.current.remark);
     const wrong = a.length < 3 || a.length > 120 ? "account" : r.length > 120 ? "remark" : null;
     setBad(wrong);
     if (wrong) return;
@@ -101,12 +114,21 @@ function AccountForm({ claim, tx, hi, onDone }: { claim: FestivalClaim; tx: Tx; 
       </div>
       {(["account", "remark"] as const).map((k) => (
         <label key={k} className="mt-3 block text-xs font-bold text-[#d7c8ff]">
-          {tx[k]}
-          <SafeInput name={k} data-testid={`festival-addr-${k}`} initial={v.current[k]} onText={(s) => { v.current[k] = s; }} autoComplete="off" autoCapitalize="none" aria-invalid={bad === k}
-            className={`${INPUT} ${bad === k ? "border-[#ff6b86]" : ""}`} />
+          {phone && k === "account" ? tx.mobile : tx[k]}
+          {phone && k === "account" ? (
+            <span className={`mt-1 flex items-center rounded-xl border bg-black/35 focus-within:border-[#ffc93c] ${bad === k ? "border-[#ff6b86]" : "border-white/20"}`}>
+              <span data-testid="festival-addr-cc" className="shrink-0 border-r border-white/20 px-3 py-2.5 text-base font-extrabold text-[#ffe58a]">+91</span>
+              <SafeInput name={k} data-testid={`festival-addr-${k}`} initial={v.current[k]} onText={(s) => { v.current[k] = s; }} autoComplete="tel-national" aria-invalid={bad === k}
+                type="tel" inputMode="tel" placeholder="98765 43210" className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base text-white outline-none placeholder:text-white/30" />
+            </span>
+          ) : (
+            <SafeInput name={k} data-testid={`festival-addr-${k}`} initial={v.current[k]} onText={(s) => { v.current[k] = s; }} autoComplete="off" autoCapitalize="none" aria-invalid={bad === k}
+              className={`${INPUT} ${bad === k ? "border-[#ff6b86]" : ""}`} />
+          )}
         </label>
       ))}
-      {bad && <p role="alert" data-testid="festival-addr-error" className="mt-2 text-sm font-bold text-[#ff9db5]">{bad === "account" ? tx.badAccount : tx.badRemark}</p>}
+      {bad && <p role="alert" data-testid="festival-addr-error" className="mt-2 text-sm font-bold text-[#ff9db5]">{bad === "account" ? (phone ? tx.badMobile : tx.badAccount) : tx.badRemark}</p>}
+      {phone && <p data-testid="festival-jio-note" className="mt-2 rounded-xl bg-black/25 px-3 py-2 text-[11px] leading-relaxed text-[#ffe9b0]">ⓘ {tx.jio}</p>}
       <p className="mt-3 text-[11px] leading-relaxed text-[#b9c3e6]">{tx.privacyPre}<Link href="/privacy" target="_blank" className="font-bold underline">{tx.privacy}</Link>{tx.privacyPost}</p>
       <div className="mt-3 text-center">
         <button type="submit" disabled={busy} data-testid="festival-addr-save" className={GOLD}><span className="text-base font-black">{busy ? tx.saving : tx.save}</span></button>

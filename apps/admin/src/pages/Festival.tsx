@@ -43,6 +43,7 @@ interface Festival {
   ipPrizeDays?: number;
   testIds: string[];
   prizes: Prize[];
+  showcase?: Show[];
 }
 interface Sum {
   draws: number;
@@ -73,6 +74,14 @@ const IST = 330 * 60_000;
 export const toIst = (ms: number) => (ms ? new Date(ms + IST).toISOString().slice(0, 16) : '');
 export const fromIst = (s: string) => (s ? Date.parse(`${s}:00.000Z`) - IST : 0);
 /** 概率合计（百分比，两位小数） */
+/** 未砸中展示奖品：砸开后其余五个蛋里显示的东西，只管展示 */
+interface Show {
+  kind: 'sun' | 'gift';
+  nameEn: string;
+  nameHi: string;
+  amount: number;
+}
+
 export const pctTotal = (prizes: { pct: number }[]) =>
   prizes.reduce((n, p) => n + Math.round(p.pct * 100), 0) / 100;
 /** 平均每砸一次发多少阳光 */
@@ -106,6 +115,8 @@ export function FestivalSettings({ conn }: PageProps) {
   const total = pctTotal(f.prizes);
   const prize = (i: number, patch: Partial<Prize>) =>
     setF({ ...f, prizes: f.prizes.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
+  const show = (i: number, patch: Partial<Show>) =>
+    setF({ ...f, showcase: (f.showcase ?? []).map((x, j) => (j === i ? { ...x, ...patch } : x)) });
   const addPrize = () => {
     let n = f.prizes.length + 1;
     while (f.prizes.some((p) => p.id === `p${n}`)) n++;
@@ -531,6 +542,92 @@ export function FestivalSettings({ conn }: PageProps) {
               平均每砸一次发 {fmt(avgSun(f.prizes))} 阳光；每人每天最多约{' '}
               {fmt(avgSun(f.prizes) * f.hammersPerDay)}
             </span>
+          </div>
+          <h3>未砸中展示奖品</h3>
+          <p className="muted small">
+            玩家砸开一个蛋后，其余五个暗色的蛋从这张表里随机挑着显示。只管展示，不影响中奖结果和概率。空着时显示上面奖池里别的奖。请只填玩家真的能中到的奖品，展示中不到的奖品会误导玩家。
+          </p>
+          <div className="table-wrap">
+            <table className="fest-prizes" data-testid="showcase-table">
+              <thead>
+                <tr>
+                  <th>类型</th>
+                  <th>英文名</th>
+                  <th>印地语名（可空）</th>
+                  <th>阳光数量</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {(f.showcase ?? []).map((x, i) => (
+                  <tr key={i}>
+                    <td>
+                      <select
+                        value={x.kind}
+                        onChange={(e) => show(i, { kind: e.target.value as Show['kind'] })}
+                      >
+                        <option value="gift">礼品</option>
+                        <option value="sun">阳光</option>
+                      </select>
+                    </td>
+                    <td>
+                      <input
+                        value={x.nameEn}
+                        maxLength={40}
+                        placeholder={x.kind === 'sun' ? '可空' : 'Amazon Prime (1 Month)'}
+                        onChange={(e) => show(i, { nameEn: e.target.value })}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        value={x.nameHi}
+                        maxLength={40}
+                        onChange={(e) => show(i, { nameHi: e.target.value })}
+                      />
+                    </td>
+                    <td>
+                      {x.kind === 'sun' ? (
+                        <input
+                          inputMode="numeric"
+                          value={fmt(x.amount)}
+                          onChange={(e) => show(i, { amount: num(e.target.value) })}
+                        />
+                      ) : (
+                        <span className="muted">不用填</span>
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setF({ ...f, showcase: (f.showcase ?? []).filter((_, j) => j !== i) })
+                        }
+                      >
+                        删除
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="row">
+            <button
+              type="button"
+              data-testid="showcase-add"
+              disabled={(f.showcase ?? []).length >= 20}
+              onClick={() =>
+                setF({
+                  ...f,
+                  showcase: [
+                    ...(f.showcase ?? []),
+                    { kind: 'gift', nameEn: '', nameHi: '', amount: 0 },
+                  ],
+                })
+              }
+            >
+              加一个展示奖品
+            </button>
           </div>
           <BitrefillCatalog
             conn={conn}
