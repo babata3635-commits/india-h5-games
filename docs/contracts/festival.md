@@ -7,22 +7,23 @@
 
 ## 规则（settings key `festival`，后台「节日活动」页）
 
-| 参数              | 默认       | 说明                                                                                                                                                    |
-| ----------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`         | false      | 总开关                                                                                                                                                  |
-| `eventId`         | `egg-1`    | 这一期的编号。换编号后次数、库存、记录都从头算                                                                                                          |
-| `startAt/endAt`   | 0          | 起止时间（毫秒，**服务器时间**；后台按印度时间填）。0 = 不限                                                                                            |
-| `playsPerHammer`  | 3          | 每玩完几局得一把锤子                                                                                                                                    |
-| `videosPerHammer` | 5          | 每看完几条任务大厅的视频得一把锤子。0 = 看视频不给                                                                                                      |
-| `freeHammers`     | 0          | 每天白送几把                                                                                                                                            |
-| `hammersPerDay`   | 3          | 每人每天最多砸几次（印度时间 0 点重置）                                                                                                                 |
-| `registeredOnly`  | true       | 只有注册账号能砸                                                                                                                                        |
-| `oneDevice`       | true       | 同一台设备每天只有一个账号能砸（比对 `user_marks` 的设备摘要，最近 30 天）                                                                              |
-| `dailyBudget`     | 20,000,000 | 全站每天最多发多少阳光。超了以后只出保底奖。0 = 不限                                                                                                    |
-| `prizesPerDay`    | 1          | 每人每天最多中几个实物/线上奖品（加起来算）。中满后当天只出保底阳光；阳光奖不限。0 = 不限                                                               |
-| `ipPrizesPerDay`  | 5          | 同一个 IP（IPv6 按 /64）每天最多中几个实物/线上奖品，换账号也算。超了只出保底阳光。0 = 不限。记号存在 user_marks（kind=ip，值带 fz: 前缀，HMAC 后的值） |
-| `testIds`         | []         | 测试账号（玩家 ID）。活动关着、没到时间也能看到入口并真的砸                                                                                             |
-| `prizes`          | 5 档       | `{ id, nameEn, nameHi, kind: "sun", amount, pct, stock, big }`，1–12 个                                                                                 |
+| 参数              | 默认       | 说明                                                                                                                                                  |
+| ----------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`         | false      | 总开关                                                                                                                                                |
+| `eventId`         | `egg-1`    | 这一期的编号。换编号后次数、库存、记录都从头算                                                                                                        |
+| `startAt/endAt`   | 0          | 起止时间（毫秒，**服务器时间**；后台按印度时间填）。0 = 不限                                                                                          |
+| `playsPerHammer`  | 3          | 每玩完几局得一把锤子                                                                                                                                  |
+| `videosPerHammer` | 5          | 每看完几条任务大厅的视频得一把锤子。0 = 看视频不给                                                                                                    |
+| `freeHammers`     | 0          | 每天白送几把                                                                                                                                          |
+| `hammersPerDay`   | 3          | 每人每天最多砸几次（印度时间 0 点重置）                                                                                                               |
+| `registeredOnly`  | true       | 只有注册账号能砸                                                                                                                                      |
+| `oneDevice`       | true       | 同一台设备每天只有一个账号能砸（比对 `user_marks` 的设备摘要，最近 30 天）                                                                            |
+| `dailyBudget`     | 20,000,000 | 全站每天最多发多少阳光。超了以后只出保底奖。0 = 不限                                                                                                  |
+| `prizesPerDay`    | 1          | 每人每天最多中几个实物/线上奖品（加起来算）。中满后当天只出保底阳光；阳光奖不限。0 = 不限                                                             |
+| `ipPrizes`        | 2          | 同一个 IP（IPv6 按 /64）最多中几个实物/线上奖品，换账号也算。中满后只出保底阳光。0 = 不限。记号存在 user_marks（kind=ip，值带 fz: 前缀，HMAC 后的值） |
+| `ipPrizeDays`     | 2          | 这个 IP 最后一次中奖品后过几天，计数清零重新算                                                                                                        |
+| `testIds`         | []         | 测试账号（玩家 ID）。活动关着、没到时间也能看到入口并真的砸                                                                                           |
+| `prizes`          | 5 档       | `{ id, nameEn, nameHi, kind: "sun", amount, pct, stock, big }`，1–12 个                                                                               |
 
 保存时服务端校验，不通过整份不保存：概率 `pct`（最多两位小数）加起来必须正好 100；奖品编号不重复；至少一个奖 `stock = 0`（不限量）。
 
@@ -130,3 +131,22 @@
 - **首局给锤子**：新设置 `firstPlayHammer`（默认 `true`）。开着时当天玩完第 1 局给 1 把，之后每 `playsPerHammer` 局再给 1 把（`playsPerHammer = 2` 就是第 1、3、5 局）；`playsPerHammer` 的默认值改成 2。`GET /v1/festival` 多返回 `firstPlayHammer`。
 
 - 「我的奖品」每行右边有小按钮：没兑换是金色 Claim（配了兑奖链接就跳链接，没配就开站内表单）；填过资料等后台处理显示 Under review；后台标记已发放后变灰色 ✓ Claimed，点不了。点链接不算兑换完成，只认后台的「标记已发放」。
+
+## 12-27 补充：六个金蛋
+
+- 弹窗里摆六个金蛋，玩家挑一个砸。中什么奖仍由服务器定；揭晓时砸的那个亮着放真正中的奖，其余五个暗色放奖池里别的奖（大奖、实物在前，不够六种就循环），只是展示。
+- 揭晓 1.5 秒后再弹恭喜贺卡。弹窗里不再有「奖品和概率」列表。
+
+## 12-27 补充：砸蛋次数怎么得
+
+用户定的规则（都能在后台改）：
+
+| 来源                                                                                                                         | 设置项                                   | 默认  |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----- |
+| 玩游戏：每 `playsPerHammer` 局 1 把（一局至少 `economy.minPlaySec` 秒），每天最多 `playHammersPerDay` 把（含首局先给的那把） | `playHammersPerDay`                      | 5     |
+| 看视频：每看 `videosPerHammer` 条 1 把，每天最多 `videoHammersPerDay` 把                                                     | `videosPerHammer` / `videoHammersPerDay` | 1 / 3 |
+| 转发：每天第一次给 `shareHammers` 把                                                                                         | `shareHammers`                           | 2     |
+
+- 各来源加起来仍受 `hammersPerDay`（默认 10）限制。上限填 0 = 不限；`shareHammers` 填 0 = 转发不给。
+- `POST /v1/festival/share`：玩家点了转发（弹窗里的 Share 按钮，或游戏分享面板里任一按钮）。转没转出去验证不了，只认点击。每天记一次，记号存 user_marks（kind=dev，值 `fz-share:<期>:<天>:<账号>`）。返回和 `GET /v1/festival` 一样。
+- `GET /v1/festival` 多了 `playHammersPerDay`、`videoHammersPerDay`、`minPlaySec`、`shareHammers`、`shared`、`canShare`；某一项到上限后对应的 `playsToNext` / `videosToNext` 为 0。

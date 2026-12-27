@@ -176,6 +176,12 @@ export interface FestivalSettings {
   firstPlayHammer: boolean;
   /** 每看完几条任务大厅的视频得一把锤子。0 = 看视频不给 */
   videosPerHammer: number;
+  /** 每天靠玩游戏最多得几把（含首局先给的那把）。0 = 不限 */
+  playHammersPerDay: number;
+  /** 每天靠看视频最多得几把。0 = 不限 */
+  videoHammersPerDay: number;
+  /** 每天转发一次给几把。0 = 转发不给 */
+  shareHammers: number;
   /** 每天白送几把（不用玩） */
   freeHammers: number;
   /** 每人每天最多砸几次 */
@@ -187,8 +193,10 @@ export interface FestivalSettings {
   dailyBudget: number;
   /** 每人每天最多中几个实物/线上奖品（加起来算）。中满后当天只出保底阳光。阳光奖不受限。0 = 不限 */
   prizesPerDay: number;
-  /** 同一个 IP（IPv6 按 /64）每天最多中几个实物/线上奖品，不管换几个账号。超了只出保底阳光。0 = 不限 */
-  ipPrizesPerDay: number;
+  /** 同一个 IP（IPv6 按 /64）最多中几个实物/线上奖品，不管换几个账号。中满后只出保底阳光，直到重置。0 = 不限 */
+  ipPrizes: number;
+  /** 同一个 IP 最后一次中奖品后，过几天把上面的计数清零 */
+  ipPrizeDays: number;
   /** 测试账号（玩家 ID）：活动关着、没到时间也能看到入口并真的砸 */
   testIds: string[];
   prizes: FestivalPrize[];
@@ -488,15 +496,20 @@ export const DEFAULTS = {
     endAt: 0,
     playsPerHammer: 2,
     firstPlayHammer: true,
-    videosPerHammer: 5,
+    // 12-27 用户定：玩 2 局 1 把每天 5 把、看 1 条视频 1 把每天 3 把、转发给 2 把
+    videosPerHammer: 1,
+    playHammersPerDay: 5,
+    videoHammersPerDay: 3,
+    shareHammers: 2,
     freeHammers: 0,
-    hammersPerDay: 3,
+    hammersPerDay: 10,
     // 12-26 用户定：游客不注册也能砸（留住投流进来的人），大奖发放时人工审核
     registeredOnly: false,
     oneDevice: true,
     dailyBudget: 20_000_000,
     prizesPerDay: 1,
-    ipPrizesPerDay: 5,
+    ipPrizes: 2,
+    ipPrizeDays: 2,
     testIds: [],
     prizes: [
       {
@@ -876,13 +889,17 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       playsPerHammer: intIn(o.playsPerHammer, 'playsPerHammer', 1, 100),
       firstPlayHammer: boolOf(o.firstPlayHammer ?? true, 'firstPlayHammer'),
       videosPerHammer: intIn(o.videosPerHammer, 'videosPerHammer', 0, 500),
+      playHammersPerDay: intIn(o.playHammersPerDay ?? 5, 'playHammersPerDay', 0, 100),
+      videoHammersPerDay: intIn(o.videoHammersPerDay ?? 3, 'videoHammersPerDay', 0, 100),
+      shareHammers: intIn(o.shareHammers ?? 2, 'shareHammers', 0, 20),
       freeHammers: intIn(o.freeHammers, 'freeHammers', 0, 100),
       hammersPerDay: intIn(o.hammersPerDay, 'hammersPerDay', 1, 100),
       registeredOnly: boolOf(o.registeredOnly, 'registeredOnly'),
       oneDevice: boolOf(o.oneDevice, 'oneDevice'),
       dailyBudget: intIn(o.dailyBudget, 'dailyBudget', 0, 100_000_000_000),
       prizesPerDay: intIn(o.prizesPerDay ?? 1, 'prizesPerDay', 0, 100),
-      ipPrizesPerDay: intIn(o.ipPrizesPerDay ?? 5, 'ipPrizesPerDay', 0, 1000),
+      ipPrizes: intIn(o.ipPrizes ?? 2, 'ipPrizes', 0, 1000),
+      ipPrizeDays: intIn(o.ipPrizeDays ?? 2, 'ipPrizeDays', 1, 60),
       testIds: [...new Set(ids.map(String))],
       prizes: parsePrizes(o.prizes),
     };

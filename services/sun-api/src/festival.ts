@@ -93,7 +93,13 @@ interface Counts {
   plays: number;
   videos: number;
   drawn: number;
+  /** 今天转发过没有 */
+  shared: boolean;
 }
+
+/** 今天转发过的记号：存在 user_marks（kind=dev），值带账号，和设备标记、别人的记号都对不上 */
+const shareMark = (s: FestivalSettings, userId: string, day: number) =>
+  `fz-share:${s.eventId}:${day}:${userId}`;
 
 async function countsToday(
   env: Env,
@@ -105,7 +111,7 @@ async function countsToday(
   const exempt = eco.feeExempt.flatMap((g) => [g, `${g}-max`]);
   const marks = exempt.map(() => '?').join(',');
   const since = Math.max(day.start, s.startAt || 0);
-  const [p, d, v] = await env.DB.batch<{ n: number }>([
+  const [p, d, v, sh] = await env.DB.batch<{ n: number }>([
     env.DB.prepare(
       `SELECT COUNT(*) AS n FROM plays
        WHERE user_id = ? AND ended_at >= ? AND refunded_at IS NULL AND party = 0
@@ -119,8 +125,12 @@ async function countsToday(
       `SELECT COUNT(*) AS n FROM ledger
        WHERE user_id = ? AND type = 'bonus' AND note = 'task-video' AND created_at >= ?`,
     ).bind(userId, since),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM user_marks WHERE user_id = ? AND kind = 'dev' AND value = ?`,
+    ).bind(userId, shareMark(s, userId, day.day)),
   ]);
   return {
+    shared: s.shareHammers > 0 && (sh?.results[0]?.n ?? 0) > 0,
     plays: p?.results[0]?.n ?? 0,
     drawn: d?.results[0]?.n ?? 0,
     videos: s.videosPerHammer > 0 ? (v?.results[0]?.n ?? 0) : 0,
@@ -142,12 +152,19 @@ const playsToNext = (s: FestivalSettings, plays: number) =>
       : s.playsPerHammer - ((plays - 1) % s.playsPerHammer)
     : s.playsPerHammer - (plays % s.playsPerHammer);
 
+const capped = (n: number, cap: number) => (cap > 0 ? Math.min(n, cap) : n);
+/** 今天靠玩游戏、看视频各挣了几把（各有每天上限） */
+const fromPlays = (s: FestivalSettings, c: Counts) =>
+  capped(playHammers(s, c.plays), s.playHammersPerDay);
+const fromVideos = (s: FestivalSettings, c: Counts) =>
+  s.videosPerHammer > 0
+    ? capped(Math.floor(c.videos / s.videosPerHammer), s.videoHammersPerDay)
+    : 0;
+
 const earnedOf = (s: FestivalSettings, c: Counts) =>
   Math.min(
     s.hammersPerDay,
-    s.freeHammers +
-      playHammers(s, c.plays) +
-      (s.videosPerHammer > 0 ? Math.floor(c.videos / s.videosPerHammer) : 0),
+    s.freeHammers + fromPlays(s, c) + fromVideos(s, c) + (c.shared ? s.shareHammers : 0),
   );
 
 /** GET /v1/festival：活动内容、奖池和概率、我今天的锤子。 */
@@ -172,9 +189,14 @@ export async function festivalState(env: Env, userId: string, now: number) {
   const earned = earnedOf(s, c);
   const allowed = !!u.registered || !s.registeredOnly;
   const full = earned >= s.hammersPerDay;
-  const toNext = full ? 0 : playsToNext(s, c.plays);
+  const playFull = s.playHammersPerDay > 0 && fromPlays(s, c) >= s.playHammersPerDay;
+  const videoFull = s.videoHammersPerDay > 0 && fromVideos(s, c) >= s.videoHammersPerDay;
+  const toNext = full || playFull ? 0 : playsToNext(s, c.plays);
   const videosToNext =
-    full || s.videosPerHammer <= 0 ? 0 : s.videosPerHammer - (c.videos % s.videosPerHammer);
+    full || videoFull || s.videosPerHammer <= 0
+      ? 0
+      : s.videosPerHammer - (c.videos % s.videosPerHammer);
+  const eco = await getSetting(db, 'economy');
   return {
     active: true as const,
     test,
@@ -195,12 +217,38 @@ export async function festivalState(env: Env, userId: string, now: number) {
     /** 每看几条视频得一把（0 = 看视频不给）；再看几条得下一把 */
     videosPerHammer: s.videosPerHammer,
     videosToNext,
+    /** 每天靠玩游戏、看视频各最多几把（0 = 不限）；一局至少玩几秒才算 */
+    playHammersPerDay: s.playHammersPerDay,
+    videoHammersPerDay: s.videoHammersPerDay,
+    minPlaySec: eco.minPlaySec,
+    /** 转发一次给几把（0 = 不给）；今天转发过没有；现在转发还能不能多拿 */
+    shareHammers: s.shareHammers,
+    shared: c.shared,
+    canShare: allowed && s.shareHammers > 0 && !c.shared && !full,
     nextAt: d.next,
     /** 我中的实物奖里还没填收货信息的有几个（入口红点、弹窗提醒用） */
     pendingClaims: await pendingClaims(db, userId),
     openClaims: await openClaims(db, userId),
     prizes: publicPrizes(s),
   };
+}
+
+/** POST /v1/festival/share：玩家点了转发。每天记一次，给 shareHammers 把锤子。转没转出去验证不了，只认点击。 */
+export async function festivalShare(env: Env, userId: string, now: number) {
+  const db = env.DB;
+  const s = await getSetting(db, 'festival');
+  if (phaseOf(s, now) !== 'live' && !(await isTester(db, s, userId)))
+    throw new ApiError('FORBIDDEN', 'the event is not running');
+  const u = await getEco(db, userId);
+  if (u.status !== 'active') throw new ApiError('FORBIDDEN', 'account is not active');
+  if (s.shareHammers > 0 && (u.registered || !s.registeredOnly))
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO user_marks (user_id, kind, value, seen_at) VALUES (?1, 'dev', ?2, ?3)`,
+      )
+      .bind(userId, shareMark(s, userId, dayOf(env, now).day), now)
+      .run();
+  return festivalState(env, userId, now);
 }
 
 /** 同一台设备今天有没有别的账号砸过 */
@@ -224,14 +272,26 @@ async function deviceUsed(
 }
 
 /**
- * 同一个 IP 当天中奖品的记号前缀。festival_draws 没有 IP 列，不想为此改表，
+ * 同一个 IP 中奖品的记号前缀。festival_draws 没有 IP 列，不想为此改表，
  * 所以每中一个实物/线上奖品，往 user_marks 记一条 kind='ip'、值 = 这个前缀 + 砸蛋编号（HMAC 后的值，不存原文）。
  * 值带 fz: 前缀且每条都不同，不会和普通 IP 标记（邀请防刷用）对上。
  */
-async function ipTagOf(env: Env, s: FestivalSettings, day: number, ip: string) {
+async function ipTagOf(env: Env, s: FestivalSettings, ip: string) {
   if (!ip || ip === 'unknown') return '';
-  const h = await hmacHex(env.KEY_PEPPER, `fz-ip|${s.eventId}|${day}|${networkOf(ip)}`);
+  const h = await hmacHex(env.KEY_PEPPER, `fz-ip|${s.eventId}|${networkOf(ip)}`);
   return `fz:${h.slice(0, 40)}:`;
+}
+
+/** 这个 IP 最后一次中奖品已经过了 ipPrizeDays 天：把它的记号清掉，重新从 0 算。 */
+async function resetIpMarks(db: D1Database, s: FestivalSettings, ipTag: string, now: number) {
+  if (!ipTag) return;
+  await db
+    .prepare(
+      `DELETE FROM user_marks WHERE kind = 'ip' AND value >= ?1 AND value < ?1 || '~'
+         AND NOT EXISTS (SELECT 1 FROM user_marks WHERE kind = 'ip' AND value >= ?1 AND value < ?1 || '~' AND seen_at > ?2)`,
+    )
+    .bind(ipTag, now - s.ipPrizeDays * 86_400_000)
+    .run();
 }
 
 /** 写一次砸蛋。返回 false = 没写进去（这个次数被并发占了，或库存/预算在这一瞬间用完了）。 */
@@ -280,8 +340,8 @@ async function writeDraw(
         ref,
         // 实物、线上奖品：每人每天最多中几个。阳光奖不限
         guard && prize.kind !== 'sun' ? s.prizesPerDay : 0,
-        // 同一个 IP 每天最多中几个奖品
-        guard && prize.kind !== 'sun' && ipTag ? s.ipPrizesPerDay : 0,
+        // 同一个 IP 最多中几个奖品（过期的记号在砸之前已经清掉）
+        guard && prize.kind !== 'sun' && ipTag ? s.ipPrizes : 0,
         ipTag,
       ),
     ...(prize.kind !== 'sun'
@@ -343,14 +403,15 @@ export async function festivalDraw(env: Env, userId: string, now: number, ip = '
   if (s.oneDevice && c.drawn === 0 && (await deviceUsed(db, s, userId, d.day, now)))
     return { ok: false as const, reason: 'device' };
 
-  const ipTag = await ipTagOf(env, s, d.day, ip);
+  const ipTag = s.ipPrizes > 0 ? await ipTagOf(env, s, ip) : '';
+  await resetIpMarks(db, s, ipTag, now);
   const rolled = pickPrize(s.prizes, random01());
   const fallback = fallbackPrize(s);
   const seq = c.drawn + 1;
   let prize = rolled;
   let done = await writeDraw(db, s, userId, d.day, seq, prize, null, true, now, ipTag);
   if (done === null && rolled.id !== fallback.id) {
-    // 没货、超预算，或这个人/这个 IP 今天的奖品次数满了：换保底奖再写一次。次数已被并发占掉时这次也写不进去
+    // 没货、超预算，或这个人今天、这个 IP 这几天的奖品次数满了：换保底奖再写一次。次数已被并发占掉时这次也写不进去
     prize = fallback;
     done = await writeDraw(db, s, userId, d.day, seq, prize, rolled.id, false, now, ipTag);
   } else if (done === null) {
