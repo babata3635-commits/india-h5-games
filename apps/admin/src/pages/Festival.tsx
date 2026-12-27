@@ -16,6 +16,9 @@ interface Prize {
   big: boolean;
   /** 兑奖链接（可空，https://）：中奖贺卡上的「领奖」按钮打开它 */
   claimUrl?: string;
+  /** 线上奖品用 Bitrefill 发放时的商品 id 和面额（package_id），只在后台用 */
+  bitrefillProduct?: string;
+  bitrefillPackage?: string;
 }
 interface Festival {
   enabled: boolean;
@@ -346,7 +349,7 @@ export function FestivalSettings({ conn }: PageProps) {
                   <th>库存</th>
                   <th>已出</th>
                   <th>大奖</th>
-                  <th>兑奖链接（可空）</th>
+                  <th>兑奖链接（可空）/ Bitrefill</th>
                   <th />
                 </tr>
               </thead>
@@ -446,6 +449,26 @@ export function FestivalSettings({ conn }: PageProps) {
                         maxLength={300}
                         onChange={(e) => prize(i, { claimUrl: e.target.value.trim() })}
                       />
+                      {p.kind === 'digital' && (
+                        <div className="fest-bitrefill-cfg">
+                          <input
+                            size={18}
+                            placeholder="Bitrefill 商品 id"
+                            title="Bitrefill 商品 id，例如 jio-india（可在下面「Bitrefill 商品」里搜索后一键填入）"
+                            value={p.bitrefillProduct ?? ''}
+                            maxLength={120}
+                            onChange={(e) => prize(i, { bitrefillProduct: e.target.value.trim() })}
+                          />
+                          <input
+                            size={18}
+                            placeholder="面额 package_id"
+                            title="固定面额填 package_id（例如 jio-india<&>199），任意面额的商品填数字"
+                            value={p.bitrefillPackage ?? ''}
+                            maxLength={120}
+                            onChange={(e) => prize(i, { bitrefillPackage: e.target.value.trim() })}
+                          />
+                        </div>
+                      )}
                     </td>
                     <td>
                       <button
@@ -473,6 +496,13 @@ export function FestivalSettings({ conn }: PageProps) {
               {fmt(avgSun(f.prizes) * f.hammersPerDay)}
             </span>
           </div>
+          <BitrefillCatalog
+            conn={conn}
+            prizes={f.prizes}
+            onPick={(i, productId, pkg) =>
+              prize(i, { bitrefillProduct: productId, bitrefillPackage: pkg })
+            }
+          />
           <div className="row">
             <button className="primary" disabled={total !== 100}>
               保存节日活动
@@ -556,6 +586,37 @@ interface Claim {
   note: string | null;
   at: number;
   submittedAt: number | null;
+  /** 线上奖品：奖品设置里配的 Bitrefill 商品，和已经下过的订单 */
+  bitrefillProduct?: string;
+  bitrefillPackage?: string;
+  bitrefill?: BitrefillOrder | null;
+}
+interface BitrefillOrder {
+  status: 'creating' | 'unknown' | 'paid' | 'delivered' | 'failed';
+  productId: string;
+  package: string;
+  price: string | null;
+  error: string | null;
+  updatedAt: number;
+}
+const BR_STATUS: Record<BitrefillOrder['status'], string> = {
+  creating: '正在下单',
+  unknown: '不确定是否成功，请去 Bitrefill 后台核对',
+  paid: '已付款，等到账',
+  delivered: '已到账',
+  failed: '失败 / 已退款',
+};
+interface Quote {
+  product: { id: string; name: string; country: string; currency: string; inStock: boolean };
+  package: string;
+  found: boolean;
+  value: string;
+  price: number | null;
+  needsPhone: boolean;
+  phone: string;
+  account: string;
+  existing: string | null;
+  balance: { configured: boolean; balance?: number | string | null; currency?: string } | null;
 }
 const CLAIM_STATUS = {
   pending: '等玩家填信息',
@@ -569,7 +630,7 @@ export const addressLine = (c: Pick<Claim, 'line1' | 'line2' | 'city' | 'state' 
 /** 实物发放：玩家中了实物奖并填了收货信息后出现在这里。 */
 function Claims({ conn }: PageProps) {
   const [status, setStatus] = useState<'' | Claim['status']>('submitted');
-  const load = useLoad<{ items: Claim[]; counts: Record<string, number> }>(
+  const load = useLoad<{ items: Claim[]; counts: Record<string, number>; bitrefill?: boolean }>(
     conn,
     `/admin/festival/claims${status ? `?status=${status}` : ''}`,
   );
@@ -585,6 +646,90 @@ function Claims({ conn }: PageProps) {
       return;
     try {
       await api(conn, 'PUT', `/admin/festival/claims/${c.id}`, { status: next, ...field(c) });
+      void load.reload();
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  };
+  const [busy, setBusy] = useState('');
+  /** 用 Bitrefill 发放：先报价（不花钱），确认后从 Bitrefill 余额扣钱下单 */
+  const sendBitrefill = async (c: Claim) => {
+    setMsg('');
+    setBusy(c.id);
+    try {
+      const q = await api<Quote>(
+        conn,
+        'POST',
+        `/admin/festival/claims/${c.id}/bitrefill/quote`,
+        {},
+      );
+      if (!q.found) {
+        setMsg(
+          `Bitrefill 的 ${q.product.id} 没有面额 ${q.package}，请在奖品表里改成目录里有的面额`,
+        );
+        return;
+      }
+      let phone = q.phone;
+      if (q.needsPhone) {
+        const v = window.prompt(
+          `话费充值要国际格式手机号（玩家填的账号：${q.account}）。确认或修改：`,
+          phone || q.account,
+        );
+        if (v === null) return;
+        phone = v.trim();
+      }
+      const bal = q.balance?.configured
+        ? `\nBitrefill 余额：${q.balance.balance ?? '?'} ${q.balance.currency ?? ''}`
+        : '';
+      const ok = window.confirm(
+        `用 Bitrefill 给玩家 ${c.playerId ?? ''} 发「${c.prizeEn}」？\n\n` +
+          `商品：${q.product.name}（${q.product.id}）\n面额：${q.value} ${q.product.currency}\n` +
+          `价格：${q.price ?? '?'}（从 Bitrefill 余额扣，真钱，不能撤销）\n` +
+          (q.needsPhone ? `充值号码：${phone}\n` : `兑换码到账后会自动显示给玩家\n`) +
+          bal,
+      );
+      if (!ok) return;
+      const r = await api<{ status: string; delivered: boolean }>(
+        conn,
+        'POST',
+        `/admin/festival/claims/${c.id}/bitrefill`,
+        { confirm: true, phone },
+      );
+      setMsg(r.delivered ? '已到账，已自动标记已发放' : '已下单，等到账后点「查到账」');
+      void load.reload();
+    } catch (e) {
+      setMsg((e as Error).message);
+      void load.reload();
+    } finally {
+      setBusy('');
+    }
+  };
+  const refreshBitrefill = async (c: Claim) => {
+    setMsg('');
+    setBusy(c.id);
+    try {
+      const r = await api<{ delivered: boolean; status: string }>(
+        conn,
+        'POST',
+        `/admin/festival/claims/${c.id}/bitrefill/refresh`,
+      );
+      setMsg(r.delivered ? '已到账，已自动标记已发放' : `还没到账（${r.status}）`);
+      void load.reload();
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy('');
+    }
+  };
+  const clearBitrefill = async (c: Claim) => {
+    if (
+      !window.confirm(
+        '只有在 Bitrefill 后台确认这笔没有扣钱（或已退款）时才清掉。清掉后可以重新下单。确定？',
+      )
+    )
+      return;
+    try {
+      await api(conn, 'DELETE', `/admin/festival/claims/${c.id}/bitrefill`);
       void load.reload();
     } catch (e) {
       setMsg((e as Error).message);
@@ -629,8 +774,9 @@ function Claims({ conn }: PageProps) {
       <p className="muted small">
         中奖记录绑定玩家账号，不能转给别人。玩家联系客服时报玩家 ID，在这里就能核对。
         「拒绝」时请在备注里写原因，玩家在活动页能看到备注和快递单号。线上奖品如果发的是兑换码，
-        把兑换码填在「快递单号 /
-        兑换码」里再标记已发放，玩家就能看到。收货信息和充值账号只有这里能看到，玩家注销账号后会被清空。
+        把兑换码填在「快递单号 / 兑换码」里再标记已发放，玩家就能看到。奖品表里配了 Bitrefill
+        商品的线上奖品，可以点「用 Bitrefill 发放」从 Bitrefill
+        余额直接下单（真钱，下单前会显示价格让你确认），到账后兑换码自动填好并标记已发放。收货信息和充值账号只有这里能看到，玩家注销账号后会被清空。
       </p>
       <div className="row">
         {(['submitted', 'pending', 'shipped', 'rejected', ''] as const).map((k) => (
@@ -683,7 +829,26 @@ function Claims({ conn }: PageProps) {
                     {c.prizeEn}
                     <div className="muted small">{c.kind === 'digital' ? '线上奖品' : '实物'}</div>
                   </td>
-                  <td>{CLAIM_STATUS[c.status]}</td>
+                  <td>
+                    {CLAIM_STATUS[c.status]}
+                    {c.bitrefill && (
+                      <div
+                        className={
+                          c.bitrefill.status === 'delivered'
+                            ? 'ok small'
+                            : c.bitrefill.status === 'paid'
+                              ? 'muted small'
+                              : 'error small'
+                        }
+                      >
+                        Bitrefill：{BR_STATUS[c.bitrefill.status] ?? c.bitrefill.status}
+                        {c.bitrefill.price ? ` · ${c.bitrefill.price}` : ''}
+                        {c.bitrefill.error ? (
+                          <div className="muted small">{c.bitrefill.error}</div>
+                        ) : null}
+                      </div>
+                    )}
+                  </td>
                   <td className="clip">
                     {c.name && c.kind === 'digital' ? (
                       <>
@@ -720,6 +885,38 @@ function Claims({ conn }: PageProps) {
                     />
                   </td>
                   <td>
+                    {c.kind === 'digital' &&
+                      load.data?.bitrefill &&
+                      c.status === 'submitted' &&
+                      !c.bitrefill && (
+                        <button
+                          type="button"
+                          disabled={busy === c.id || !c.bitrefillProduct}
+                          title={
+                            c.bitrefillProduct
+                              ? `${c.bitrefillProduct} · ${c.bitrefillPackage ?? ''}`
+                              : '先在奖品表里给这个奖填 Bitrefill 商品和面额'
+                          }
+                          onClick={() => void sendBitrefill(c)}
+                        >
+                          用 Bitrefill 发放
+                        </button>
+                      )}
+                    {c.bitrefill?.status === 'paid' && (
+                      <button
+                        type="button"
+                        disabled={busy === c.id}
+                        onClick={() => void refreshBitrefill(c)}
+                      >
+                        查到账
+                      </button>
+                    )}
+                    {c.bitrefill &&
+                      ['unknown', 'failed', 'creating'].includes(c.bitrefill.status) && (
+                        <button type="button" onClick={() => void clearBitrefill(c)}>
+                          清掉订单记录
+                        </button>
+                      )}{' '}
                     {c.status !== 'shipped' && (
                       <button
                         type="button"
@@ -747,5 +944,171 @@ function Claims({ conn }: PageProps) {
         </div>
       )}
     </section>
+  );
+}
+
+interface BrProduct {
+  id: string;
+  name: string;
+  country: string;
+  currency: string;
+  recipientType: string;
+  inStock: boolean;
+  packages: { id: string; value: string; price: number | null }[];
+  range: { min: number; max: number; step: number } | null;
+}
+
+/** Bitrefill 商品目录：搜索（默认印度），点面额填到某个线上奖品上，再保存节日活动。 */
+function BitrefillCatalog({
+  conn,
+  prizes,
+  onPick,
+}: PageProps & {
+  prizes: Prize[];
+  onPick: (index: number, productId: string, pkg: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const status = useLoad<{
+    configured: boolean;
+    balance?: number | string | null;
+    currency?: string;
+  }>(conn, open ? '/admin/bitrefill/status' : null);
+  const [q, setQ] = useState('');
+  const [country, setCountry] = useState('IN');
+  const [res, setRes] = useState<{ items: BrProduct[]; total: number | null } | null>(null);
+  const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(false);
+  const digital = prizes.map((p, i) => ({ p, i })).filter((x) => x.p.kind === 'digital');
+  const [target, setTarget] = useState(-1);
+  const to = target >= 0 ? target : (digital[0]?.i ?? -1);
+  const search = async () => {
+    setErr('');
+    setLoading(true);
+    try {
+      const qs = new URLSearchParams({ country });
+      if (q.trim()) qs.set('q', q.trim());
+      setRes(await api(conn, 'GET', `/admin/bitrefill/products?${qs}`));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  };
+  return (
+    <details
+      className="fest-bitrefill"
+      onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
+    >
+      <summary>Bitrefill 商品（给线上奖品挑话费 / 礼品卡）</summary>
+      <Status {...status} />
+      {status.data && !status.data.configured && (
+        <p className="error small">
+          服务端还没配置 BITREFILL_API_KEY。在 Cloudflare 的 sun-api → 设置 →
+          变量和机密里加一个「机密」类型的 BITREFILL_API_KEY 后才能用。
+        </p>
+      )}
+      {status.data?.configured && (
+        <p className="muted small">
+          Bitrefill 账户余额：{String(status.data.balance ?? '?')} {status.data.currency ?? ''}
+          。下单从这个余额扣钱，余额不够会下单失败（不会扣钱）。
+        </p>
+      )}
+      {status.data?.configured && (
+        <>
+          <div className="row">
+            <input
+              placeholder="搜索，例如 jio、airtel、amazon、netflix"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void search();
+                }
+              }}
+            />
+            <label>
+              国家{' '}
+              <input
+                size={3}
+                maxLength={2}
+                value={country}
+                onChange={(e) => setCountry(e.target.value.toUpperCase())}
+              />
+            </label>
+            <button type="button" onClick={() => void search()} disabled={loading}>
+              {loading ? '搜索中…' : '搜索'}
+            </button>
+            <label>
+              填到奖品{' '}
+              <select value={to} onChange={(e) => setTarget(Number(e.target.value))}>
+                {!digital.length && <option value={-1}>（先在上表加一个「线上奖品」）</option>}
+                {digital.map(({ p, i }) => (
+                  <option key={i} value={i}>
+                    {p.id} · {p.nameEn || '未命名'}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {err && <p className="error">{err}</p>}
+          {res && !res.items.length && <p className="muted">没有找到。</p>}
+          {!!res?.items.length && (
+            <div className="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>商品</th>
+                    <th>商品 id</th>
+                    <th>面额（点一下填到奖品）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {res.items.map((p) => (
+                    <tr key={p.id}>
+                      <td>
+                        {p.name}
+                        <div className="muted small">
+                          {p.country} · {p.currency}
+                          {/phone/i.test(p.recipientType) ? ' · 话费充值（要手机号）' : ''}
+                          {p.inStock ? '' : ' · 缺货'}
+                        </div>
+                      </td>
+                      <td>
+                        <code>{p.id}</code>
+                      </td>
+                      <td>
+                        {p.packages.map((k) => (
+                          <button
+                            key={k.id}
+                            type="button"
+                            className="chip"
+                            disabled={to < 0}
+                            title={`package_id: ${k.id}`}
+                            onClick={() => onPick(to, p.id, k.id)}
+                          >
+                            {k.value} {p.currency}
+                            {k.price !== null ? ` ≈ ${k.price}` : ''}
+                          </button>
+                        ))}
+                        {p.range && (
+                          <span className="muted small">
+                            {' '}
+                            任意面额 {p.range.min}–{p.range.max}（在奖品表的面额里直接填数字）
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="muted small">
+            点面额后记得点下面的「保存节日活动」。价格是 Bitrefill 账户货币的成本价，以下单时为准。
+          </p>
+        </>
+      )}
+    </details>
   );
 }

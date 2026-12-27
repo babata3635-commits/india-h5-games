@@ -404,3 +404,24 @@ tr.total td {
 .fest-claims input {
   width: 130px;
 }
+.fest-bitrefill-cfg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+.fest-bitrefill {
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px dashed #ccc;
+  border-radius: 8px;
+}
+.fest-bitrefill summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.fest-bitrefill button.chip {
+  margin: 2px 4px 2px 0;
+  padding: 2px 8px;
+  font-size: 12px;
+}

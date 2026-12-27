@@ -1,6 +1,7 @@
 import { hmacHex, uuid } from './crypto';
 import { dayOf, getEco } from './economy';
 import { type Env } from './env';
+import { bitrefillConfigured, bitrefillRows } from './bitrefill';
 import { ApiError } from './errors';
 import { getSetting, type FestivalPrize, type FestivalSettings } from './settings';
 import { networkOf } from './tasks';
@@ -530,13 +531,29 @@ export async function adminClaims(env: Env, status: string | undefined, limit: n
      WHERE (?1 IS NULL OR f.status = ?1) ORDER BY f.created_at DESC LIMIT ?2`,
   )
     .bind(filter, limit)
-    .all();
+    .all<Record<string, unknown>>();
   const n = await env.DB.prepare(
     `SELECT status, COUNT(*) AS n FROM festival_claims GROUP BY status`,
   ).all<{ status: string; n: number }>();
   const counts: Record<string, number> = { pending: 0, submitted: 0, shipped: 0, rejected: 0 };
   for (const x of n.results) counts[x.status] = x.n;
-  return { items: r.results, counts };
+  // Bitrefill：每条线上奖品配没配商品、下过的订单状态
+  const s = await getSetting(env.DB, 'festival');
+  const orders = await bitrefillRows(
+    env,
+    r.results.filter((x) => x.kind === 'digital').map((x) => String(x.id)),
+  );
+  const items = r.results.map((x) => {
+    if (x.kind !== 'digital') return x;
+    const p = x.eventId === s.eventId ? s.prizes.find((q) => q.id === x.prizeId) : undefined;
+    return {
+      ...x,
+      bitrefillProduct: p?.bitrefillProduct ?? '',
+      bitrefillPackage: p?.bitrefillPackage ?? '',
+      bitrefill: orders[String(x.id)] ?? null,
+    };
+  });
+  return { items, counts, bitrefill: bitrefillConfigured(env) };
 }
 
 /**

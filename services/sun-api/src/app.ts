@@ -148,6 +148,14 @@ import {
 } from './rounds';
 import { endSession, startSession } from './sessions';
 import { partyRoutes } from './party/routes';
+import {
+  bitrefillBuy,
+  bitrefillClear,
+  bitrefillProducts,
+  bitrefillQuote,
+  bitrefillRefresh,
+  bitrefillStatus,
+} from './bitrefill';
 import { getStats } from './stats';
 import { getVip, vipLevels } from './vip';
 import {
@@ -1464,6 +1472,48 @@ export function createApp() {
     const r = await adminUpdateClaim(c.env, id, b, Date.now());
     // 审计只记动作，不记收货信息
     await audit(c, 'festival.claim', { id, status: r.status });
+    return c.json(r);
+  });
+
+  // ---------- Bitrefill：用余额给线上奖品（话费、礼品卡）下单（docs/integration/bitrefill.md） ----------
+
+  app.get('/v1/admin/bitrefill/status', async (c) => c.json(await bitrefillStatus(c.env)));
+
+  app.get('/v1/admin/bitrefill/products', async (c) =>
+    c.json(
+      await bitrefillProducts(c.env, {
+        q: c.req.query('q'),
+        country: c.req.query('country') ?? 'IN',
+        start: Number(c.req.query('start')) || 0,
+        test: c.req.query('test') === '1',
+      }),
+    ),
+  );
+
+  app.post('/v1/admin/festival/claims/:id/bitrefill/quote', async (c) =>
+    c.json(await bitrefillQuote(c.env, c.req.param('id'), await body(c))),
+  );
+
+  app.post('/v1/admin/festival/claims/:id/bitrefill', async (c) => {
+    const id = c.req.param('id');
+    const b = await body(c);
+    // 先记审计再下单：花钱的动作就算后面出错也留痕
+    await audit(c, 'festival.bitrefill.buy', {
+      id,
+      productId: b.productId ?? null,
+      package: b.package ?? null,
+    });
+    return c.json(await bitrefillBuy(c.env, id, b, Date.now()));
+  });
+
+  app.post('/v1/admin/festival/claims/:id/bitrefill/refresh', async (c) =>
+    c.json(await bitrefillRefresh(c.env, c.req.param('id'), Date.now())),
+  );
+
+  app.delete('/v1/admin/festival/claims/:id/bitrefill', async (c) => {
+    const id = c.req.param('id');
+    const r = await bitrefillClear(c.env, id);
+    await audit(c, 'festival.bitrefill.clear', { id });
     return c.json(r);
   });
 

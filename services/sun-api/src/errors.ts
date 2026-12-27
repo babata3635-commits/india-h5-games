@@ -39,6 +39,8 @@ export type ErrorCode =
   | 'PARTY_UNAVAILABLE'
   | 'PARTY_TICKET'
   | 'ROOM_NOT_FOUND'
+  | 'BITREFILL_UNAVAILABLE'
+  | 'BITREFILL_ERROR'
   | 'CONFIG'
   | 'INTERNAL';
 
@@ -84,6 +86,10 @@ const STATUS: Record<ErrorCode, ContentfulStatusCode> = {
   // 不用 401：游戏拿新票重试，不要触发大厅的“登录失效”
   PARTY_TICKET: 403,
   ROOM_NOT_FOUND: 404,
+  // 没配 BITREFILL_API_KEY、领奖记录状态不对
+  BITREFILL_UNAVAILABLE: 409,
+  // Bitrefill 接口报错或连不上
+  BITREFILL_ERROR: 502,
   CONFIG: 500,
   INTERNAL: 500,
 };
