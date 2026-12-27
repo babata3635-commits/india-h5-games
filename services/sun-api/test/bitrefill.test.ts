@@ -3,109 +3,133 @@ import { toE164 } from '../src/bitrefill';
 import { ADMIN, setup, type T } from './helpers';
 
 /**
- * Bitrefill 不真的请求：把 fetch 换成假的 Bitrefill（只认 api.bitrefill.com，别的照常走）。
- * 记下每次请求，检查"一条奖品只下一次单""付款方式是余额"等规则。
+ * 假的 Bitrefill（照 DramaPX 项目 12-27 用真实密钥看到的返回写）：只拦 api.bitrefill.com，别的照常走。
+ * 记下每次请求，检查"先建未付款订单再付一次""美元余额""号码带 +91"等规则。不真实下单。
  */
 type Req = { method: string; path: string; body: Record<string, unknown> | null; auth: string };
-let reqs: Req[] = [];
-let mode: { invoice: 'ok' | 'reject' | 'network'; order: string } = {
-  invoice: 'ok',
-  order: 'delivered',
+type Inv = {
+  id: string;
+  status: string;
+  payment: { method: string; currency: string; price: number; status: string };
+  orders: { id: string; status: string; product: { id: string }; redemption_info?: unknown }[];
+  paid?: number;
 };
+let reqs: Req[] = [];
+const invs: Record<string, Inv> = {};
+let n = 0;
+let B: {
+  create?: string; // 建订单时返回的 error_code
+  currency?: string;
+  price?: number;
+  pay?: 'ok' | 'refuse' | 'lost';
+  end?: string; // 付款后订单状态
+  lookup?: string; // 号码查到的运营商商品 id
+} = {};
 const realFetch = globalThis.fetch;
 const reply = (status: number, j: unknown) =>
-  new Response(JSON.stringify(j), { status, headers: { 'Content-Type': 'application/json' } });
+  Promise.resolve(
+    new Response(JSON.stringify(j), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
+const JIO = {
+  id: 'reliance-jio-india-bundles',
+  name: 'Jio Bundles India',
+  country_code: 'IN',
+  currency: 'INR',
+  recipient_type: 'phone_number',
+  in_stock: true,
+  packages: [
+    {
+      id: 'j<&>t',
+      value: '₹7.47 Talktime Top-Up',
+      price: 236,
+      price_currency: 'BTC',
+      price_decimals: 8,
+      amount: 10,
+    },
+    {
+      id: 'j<&>199',
+      value: '2GB/day 28 days',
+      price: 2700,
+      price_currency: 'BTC',
+      price_decimals: 8,
+      amount: 199,
+    },
+  ],
+};
+const AMAZON = {
+  id: 'amazon-in',
+  name: 'Amazon.in',
+  country_code: 'IN',
+  currency: 'INR',
+  recipient_type: 'none',
+  in_stock: true,
+  packages: [{ id: 'amazon-in<&>500', value: '500', amount: 500 }],
+};
 
 function fakeBitrefill(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = new URL(String(input instanceof Request ? input.url : input));
   if (url.host !== 'api.bitrefill.com') return realFetch(input, init);
-  const path = url.pathname.replace(/^\/v2\//, '') + url.search;
+  const path = url.pathname.replace(/^\/v2\//, '');
   const method = init?.method ?? 'GET';
   const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null;
-  reqs.push({
-    method,
-    path,
-    body,
-    auth: String((init?.headers as Record<string, string>)?.Authorization),
-  });
-  if (path.startsWith('accounts/balance'))
-    return Promise.resolve(reply(200, { meta: {}, data: { balance: 42.5, currency: 'USD' } }));
-  if (path.startsWith('products/jio-india'))
-    return Promise.resolve(
-      reply(200, {
-        meta: {},
-        data: {
-          id: 'jio-india',
-          name: 'Jio India',
-          country_code: 'IN',
-          currency: 'INR',
-          recipient_type: 'phone_number',
-          in_stock: true,
-          packages: [{ id: 'jio-india<&>199', value: '199', price: 2.41 }],
-        },
-      }),
-    );
-  if (path.startsWith('products/amazon-in'))
-    return Promise.resolve(
-      reply(200, {
-        meta: {},
-        data: {
-          id: 'amazon-in',
-          name: 'Amazon.in',
-          country_code: 'IN',
-          currency: 'INR',
-          recipient_type: 'none',
-          in_stock: true,
-          packages: [{ id: 'amazon-in<&>500', value: '500', price: 6.1 }],
-        },
-      }),
-    );
-  if (path.startsWith('products?') || path.startsWith('products/search'))
-    return Promise.resolve(
-      reply(200, {
-        meta: { total_results: 1 },
-        data: [
-          {
-            id: 'jio-india',
-            name: 'Jio India',
-            packages: [{ id: 'jio-india<&>199', value: '199', price: 2.41 }],
-          },
+  const auth = String((init?.headers as Record<string, string>)?.Authorization);
+  reqs.push({ method, path: path + url.search, body, auth });
+  if (path === 'accounts/balance')
+    return reply(200, {
+      data: {
+        balance: 0,
+        currency: 'BTC',
+        balances: [
+          { currency: 'BTC', balance: 0 },
+          { currency: 'USD', balance: 2500 },
         ],
-      }),
-    );
-  if (path === 'invoices' && method === 'POST') {
-    if (mode.invoice === 'network') return Promise.reject(new TypeError('fetch failed'));
-    if (mode.invoice === 'reject')
-      return Promise.resolve(reply(400, { error: { message: 'Insufficient balance' } }));
-    return Promise.resolve(
-      reply(200, {
-        meta: {},
-        data: {
-          id: 'inv-1',
-          status: 'paid',
-          price: 2.41,
-          currency: 'USD',
-          orders: [{ id: 'ord-1' }],
-        },
-      }),
-    );
+      },
+    });
+  if (path === 'check_phone_number') {
+    const op = B.lookup ?? JIO.id;
+    return op === 'none'
+      ? reply(404, { message: 'none' })
+      : reply(200, { data: [{ id: op, name: op.replace(/-/g, ' ') }] });
   }
-  if (path.startsWith('invoices/inv-1'))
-    return Promise.resolve(
-      reply(200, { meta: {}, data: { id: 'inv-1', orders: [{ id: 'ord-1' }] } }),
-    );
-  if (path.startsWith('orders/ord-1'))
-    return Promise.resolve(
-      reply(200, {
-        meta: {},
-        data: {
-          id: 'ord-1',
-          status: mode.order,
-          redemption_info: mode.order === 'delivered' ? { code: 'AMZ-1234', pin: '99' } : undefined,
-        },
-      }),
-    );
-  return Promise.resolve(reply(404, { message: 'not found' }));
+  if (path === 'products') return reply(200, { meta: { _next: '' }, data: [JIO, AMAZON] });
+  if (path === `products/${JIO.id}`) return reply(200, { data: JIO });
+  if (path === 'products/amazon-in') return reply(200, { data: AMAZON });
+  if (path === 'invoices' && method === 'POST') {
+    if (B.create) return reply(400, { error_code: B.create, message: 'bad +919876543210' });
+    const pid = String((body!.products as Record<string, unknown>[])[0]!.product_id);
+    const id = `inv-${++n}`;
+    invs[id] = {
+      id,
+      status: 'not_delivered',
+      payment: {
+        method: 'balance',
+        currency: B.currency ?? 'USD',
+        price: B.price ?? 0.12,
+        status: 'unpaid',
+      },
+      orders: [{ id: `o${n}`, status: 'created', product: { id: pid } }],
+    };
+    return reply(200, { data: invs[id] });
+  }
+  let m = /^invoices\/([^/]+)\/pay$/.exec(path);
+  if (m) {
+    const i = invs[m[1]!]!;
+    if (B.pay === 'refuse') return reply(400, { error_code: 'balance_too_low' });
+    i.paid = (i.paid ?? 0) + 1;
+    i.status = 'complete';
+    i.payment.status = 'paid';
+    i.orders[0]!.status = B.end ?? 'delivered';
+    if (i.orders[0]!.status === 'delivered' && i.orders[0]!.product.id === 'amazon-in')
+      i.orders[0]!.redemption_info = { code: 'AMZ-1234', pin: '99' };
+    if (B.pay === 'lost') return Promise.reject(new TypeError('fetch failed'));
+    return reply(200, { data: i });
+  }
+  m = /^invoices\/([^/]+)$/.exec(path);
+  if (m) return reply(200, { data: invs[m[1]!] });
+  return reply(404, { message: 'not found' });
 }
 
 let t: T;
@@ -119,7 +143,7 @@ afterAll(() => {
 });
 beforeEach(() => {
   reqs = [];
-  mode = { invoice: 'ok', order: 'delivered' };
+  B = {};
 });
 
 let ipN = 0;
@@ -137,15 +161,15 @@ const sun = {
 };
 const digital = (more: Record<string, unknown> = {}) => ({
   id: 'jio',
-  nameEn: 'Jio ₹199',
-  nameHi: 'Jio ₹199',
+  nameEn: 'Jio ₹10',
+  nameHi: 'Jio ₹10',
   kind: 'digital',
   amount: 0,
   pct: 100,
   stock: 100,
   big: false,
-  bitrefillProduct: 'jio-india',
-  bitrefillPackage: 'jio-india<&>199',
+  bitrefillProduct: JIO.id,
+  bitrefillPackage: '10',
   ...more,
 });
 const put = (prize: Record<string, unknown>) =>
@@ -196,9 +220,15 @@ const claimRow = async (id: string) =>
   (await admin('GET', '/admin/festival/claims')).json.items.find(
     (x: { id: string }) => x.id === id,
   );
+const quote = (id: string, body: Record<string, unknown> = {}) =>
+  admin('POST', `/admin/festival/claims/${id}/bitrefill/quote`, body);
+const pay = (id: string, invoiceId: string) =>
+  admin('POST', `/admin/festival/claims/${id}/bitrefill`, { confirm: true, invoiceId });
+const pays = () => reqs.filter((r) => /\/pay$/.test(r.path)).length;
+const errMsg = (r: { json: { message?: string } }) => String(r.json.message);
 
 describe('Bitrefill 发放线上奖品', () => {
-  it('手机号补成 E.164', () => {
+  it('手机号补成 +91', () => {
     expect(toE164('98765 43210')).toBe('+919876543210');
     expect(toE164('+91 98765-43210')).toBe('+919876543210');
     expect(toE164('919876543210')).toBe('+919876543210');
@@ -208,120 +238,146 @@ describe('Bitrefill 发放线上奖品', () => {
   it('奖品设置里能存 Bitrefill 商品，但不出现在玩家看到的奖品表里', async () => {
     const r = await put(digital());
     expect(r.status).toBe(200);
-    expect(r.json.prizes[0]).toMatchObject({
-      bitrefillProduct: 'jio-india',
-      bitrefillPackage: 'jio-india<&>199',
-    });
+    expect(r.json.prizes[0]).toMatchObject({ bitrefillProduct: JIO.id, bitrefillPackage: '10' });
     expect((await put(digital({ bitrefillProduct: 'has space' }))).status).toBe(400);
-    const promo = await t.call('GET', '/promo');
-    expect(JSON.stringify(promo.json)).not.toContain('jio-india');
+    expect(JSON.stringify((await t.call('GET', '/promo')).json)).not.toContain(JIO.id);
   });
 
-  it('后台状态和商品搜索要管理员，带 Bearer 密钥', async () => {
+  it('余额读美元那一档（分 → 美元）；商品面额读 amount，比特币列表价不当美元', async () => {
     expect((await t.call('GET', '/admin/bitrefill/status')).status).toBe(401);
     const s = await admin('GET', '/admin/bitrefill/status');
-    expect(s.json).toMatchObject({ configured: true, balance: 42.5, currency: 'USD' });
+    expect(s.json).toMatchObject({ configured: true, balance: 25, currency: 'USD' });
     expect(reqs[0]?.auth).toBe('Bearer test-bitrefill-key');
-    const p = await admin('GET', '/admin/bitrefill/products?country=IN');
-    expect(p.json.items[0]).toMatchObject({
-      id: 'jio-india',
-      packages: [{ id: 'jio-india<&>199', price: 2.41 }],
+    const p = await admin('GET', '/admin/bitrefill/products?country=IN&phone=1');
+    expect(reqs.at(-1)?.path).toContain('type=phone_refill');
+    expect(p.json.items[0].packages[0]).toEqual({
+      id: 'j<&>t',
+      amount: 10,
+      label: '₹7.47 Talktime Top-Up',
+      usd: null,
     });
-    expect(reqs.at(-1)?.path).toContain('country=IN');
   });
 
-  it('报价不花钱；下单用余额 + 自动付款，带手机号；到账后领奖记录自动变已发放', async () => {
+  it('报价建未付款的美元订单（不付钱）；确认后只付这一张，一次；到账自动标记已发放', async () => {
     await put(digital());
     const id = await wonClaim();
-    const q = await admin('POST', `/admin/festival/claims/${id}/bitrefill/quote`, {});
+    const q = await quote(id);
+    expect(q.status).toBe(200);
     expect(q.json).toMatchObject({
-      price: 2.41,
-      needsPhone: true,
+      priceUsd: 0.12,
       phone: '+919876543210',
-      existing: null,
+      amount: 10,
+      label: '₹7.47 Talktime Top-Up',
+      operators: ['Jio'],
+      operatorMismatch: false,
     });
-    expect(reqs.some((r) => r.path === 'invoices')).toBe(false);
-
-    // 没有 confirm 不下单
-    expect((await admin('POST', `/admin/festival/claims/${id}/bitrefill`, {})).status).toBe(400);
-    const b = await admin('POST', `/admin/festival/claims/${id}/bitrefill`, { confirm: true });
-    expect(b.status).toBe(200);
-    expect(b.json).toMatchObject({ status: 'delivered', delivered: true });
-    const inv = reqs.find((r) => r.path === 'invoices');
-    expect(inv?.body).toEqual({
+    expect(reqs.find((r) => r.path === 'invoices')?.body).toEqual({
       products: [
-        {
-          product_id: 'jio-india',
-          quantity: 1,
-          package_id: 'jio-india<&>199',
-          phone_number: '+919876543210',
-        },
+        { product_id: JIO.id, package_id: 'j<&>t', phone_number: '+919876543210', quantity: 1 },
       ],
       payment_method: 'balance',
-      auto_pay: true,
+      balance_currency: 'USD',
+      auto_pay: false,
     });
-    const row = await claimRow(id);
-    expect(row).toMatchObject({ status: 'shipped', tracking: 'Code: AMZ-1234 · PIN: 99' });
-    expect(row.bitrefill).toMatchObject({ status: 'delivered', price: '2.41 USD' });
+    expect(pays()).toBe(0);
+    expect((await claimRow(id)).bitrefill).toMatchObject({ status: 'quoted', price: '0.12 USD' });
 
-    // 同一条不能再下第二单
-    reqs = [];
-    const again = await admin('POST', `/admin/festival/claims/${id}/bitrefill`, { confirm: true });
-    expect(again.status).toBe(409);
-    expect(reqs.some((r) => r.path === 'invoices')).toBe(false);
+    const noConfirm = await admin('POST', `/admin/festival/claims/${id}/bitrefill`, {
+      invoiceId: q.json.invoiceId,
+    });
+    expect(noConfirm.status).toBe(400);
+    const b = await pay(id, q.json.invoiceId);
+    expect(b.json).toMatchObject({ status: 'delivered', delivered: true });
+    const row = await claimRow(id);
+    expect(row).toMatchObject({
+      status: 'shipped',
+      tracking: 'Recharged via Bitrefill to +919876543210',
+    });
+    expect(row.bitrefill.status).toBe('delivered');
+
+    // 再点一次：不付第二次，也不能重新报价
+    expect((await pay(id, q.json.invoiceId)).status).toBe(409);
+    expect((await quote(id)).status).toBe(409);
+    expect(pays()).toBe(1);
+    expect(invs[q.json.invoiceId]!.paid).toBe(1);
   });
 
-  it('还没到账：先是 paid，刷新到 delivered 后才标记已发放；礼品卡不需要手机号', async () => {
+  it('礼品卡：兑换码写给玩家；号码运营商和商品对不上时报价里提醒', async () => {
     await put(digital({ bitrefillProduct: 'amazon-in', bitrefillPackage: '500' }));
     const id = await wonClaim('someone@example.com');
-    mode.order = 'pending';
-    const b = await admin('POST', `/admin/festival/claims/${id}/bitrefill`, { confirm: true });
-    expect(b.json).toMatchObject({ status: 'paid', delivered: false });
-    const line = reqs.find((r) => r.path === 'invoices')?.body?.products as Record<
-      string,
-      unknown
-    >[];
-    expect(line[0]).toEqual({
-      product_id: 'amazon-in',
-      quantity: 1,
-      package_id: 'amazon-in<&>500',
+    const q = await quote(id);
+    expect(q.json).toMatchObject({ phone: '', operators: null });
+    expect((await pay(id, q.json.invoiceId)).json.delivered).toBe(true);
+    expect((await claimRow(id)).tracking).toBe('Code: AMZ-1234 · PIN: 99');
+
+    await put(digital());
+    const id2 = await wonClaim();
+    B.lookup = 'airtel-india';
+    expect((await quote(id2)).json).toMatchObject({
+      operators: ['Airtel'],
+      operatorMismatch: true,
     });
-    expect((await claimRow(id)).status).toBe('submitted');
-    mode.order = 'delivered';
-    const r = await admin('POST', `/admin/festival/claims/${id}/bitrefill/refresh`);
-    expect(r.json.delivered).toBe(true);
+  });
+
+  it('订单不是美元、价格超上限、Bitrefill 拒绝建单：都不付款，可以重试', async () => {
+    await put(digital());
+    const id = await wonClaim();
+    B.currency = 'BTC';
+    const a = await quote(id);
+    expect(a.status).toBe(502);
+    expect(errMsg(a)).toContain('不是美元余额');
+    B = { price: 80 };
+    expect(errMsg(await quote(id))).toContain('超过上限');
+    B = { create: 'balance_too_low' };
+    const c = await quote(id);
+    expect(errMsg(c)).toContain('余额不够');
+    expect(errMsg(c)).not.toContain('9876543210');
+    expect(pays()).toBe(0);
+    B = {};
+    expect((await quote(id)).status).toBe(200);
+  });
+
+  it('付款被拒绝：标失败、没扣钱，可重新报价；付款没收到回答：只查这张订单，不新建', async () => {
+    await put(digital());
+    const id = await wonClaim();
+    B.pay = 'refuse';
+    const q = await quote(id);
+    const r = await pay(id, q.json.invoiceId);
+    expect(r.status).toBe(502);
+    expect(errMsg(r)).toContain('余额不够');
+    expect((await claimRow(id)).bitrefill.status).toBe('failed');
+
+    B = { pay: 'lost', end: 'processing' };
+    const q2 = await quote(id);
+    expect(q2.json.invoiceId).not.toBe(q.json.invoiceId);
+    const r2 = await pay(id, q2.json.invoiceId);
+    expect(r2.json).toMatchObject({ status: 'pending', delivered: false });
+    const created = reqs.filter((x) => x.path === 'invoices').length;
+    invs[q2.json.invoiceId]!.orders[0]!.status = 'delivered';
+    const f = await admin('POST', `/admin/festival/claims/${id}/bitrefill/refresh`);
+    expect(f.json.delivered).toBe(true);
+    expect(reqs.filter((x) => x.path === 'invoices').length).toBe(created);
     expect((await claimRow(id)).status).toBe('shipped');
   });
 
-  it('Bitrefill 拒绝（余额不足）：不留订单，可以重试；网络断了：挡住重下，核对后可清掉', async () => {
+  it('运营商没充上：标失败；付款中的不到 1 小时不能作废', async () => {
     await put(digital());
     const id = await wonClaim();
-    mode.invoice = 'reject';
-    const r = await admin('POST', `/admin/festival/claims/${id}/bitrefill`, { confirm: true });
-    expect(r.status).toBe(502);
-    expect(JSON.stringify(r.json)).toContain('Insufficient balance');
-    expect((await claimRow(id)).bitrefill).toBeNull();
-
-    mode.invoice = 'network';
-    const n = await admin('POST', `/admin/festival/claims/${id}/bitrefill`, { confirm: true });
-    expect(n.status).toBe(502);
-    expect((await claimRow(id)).bitrefill).toMatchObject({ status: 'unknown' });
-    mode.invoice = 'ok';
-    expect(
-      (await admin('POST', `/admin/festival/claims/${id}/bitrefill`, { confirm: true })).status,
-    ).toBe(409);
+    B.end = 'processing';
+    const q = await quote(id);
+    await pay(id, q.json.invoiceId);
+    expect((await admin('DELETE', `/admin/festival/claims/${id}/bitrefill`)).status).toBe(409);
+    invs[q.json.invoiceId]!.orders[0]!.status = 'failed';
+    const f = await admin('POST', `/admin/festival/claims/${id}/bitrefill/refresh`);
+    expect(f.json).toMatchObject({ status: 'failed', delivered: false });
+    expect((await claimRow(id)).status).toBe('submitted');
     expect((await admin('DELETE', `/admin/festival/claims/${id}/bitrefill`)).json.ok).toBe(true);
-    expect(
-      (await admin('POST', `/admin/festival/claims/${id}/bitrefill`, { confirm: true })).json
-        .delivered,
-    ).toBe(true);
   });
 
-  it('玩家没填账号、奖品没配商品时不能下单', async () => {
+  it('玩家没填账号、奖品没配商品时不能报价', async () => {
     await put(digital({ bitrefillProduct: '', bitrefillPackage: '' }));
     const id = await wonClaim();
-    const r = await admin('POST', `/admin/festival/claims/${id}/bitrefill`, { confirm: true });
-    expect(r.status).toBe(409);
+    expect((await quote(id)).status).toBe(409);
     expect(reqs.some((x) => x.path === 'invoices')).toBe(false);
   });
 });
@@ -332,9 +388,8 @@ describe('没配 BITREFILL_API_KEY', () => {
     reqs = [];
     const s = await t2.call('GET', '/admin/bitrefill/status', { token: ADMIN });
     expect(s.json).toEqual({ configured: false });
-    expect((await t2.call('GET', '/admin/festival/claims', { token: ADMIN })).json.bitrefill).toBe(
-      false,
-    );
+    const list = await t2.call('GET', '/admin/festival/claims', { token: ADMIN });
+    expect(list.json.bitrefill).toBe(false);
     expect(reqs).toHaveLength(0);
     await t2.dispose();
   });
