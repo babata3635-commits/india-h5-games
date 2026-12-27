@@ -229,7 +229,9 @@ export class GameScene extends Phaser.Scene {
     if (!this.endless && this.stageN === 1)
       this.time.delayedCall(300, () => toast(this, t('sadak.tutorial'), 4200));
 
-    // 音效在后台下载（见 _kit/audio.ts）：引擎声还没到就等它到了再响
+    // 音效在后台下载（见 _kit/audio.ts）：引擎声还没到就等它到了再响。
+    // 场景对象会重复使用（下一关、重来）：上一局的引擎声已经销毁，先清掉，不然这一局不会再建新的
+    this.engine = undefined;
     const startEngine = () => {
       if (this.engine || !sfxReady(this.game, 'engine')) return;
       this.engine = this.sound.add('engine', { loop: true, volume: 0.32 });
@@ -251,7 +253,10 @@ export class GameScene extends Phaser.Scene {
         },
       });
     }
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.engine?.destroy());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.engine?.destroy();
+      this.engine = undefined;
+    });
     this.events.on(Phaser.Scenes.Events.PAUSE, () => this.engine?.pause());
     this.events.on(Phaser.Scenes.Events.RESUME, () => this.engine?.resume());
   }
