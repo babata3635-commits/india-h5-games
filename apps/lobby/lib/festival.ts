@@ -11,7 +11,7 @@ export type FestivalState =
   | { active: false; phase?: string; /** 等填地址的实物奖 */ pendingClaims?: number; /** 还没完结（或刚发货）的实物奖，>0 时活动关了入口也留着 */ openClaims?: number }
   | {
       active: true; test?: boolean; eventId: string; titleEn: string; titleHi: string; endAt: number | null; serverNow: number;
-      registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; /** 当天第 1 局先给 1 把 */ firstPlayHammer?: boolean; playsToNext: number; /** 旧服务端没有这两项 */ videosPerHammer?: number; videosToNext?: number; nextAt: number;
+      registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; /** 当天第 1 局先给 1 把 */ firstPlayHammer?: boolean; /** 每天靠玩游戏、看视频各最多几把（0 = 不限）；一局至少几秒才算 */ playHammersPerDay?: number; videoHammersPerDay?: number; minPlaySec?: number; /** 转发一次给几把；今天转过没有；现在转发还能不能多拿 */ shareHammers?: number; shared?: boolean; canShare?: boolean; playsToNext: number; /** 旧服务端没有这两项 */ videosPerHammer?: number; videosToNext?: number; nextAt: number;
       pendingClaims?: number; openClaims?: number;
       prizes: FestivalPrize[];
     };
@@ -70,6 +70,19 @@ export async function drawFestival(): Promise<DrawResult> {
     void refreshWallet();
   }
   return r;
+}
+
+/** 告诉服务端我点了转发：今天第一次会多给几把锤子。失败不打扰玩家。 */
+export async function shareFestival(): Promise<FestivalState | null> {
+  if (!SERVER_WALLET || !currentToken() || !cache?.active || !cache.canShare) return null;
+  try {
+    const s = await sunApi<FestivalState>("POST", "/festival/share", {});
+    set(s);
+    return s;
+  } catch (e) {
+    console.warn("[sunqq] festival share failed", e);
+    return null;
+  }
 }
 
 /** 我中过的实物奖（活动结束后也能看）。 */

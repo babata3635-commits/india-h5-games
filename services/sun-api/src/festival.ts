@@ -92,7 +92,13 @@ interface Counts {
   plays: number;
   videos: number;
   drawn: number;
+  /** 今天转发过没有 */
+  shared: boolean;
 }
+
+/** 今天转发过的记号：存在 user_marks（kind=dev），值带账号，和设备标记、别人的记号都对不上 */
+const shareMark = (s: FestivalSettings, userId: string, day: number) =>
+  `fz-share:${s.eventId}:${day}:${userId}`;
 
 async function countsToday(
   env: Env,
@@ -104,7 +110,7 @@ async function countsToday(
   const exempt = eco.feeExempt.flatMap((g) => [g, `${g}-max`]);
   const marks = exempt.map(() => '?').join(',');
   const since = Math.max(day.start, s.startAt || 0);
-  const [p, d, v] = await env.DB.batch<{ n: number }>([
+  const [p, d, v, sh] = await env.DB.batch<{ n: number }>([
     env.DB.prepare(
       `SELECT COUNT(*) AS n FROM plays
        WHERE user_id = ? AND ended_at >= ? AND refunded_at IS NULL AND party = 0
@@ -118,8 +124,12 @@ async function countsToday(
       `SELECT COUNT(*) AS n FROM ledger
        WHERE user_id = ? AND type = 'bonus' AND note = 'task-video' AND created_at >= ?`,
     ).bind(userId, since),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM user_marks WHERE user_id = ? AND kind = 'dev' AND value = ?`,
+    ).bind(userId, shareMark(s, userId, day.day)),
   ]);
   return {
+    shared: s.shareHammers > 0 && (sh?.results[0]?.n ?? 0) > 0,
     plays: p?.results[0]?.n ?? 0,
     drawn: d?.results[0]?.n ?? 0,
     videos: s.videosPerHammer > 0 ? (v?.results[0]?.n ?? 0) : 0,
@@ -141,12 +151,19 @@ const playsToNext = (s: FestivalSettings, plays: number) =>
       : s.playsPerHammer - ((plays - 1) % s.playsPerHammer)
     : s.playsPerHammer - (plays % s.playsPerHammer);
 
+const capped = (n: number, cap: number) => (cap > 0 ? Math.min(n, cap) : n);
+/** 今天靠玩游戏、看视频各挣了几把（各有每天上限） */
+const fromPlays = (s: FestivalSettings, c: Counts) =>
+  capped(playHammers(s, c.plays), s.playHammersPerDay);
+const fromVideos = (s: FestivalSettings, c: Counts) =>
+  s.videosPerHammer > 0
+    ? capped(Math.floor(c.videos / s.videosPerHammer), s.videoHammersPerDay)
+    : 0;
+
 const earnedOf = (s: FestivalSettings, c: Counts) =>
   Math.min(
     s.hammersPerDay,
-    s.freeHammers +
-      playHammers(s, c.plays) +
-      (s.videosPerHammer > 0 ? Math.floor(c.videos / s.videosPerHammer) : 0),
+    s.freeHammers + fromPlays(s, c) + fromVideos(s, c) + (c.shared ? s.shareHammers : 0),
   );
 
 /** GET /v1/festival：活动内容、奖池和概率、我今天的锤子。 */
@@ -171,9 +188,14 @@ export async function festivalState(env: Env, userId: string, now: number) {
   const earned = earnedOf(s, c);
   const allowed = !!u.registered || !s.registeredOnly;
   const full = earned >= s.hammersPerDay;
-  const toNext = full ? 0 : playsToNext(s, c.plays);
+  const playFull = s.playHammersPerDay > 0 && fromPlays(s, c) >= s.playHammersPerDay;
+  const videoFull = s.videoHammersPerDay > 0 && fromVideos(s, c) >= s.videoHammersPerDay;
+  const toNext = full || playFull ? 0 : playsToNext(s, c.plays);
   const videosToNext =
-    full || s.videosPerHammer <= 0 ? 0 : s.videosPerHammer - (c.videos % s.videosPerHammer);
+    full || videoFull || s.videosPerHammer <= 0
+      ? 0
+      : s.videosPerHammer - (c.videos % s.videosPerHammer);
+  const eco = await getSetting(db, 'economy');
   return {
     active: true as const,
     test,
@@ -194,12 +216,38 @@ export async function festivalState(env: Env, userId: string, now: number) {
     /** 每看几条视频得一把（0 = 看视频不给）；再看几条得下一把 */
     videosPerHammer: s.videosPerHammer,
     videosToNext,
+    /** 每天靠玩游戏、看视频各最多几把（0 = 不限）；一局至少玩几秒才算 */
+    playHammersPerDay: s.playHammersPerDay,
+    videoHammersPerDay: s.videoHammersPerDay,
+    minPlaySec: eco.minPlaySec,
+    /** 转发一次给几把（0 = 不给）；今天转发过没有；现在转发还能不能多拿 */
+    shareHammers: s.shareHammers,
+    shared: c.shared,
+    canShare: allowed && s.shareHammers > 0 && !c.shared && !full,
     nextAt: d.next,
     /** 我中的实物奖里还没填收货信息的有几个（入口红点、弹窗提醒用） */
     pendingClaims: await pendingClaims(db, userId),
     openClaims: await openClaims(db, userId),
     prizes: publicPrizes(s),
   };
+}
+
+/** POST /v1/festival/share：玩家点了转发。每天记一次，给 shareHammers 把锤子。转没转出去验证不了，只认点击。 */
+export async function festivalShare(env: Env, userId: string, now: number) {
+  const db = env.DB;
+  const s = await getSetting(db, 'festival');
+  if (phaseOf(s, now) !== 'live' && !(await isTester(db, s, userId)))
+    throw new ApiError('FORBIDDEN', 'the event is not running');
+  const u = await getEco(db, userId);
+  if (u.status !== 'active') throw new ApiError('FORBIDDEN', 'account is not active');
+  if (s.shareHammers > 0 && (u.registered || !s.registeredOnly))
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO user_marks (user_id, kind, value, seen_at) VALUES (?1, 'dev', ?2, ?3)`,
+      )
+      .bind(userId, shareMark(s, userId, dayOf(env, now).day), now)
+      .run();
+  return festivalState(env, userId, now);
 }
 
 /** 同一台设备今天有没有别的账号砸过 */

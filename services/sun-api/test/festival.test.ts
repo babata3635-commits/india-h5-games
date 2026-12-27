@@ -66,6 +66,9 @@ const BASE = () => ({
   hammersPerDay: 3,
   registeredOnly: true,
   firstPlayHammer: false,
+  playHammersPerDay: 0,
+  videoHammersPerDay: 0,
+  shareHammers: 0,
   oneDevice: false,
   dailyBudget: 0,
   testIds: [] as string[],
@@ -186,6 +189,72 @@ describe('锤子', () => {
     const d = (await t.call('GET', '/admin/settings', { token: ADMIN })).json.festival;
     expect(d).toMatchObject({ registeredOnly: false, firstPlayHammer: true, playsPerHammer: 2 });
     expect(d).toMatchObject({ prizesPerDay: 1, ipPrizes: 2, ipPrizeDays: 2 });
+    expect(d).toMatchObject({
+      videosPerHammer: 1,
+      playHammersPerDay: 5,
+      videoHammersPerDay: 3,
+      shareHammers: 2,
+      hammersPerDay: 10,
+    });
+  });
+
+  it('次数规则：玩游戏每天最多 5 把、看视频 1 条 1 把每天最多 3 把、转发一次给 2 把', async () => {
+    await put({
+      playsPerHammer: 2,
+      videosPerHammer: 1,
+      playHammersPerDay: 5,
+      videoHammersPerDay: 3,
+      shareHammers: 2,
+      hammersPerDay: 10,
+    });
+    const g = await registered();
+    const watched = async (k: number) => {
+      for (let i = 0; i < k; i++)
+        await t.db
+          .prepare(
+            `INSERT INTO ledger (user_id, type, amount, balance_after, ref, note, created_at)
+             SELECT id, 'bonus', 100, balance + 100, ?2, 'task-video', ?3 FROM users WHERE id = ?1`,
+          )
+          .bind(g.userId, `task-video:${g.userId}:y:${Math.random()}`, Date.now())
+          .run();
+    };
+    // 开局要扣阳光，先给够
+    await t.db.prepare(`UPDATE users SET balance = 1000000 WHERE id = ?1`).bind(g.userId).run();
+    // 玩游戏：2 局 1 把；玩再多也只有 5 把
+    await play(g, 4);
+    expect((await state(g)).json).toMatchObject({ hammers: 2, playsToNext: 2, minPlaySec: 15 });
+    await play(g, 10);
+    let st = (await state(g)).json;
+    expect(st).toMatchObject({ hammers: 5, playsToNext: 0, playHammersPerDay: 5 });
+    // 看视频：1 条 1 把，最多 3 把
+    await watched(1);
+    expect((await state(g)).json).toMatchObject({ hammers: 6, videosToNext: 1 });
+    await watched(4);
+    st = (await state(g)).json;
+    expect(st).toMatchObject({ hammers: 8, videosToNext: 0, canShare: true, shared: false });
+    // 转发：给 2 把，一天只算一次
+    const sh = await t.call('POST', '/festival/share', { token: g.token, ip: freshIp() });
+    expect(sh.json).toMatchObject({ hammers: 10, shared: true, canShare: false });
+    await t.call('POST', '/festival/share', { token: g.token, ip: freshIp() });
+    expect((await state(g)).json.hammers).toBe(10);
+    // 别人转发不影响我，也不会被当成同一台设备
+    const other = await registered();
+    expect(
+      (await t.call('POST', '/festival/share', { token: other.token, ip: freshIp() })).json.hammers,
+    ).toBe(2);
+    // 第二天重新算
+    await t.db
+      .prepare(
+        `UPDATE user_marks SET value = replace(value, ?1, ?2) WHERE user_id = ?3 AND value LIKE 'fz-share:%'`,
+      )
+      .bind(`:${g.userId}`, `:old:${g.userId}`, g.userId)
+      .run();
+    expect((await state(g)).json).toMatchObject({ shared: false, canShare: true, hammers: 8 });
+    // 关掉转发奖励
+    await put({ shareHammers: 0, freeHammers: 1, eventId: 'noshare' });
+    const n = await registered();
+    const off = await t.call('POST', '/festival/share', { token: n.token, ip: freshIp() });
+    expect(off.json).toMatchObject({ hammers: 1, shared: false, canShare: false });
   });
 
   it('看视频也给锤子：每看几条一把，和玩游戏的合起来算，设 0 就不给', async () => {

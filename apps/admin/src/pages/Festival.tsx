@@ -27,6 +27,9 @@ interface Festival {
   playsPerHammer: number;
   firstPlayHammer?: boolean;
   videosPerHammer: number;
+  playHammersPerDay?: number;
+  videoHammersPerDay?: number;
+  shareHammers?: number;
   freeHammers: number;
   hammersPerDay: number;
   registeredOnly: boolean;
@@ -266,6 +269,30 @@ export function FestivalSettings({ conn }: PageProps) {
               />
             </label>
             <label>
+              每天靠玩游戏最多得几把（0 = 不限）
+              <input
+                inputMode="numeric"
+                value={f.playHammersPerDay ?? 5}
+                onChange={(e) => setF({ ...f, playHammersPerDay: num(e.target.value) })}
+              />
+            </label>
+            <label>
+              每天靠看视频最多得几把（0 = 不限）
+              <input
+                inputMode="numeric"
+                value={f.videoHammersPerDay ?? 3}
+                onChange={(e) => setF({ ...f, videoHammersPerDay: num(e.target.value) })}
+              />
+            </label>
+            <label>
+              每天转发一次给几把（0 = 不给）
+              <input
+                inputMode="numeric"
+                value={f.shareHammers ?? 2}
+                onChange={(e) => setF({ ...f, shareHammers: num(e.target.value) })}
+              />
+            </label>
+            <label>
               每天白送几把（不用玩）
               <input
                 inputMode="numeric"
@@ -274,7 +301,7 @@ export function FestivalSettings({ conn }: PageProps) {
               />
             </label>
             <label>
-              每人每天最多砸几次
+              每人每天最多砸几次（各种来源加起来）
               <input
                 inputMode="numeric"
                 value={f.hammersPerDay}

@@ -136,3 +136,17 @@
 
 - 弹窗里摆六个金蛋，玩家挑一个砸。中什么奖仍由服务器定；揭晓时砸的那个亮着放真正中的奖，其余五个暗色放奖池里别的奖（大奖、实物在前，不够六种就循环），只是展示。
 - 揭晓 1.5 秒后再弹恭喜贺卡。弹窗里不再有「奖品和概率」列表。
+
+## 12-27 补充：砸蛋次数怎么得
+
+用户定的规则（都能在后台改）：
+
+| 来源                                                                                                                         | 设置项                                   | 默认  |
+| ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----- |
+| 玩游戏：每 `playsPerHammer` 局 1 把（一局至少 `economy.minPlaySec` 秒），每天最多 `playHammersPerDay` 把（含首局先给的那把） | `playHammersPerDay`                      | 5     |
+| 看视频：每看 `videosPerHammer` 条 1 把，每天最多 `videoHammersPerDay` 把                                                     | `videosPerHammer` / `videoHammersPerDay` | 1 / 3 |
+| 转发：每天第一次给 `shareHammers` 把                                                                                         | `shareHammers`                           | 2     |
+
+- 各来源加起来仍受 `hammersPerDay`（默认 10）限制。上限填 0 = 不限；`shareHammers` 填 0 = 转发不给。
+- `POST /v1/festival/share`：玩家点了转发（弹窗里的 Share 按钮，或游戏分享面板里任一按钮）。转没转出去验证不了，只认点击。每天记一次，记号存 user_marks（kind=dev，值 `fz-share:<期>:<天>:<账号>`）。返回和 `GET /v1/festival` 一样。
+- `GET /v1/festival` 多了 `playHammersPerDay`、`videoHammersPerDay`、`minPlaySec`、`shareHammers`、`shared`、`canShare`；某一项到上限后对应的 `playsToNext` / `videosToNext` 为 0。

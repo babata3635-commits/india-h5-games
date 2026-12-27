@@ -108,6 +108,7 @@ import {
   adminUpdateClaim,
   festivalDraw,
   festivalDraws,
+  festivalShare,
   festivalState,
   festivalStats,
   myClaims,
@@ -776,6 +777,14 @@ export function createApp() {
     const userId = c.get('userId');
     await enforce(c.env.DB, `festival:user:${userId}`, 30, 60, now);
     return c.json(await festivalDraw(c.env, userId, now, ip(c)));
+  });
+
+  /** 玩家点了转发：今天第一次给锤子 */
+  app.post('/v1/festival/share', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    await enforce(c.env.DB, `festival-share:user:${userId}`, 20, 60, now);
+    return c.json(await festivalShare(c.env, userId, now));
   });
 
   /** 我中过的实物奖。活动结束后也能看、能填收货信息。 */

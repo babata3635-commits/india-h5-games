@@ -185,6 +185,53 @@ test('圣诞装饰日期：12 月 20 日到 1 月 3 日，首页和金蛋一起'
   }
 });
 
+test('次数规则写在弹窗里；点转发后多 2 把锤子', async ({ page }) => {
+  const rules = {
+    playsPerHammer: 2,
+    firstPlayHammer: false,
+    minPlaySec: 15,
+    playHammersPerDay: 5,
+    videosPerHammer: 1,
+    videoHammersPerDay: 3,
+    videosToNext: 1,
+    shareHammers: 2,
+  };
+  const before = { ...STATE, ...rules, hammers: 0, playsToNext: 2, shared: false, canShare: true };
+  await open(page, {
+    festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
+    state: before,
+  });
+  let shares = 0;
+  await page.route('**/v1/festival/share', (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    shares++;
+    return r.fulfill({
+      headers: CORS,
+      json: { ...before, hammers: 2, shared: true, canShare: false },
+    });
+  });
+  // 不真的打开系统分享面板或新窗口
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: () => Promise.resolve(),
+      configurable: true,
+    });
+  });
+  await page.reload();
+  await page.getByTestId('festival-entry').click();
+  const how = page.getByTestId('festival-how');
+  await expect(how).toContainText('Finish 2 games (15s+ each): 1 hammer, up to 5 a day');
+  await expect(how).toContainText('Watch a video in Tasks: 1 hammer, up to 3 a day');
+  await expect(how).toContainText('Share with friends: 2 hammers, once a day');
+  await expect(page.getByTestId('festival-status')).toContainText(
+    'Play 2 more games or watch 1 more video or share to get a hammer',
+  );
+  await page.getByTestId('festival-share').click();
+  await expect(page.getByTestId('festival-hammers')).toContainText('2');
+  await expect(page.getByTestId('festival-share')).toHaveCount(0);
+  expect(shares).toBe(1);
+});
+
 test('六个金蛋：砸哪个哪个亮出中的奖，其余五个暗色亮出别的奖', async ({ page }) => {
   await open(page, { festival: { active: true, titleEn: 'Golden Egg', titleHi: '' } });
   await page.getByTestId('festival-entry').click();
@@ -250,7 +297,9 @@ test('没锤子、今天还没攒：规则不重复写', async ({ page }) => {
   });
   await page.getByTestId('festival-entry').click();
   await expect(page.getByTestId('festival-status')).toContainText('Play 3 more games');
-  await expect(page.getByTestId('festival-how')).toHaveCount(0);
+  // 规则三行：玩游戏、看视频、转发（旧服务端没给的项不显示）
+  await expect(page.getByTestId('festival-how')).toContainText('Finish 3 games');
+  await expect(page.getByTestId('festival-share')).toHaveCount(0);
 });
 
 test('看视频也给锤子：提示再看几条，按钮打开任务大厅', async ({ page }) => {
@@ -260,7 +309,9 @@ test('看视频也给锤子：提示再看几条，按钮打开任务大厅', as
   });
   await page.getByTestId('festival-entry').click();
   await expect(page.getByTestId('festival-status')).toContainText('watch 3 more videos');
-  await expect(page.getByTestId('festival-modal')).toContainText('or watch 5 videos');
+  await expect(page.getByTestId('festival-modal')).toContainText(
+    'Watch 5 videos in Tasks: 1 hammer',
+  );
   await page.getByTestId('festival-watch').click();
   await expect(page.getByTestId('festival-modal')).toHaveCount(0);
   await expect(page.getByTestId('task-hall')).toBeVisible();

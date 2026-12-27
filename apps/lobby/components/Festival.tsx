@@ -7,7 +7,7 @@ import FestivalPrizes, { Gift } from "@/components/FestivalPrizes";
 import { EggBelt, EggHat, HammerTrim, ModalSnow, StageDecor } from "@/components/FestivalXmas";
 import { SunMark } from "@/components/SunMark";
 import { useBackClose } from "@/lib/back-close";
-import { drawFestival, refreshFestival, useFestivalEntry, useFestivalState, type FestivalPrize } from "@/lib/festival";
+import { drawFestival, refreshFestival, shareFestival, useFestivalEntry, useFestivalState, type FestivalPrize } from "@/lib/festival";
 import { useI18n } from "@/lib/i18n";
 import { usePromo } from "@/lib/promo";
 import { currentToken } from "@/lib/server-wallet";
@@ -17,20 +17,26 @@ const fmt = (n: number) => n.toLocaleString("en-IN");
 const TEXT = {
   en: {
     close: "Close", tap: "Pick any egg and smash it!", hammers: (n: number) => `${n} hammer${n === 1 ? "" : "s"}`,
-    playMore: (n: number, v: number) => `Play ${n} more game${n === 1 ? "" : "s"}${v > 0 ? ` or watch ${v} more video${v === 1 ? "" : "s"}` : ""} to get a hammer`, play: "Play a game", watch: "Watch videos", today: (a: number, b: number) => `Today ${a}/${b}`,
+    playMore: (n: number, v: number, sh: boolean) => `${[n > 0 ? `Play ${n} more game${n === 1 ? "" : "s"}` : "", v > 0 ? `${n > 0 ? "watch" : "Watch"} ${v} more video${v === 1 ? "" : "s"}` : "", sh ? (n > 0 || v > 0 ? "share" : "Share") : ""].filter(Boolean).join(" or ")} to get a hammer`, play: "Play a game", watch: "Watch videos", today: (a: number, b: number) => `Today ${a}/${b}`,
     tomorrow: "All done for today. Come back tomorrow!", signup: "Sign up to smash the egg", signupBtn: "Sign up",
     won: "You won:", congrats: "Badhaai Ho!", inWallet: "Added to your Sun wallet", claim: "Claim Now", details: "Fill in my details", again: "Smash again", ok: "OK", ends: (t: string) => `Ends in ${t}`,
-    how: (n: number, m: number, v: number, first = false) => `${first && n > 1 ? `Your 1st game gives 1 hammer. After that, finish ${n} games` : `Finish ${n} game${n === 1 ? "" : "s"}`}${v > 0 ? ` or watch ${v} video${v === 1 ? "" : "s"}` : ""} to get 1 hammer. Up to ${m} a day.`,
+    rPlay: (n: number, sec: number, cap: number, first = false) => `${first && n > 1 ? `Your 1st game, then every ${n} games` : `Finish ${n} game${n === 1 ? "" : "s"}`}${sec > 0 ? ` (${sec}s+ each)` : ""}: 1 hammer${cap > 0 ? `, up to ${cap} a day` : ""}`,
+    rVideo: (v: number, cap: number) => `Watch ${v === 1 ? "a video" : `${v} videos`} in Tasks: 1 hammer${cap > 0 ? `, up to ${cap} a day` : ""}`,
+    rShare: (k: number) => `Share with friends: ${k} hammer${k === 1 ? "" : "s"}, once a day`,
+    share: (k: number) => `Share +${k}`, shareText: "Smash the Golden Egg on SunQQ and win prizes! 🥚🔨", shared: (k: number) => `Thanks for sharing! +${k} hammer${k === 1 ? "" : "s"}`,
     device: "Another account on this phone already played today.", busy: "Please try again.", error: "Something went wrong. Try again.", retry: "Try again",
     test: "Test mode: only test accounts can see this",
     mine: "My prizes", addAddress: "Add delivery details", addAccount: "Add account details", later: "Later", itemHint: "We will send it to you. Tell us where.", digitalHint: "Tell us which account or number to top up.",
   },
   hi: {
     close: "बंद करें", tap: "कोई भी अंडा चुनें और फोड़ें!", hammers: (n: number) => `${n} हथौड़ा`,
-    playMore: (n: number, v: number) => `हथौड़ा पाने के लिए ${n} गेम और खेलें${v > 0 ? ` या ${v} वीडियो और देखें` : ""}`, play: "गेम खेलें", watch: "वीडियो देखें", today: (a: number, b: number) => `आज ${a}/${b}`,
+    playMore: (n: number, v: number, sh: boolean) => `हथौड़ा पाने के लिए ${[n > 0 ? `${n} गेम और खेलें` : "", v > 0 ? `${v} वीडियो और देखें` : "", sh ? "शेयर करें" : ""].filter(Boolean).join(" या ")}`, play: "गेम खेलें", watch: "वीडियो देखें", today: (a: number, b: number) => `आज ${a}/${b}`,
     tomorrow: "आज के लिए पूरा। कल फिर आएँ!", signup: "अंडा फोड़ने के लिए साइन अप करें", signupBtn: "साइन अप",
     won: "आपने जीता:", congrats: "बधाई हो!", inWallet: "आपके Sun वॉलेट में जुड़ गया", claim: "इनाम लें", details: "मेरी जानकारी भरें", again: "फिर फोड़ें", ok: "ठीक है", ends: (t: string) => `${t} में ख़त्म`,
-    how: (n: number, m: number, v: number, first = false) => `${first && n > 1 ? `पहला गेम खेलते ही 1 हथौड़ा। फिर ${n} गेम पूरा करें` : `${n} गेम पूरा करें`}${v > 0 ? ` या ${v} वीडियो देखें` : ""}, 1 हथौड़ा पाएँ। रोज़ ज़्यादा से ज़्यादा ${m}।`,
+    rPlay: (n: number, sec: number, cap: number, first = false) => `${first && n > 1 ? `पहला गेम, फिर हर ${n} गेम` : `${n} गेम पूरा करें`}${sec > 0 ? ` (हर गेम ${sec} सेकंड+)` : ""}: 1 हथौड़ा${cap > 0 ? `, रोज़ ${cap} तक` : ""}`,
+    rVideo: (v: number, cap: number) => `टास्क में ${v} वीडियो देखें: 1 हथौड़ा${cap > 0 ? `, रोज़ ${cap} तक` : ""}`,
+    rShare: (k: number) => `दोस्तों को शेयर करें: ${k} हथौड़ा, रोज़ एक बार`,
+    share: (k: number) => `शेयर करें +${k}`, shareText: "SunQQ पर सुनहरा अंडा फोड़ें और इनाम जीतें! 🥚🔨", shared: (k: number) => `शेयर के लिए धन्यवाद! +${k} हथौड़ा`,
     device: "इस फ़ोन पर आज दूसरा अकाउंट खेल चुका है।", busy: "फिर कोशिश करें।", error: "कुछ गड़बड़ हुई। फिर कोशिश करें।", retry: "फिर कोशिश करें",
     test: "टेस्ट मोड: सिर्फ़ टेस्ट अकाउंट को दिखता है",
     mine: "मेरे इनाम", addAddress: "डिलीवरी की जानकारी भरें", addAccount: "अकाउंट की जानकारी भरें", later: "बाद में", itemHint: "हम इसे आपके पास भेजेंगे। बताएँ कहाँ।", digitalHint: "बताएँ कि किस अकाउंट या नंबर पर रिचार्ज करना है।",
@@ -225,6 +231,19 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
       busy.current = false;
     }
   };
+  // 转发：手机用系统分享面板，电脑打开 WhatsApp 分享页；点了就算，今天第一次多给几把锤子
+  const share = async () => {
+    if (!live?.canShare) return;
+    const url = `${location.origin}/?utm_source=share&utm_medium=festival`;
+    try {
+      if (navigator.share) await navigator.share({ text: tx.shareText, url });
+      else window.open(`https://wa.me/?text=${encodeURIComponent(`${tx.shareText} ${url}`)}`, "_blank", "noopener");
+    } catch {
+      return; // 玩家取消了分享面板
+    }
+    const k = live.shareHammers ?? 0;
+    if (await shareFestival()) ui.toast(tx.shared(k));
+  };
   const reset = () => { setPrize(null); setClaimId(null); setPicked(null); setBoard([]); setStage("idle"); };
   useEffect(() => {
     if (stage !== "open") { setCard(false); return; }
@@ -397,23 +416,33 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
                   <p className="text-base font-extrabold text-white">{tx.tap}</p>
                   <p className="mt-0.5 text-sm font-bold text-[#ffc93c]" data-testid="festival-hammers">🔨 {tx.hammers(live.hammers)}</p>
                 </>
-              ) : live.drawn >= live.perDay || live.playsToNext <= 0 ? (
+              ) : live.drawn >= live.perDay || (live.playsToNext <= 0 && (live.videosToNext ?? 0) <= 0 && !live.canShare) ? (
                 <p className="text-sm font-bold text-[#d7c8ff]">{tx.tomorrow}</p>
               ) : (
                 <>
-                  <p className="text-sm font-bold text-white">{tx.playMore(live.playsToNext, live.videosToNext ?? 0)}</p>
+                  <p className="text-sm font-bold text-white">{tx.playMore(live.playsToNext, live.videosToNext ?? 0, !!live.canShare)}</p>
                   <div className="mt-2 flex flex-wrap items-center justify-center gap-2.5">
-                    <button onClick={onClose} data-testid="festival-play" className="rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-7 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00]"><span className="text-base font-black">{tx.play}</span></button>
+                    {live.playsToNext > 0 && <button onClick={onClose} data-testid="festival-play" className="rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-7 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00]"><span className="text-base font-black">{tx.play}</span></button>}
                     {(live.videosToNext ?? 0) > 0 && <button onClick={() => { onClose(); ui.openTasks(); }} data-testid="festival-watch" className="rounded-full border-2 border-[#ffc93c]/70 px-6 py-[10px] font-black text-[#ffe58a]"><span className="text-base font-black">{tx.watch}</span></button>}
                   </div>
                 </>
               )}
             </div>
 
-            {/* 没锤子、今天一局还没攒时，上面那句「再玩 3 局或看 2 条」和规则是同样的数字，这里就不重复（每天上限顶上「今天 0/10」有） */}
-            {!(stage === "idle" && live.allowed && live.hammers <= 0 && live.drawn < live.perDay && live.playsToNext === live.playsPerHammer && (live.videosToNext ?? 0) === (live.videosPerHammer ?? 0)) && (
-              <p className="mt-4 text-center text-xs text-[#b9c3e6]" data-testid="festival-how">{tx.how(live.playsPerHammer, live.perDay, live.videosPerHammer ?? 0, !!live.firstPlayHammer)}</p>
+            {/* 转发拿锤子：今天还没转过时一直放着 */}
+            {stage === "idle" && live.canShare && (
+              <div className="relative z-10 mt-3 text-center">
+                <button type="button" onClick={() => void share()} data-testid="festival-share" className="rounded-full border-2 border-[#7dff9a]/70 bg-[#0f3b2a]/60 px-5 py-2 font-black text-[#b8ffcb]">
+                  <span className="text-sm font-black">📤 {tx.share(live.shareHammers ?? 0)} 🔨</span>
+                </button>
+              </div>
             )}
+            {/* 怎么得锤子：玩游戏、看视频、转发各一行 */}
+            <ul className="mt-4 space-y-1 rounded-2xl bg-black/25 px-4 py-2.5 text-left text-xs leading-snug text-[#c9d2f0]" data-testid="festival-how">
+              <li>🎮 {tx.rPlay(live.playsPerHammer, live.minPlaySec ?? 0, live.playHammersPerDay ?? 0, !!live.firstPlayHammer)}</li>
+              {(live.videosPerHammer ?? 0) > 0 && <li>📺 {tx.rVideo(live.videosPerHammer ?? 0, live.videoHammersPerDay ?? 0)}</li>}
+              {(live.shareHammers ?? 0) > 0 && <li>📤 {tx.rShare(live.shareHammers ?? 0)}</li>}
+            </ul>
           </>
         )}
       </div>
