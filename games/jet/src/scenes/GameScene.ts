@@ -3,7 +3,7 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, fadeIn, floatText, FONT, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend } from '../../../_kit/src/sdk';
+import { adsOn, canGet, payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
 import { loadProgress, showResult, showRevive } from '../../../_kit/src/stageui';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import { iconButton, itemChip, label, sunPill, toast } from '../../../_kit/src/ui';
@@ -19,7 +19,7 @@ import {
   type EnemyKind,
   type PickupKind,
 } from '../logic/world';
-import { makeEndless, makeStage } from '../logic/stage';
+import { makeEndless, makeStage, tune } from '../logic/stage';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { DEF } from '../def';
 
@@ -27,6 +27,9 @@ const A = DEF.atlas;
 const MAX_REVIVES = 2;
 /** 每局最多买几次 +2 烟花筒。 */
 const MAX_CRATES = 3;
+/** 看广告换道具：前 10 关难度不动，之后敌机血量乘这个数 */
+const AD_EASY_STAGES = 10;
+const AD_HP = 1.15;
 const CRATE_BOMBS = 2;
 /** 手指拖动 → 飞机移动的倍数（略大于 1，手指不用挪太远）。 */
 const DRAG_GAIN = 1.25;
@@ -174,6 +177,9 @@ export class GameScene extends Phaser.Scene {
         },
       });
     const seed = this.race ? this.race.seed & 0xffffff : Date.now() & 0xffffff;
+    // 看广告换道具开着时：每局送 1 个烟花箱，第 11 关起敌机血量 ×1.15。
+    // 机器人演算（tools/adkit.ts 10 4 1.15）：带上送的烟花箱，一次通过率 会玩 94% / 新手 76%。
+    tune.hp = adsOn() && !this.endless && this.stageN > AD_EASY_STAGES ? AD_HP : 1;
     this.w = this.endless
       ? new World(null, makeEndless(mixSeed(seed, 41)))
       : new World(makeStage(this.stageN));
@@ -834,7 +840,7 @@ export class GameScene extends Phaser.Scene {
     this.frozen = false;
     this.acc = 0;
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError('extra_moves'));
       return;
     }
     Sfx.play('sun_spend');
@@ -883,7 +889,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     this.time.delayedCall(700, () => {
-      if (sdkReady() && this.revives < MAX_REVIVES)
+      if (sdkReady() && this.revives < MAX_REVIVES && canGet('revive'))
         showRevive(this, {
           title: t('jet.lost'),
           body: t('jet.reviveBody'),

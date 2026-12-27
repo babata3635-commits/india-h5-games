@@ -128,7 +128,25 @@ export interface FestivalPrize {
   stock: number;
   /** 大奖：大厅里用更隆重的动画 */
   big: boolean;
+  /** 兑奖链接（可空）：填了的话，中奖贺卡上的「领奖」按钮打开它。只告诉中奖的人，不放进公开的奖品表 */
+  claimUrl?: string;
 }
+/** 兑奖链接：空，或一个 https:// 网址（最长 300 字） */
+function claimUrlOf(v: unknown, at: string): string {
+  if (v === undefined || v === null || v === '') return '';
+  if (typeof v !== 'string' || v.length > 300)
+    throw bad(`${at} must be a link up to 300 characters`);
+  const url = v.trim();
+  let ok = false;
+  try {
+    ok = new URL(url).protocol === 'https:';
+  } catch {
+    ok = false;
+  }
+  if (!ok) throw bad(`${at} must start with https://`);
+  return url;
+}
+
 export interface FestivalSettings {
   enabled: boolean;
   /** 这一期的编号。换一期（换编号）后库存、次数、记录都从头算 */
@@ -140,6 +158,8 @@ export interface FestivalSettings {
   endAt: number;
   /** 每玩完几局得一把锤子 */
   playsPerHammer: number;
+  /** 当天玩完第 1 局先给 1 把，之后每 playsPerHammer 局再给 1 把（12-26 用户定：新来的人玩一局金蛋就亮数字） */
+  firstPlayHammer: boolean;
   /** 每看完几条任务大厅的视频得一把锤子。0 = 看视频不给 */
   videosPerHammer: number;
   /** 每天白送几把（不用玩） */
@@ -304,7 +324,44 @@ export interface TaskSettings {
   inviteBlockSameDevice: boolean;
 }
 
+/**
+ * 按国家限制访问（见 access.ts）。默认开：只放行印度、巴基斯坦、孟加拉、美国、英国（用户 12-24 定）。
+ * 运营后台不受这项限制，所以人在名单外也能进后台把自己的 IP 加进白名单。
+ */
+export interface AccessSettings {
+  enabled: boolean;
+  /** 放行的国家，两位字母代码（ISO 3166-1），例如 IN、PK、BD、US、GB */
+  countries: string[];
+  /** IP 白名单：完整地址，或 IPv4 网段（1.2.3.0/24）。IPv6 按 /64 比 */
+  allowIps: string[];
+}
+
+/**
+ * 看广告换道具（docs/contracts/item-ads.md，用户 2026-12-26 定：阳光只能跳关，其余道具免费的用完后看广告）。
+ * 名单里的游戏：除跳关外的道具不再花 Sun，每局先送几个（数量在游戏里定），用完看一条视频拿一个。
+ * 视频用任务大厅那一批（tasks.videos 里启用的）。
+ */
+export interface ItemAdSettings {
+  /** 总开关。关掉时所有游戏照旧花 Sun 买道具 */
+  enabled: boolean;
+  /** 开了这个玩法的游戏 */
+  games: string[];
+  /** 每局最多看几次广告 */
+  perRun: number;
+  /** 每个账号每天最多看几次 */
+  perDay: number;
+  /** 一条广告最多要看多少秒；视频更短就看完整条 */
+  maxSec: number;
+  /** 视频都放不出来时，每局最多白送几个（0 = 不送） */
+  fallbackFree: number;
+}
+
 export const DEFAULTS = {
+  access: {
+    enabled: true,
+    countries: ['IN', 'PK', 'BD', 'US', 'GB'],
+    allowIps: [],
+  } as AccessSettings,
   bonus: {
     guestStart: 10_000,
     register: 50_000,
@@ -347,6 +404,14 @@ export const DEFAULTS = {
     inviteBlockSameIp: false,
     inviteBlockSameDevice: true,
   } as TaskSettings,
+  itemAds: {
+    enabled: false,
+    games: [],
+    perRun: 3,
+    perDay: 30,
+    maxSec: 30,
+    fallbackFree: 1,
+  } as ItemAdSettings,
   ads: {
     enabled: false,
     onEnterGame: true,
@@ -403,11 +468,13 @@ export const DEFAULTS = {
     titleHi: 'सुनहरा अंडा',
     startAt: 0,
     endAt: 0,
-    playsPerHammer: 3,
+    playsPerHammer: 2,
+    firstPlayHammer: true,
     videosPerHammer: 5,
     freeHammers: 0,
     hammersPerDay: 3,
-    registeredOnly: true,
+    // 12-26 用户定：游客不注册也能砸（留住投流进来的人），大奖发放时人工审核
+    registeredOnly: false,
     oneDevice: true,
     dailyBudget: 20_000_000,
     testIds: [],
@@ -599,6 +666,7 @@ function parsePrizes(list: unknown): FestivalPrize[] {
       pct: Math.round(pct * 100) / 100,
       stock,
       big: boolOf(x.big ?? false, `${at}.big`),
+      claimUrl: claimUrlOf(x.claimUrl, `${at}.claimUrl`),
     };
   });
   const total = prizes.reduce((n, p) => n + Math.round(p.pct * 100), 0);
@@ -659,6 +727,38 @@ function parseNotices(list: unknown, canPopup: boolean): NoticeItem[] {
 export function parseSetting(key: SettingKey, v: unknown): Record<string, unknown> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw bad('value must be an object');
   const o = { ...DEFAULTS[key], ...(v as Record<string, unknown>) } as Record<string, unknown>;
+  if (key === 'access') {
+    const countries = o.countries;
+    const ips = o.allowIps;
+    if (!Array.isArray(countries) || countries.length > 250) throw bad('countries is invalid');
+    if (!Array.isArray(ips) || ips.length > 200) throw bad('allowIps is invalid');
+    const cc = [
+      ...new Set(
+        countries.map((c) => {
+          if (typeof c !== 'string' || !/^[A-Za-z]{2}$/.test(c.trim()))
+            throw bad('countries must be 2-letter country codes, e.g. IN');
+          return c.trim().toUpperCase();
+        }),
+      ),
+    ];
+    const enabled = boolOf(o.enabled, 'enabled');
+    // 开着但一个国家都不放行 = 所有玩家都进不来，多半是手误
+    if (enabled && cc.length === 0) throw bad('countries must not be empty when enabled');
+    return {
+      enabled,
+      countries: cc,
+      allowIps: [
+        ...new Set(
+          ips.map((ip) => {
+            const t = typeof ip === 'string' ? ip.trim().toLowerCase() : '';
+            if (!/^(\d{1,3}(\.\d{1,3}){3}(\/\d{1,2})?|[0-9a-f:]{2,39}(\/\d{1,3})?)$/.test(t))
+              throw bad(`allowIps: "${String(ip).slice(0, 60)}" is not an IP address`);
+            return t;
+          }),
+        ),
+      ],
+    };
+  }
   if (key === 'bonus') {
     return {
       guestStart: intIn(o.guestStart, 'guestStart', 0, 10_000_000),
@@ -691,6 +791,23 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       feeExempt: [...new Set(list as string[])],
       partyFee: boolOf(o.partyFee, 'partyFee'),
       partyXp: boolOf(o.partyXp, 'partyXp'),
+    };
+  }
+  if (key === 'itemAds') {
+    const games = o.games;
+    if (
+      !Array.isArray(games) ||
+      games.length > 100 ||
+      games.some((g) => typeof g !== 'string' || !/^[a-z0-9][a-z0-9-]{0,39}$/.test(g))
+    )
+      throw bad('games must be a list of game ids');
+    return {
+      enabled: boolOf(o.enabled, 'enabled'),
+      games: [...new Set(games as string[])],
+      perRun: intIn(o.perRun, 'perRun', 1, 20),
+      perDay: intIn(o.perDay, 'perDay', 1, 1000),
+      maxSec: intIn(o.maxSec, 'maxSec', 5, 120),
+      fallbackFree: intIn(o.fallbackFree, 'fallbackFree', 0, 5),
     };
   }
   if (key === 'tasks') {
@@ -733,6 +850,7 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       startAt,
       endAt,
       playsPerHammer: intIn(o.playsPerHammer, 'playsPerHammer', 1, 100),
+      firstPlayHammer: boolOf(o.firstPlayHammer ?? true, 'firstPlayHammer'),
       videosPerHammer: intIn(o.videosPerHammer, 'videosPerHammer', 0, 500),
       freeHammers: intIn(o.freeHammers, 'freeHammers', 0, 100),
       hammersPerDay: intIn(o.hammersPerDay, 'hammersPerDay', 1, 100),

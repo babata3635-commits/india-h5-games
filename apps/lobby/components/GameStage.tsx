@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameDefinition } from "@/data/games";
 import GameRenderer from "@/components/GameRenderer";
+import { FestivalEntry } from "@/components/Festival";
 import FullscreenButton from "@/components/FullscreenButton";
 import ItemBar from "@/components/ItemBar";
 import { POSTERS } from "@/lib/posters";
@@ -27,6 +28,8 @@ import Link from "next/link";
 import { recordAdShown, recordRoundDone, shouldShowAd, type AdTrigger } from "@/lib/ads";
 import { track } from "@/lib/track";
 import { beginSteps, recordStep } from "@/lib/play-steps";
+import { NO_AUTO_HOWTO } from "@/data/howto";
+import { GAME_LOADED_EVENT } from "@/components/DeferImg";
 
 const FS_TIP_KEY = "k24_fs_tip_seen";
 function dismissFsTip(set: (v: boolean) => void) {
@@ -73,7 +76,13 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   // 首次游戏指引：这台设备第一次打开这款游戏时自动弹出
   const guided = hasHowTo(game.slug);
   const [howto, setHowto] = useState(false);
-  useEffect(() => { if (guided && !hasSeenHowTo(game.slug)) setHowto(true); }, [guided, game.slug]);
+  useEffect(() => {
+    if (!guided || hasSeenHowTo(game.slug)) return;
+    if (!NO_AUTO_HOWTO.has(game.slug)) { setHowto(true); return; }
+    // 投流游戏不自动弹：当作已经看过，新玩家漏斗（开始第一局、走第 1 步…）从这里起算
+    beginSteps(game.slug);
+    markHowToSeen(game.slug);
+  }, [guided, game.slug]);
   const closeHowto = useCallback(() => { if (!hasSeenHowTo(game.slug)) beginSteps(game.slug); markHowToSeen(game.slug); setHowto(false); }, [game.slug]);
 
   // 游客注册提示（见 lib/guest-gate.ts）
@@ -122,9 +131,11 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   useEffect(() => {
     if (howto) return;
     try { if (localStorage.getItem(FS_TIP_KEY)) return; } catch { return; }
-    const show = window.setTimeout(() => setFsTip(true), 1500);
-    const hide = window.setTimeout(() => dismissFsTip(setFsTip), 7500);
-    return () => { window.clearTimeout(show); window.clearTimeout(hide); };
+    // 提示盖在游戏右上角（声音键那里）：出现后玩家一点游戏（焦点进了 iframe，这边收到 blur）就收起，不挡操作
+    const onBlur = () => dismissFsTip(setFsTip);
+    const show = window.setTimeout(() => { setFsTip(true); window.addEventListener("blur", onBlur); }, 1500);
+    const hide = window.setTimeout(() => dismissFsTip(setFsTip), 6000);
+    return () => { window.clearTimeout(show); window.clearTimeout(hide); window.removeEventListener("blur", onBlur); };
   }, [howto]);
   const tapFull = useCallback(() => { dismissFsTip(setFsTip); enterFull(); }, [enterFull]);
   const exitFull = useCallback(() => {
@@ -229,6 +240,9 @@ export default function GameStage({ game }: { game: GameDefinition }) {
 
   const onStep = useCallback((s: PlayStep) => recordStep(game.slug, s), [game.slug]);
 
+  // 游戏加载好了：页面上被按住的图片（挂屏广告、更多游戏的封面）可以开始下载了
+  useEffect(() => { if (loaded) window.dispatchEvent(new Event(GAME_LOADED_EVENT)); }, [loaded]);
+
   // 埋点：游戏加载好算开始一局（每次打开游戏页记一次）
   const startedRef = useRef("");
   useEffect(() => {
@@ -291,12 +305,14 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
                 const label = t("gateLeft").replace("{m}:{s}", clock);
                 return <span title={label} aria-label={label} className="whitespace-nowrap rounded-full bg-[#3a2408] px-3 py-1.5 text-xs font-black tabular-nums text-[#ffc93c]" data-testid="guest-timer">⏳ {clock}</span>;
               })()}
+              {/* 节日活动（砸金蛋）入口：后台开着才有。这一行全屏时整行收起，所以全屏时它自动不见 */}
+              <FestivalEntry className="relative !h-9 !w-9" />
               <span className="relative md:hidden">
                 <button type="button" onClick={full ? exitFull : tapFull} aria-label={t("fullScreen")} aria-pressed={full} data-testid="stage-fullscreen" className="k24-round-btn">
                   <FullIcon />
                 </button>
                 {fsTip && (
-                  <span role="status" onClick={() => dismissFsTip(setFsTip)} data-testid="fullscreen-tip" className="k24-tip absolute right-0 top-[calc(100%+8px)] z-30 w-max max-w-[60vw] rounded-xl px-3 py-2 text-xs font-black">{t("fullScreenTip")}</span>
+                  <span role="status" data-testid="fullscreen-tip" className="k24-tip pointer-events-none absolute right-0 top-[calc(100%+8px)] z-30 w-max max-w-[60vw] rounded-xl px-3 py-2 text-xs font-black">{t("fullScreenTip")}</span>
                 )}
               </span>
               <button onClick={toggleTheater} className={`hidden rounded-full px-4 py-2 md:inline-block text-xs font-black transition-colors ${theater ? "bg-[#ffc93c] text-[#1d2b53]" : "bg-[#1e3160] text-[#ffc93c] hover:bg-[#243a6e]"}`}> Theater {theater ? "✕" : "▭"}</button>

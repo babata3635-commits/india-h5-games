@@ -58,6 +58,9 @@ export function showTeach(scene: Phaser.Scene, kind: TeachKind, sample: string, 
   // 示意图：一块会动的牌
   const demo = scene.add.container(0, -40);
   c.add(demo);
+  // 示意图的循环动画：关面板时要一起停掉，不然定时器会去动已经销毁的牌，整个游戏卡死
+  const loops: Phaser.Time.TimerEvent[] = [];
+  let flip: Phaser.Tweens.Tween | null = null;
   const still = (k: string | null) => {
     const v = new TileView(scene, -1).setFace(k);
     v.shadow.setAlpha(0.6);
@@ -80,43 +83,50 @@ export function showTeach(scene: Phaser.Scene, kind: TeachKind, sample: string, 
     if (kind === 'gold') v.setGold(true);
     if (kind === 'ice') {
       v.setIce('ice');
-      scene.time.addEvent({
-        delay: 1100,
-        loop: true,
-        callback: () => {
-          const crack = v.iced?.frame.name === 'ice';
-          v.setIce(crack ? 'crack' : 'ice');
-          punch(v, 0.08, 180);
-        },
-      });
+      loops.push(
+        scene.time.addEvent({
+          delay: 1100,
+          loop: true,
+          callback: () => {
+            const crack = v.iced?.frame.name === 'ice';
+            v.setIce(crack ? 'crack' : 'ice');
+            punch(v, 0.08, 180);
+          },
+        }),
+      );
     }
     if (kind === 'lock') {
       v.setLock(2);
       let n = 2;
-      scene.time.addEvent({
-        delay: 1000,
-        loop: true,
-        callback: () => {
-          n = n <= 1 ? 3 : n - 1;
-          v.setLock(n);
-          if (v.lock) punch(v.lock.img, 0.25, 220);
-        },
-      });
+      loops.push(
+        scene.time.addEvent({
+          delay: 1000,
+          loop: true,
+          callback: () => {
+            n = n <= 1 ? 3 : n - 1;
+            v.setLock(n);
+            if (v.lock) punch(v.lock.img, 0.25, 220);
+          },
+        }),
+      );
     }
     if (kind === 'hidden') {
-      scene.time.addEvent({
-        delay: 1300,
-        loop: true,
-        callback: () =>
-          scene.tweens.add({
-            targets: v,
-            scaleX: 0,
-            duration: 140,
-            yoyo: true,
-            ease: 'Sine.InOut',
-            onYoyo: () => v.setFace(v.faceUp ? null : sample),
-          }),
-      });
+      loops.push(
+        scene.time.addEvent({
+          delay: 1300,
+          loop: true,
+          callback: () => {
+            flip = scene.tweens.add({
+              targets: v,
+              scaleX: 0,
+              duration: 140,
+              yoyo: true,
+              ease: 'Sine.InOut',
+              onYoyo: () => v.setFace(v.faceUp ? null : sample),
+            });
+          },
+        }),
+      );
     }
   }
   c.add(
@@ -128,6 +138,9 @@ export function showTeach(scene: Phaser.Scene, kind: TeachKind, sample: string, 
     }),
   );
   const close = () => {
+    for (const ev of loops) ev.remove();
+    flip?.stop();
+    scene.tweens.killTweensOf(demo.list);
     sh.destroy();
     c.destroy();
     done();

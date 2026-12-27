@@ -1,3 +1,4 @@
+import { accessExempt, accessSettings, clearAccessCache, judge } from './access';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import {
@@ -26,6 +27,7 @@ import {
   whatsappAvailable,
 } from './otp';
 import {
+  adminResetPassword,
   changePassword,
   checkLogin,
   checkPassword,
@@ -100,6 +102,7 @@ import {
   taskList,
   touchMarks,
 } from './tasks';
+import { claimItemAd, isAdOnly, itemAdInfo, itemAdStats, startItemAd } from './item-ads';
 import {
   adminClaims,
   adminUpdateClaim,
@@ -295,7 +298,25 @@ export function createApp() {
     }),
   );
 
+  // 按国家限制访问（access.ts）。放在 CORS 后面，被拦的浏览器也能读到 REGION_BLOCKED。
+  app.use('*', async (c, next) => {
+    if (accessExempt(c.req.method, c.req.path, c.req.header('user-agent'))) return next();
+    const s = await accessSettings(c.env.DB, Date.now());
+    if (!judge(s, country(c), ip(c)).allowed)
+      throw new ApiError('REGION_BLOCKED', 'not available in your region', {
+        country: country(c) ?? '',
+      });
+    await next();
+  });
+
   app.get('/', (c) => c.json({ service: 'sun-api', version: 1 }));
+  /** 大厅用：这位访客能不能用本站。也回访客自己的 IP 和国家，方便管理员把自己的 IP 加进白名单。 */
+  app.get('/v1/access', async (c) => {
+    const s = await accessSettings(c.env.DB, Date.now());
+    const v = judge(s, country(c), ip(c));
+    c.header('Cache-Control', 'no-store');
+    return c.json({ allowed: v.allowed, reason: v.reason, country: country(c) ?? '', ip: ip(c) });
+  });
   app.get('/v1/health', async (c) => {
     await c.env.DB.prepare('SELECT 1').first();
     return c.json({ ok: true });
@@ -373,6 +394,8 @@ export function createApp() {
     '/v1/daily/*',
     '/v1/tasks',
     '/v1/tasks/*',
+    '/v1/item-ads',
+    '/v1/item-ads/*',
     '/v1/festival',
     '/v1/festival/*',
   ])
@@ -700,6 +723,43 @@ export function createApp() {
     return c.json(await claimInvites(c.env, userId, now));
   });
 
+  // ---------- 看广告换道具（docs/contracts/item-ads.md） ----------
+
+  /** 这个游戏开没开「看广告换道具」、哪些道具走广告、今天还能看几次。 */
+  app.get('/v1/item-ads', async (c) =>
+    c.json(await itemAdInfo(c.env, c.get('userId'), gameId(c.req.query('gameId')), Date.now())),
+  );
+
+  app.post('/v1/item-ads/start', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const b = await body(c);
+    if (!isItem(b.item)) throw bad('item is invalid');
+    const level =
+      b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 1, 100000);
+    const playId =
+      b.playId === undefined || b.playId === null ? undefined : str(b.playId, 'playId', 100);
+    await enforce(c.env.DB, `item-ad:user:${userId}`, 90, 600, now);
+    return c.json(
+      await startItemAd(
+        c.env,
+        userId,
+        { gameId: gameId(b.gameId), item: b.item, level, playId, skip: b.skip },
+        now,
+      ),
+    );
+  });
+
+  app.post('/v1/item-ads/claim', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    const b = await body(c);
+    await enforce(c.env.DB, `item-ad-claim:user:${userId}`, 30, 60, now);
+    return c.json(
+      await claimItemAd(c.env, userId, str(b.adId, 'adId', 100), b.failed === true, now),
+    );
+  });
+
   // ---------- 节日活动·砸金蛋（docs/contracts/festival.md） ----------
 
   /** 活动内容、奖池和概率、我今天的锤子。?dev= 是大厅算的设备摘要（同设备限一个号用，可省）。 */
@@ -917,6 +977,9 @@ export function createApp() {
     const level =
       b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 1, 100000);
     await enforce(c.env.DB, `spend:user:${userId}`, getLimits(c.env).spendPerUser, 60, now);
+    // 开了「看广告换道具」的游戏：除跳关外的道具不能花 Sun 买
+    if (await isAdOnly(c.env.DB, gameId(b.gameId), b.item))
+      throw new ApiError('FORBIDDEN', 'this item is available by ad only');
     const r = await spend(
       c.env,
       userId,
@@ -1369,11 +1432,18 @@ export function createApp() {
     if (!SETTING_KEYS.includes(key)) throw new ApiError('NOT_FOUND', 'unknown setting');
     const v = await putSetting(c.env.DB, key, await body(c), Date.now());
     if (key === 'records' || key === 'hype') clearRecordCache(c.env.DB);
+    if (key === 'access') clearAccessCache(c.env.DB);
     await audit(c, `settings.${key}`, v);
     return c.json(v);
   });
 
   // ---------- 节日活动（参数在 settings 的 festival 键，这里是数字和中奖记录） ----------
+
+  /** 看广告换道具：最近几天每款游戏、每种道具的广告次数 */
+  app.get('/v1/admin/item-ads/stats', async (c) => {
+    const days = Math.min(60, Math.max(1, Number(c.req.query('days')) || 7));
+    return c.json(await itemAdStats(c.env, days, Date.now()));
+  });
 
   app.get('/v1/admin/festival/stats', async (c) => c.json(await festivalStats(c.env, Date.now())));
 
@@ -1464,6 +1534,14 @@ export function createApp() {
     const id = c.req.param('id');
     const r = await clearProfileField(c.env.DB, id, b.field, reason, Date.now());
     await audit(c, `user.clear_${b.field}`, { userId: id, reason });
+    return c.json(r);
+  });
+
+  /** 重置密码：玩家忘了一键注册的随机密码等情况。返回新密码给客服转告；审计只记做过，不记密码。 */
+  app.post('/v1/admin/users/:id/password', async (c) => {
+    const id = c.req.param('id');
+    const r = await adminResetPassword(c.env.DB, id, Date.now());
+    await audit(c, 'user.reset_password', { userId: id, loginId: r.loginId });
     return c.json(r);
   });
 

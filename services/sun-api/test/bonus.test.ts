@@ -181,9 +181,11 @@ describe('弹窗广告配置', () => {
     );
     const all = await t.call('GET', '/admin/settings', { token: ADMIN });
     expect(Object.keys(all.json)).toEqual([
+      'access',
       'bonus',
       'economy',
       'tasks',
+      'itemAds',
       'ads',
       'hype',
       'notice',

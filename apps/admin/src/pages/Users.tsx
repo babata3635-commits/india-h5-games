@@ -196,6 +196,8 @@ function UserPanel({
   const [customDays, setCustomDays] = useState(14);
   const [reason, setReason] = useState('');
   const [err, setErr] = useState('');
+  // 重置密码后的新密码：只在这里显示一次，让客服转告玩家
+  const [newPw, setNewPw] = useState<{ loginId: string; password: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -306,6 +308,40 @@ function UserPanel({
               </tr>
             </tbody>
           </table>
+
+          <h3>登录</h3>
+          <div className="row">
+            <span className="muted small">
+              玩家忘了密码（一键注册的随机密码、又没绑邮箱/谷歌）时用：生成新密码，旧登录全部下线。
+            </span>
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (!confirm('给这个玩家重置密码？旧密码立刻失效，所有设备退出登录。')) return;
+                setNewPw(null);
+                void act(async () =>
+                  setNewPw(
+                    await api<{ loginId: string; password: string }>(
+                      conn,
+                      'POST',
+                      `${base}/password`,
+                      {},
+                    ),
+                  ),
+                );
+              }}
+            >
+              重置密码
+            </button>
+          </div>
+          {newPw && (
+            <div className="notice">
+              <p>
+                新密码已生成，请转告玩家（只显示这一次）：ID <b>{newPw.loginId}</b>，密码{' '}
+                <b style={{ fontFamily: 'monospace' }}>{newPw.password}</b>
+              </p>
+            </div>
+          )}
 
           <h3>封禁</h3>
           {u.ban && (

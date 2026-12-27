@@ -20,15 +20,16 @@ const privacy: LegalDoc = {
         "We collect only what we need to run the Platform:",
         {
           ul: [
-            "**Account data:** a user ID (UID), a random device or guest ID created by your browser, your nickname and avatar, and the login method you used.",
-            "**Contact data:** your mobile number or email address, if you sign up with one, and the one-time passwords (OTPs) we send to verify it.",
+            "**Account data:** a user ID (UID), a random device or guest ID created by your browser, your nickname, avatar and bio, and the login method you used (username and password, email code or Google). Passwords are stored only in hashed form.",
+            "**Contact data:** your email address, if you sign in with an email code or with Google, and the one-time codes (OTPs) we send to verify it. If we offer mobile sign-in, this also covers the mobile number you give us.",
             "**Wallet and game data:** your Sun balance and transaction history, Game Keys you redeem, items you use (such as revives or level skips), prediction game entries and results, game progress, scores, play time, favourites and recently played games.",
-            "**Payment data:** order ID, amount, currency, payment method, status and the reference returned by the payment provider. For cryptocurrency payments, the wallet address and transaction hash. We do **not** receive or store your full card number, CVV, card PIN or UPI PIN.",
+            "**Payment data (only if purchases are open and you buy something):** order ID, amount, currency, payment method, status and the reference returned by the payment provider. For cryptocurrency payments, the wallet address and transaction hash. We do **not** receive or store your full card number, CVV, card PIN or UPI PIN.",
             "**Technical data:** IP address, browser and device type, operating system, language setting, approximate location derived from your IP (country or region), and logs of requests made to our servers.",
             "**Communications:** messages you send us, for example support, refund or grievance requests.",
             "**Prize delivery data:** if you win a physical prize in a SunQQ event, the name, phone number and postal address you give us so that we can send it to you; if you win an online prize such as a membership or a mobile recharge, the account ID, phone number or email you ask us to top up.",
           ],
         },
+        "**What other players can see:** your nickname, avatar, bio, player ID, level, Sun balance and game records are visible to other players. Please do not put personal details in your nickname or bio.",
         "We do not ask for sensitive information such as government ID numbers, health data or precise GPS location.",
       ],
     },
@@ -44,9 +45,9 @@ const privacy: LegalDoc = {
             "to process payments and refunds and keep the records required by tax and accounting laws;",
             "to detect and prevent fraud, cheating, Key abuse and multiple accounts, including by rate-limiting requests by IP address and device;",
             "to answer your questions, complaints and requests;",
-            "to understand how the Platform is used and improve games and performance (using aggregated or de-identified data where possible); and",
+            "to understand how the Platform is used and improve games and performance (using aggregated or de-identified data where possible);",
+            "to verify event winners and deliver prizes, including sharing the delivery name, phone number and address with the courier that carries the parcel, or the account you gave us with the service that is topped up; and",
             "to comply with law and lawful requests from authorities.",
-            "to verify event winners and deliver prizes, including sharing the delivery name, phone number and address with the courier that carries the parcel, or the account you gave us with the service that is topped up;",
           ],
         },
         "We do not sell your personal data. We do not show targeted ads inside SunQQ Original games. When our own ads on other websites and apps bring you to SunQQ, we measure which ads work (see sections 5 and 10).",
@@ -68,9 +69,10 @@ const privacy: LegalDoc = {
         {
           ul: [
             "**Cloudflare, Inc.** — hosting, content delivery, security, server functions and databases for the Platform and Sun wallet.",
-            "**Payment providers** — {{CARD_PROVIDER}}, PayPal, Google (Google Pay), Apple (Apple Pay) and {{CRYPTO_PROVIDER}} — to process payments and refunds. They handle your payment details under their own privacy policies.",
-            "**{{OTP_PROVIDER}}** — to send login codes by SMS or email.",
-            "**Advertising measurement partners** — Meta (Facebook/Instagram), Google (Google Analytics and Google Ads) and TikTok, only when we run ads with them. When you arrive from one of our ads, sign up or redeem a Key, we send them a pseudonymous ID (a scrambled form of your account ID), your IP address, browser details and the ad click ID so they can tell us which ads work. We do not send your name, phone number, email or wallet balance.",
+            "**Payment providers** — {{CARD_PROVIDER}}, PayPal, Google (Google Pay), Apple (Apple Pay) and {{CRYPTO_PROVIDER}} — to process payments and refunds, only if purchases are open and you buy something. They handle your payment details under their own privacy policies.",
+            "**{{OTP_PROVIDER}}** — to send login codes by email.",
+            "**Google** — to confirm your account, only if you choose to sign in with Google.",
+            "**Advertising measurement partners** — Meta (Facebook/Instagram), Google (Google Analytics and Google Ads) and TikTok, only when we run ads with them. When you arrive from one of our ads, sign up or redeem a Key, we send them a pseudonymous ID (a scrambled form of your account ID), your IP address, browser details, the ad click ID and, for a Key, the amount of Sun it added, so they can tell us which ads work. We do not send your name, phone number, email or wallet balance.",
             "**Government and law enforcement** — where required by law or a valid legal order, or to protect the rights and safety of users and the Platform.",
             "**A buyer or successor** — if our business is merged, sold or restructured, subject to this policy.",
           ],
@@ -91,10 +93,10 @@ const privacy: LegalDoc = {
       body: [
         {
           ul: [
-            "Account, wallet and game data: while your account is active. Guest accounts with no activity for [12] months may be deleted.",
+            "Account, wallet and game data: while your account is active. Guest accounts with no activity for 12 months may be deleted.",
             "Payment and Sun transaction records: for as long as tax, accounting and payment laws require (generally up to 8 years).",
-            "Security and server logs: at least 1 year, as required by the Digital Personal Data Protection Rules, 2025, and then deleted unless another law requires longer.",
-            "Support and grievance messages: up to [3] years after the matter is closed.",
+            "Login codes and rate-limit records: about 2 days. Records of what we sent to advertising measurement partners: about 14 days. Other security and server logs: only as long as we need them to keep the Platform safe, or longer where the law requires.",
+            "Support and grievance messages: up to 3 years after the matter is closed.",
             "Prize delivery data: until the prize is delivered and any dispute about it is closed. It is erased when you delete your account.",
           ],
         },
@@ -116,7 +118,7 @@ const privacy: LegalDoc = {
             "**grievance redressal** — to complain to us, and if you are not satisfied, to the Data Protection Board of India.",
           ],
         },
-        "To use these rights, email {{PRIVACY_EMAIL}} from the phone number or email linked to your account, or include your UID. We may need to verify your identity. We will reply within the time set by law and in any case within 90 days. You can also edit your nickname and avatar directly in My Profile.",
+        "To use these rights, email {{PRIVACY_EMAIL}} from the phone number or email linked to your account, or include your UID. We may need to verify your identity. We will reply within the time set by law and in any case within 90 days. You can also edit your nickname and avatar directly in My Profile, and delete a registered account there.",
       ],
     },
     {

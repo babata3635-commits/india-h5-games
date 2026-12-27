@@ -14,6 +14,10 @@ const pairs: [string, LegalDoc, LegalDoc][] = [
 const allText = (doc: LegalDoc) =>
   [doc.title, doc.intro, ...doc.sections.flatMap((s) => [s.title, ...s.body.flatMap((b) => (typeof b === 'string' ? [b] : b.ul))])];
 
+it('has a real last-updated date', () => {
+  expect(LEGAL_VALUES.UPDATED).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
+});
+
 describe.each(pairs)('%s', (_name, en, hi) => {
   it('English and Hindi have the same sections in the same order', () => {
     expect(hi.sections.map((s) => s.id)).toEqual(en.sections.map((s) => s.id));
@@ -27,6 +31,8 @@ describe.each(pairs)('%s', (_name, en, hi) => {
     for (const text of [...allText(en), ...allText(hi)]) {
       for (const [, key] of text.matchAll(/\{\{([A-Z_]+)\}\}/g)) expect(Object.keys(LEGAL_VALUES)).toContain(key);
       expect(fillLegal(text)).not.toMatch(/\{\{/);
+      // 没填的占位符都写成 [ ... ]，不能出现在正式页面上
+      expect(fillLegal(text)).not.toMatch(/\[[^\]]*\]/);
     }
   });
 

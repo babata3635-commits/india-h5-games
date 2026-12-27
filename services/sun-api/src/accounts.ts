@@ -127,6 +127,10 @@ export async function mergeGuest(db: D1Database, guestId: string, targetId: stri
            last_played_at = MAX(last_played_at, excluded.last_played_at)`,
       )
       .bind(guestId, targetId),
+    // 游客砸金蛋中的实物、线上奖品跟着走，登录到已有账号后在「我的奖品」里还看得到
+    db
+      .prepare('UPDATE festival_claims SET user_id = ?2 WHERE user_id = ?1')
+      .bind(guestId, targetId),
     db.prepare('DELETE FROM favorites WHERE user_id = ?').bind(guestId),
     db.prepare('DELETE FROM play_history WHERE user_id = ?').bind(guestId),
     db.prepare(`UPDATE users SET device_hash = 'merged:' || id WHERE id = ?`).bind(guestId),

@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
 import uiAtlas from '../../../content/art/ui/ui.json';
 import uiImage from '../../../content/art/ui/ui.webp';
-import { Sfx, queueCommonAudio } from './audio';
+import { Sfx, loadSfxInBackground, queueCommonAudio } from './audio';
 import { whenFontsReady } from './boot';
 import { FONT, makeFxTextures } from './fx';
 import { cycleHdPref, hdAvailable, hdPref, type GfxPref } from './hd';
 import { t } from './i18n';
-import { SunSDK, initSdk } from './sdk';
+import { SunSDK, initSdk, setFreeKit, type FreeKit } from './sdk';
 import { audioButtons, dim, iconButton, label, makeButton, makePanel, popIn } from './ui';
 
 export interface BootHooks {
@@ -16,6 +16,11 @@ export interface BootHooks {
   /** 资源就绪后创建动画等 */
   create?(scene: Phaser.Scene): void;
   next: string;
+  /**
+   * 「看广告换道具」开着时每局送几个（docs/contracts/item-ads.md）。没开时不起作用。
+   * 复活、跳关不要写进来：复活只能看广告，跳关只能花 Sun。
+   */
+  freeKit?: FreeKit;
 }
 
 /** 加载场景：进度条 + 共享 UI 图集/音效 + SDK 初始化。 */
@@ -54,11 +59,14 @@ export function makeBootScene(hooks: BootHooks) {
 
     create() {
       makeFxTextures(this);
+      loadSfxInBackground(this.game); // 音效不占加载条：现在开始在后台下
       Sfx.music(); // 音乐文件不在这里等：后台下载，好了再响（见 audio.ts）
       hooks.create?.(this);
+      setFreeKit(hooks.gameId, hooks.freeKit ?? {});
       // SDK 初始化和字体在页面一打开就开始了（见 boot.ts 的 startGame），这里通常已经好了。
-      // SDK 最多再等 1.5 秒；失败也能玩（只是不能花 Sun）
-      const timeout = new Promise((r) => setTimeout(r, 1500));
+      // SDK 最多再等 4 秒；失败也能玩（只是不能花 Sun）。大厅让游戏抢跑加载后，游戏可能比大厅的
+      // 钱包请求先好，所以等得比以前（1.5 秒）久一点；不在大厅里打开时 init 立刻失败，不会白等。
+      const timeout = new Promise((r) => setTimeout(r, 4000));
       void Promise.all([Promise.race([initSdk(hooks.gameId), timeout]), whenFontsReady()]).then(
         () => this.scene.start(hooks.next),
       );

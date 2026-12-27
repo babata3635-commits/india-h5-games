@@ -11,9 +11,10 @@ type Bucket = { amount: number; cap: number; perMin: number; fullAt: number | nu
 type Wallet = { bucket?: Bucket; play?: { fee: number; freeLeft: number } };
 
 const TEXT = {
-  en: { title: "Sun Bucket", full: "Full", fullIn: "Full in {t}", rate: "+{n}/min", body: "Your bucket refills by itself, even when you are offline, until it is full.", fee: "Each round costs {fee} Sun. It comes from the bucket first, then from your wallet.", free: "Free rounds left: {n}", close: "Got it" },
-  hi: { title: "Sun बाल्टी", full: "भरी हुई", fullIn: "{t} में भरेगी", rate: "+{n}/मिनट", body: "आपकी बाल्टी अपने-आप भरती है, ऑफ़लाइन रहने पर भी, जब तक भर न जाए।", fee: "हर राउंड {fee} Sun का है। पहले बाल्टी से, फिर वॉलेट से कटता है।", free: "बचे फ़्री राउंड: {n}", close: "ठीक है" },
+  en: { title: "Sun Bucket", full: "Full", fullIn: "Full in {t}", rate: "+{n}/min", body: "Your bucket refills by itself, even when you are offline, until it is full.", fee: "Each round costs {fee} Sun. It comes from the bucket first, then from your wallet.", free: "Free rounds left: {n}", close: "Got it", tipFree: "This round is free. Later, each round takes {fee} Sun from this bucket. It refills by itself.", tipPaid: "This round took {fee} Sun from your bucket. It refills by itself. Wallet Sun is only used when the bucket is empty." },
+  hi: { title: "Sun बाल्टी", full: "भरी हुई", fullIn: "{t} में भरेगी", rate: "+{n}/मिनट", body: "आपकी बाल्टी अपने-आप भरती है, ऑफ़लाइन रहने पर भी, जब तक भर न जाए।", fee: "हर राउंड {fee} Sun का है। पहले बाल्टी से, फिर वॉलेट से कटता है।", free: "बचे फ़्री राउंड: {n}", close: "ठीक है", tipFree: "यह राउंड मुफ़्त है। आगे हर राउंड में इस बाल्टी से {fee} Sun लगेगा। बाल्टी अपने-आप भरती है।", tipPaid: "इस राउंड में आपकी बाल्टी से {fee} Sun लगा। बाल्टी अपने-आप भरती है। वॉलेट का Sun तभी लगता है जब बाल्टी खाली हो।" },
 };
+const TIP_KEY = "k24_bucket_tip_seen";
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
 /** 现在桶里该有多少：服务端给的数量 + 收到以后按每分钟速度自己走 */
@@ -78,6 +79,27 @@ export default function SunBucket({ wide = false }: { wide?: boolean }) {
   const [open, setOpen] = useState(false);
   const [popTop, setPopTop] = useState<number | undefined>(undefined);
   const boxRef = useRef<HTMLDivElement>(null);
+  // 第一次开局时在桶下面冒一句话：新玩家顶上同时看到「桶 30K」和「钱包 0」两个数，不点开分不清。每台设备只说一次。
+  const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null);
+  const walletRef = useRef<Wallet | null>(null);
+  walletRef.current = w?.wallet ?? null;
+  useEffect(() => {
+    let hide = 0;
+    const on = (e: Event) => {
+      const d = (e as CustomEvent).detail as { fee: number; free: boolean; party: boolean } | undefined;
+      const box = boxRef.current;
+      // 好友对战不收费不用讲；这个桶没显示出来（电脑/手机各渲染一份，全屏时整条顶栏收起）就留到下次
+      if (!d || d.party || !box || box.offsetParent === null) return;
+      try { if (localStorage.getItem(TIP_KEY)) return; localStorage.setItem(TIP_KEY, "1"); } catch { return; }
+      const fee = d.free ? walletRef.current?.play?.fee ?? 0 : d.fee;
+      if (fee <= 0) return;
+      const r = box.getBoundingClientRect();
+      setTip({ text: fill(d.free ? tx.tipFree : tx.tipPaid, { fee: fee.toLocaleString("en-IN") }), top: Math.round(r.bottom + 8), left: Math.max(8, Math.round(r.left)) });
+      hide = window.setTimeout(() => setTip(null), 9000);
+    };
+    window.addEventListener("sun:play-fee", on);
+    return () => { window.removeEventListener("sun:play-fee", on); window.clearTimeout(hide); };
+  }, [tx]);
 
   useEffect(() => {
     const on = (e: Event) => {
@@ -124,6 +146,9 @@ export default function SunBucket({ wide = false }: { wide?: boolean }) {
           </span>
         </span>
       </button>
+      {tip && !open && (
+        <button type="button" role="status" data-testid="bucket-tip" onClick={() => { setTip(null); setPopTop(window.innerWidth < 640 ? tip.top : undefined); setOpen(true); }} style={{ top: tip.top, left: tip.left }} className="k24-bucket-tip fixed z-50 max-w-[min(300px,calc(100vw-16px))] rounded-xl border-2 border-[#1d2b53] bg-[#fff4dc] px-3 py-2 text-left text-xs font-black leading-snug text-[#1d2b53] shadow-[0_4px_0_rgba(29,43,83,.35)]">{tip.text}</button>
+      )}
       {open && (
         <div role="dialog" aria-label={tx.title} style={popTop === undefined ? undefined : { top: popTop }} className="fixed inset-x-3 top-[68px] z-50 sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[280px]">
           <div className="k24-panel relative p-4 text-left">

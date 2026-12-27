@@ -14,6 +14,8 @@ interface Prize {
   pct: number;
   stock: number;
   big: boolean;
+  /** 兑奖链接（可空，https://）：中奖贺卡上的「领奖」按钮打开它 */
+  claimUrl?: string;
 }
 interface Festival {
   enabled: boolean;
@@ -23,6 +25,7 @@ interface Festival {
   startAt: number;
   endAt: number;
   playsPerHammer: number;
+  firstPlayHammer?: boolean;
   videosPerHammer: number;
   freeHammers: number;
   hammersPerDay: number;
@@ -201,6 +204,14 @@ export function FestivalSettings({ conn }: PageProps) {
               />{' '}
               同一台手机每天只算一个账号
             </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={f.firstPlayHammer ?? true}
+                onChange={(e) => setF({ ...f, firstPlayHammer: e.target.checked })}
+              />{' '}
+              每天玩完第 1 局先给 1 把锤子
+            </label>
           </div>
           <div className="tiles fest-form">
             <label>
@@ -236,7 +247,7 @@ export function FestivalSettings({ conn }: PageProps) {
               />
             </label>
             <label>
-              每玩完几局得一把锤子
+              每玩完几局得一把锤子（勾了首局先给时，从第 2 局起算）
               <input
                 inputMode="numeric"
                 value={f.playsPerHammer}
@@ -300,7 +311,9 @@ export function FestivalSettings({ conn }: PageProps) {
             玩家拿到的是不限量里金额最小的那个（保底奖）。玩家在活动页能看到每个奖的概率。
             类型选「实物」的奖不发阳光：玩家中奖后在活动页填收货信息，你在下面「奖品发放」里看到后发货。
             类型选「线上奖品」（会员月卡、话费充值等）时，玩家只填要充值的账号或手机号，你充值后标记已发放，也可以把兑换码填进去给玩家看。
-            这两种都必须填库存（至少 1），出完就不会再中。
+            这两种都必须填库存（至少 1），出完就不会再中。 「兑奖链接」可以不填：填了（必须以
+            https:// 开头）以后，玩家中这个奖时贺卡上的「领奖」按钮会打开这个链接， 比如客服的
+            WhatsApp、Telegram 或领奖表单；链接只给中奖的人看。
           </p>
           <div className="scroll">
             <table className="fest-prizes">
@@ -315,6 +328,7 @@ export function FestivalSettings({ conn }: PageProps) {
                   <th>库存</th>
                   <th>已出</th>
                   <th>大奖</th>
+                  <th>兑奖链接（可空）</th>
                   <th />
                 </tr>
               </thead>
@@ -404,6 +418,15 @@ export function FestivalSettings({ conn }: PageProps) {
                         type="checkbox"
                         checked={p.big}
                         onChange={(e) => prize(i, { big: e.target.checked })}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        size={18}
+                        placeholder="https://…"
+                        value={p.claimUrl ?? ''}
+                        maxLength={300}
+                        onChange={(e) => prize(i, { claimUrl: e.target.value.trim() })}
                       />
                     </td>
                     <td>

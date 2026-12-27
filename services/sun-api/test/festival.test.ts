@@ -65,6 +65,7 @@ const BASE = () => ({
   freeHammers: 0,
   hammersPerDay: 3,
   registeredOnly: true,
+  firstPlayHammer: false,
   oneDevice: false,
   dailyBudget: 0,
   testIds: [] as string[],
@@ -155,6 +156,35 @@ describe('锤子', () => {
     expect((await state(g)).json).toMatchObject({ hammers: 1, playsToNext: 2 });
     await play(g, 3);
     expect((await state(g)).json).toMatchObject({ hammers: 2, playsToNext: 0 });
+  });
+
+  it('首局先给一把，之后每 2 局一把（第 1、3、5 局）；游客不注册也能砸', async () => {
+    await put({
+      playsPerHammer: 2,
+      firstPlayHammer: true,
+      registeredOnly: false,
+      hammersPerDay: 3,
+    });
+    const g = await t.guest();
+    expect((await state(g)).json).toMatchObject({ allowed: true, hammers: 0, playsToNext: 1 });
+    await play(g, 1);
+    expect((await state(g)).json).toMatchObject({
+      hammers: 1,
+      playsToNext: 2,
+      firstPlayHammer: true,
+    });
+    expect((await draw(g)).json.ok).toBe(true);
+    await play(g, 1);
+    expect((await state(g)).json).toMatchObject({ hammers: 0, playsToNext: 1 });
+    await play(g, 1);
+    expect((await state(g)).json).toMatchObject({ hammers: 1, playsToNext: 2 });
+    await play(g, 2);
+    expect((await state(g)).json).toMatchObject({ hammers: 2, playsToNext: 0 });
+  });
+
+  it('新装的默认值：游客能砸、首局先给、每 2 局一把', async () => {
+    const d = (await t.call('GET', '/admin/settings', { token: ADMIN })).json.festival;
+    expect(d).toMatchObject({ registeredOnly: false, firstPlayHammer: true, playsPerHammer: 2 });
   });
 
   it('看视频也给锤子：每看几条一把，和玩游戏的合起来算，设 0 就不给', async () => {
@@ -520,6 +550,78 @@ describe('实物奖', () => {
       status: 'shipped',
       tracking: 'CODE-1234',
     });
+  });
+
+  it('兑奖链接：只收 https 网址；只告诉中奖的人，公开奖品表里没有', async () => {
+    const link = 'https://example.com/claim?p=1';
+    const card = { ...item('prime', 100, 2), kind: 'digital' };
+    for (const bad of ['http://example.com', 'javascript:alert(1)', 'example.com', 5])
+      expect(
+        (await put({ prizes: [{ ...card, claimUrl: bad }, sun('small', 5000, 0)] })).status,
+      ).toBe(400);
+    await put({ freeHammers: 1, prizes: [{ ...card, claimUrl: link }, sun('small', 5000, 0)] });
+    const g = await registered();
+    const st = (await state(g)).json;
+    expect(JSON.stringify(st.prizes)).not.toContain('example.com');
+    const r = await draw(g);
+    expect(r.json.prize).toMatchObject({ id: 'prime', claimUrl: link });
+    expect(
+      (await t.call('GET', '/festival/claims', { token: g.token })).json.items[0],
+    ).toMatchObject({
+      claimUrl: link,
+    });
+    // 阳光奖也可以带链接；没填就是空
+    await put({
+      eventId: 'egg-link',
+      freeHammers: 1,
+      prizes: [sun('small', 5000, 100, { claimUrl: link })],
+    });
+    expect((await draw(await registered())).json.prize.claimUrl).toBe(link);
+    await put({ eventId: 'egg-nolink', freeHammers: 1, prizes: [sun('small', 5000, 100)] });
+    expect((await draw(await registered())).json.prize.claimUrl).toBe('');
+  });
+
+  it('游客中的奖：关掉再回来还在；注册后还在；登录到已有账号后跟着走', async () => {
+    await put({
+      freeHammers: 1,
+      registeredOnly: false,
+      prizes: [item('toy', 100, 5), sun('small', 5000, 0)],
+    });
+    // 游客中奖，没填地址就走了：状态里一直有未领的奖
+    const g = await t.guest();
+    const id = (await draw(g)).json.claimId as string;
+    expect((await state(g)).json).toMatchObject({ pendingClaims: 1, openClaims: 1 });
+    expect((await t.call('GET', '/festival/claims', { token: g.token })).json.items[0].id).toBe(id);
+    // 原地注册（游客升级）：还是同一个账号
+    const up = await t.call('POST', '/auth/password/register', {
+      token: g.token,
+      ip: freshIp(),
+      body: { password: 'secret-pass-123' },
+    });
+    expect(up.json.userId).toBe(g.userId);
+    expect(
+      (await t.call('GET', '/festival/claims', { token: up.json.token })).json.items,
+    ).toHaveLength(1);
+
+    // 另一个游客中奖后，登录到已有的账号：奖品并过去
+    const old = await t.call('POST', '/auth/password/register', {
+      ip: freshIp(),
+      body: { password: 'secret-pass-123' },
+    });
+    const g2 = await t.guest();
+    const id2 = (await draw(g2)).json.claimId as string;
+    const login = await t.call('POST', '/auth/password/login', {
+      token: g2.token,
+      ip: freshIp(),
+      body: { loginId: old.json.loginId, password: 'secret-pass-123' },
+    });
+    expect(login.status).toBe(200);
+    expect(login.json.userId).toBe(old.json.userId);
+    const mine = (await t.call('GET', '/festival/claims', { token: login.json.token })).json.items;
+    expect(mine.map((c: { id: string }) => c.id)).toEqual([id2]);
+    expect((await fill({ userId: login.json.userId, token: login.json.token }, id2)).json.ok).toBe(
+      true,
+    );
   });
 
   it('连点时实物也只出一个', async () => {

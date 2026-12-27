@@ -93,6 +93,36 @@ test('revamp: no Key strip, play-reward bar or continue-playing on home; row arr
   }
 });
 
+test('竞猜游戏第一次进：18+ 确认并在玩法说明里，点一次就行，下一款不再问', async ({ page }) => {
+  await page.goto('/game/hilo');
+  await expect(page.getByTestId('howto-gate')).toContainText('18+');
+  await expect(page.getByTestId('howto-play')).toContainText('18+');
+  await page.getByTestId('howto-play').click();
+  const ok = () =>
+    page.evaluate(() =>
+      Object.keys(localStorage).some(
+        (k) => k.endsWith(':khelo:wager-ok-lobby') && localStorage.getItem(k) === '18',
+      ),
+    );
+  await expect.poll(ok).toBe(true);
+  await page.goto('/game/mines');
+  await expect(page.getByTestId('howto-play')).toBeVisible();
+  await expect(page.getByTestId('howto-gate')).toHaveCount(0);
+});
+
+test('手机游戏页顶部广告条：关闭键够大，不压在 Play 上', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', '横条只在手机端');
+  await page.goto('/game/bazaar');
+  await dismissHowTo(page);
+  const close = (await page.getByTestId('ad-banner-close').boundingBox())!;
+  expect(close.width).toBeGreaterThanOrEqual(32);
+  const play = (await page
+    .locator('[data-testid=ad-banner] a[aria-hidden=false] span', { hasText: '▶' })
+    .last()
+    .boundingBox())!;
+  expect(play.x + play.width).toBeLessThanOrEqual(close.x);
+});
+
 test('mobile game page: top-right button goes full screen and covers the ad bar', async ({
   page,
 }, info) => {

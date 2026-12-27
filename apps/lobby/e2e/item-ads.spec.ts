@@ -1,0 +1,202 @@
+import { expect, test, type Frame } from '@playwright/test';
+import { gameFrame, type GameWindow } from './helpers';
+
+/**
+ * 看广告换道具（真 sun-api，docs/contracts/item-ads.md）：Jugaad Jet 每局送 1 个补给箱，
+ * 第 2 个起要看一条任务大厅的视频。视频地址用拦截返回的小文件，不连外网。
+ * 只给 jet 开（别的用例不玩这款），所以不影响并行跑的其他用例。
+ */
+const API = process.env.SUN_API_E2E ?? '';
+const ADMIN = process.env.SUN_ADMIN_TOKEN ?? 'dev-admin-token-change-me-012345';
+test.skip(!API, '需要 SUN_API_E2E 指向一个运行中的 sun-api');
+test.describe.configure({ mode: 'serial' });
+
+async function admin(method: string, path: string, body?: unknown) {
+  const res = await fetch(`${API}/v1${path}`, {
+    method,
+    headers: { authorization: `Bearer ${ADMIN}`, 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${method} ${path} failed: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+// 视频清单和 tasks.spec.ts 写的一模一样（两个文件并行跑，谁后写都不影响对方）；不在 afterAll 里还原
+test.beforeAll(async () => {
+  const saved = (await admin('GET', '/admin/settings')).tasks;
+  await admin('PUT', '/admin/settings/tasks', {
+    ...saved,
+    videoGoals: [
+      { count: 1, reward: 50_000 },
+      { count: 5, reward: 50_000 },
+    ],
+    videoShortReward: 10_000,
+    videoPerDay: 30,
+    videos: ['gone', 'blocked', 'ok'].map((id) => ({
+      id,
+      url: `https://video.e2e.test/${id}.webm`,
+      title: `E2E ${id}`,
+      sec: 7,
+    })),
+  });
+  await admin('PUT', '/admin/settings/itemAds', {
+    enabled: true,
+    games: ['jet'],
+    perRun: 3,
+    perDay: 30,
+    maxSec: 5,
+    fallbackFree: 1,
+  });
+});
+
+interface JetScene {
+  crates: number;
+  frozen: boolean;
+  ended: boolean;
+  buyCrate(): Promise<void>;
+}
+const jet = (frame: Frame) => ({
+  start: () =>
+    frame.evaluate(() => {
+      const g = (window as unknown as GameWindow).__game;
+      (g.scene as unknown as { start(k: string, d: unknown): void }).start('Game', { stage: 1 });
+    }),
+  /** 点补给箱（不等它结束：看广告时会一直挂着） */
+  buy: () =>
+    frame.evaluate(() => {
+      const g = (window as unknown as GameWindow).__game;
+      void (g.scene.getScene('Game') as unknown as JetScene).buyCrate();
+    }),
+  state: () =>
+    frame.evaluate(() => {
+      const g = (window as unknown as GameWindow).__game;
+      const s = g.scene.getScene('Game') as unknown as JetScene;
+      return {
+        crates: s.crates,
+        frozen: s.frozen,
+        ended: s.ended,
+        active: g.scene.isActive('Game'),
+        mutes: (window as unknown as { __mutes?: boolean[] }).__mutes ?? [],
+      };
+    }),
+  /**
+   * 记下游戏每次整体静音 / 恢复。不直接读 sound.mute：没有真实点击时浏览器不让出声，
+   * Phaser 的静音值要等音频启动后才变，读出来一直是 false。
+   */
+  watchMute: () =>
+    frame.evaluate(() => {
+      const w = window as unknown as GameWindow & { __mutes?: boolean[] };
+      w.__mutes = [];
+      (
+        w.__game as unknown as {
+          sound: { on(e: string, cb: (sm: unknown, v: boolean) => void): void };
+        }
+      ).sound.on('mute', (_sm, v) => w.__mutes!.push(v));
+    }),
+});
+
+test('item ads: one free crate per run, then a video; leaving early gives nothing; blocked videos fall back once', async ({
+  page,
+}) => {
+  await page.goto('/game/jet');
+  const frame = await gameFrame(page);
+  const g = jet(frame);
+  // 详情页的道具条：走广告的道具不标 Sun 价
+  await expect(page.getByTestId('sun-item-ad').first()).toContainText('watch a video');
+
+  const tried: string[] = [];
+  let okWorks = true;
+  await page.route('https://video.e2e.test/**', (route) => {
+    const id = new URL(route.request().url()).pathname.slice(1, -5);
+    if (tried.at(-1) !== id) tried.push(id);
+    if (id === 'ok' && okWorks)
+      return route.fulfill({ path: 'e2e/fixtures/clip.webm', contentType: 'video/webm' });
+    return id === 'blocked' ? route.abort('blockedbyclient') : route.fulfill({ status: 404 });
+  });
+
+  await g.watchMute();
+  await g.start();
+  await expect.poll(async () => (await g.state()).active).toBe(true);
+  const ad = page.getByTestId('item-ad');
+
+  // 第 1 个是送的：不问大厅，直接到手
+  await g.buy();
+  await expect.poll(async () => (await g.state()).crates).toBe(1);
+  await expect(ad).toHaveCount(0);
+  expect(tried).toEqual([]);
+
+  // 第 2 个要看视频：前两条放不出来自动换，游戏停住并静音
+  await g.buy();
+  await expect(ad).toBeVisible();
+  await expect.poll(() => tried.at(-1), { timeout: 30_000 }).toBe('ok');
+  await expect(page.getByTestId('item-ad-left')).toBeVisible({ timeout: 30_000 });
+  const during = await g.state();
+  expect(during.active).toBe(false);
+  expect(during.mutes).toEqual([true]);
+  expect(during.crates).toBe(1);
+
+  // 没看完点 ×：先提醒，继续看不关
+  await page.getByTestId('item-ad-close').click();
+  const leave = page.getByTestId('item-ad-leave');
+  await expect(leave).toContainText('you get nothing');
+  await leave.getByRole('button', { name: 'Keep watching' }).click();
+  await expect(leave).toHaveCount(0);
+
+  // 看满自动到手，回到游戏，声音恢复
+  await expect(page.getByTestId('item-ad-done')).toBeVisible({ timeout: 30_000 });
+  await expect(ad).toHaveCount(0);
+  await expect.poll(async () => (await g.state()).crates).toBe(2);
+  const after = await g.state();
+  expect(after.mutes).toEqual([true, false]);
+  expect(after.active).toBe(true);
+
+  // 再看一条，中途离开：什么都没有
+  await g.buy();
+  await expect(page.getByTestId('item-ad-left')).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('item-ad-close').click();
+  await page.getByTestId('item-ad-quit').click();
+  await expect(ad).toHaveCount(0);
+  await expect.poll(async () => (await g.state()).frozen).toBe(false);
+  expect((await g.state()).crates).toBe(2);
+
+  // 阳光买不了走广告的道具（只能跳关）
+  const token = await page.evaluate(() => localStorage.getItem('k24_sun_token'));
+  const spend = await fetch(`${API}/v1/spend`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      gameId: 'jet',
+      item: 'extra_moves',
+      clientOrderId: `e2e-${Date.now()}`,
+    }),
+  });
+  expect(spend.status).toBe(403);
+
+  // 新的一局：又送 1 个。这回视频全都放不出来：按兜底白送 1 个，再要就没有了
+  okWorks = false;
+  await g.start();
+  await expect
+    .poll(async () => (await g.state()).active && (await g.state()).crates === 0)
+    .toBe(true);
+  await g.buy();
+  await expect.poll(async () => (await g.state()).crates).toBe(1);
+  await g.buy();
+  await expect(page.getByTestId('item-ad-done')).toBeVisible({ timeout: 60_000 });
+  await expect(ad).toHaveCount(0);
+  await expect.poll(async () => (await g.state()).crates).toBe(2);
+  await g.buy();
+  const failed = page.getByTestId('item-ad-failed');
+  await expect(failed).toBeVisible({ timeout: 60_000 });
+  await failed.getByRole('button', { name: 'Close' }).click();
+  await expect(ad).toHaveCount(0);
+  await expect.poll(async () => (await g.state()).frozen).toBe(false);
+  expect((await g.state()).crates).toBe(2);
+
+  // 后台能看到：看完 1 次、白送 1 次（mobile、desktop 两个项目各跑一遍，所以是「至少」）
+  const stats = (await admin('GET', '/admin/item-ads/stats?days=1')) as {
+    rows: { gameId: string; item: string; watched: number; fallback: number }[];
+  };
+  const row = stats.rows.find((r) => r.gameId === 'jet' && r.item === 'extra_moves');
+  expect(row?.watched).toBeGreaterThanOrEqual(1);
+  expect(row?.fallback).toBeGreaterThanOrEqual(1);
+});

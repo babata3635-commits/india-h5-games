@@ -213,4 +213,24 @@ test('一键注册：自动建号，显示 ID 和密码，关掉后游戏接着�
     body: JSON.stringify({ login: id, password }),
   });
   expect(r.status).toBe(200);
+
+  // 自动密码本机记着：个人中心看得到；退出前再提醒一遍；回登录页自动填好，一点就能登回去
+  await page.goto('/profile');
+  await expect(page.getByTestId('saved-password')).toContainText(password);
+  let warned = '';
+  page.once('dialog', (d) => {
+    warned = d.message();
+    void d.accept();
+  });
+  await page.getByRole('button', { name: /Log out/ }).click();
+  await expect.poll(() => warned).toContain(password);
+  await expect(page.getByTestId('login-methods')).toHaveCount(0);
+  await page
+    .getByRole('button', { name: /Log in|Sign up/ })
+    .first()
+    .click();
+  await expect(page.getByTestId('last-account-hint')).toBeVisible();
+  await expect(page.locator('input[name=password]')).toHaveValue(password);
+  await page.locator('form').getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByTestId('login-methods')).toBeVisible();
 });

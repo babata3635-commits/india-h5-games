@@ -13,6 +13,8 @@ import { SafeInput } from "@/components/SafeInput";
 import { SunMark } from "@/components/SunMark";
 import { useBackClose } from "@/lib/back-close";
 import { lastAccount } from "@/lib/last-account";
+import { autoPassword, rememberAutoPassword } from "@/lib/auto-password";
+import { useSignupBonus } from "@/lib/promo";
 
 type GoogleId = {
   accounts: { id: {
@@ -42,11 +44,11 @@ const inputCls = "w-full rounded-xl border border-[#2f4a82] bg-[#0c1530] px-4 py
 /** 手机键盘弹出时窗口很矮，出错提示可能在下面看不到：一出现就滚进来 */
 const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
 
-function PasswordInput({ onText, placeholder, autoComplete, name, autoFocus, t }: { onText: (v: string) => void; placeholder: string; autoComplete: string; name: string; autoFocus?: boolean; t: (k: "showPw" | "hidePw") => string }) {
+function PasswordInput({ onText, placeholder, autoComplete, name, autoFocus, initial, t }: { onText: (v: string) => void; placeholder: string; autoComplete: string; name: string; autoFocus?: boolean; initial?: string; t: (k: "showPw" | "hidePw") => string }) {
   const [show, setShow] = useState(false);
   return (
     <div className="flex overflow-hidden rounded-xl border border-[#2f4a82] bg-[#0c1530] focus-within:border-[#ff8a1f]">
-      <SafeInput name={name} type={show ? "text" : "password"} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus={autoFocus} onText={onText} placeholder={placeholder} className="w-full bg-transparent px-4 py-3 text-base text-white outline-none placeholder:text-[#7183ad]" />
+      <SafeInput name={name} initial={initial} type={show ? "text" : "password"} autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus={autoFocus} onText={onText} placeholder={placeholder} className="w-full bg-transparent px-4 py-3 text-base text-white outline-none placeholder:text-[#7183ad]" />
       <button type="button" onClick={() => setShow((v) => !v)} className="px-3 text-xs font-black text-[#a8b5d6] hover:text-white">{show ? t("hidePw") : t("showPw")}</button>
     </div>
   );
@@ -64,6 +66,8 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   const { t } = useI18n();
   const { toast } = useUI();
   const bind = open.mode === "bind";
+  // 注册奖励（后台「运营设置」里的数额）：直接写在弹窗里，不用点开任务大厅才知道
+  const signupBonus = useSignupBonus();
   const [methods, setMethods] = useState<AuthMethods | null | undefined>(undefined);
   // 这台设备上次登录过的号：先让玩家登录回去，不要一键新建（登出后点"注册"会误建新号，见 lib/last-account.ts）
   const [last] = useState(() => (bind ? null : lastAccount()));
@@ -72,7 +76,9 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
   const [pwMode, setPwMode] = useState<"login" | "create">(last ? "login" : "create");
   const [loginId, setLoginId] = useState(last ? formatId(last.loginId) : "");
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  // 上次是一键注册的号、这台设备还记着自动密码：登录页直接填好（见 lib/auto-password.ts）
+  const [savedPw] = useState(() => (last ? autoPassword(last.loginId)?.password ?? "" : ""));
+  const [password, setPassword] = useState(savedPw);
   const [created, setCreated] = useState<{ id: string; username: string; password: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [via, setVia] = useState<Via>("sms");
@@ -110,7 +116,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     if (!quick || quickSent.current) return;
     quickSent.current = true;
     const pw = randomPassword();
-    void finish(passwordRegister(pw), pw);
+    void finish(passwordRegister(pw), pw, true);
   }, [quick]);
 
   useEffect(() => {
@@ -154,7 +160,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     }
   }
 
-  async function finish(p: Promise<SignIn | ApiFail>, pw = password) {
+  async function finish(p: Promise<SignIn | ApiFail>, pw = password, auto = false) {
     setBusy(true);
     setError("");
     const r = await p;
@@ -169,6 +175,8 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
     if (r.loginId && channel === "password") {
       // 新建了 ID：先让玩家记下 ID 再关窗口
       setCreated({ id: r.loginId, username: cleanUsername(username), password: pw });
+      // 自动生成的密码只显示这一次：本机记下，退出前再提醒、登录页自动填（玩家自己设的密码不记）
+      if (auto) rememberAutoPassword(r.loginId, pw);
       if (r.merged > 0) celebrate(r.merged);
       toast(r.linked ? t("authLinked") : r.upgraded ? t("authUpgraded") : t("authCreated"));
       return;
@@ -261,6 +269,9 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[#2f4a82] sm:hidden" />
           <div className="k24-logo text-2xl font-black tracking-[-.04em]">SunQQ</div>
           <h2 className="mt-3 text-xl font-black text-white">{bind ? t("bindTitle") : t("authTitle")}</h2>
+          {!bind && !created && !last && signupBonus > 0 && (
+            <p data-testid="signup-bonus" className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#ffc93c]/50 bg-[#3a2408]/50 px-3 py-1 text-sm font-black text-[#ffd75e]">🎁 {t("gateBonus").replace("{n}", signupBonus.toLocaleString("en-IN"))}</p>
+          )}
           {!bind && <p className="mt-1 text-sm font-bold text-[#ffc93c]"><SunMark /> {t("authSubServer")}</p>}
 
           {(methods === undefined || quickBusy) && <div className="mt-6 h-28 animate-pulse rounded-2xl bg-[#14234a]" />}
@@ -307,7 +318,7 @@ export default function ServerAuthModal({ open, onClose }: { open: AuthOpen; onC
                         <p data-testid="last-account-hint" className="rounded-xl border border-[#ffc93c]/40 bg-[#3a2408]/30 p-3 text-xs font-bold leading-5 text-[#ffe08a]">{fmt(t("lastAccountHint"), { id: last.username ? `@${last.username} (${formatId(last.loginId)})` : formatId(last.loginId) })}</p>
                       )}
                       <SafeInput name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus initial={loginId} onText={(v) => { setLoginId(v); setError(""); }} placeholder={t("loginPh")} className={inputCls} />
-                      <PasswordInput name="password" autoComplete="current-password" onText={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordLabel")} t={t} />
+                      <PasswordInput name="password" autoComplete="current-password" initial={password} onText={(v) => { setPassword(v); setError(""); }} placeholder={t("passwordLabel")} t={t} />
                     </>
                   ) : (
                     <>

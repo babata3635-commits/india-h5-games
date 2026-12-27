@@ -5,7 +5,7 @@ import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { getParty } from '../../../_kit/src/party';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
-import { payEntry, sdkReady, spend } from '../../../_kit/src/sdk';
+import { adsOn, canGet, payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import {
   coinPill,
@@ -30,7 +30,7 @@ import {
   SLOTS,
   type WeaponId,
 } from '../logic/defs';
-import { ENDLESS_FROM, makeStage } from '../logic/stage';
+import { ENDLESS_FROM, makeStage, tune } from '../logic/stage';
 import { DEF } from '../def';
 
 /** 和 content/art/pipeline/td/art.py 里的 QPATH 一致（背景坐标）。 */
@@ -48,6 +48,9 @@ const SLOT_Y0 = 790;
 const SLOT_STEP = 124;
 const MAX_REVIVES = 2;
 const MAX_CRATES = 3;
+/** 看广告换道具：前 10 关难度不动，之后怪物血量乘这个数 */
+const AD_EASY_STAGES = 10;
+const AD_HP = 1.5;
 
 interface EnemyView {
   img: Phaser.GameObjects.Image;
@@ -136,6 +139,9 @@ export class GameScene extends Phaser.Scene {
     this.hearts = [];
     this.dragFrom = -1;
     this.fxCount = 0;
+    // 看广告换道具开着时：每局送 1 个补给箱，第 11 关起怪物血量 ×1.5（好友比分不动）。
+    // 机器人演算（tools/adkit.ts 300 3 6 1.5）：带上送的补给箱，一次通过率 会玩 78% / 新手 74%。
+    tune.hp = adsOn() && !this.party && this.stageN > AD_EASY_STAGES ? AD_HP : 1;
     // 好友比分：所有人同一个种子、工坊等级都按 0 算，公平
     this.logic = new Battle(makeStage(this.stageN), {
       levels: this.party ? [] : save.levels,
@@ -329,7 +335,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ended || this.logic.crates >= MAX_CRATES) return;
     const r = await spend('extra_moves');
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError('extra_moves'));
       return;
     }
     Sfx.play('sun_spend');
@@ -897,7 +903,7 @@ export class GameScene extends Phaser.Scene {
       waves: this.logic.wavesCleared,
       score: this.logic.score,
       revives: this.revives,
-      canRevive: sdkReady() && this.revives < MAX_REVIVES,
+      canRevive: sdkReady() && this.revives < MAX_REVIVES && canGet('revive'),
       onRevive: () => this.doRevive(),
       onSkip: () => undefined,
     };

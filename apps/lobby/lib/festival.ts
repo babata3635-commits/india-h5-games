@@ -6,12 +6,12 @@ import { usePromo } from "@/lib/promo";
 import { SERVER_WALLET, currentToken, publishWallet, refreshWallet, setServerBalance, sunApi } from "@/lib/server-wallet";
 import { deviceDigest } from "@/lib/tasks";
 
-export type FestivalPrize = { id: string; nameEn: string; nameHi: string; kind: "sun" | "item" | "digital"; amount: number; pct?: number; big: boolean };
+export type FestivalPrize = { id: string; nameEn: string; nameHi: string; kind: "sun" | "item" | "digital"; amount: number; pct?: number; big: boolean; /** 兑奖链接：只在砸中时由服务端带回来 */ claimUrl?: string };
 export type FestivalState =
   | { active: false; phase?: string; /** 等填地址的实物奖 */ pendingClaims?: number; /** 还没完结（或刚发货）的实物奖，>0 时活动关了入口也留着 */ openClaims?: number }
   | {
       active: true; test?: boolean; eventId: string; titleEn: string; titleHi: string; endAt: number | null; serverNow: number;
-      registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; playsToNext: number; /** 旧服务端没有这两项 */ videosPerHammer?: number; videosToNext?: number; nextAt: number;
+      registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; /** 当天第 1 局先给 1 把 */ firstPlayHammer?: boolean; playsToNext: number; /** 旧服务端没有这两项 */ videosPerHammer?: number; videosToNext?: number; nextAt: number;
       pendingClaims?: number; openClaims?: number;
       prizes: FestivalPrize[];
     };
@@ -23,7 +23,7 @@ export type ClaimAddress = { name: string; phone: string; line1: string; line2: 
 /** kind = digital（会员、话费等线上奖品）时只填充值账号：name 是账号，line1 是玩家备注 */
 export type FestivalClaim = Partial<ClaimAddress> & {
   id: string; kind?: "item" | "digital" | null; prizeEn: string; prizeHi: string; status: "pending" | "submitted" | "shipped" | "rejected";
-  tracking?: string | null; note?: string | null; at: number;
+  tracking?: string | null; note?: string | null; at: number; /** 后台给这个奖配的兑奖链接 */ claimUrl?: string;
 };
 
 const EVT = "k24:festival";
@@ -116,8 +116,11 @@ export function useFestivalEntry(): { show: false } | { show: true; titleEn: str
     window.addEventListener(EVT, on);
     window.addEventListener("sun:wallet", onWallet);
     window.addEventListener("k24:tasks", onTasks);
+    // 玩完一局后锤子可能多了一把：马上问一次，游戏页上的金蛋红点才会立刻亮
+    const onPlayEnd = () => void refreshFestival();
+    window.addEventListener("k24:play-end", onPlayEnd);
     if (!cache || currentToken() !== cacheToken || Date.now() - fetchedAt > 20_000) void refreshFestival();
-    return () => { window.removeEventListener(EVT, on); window.removeEventListener("sun:wallet", onWallet); window.removeEventListener("k24:tasks", onTasks); };
+    return () => { window.removeEventListener(EVT, on); window.removeEventListener("sun:wallet", onWallet); window.removeEventListener("k24:tasks", onTasks); window.removeEventListener("k24:play-end", onPlayEnd); };
   }, [need]);
   if (!need) return { show: false };
   if (s?.active) return { show: true, titleEn: s.titleEn, titleHi: s.titleHi, hammers: s.hammers, claims: s.pendingClaims ?? 0 };

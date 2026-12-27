@@ -1,12 +1,19 @@
 "use client";
 // 首次游戏指引：第一次打开某款自研游戏时盖在游戏画面上，3 步讲清怎么玩。
 // 看过的游戏记在 localStorage（整台设备共用，不分账号），之后可从舞台顶部 "How to play" 再打开。
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { GameDefinition } from "@/data/games";
 import { HOWTO, HOWTO_TEXT, type Gesture } from "@/data/howto";
 import { useI18n } from "@/lib/i18n";
 import { SunMark } from "@/components/SunMark";
 import { useBackClose } from "@/lib/back-close";
+import { scopedKey } from "@/lib/save-scope";
+
+// 竞猜游戏的 18+ 确认：游戏里自己有一道（games/_kit/src/wager.ts 的 ageGate）。第一次进来时两道连着弹太烦，
+// 所以把那三句话并进这张玩法说明，玩家点「我已满 18 岁」时写下这个键，游戏看到就不再弹自己的那道。
+const WAGER_AGE = 18;
+const wagerOk = (key: string) => { try { return Number(JSON.parse(localStorage.getItem(scopedKey(key)) || "0")) >= WAGER_AGE; } catch { return false; } };
+const needWagerGate = () => !wagerOk("khelo:wager-ok") && !wagerOk("khelo:wager-ok-lobby");
 
 const SEEN_KEY = "k24_howto_seen";
 
@@ -38,12 +45,19 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
   const L = lang === "hi" ? "hi" : "en";
   const tx = HOWTO_TEXT[L];
   const title = L === "hi" ? game.hindiTitle : game.title;
+  // 打开时定下来：这次要不要顺带做 18+ 确认（确认过的账号、从 "?" 再打开的都不用）
+  const [gate] = useState(() => Boolean(howto?.wager) && needWagerGate());
+  const confirm = () => {
+    if (gate) { try { localStorage.setItem(scopedKey("khelo:wager-ok-lobby"), JSON.stringify(WAGER_AGE)); } catch { /* 无痕模式：游戏里那道照常弹 */ } }
+    onClose();
+  };
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" || e.key === "Enter") onClose(); };
+    // 要做 18+ 确认时回车不算数，必须点按钮
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" || (e.key === "Enter" && !gate)) onClose(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, gate]);
 
   if (!howto) return null;
   const cover = game.exclusive ? `/covers/${game.slug}.webp` : game.thumb;
@@ -85,9 +99,15 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
           ))}
         </ol>
 
-        <p className="mt-3 text-center text-[11px] font-bold leading-snug text-[#c2cce2]">{howto.wager ? tx.wagerNote : tx.sunNote}</p>
+        {gate ? (
+          <ul data-testid="howto-gate" className="mt-3 space-y-1 rounded-2xl border border-[#ffc93c]/35 bg-[#3a2408]/40 p-3 text-[12px] font-bold leading-snug text-[#ffe9b0]">
+            {tx.gate.map((line) => <li key={line} className="flex gap-2"><span aria-hidden className="text-[#ffc93c]">•</span><span>{line}</span></li>)}
+          </ul>
+        ) : (
+          <p className="mt-3 text-center text-[11px] font-bold leading-snug text-[#c2cce2]">{howto.wager ? tx.wagerNote : tx.sunNote}</p>
+        )}
 
-        <button data-testid="howto-play" onClick={onClose} className="k24-ht-cta k24-candy mt-4 w-full py-3 text-lg active:scale-[.98]">{tx.play}</button>
+        <button data-testid="howto-play" onClick={confirm} className="k24-ht-cta k24-candy mt-4 w-full py-3 text-lg active:scale-[.98]">{gate ? tx.gateOk : tx.play}</button>
       </div>
     </div>
   );
