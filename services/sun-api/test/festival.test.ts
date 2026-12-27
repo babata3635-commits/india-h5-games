@@ -338,6 +338,34 @@ describe('库存、预算、设备', () => {
     expect((await put({ prizesPerDay: -1 })).status).toBe(400);
   });
 
+  it('同一个 IP 每天最多中 N 个奖品（换账号也算），阳光不限，可改', async () => {
+    const prizes = [{ ...sun('prime', 0, 100), kind: 'digital', stock: 50 }, sun('small', 5000, 0)];
+    const drawAt = (g: G, ip: string) => t.call('POST', '/festival/draw', { token: g.token, ip });
+    await put({ freeHammers: 1, prizes, ipPrizesPerDay: 2 });
+    const ip = '10.77.1.9';
+    const users = [await registered(), await registered(), await registered()];
+    expect((await drawAt(users[0]!, ip)).json.prize.id).toBe('prime');
+    expect((await drawAt(users[1]!, ip)).json.prize.id).toBe('prime');
+    // 这个 IP 今天已经中了 2 个：第三个账号只出阳光，而且照常到账
+    const before = await balance(users[2]!);
+    expect((await drawAt(users[2]!, ip)).json.prize.id).toBe('small');
+    expect(await balance(users[2]!)).toBe(before + 5000);
+    // 换一个 IP 的人不受影响
+    expect((await draw(await registered())).json.prize.id).toBe('prime');
+
+    // IPv6 按 /64 算同一个网络
+    await put({ freeHammers: 1, prizes, ipPrizesPerDay: 1, eventId: 'ip6' });
+    expect((await drawAt(await registered(), '2401:4900:1c2b:55::1')).json.prize.id).toBe('prime');
+    expect((await drawAt(await registered(), '2401:4900:1c2b:55:abcd::9')).json.prize.id).toBe(
+      'small',
+    );
+    // 0 = 不限
+    await put({ freeHammers: 1, prizes, ipPrizesPerDay: 0, eventId: 'ip0' });
+    for (let i = 0; i < 3; i++)
+      expect((await drawAt(await registered(), ip)).json.prize.id).toBe('prime');
+    expect((await put({ ipPrizesPerDay: -1 })).status).toBe(400);
+  });
+
   it('同一台设备当天只有一个账号能砸', async () => {
     await put({ freeHammers: 2, oneDevice: true });
     const dev = 'cd'.repeat(16);

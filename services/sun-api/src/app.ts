@@ -775,7 +775,7 @@ export function createApp() {
     const now = Date.now();
     const userId = c.get('userId');
     await enforce(c.env.DB, `festival:user:${userId}`, 30, 60, now);
-    return c.json(await festivalDraw(c.env, userId, now));
+    return c.json(await festivalDraw(c.env, userId, now, ip(c)));
   });
 
   /** 我中过的实物奖。活动结束后也能看、能填收货信息。 */

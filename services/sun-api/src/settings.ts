@@ -173,6 +173,8 @@ export interface FestivalSettings {
   dailyBudget: number;
   /** 每人每天最多中几个实物/线上奖品（加起来算）。中满后当天只出保底阳光。阳光奖不受限。0 = 不限 */
   prizesPerDay: number;
+  /** 同一个 IP（IPv6 按 /64）每天最多中几个实物/线上奖品，不管换几个账号。超了只出保底阳光。0 = 不限 */
+  ipPrizesPerDay: number;
   /** 测试账号（玩家 ID）：活动关着、没到时间也能看到入口并真的砸 */
   testIds: string[];
   prizes: FestivalPrize[];
@@ -480,6 +482,7 @@ export const DEFAULTS = {
     oneDevice: true,
     dailyBudget: 20_000_000,
     prizesPerDay: 1,
+    ipPrizesPerDay: 3,
     testIds: [],
     prizes: [
       {
@@ -861,6 +864,7 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       oneDevice: boolOf(o.oneDevice, 'oneDevice'),
       dailyBudget: intIn(o.dailyBudget, 'dailyBudget', 0, 100_000_000_000),
       prizesPerDay: intIn(o.prizesPerDay ?? 1, 'prizesPerDay', 0, 100),
+      ipPrizesPerDay: intIn(o.ipPrizesPerDay ?? 3, 'ipPrizesPerDay', 0, 1000),
       testIds: [...new Set(ids.map(String))],
       prizes: parsePrizes(o.prizes),
     };

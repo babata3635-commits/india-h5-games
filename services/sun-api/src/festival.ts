@@ -1,8 +1,9 @@
-import { uuid } from './crypto';
+import { hmacHex, uuid } from './crypto';
 import { dayOf, getEco } from './economy';
 import { type Env } from './env';
 import { ApiError } from './errors';
 import { getSetting, type FestivalPrize, type FestivalSettings } from './settings';
+import { networkOf } from './tasks';
 
 /**
  * 节日活动·砸金蛋（docs/contracts/festival.md）。和其他模块只有三处接触：
@@ -221,6 +222,17 @@ async function deviceUsed(
   return !!r;
 }
 
+/**
+ * 同一个 IP 当天中奖品的记号前缀。festival_draws 没有 IP 列，不想为此改表，
+ * 所以每中一个实物/线上奖品，往 user_marks 记一条 kind='ip'、值 = 这个前缀 + 砸蛋编号（HMAC 后的值，不存原文）。
+ * 值带 fz: 前缀且每条都不同，不会和普通 IP 标记（邀请防刷用）对上。
+ */
+async function ipTagOf(env: Env, s: FestivalSettings, day: number, ip: string) {
+  if (!ip || ip === 'unknown') return '';
+  const h = await hmacHex(env.KEY_PEPPER, `fz-ip|${s.eventId}|${day}|${networkOf(ip)}`);
+  return `fz:${h.slice(0, 40)}:`;
+}
+
 /** 写一次砸蛋。返回 false = 没写进去（这个次数被并发占了，或库存/预算在这一瞬间用完了）。 */
 async function writeDraw(
   db: D1Database,
@@ -232,6 +244,7 @@ async function writeDraw(
   rolled: string | null,
   guard: boolean,
   now: number,
+  ipTag: string,
 ): Promise<{ balance: number; id: string } | null> {
   const ref = `${NOTE}:${s.eventId}:${userId}:${day}:${seq}`;
   const id = uuid();
@@ -246,7 +259,9 @@ async function writeDraw(
            AND (?12 = 0 OR (SELECT COALESCE(SUM(amount), 0) FROM festival_draws
                             WHERE event_id = ?2 AND day = ?4 AND kind = 'sun') + ?8 <= ?12)
            AND (?14 = 0 OR (SELECT COUNT(*) FROM festival_draws
-                            WHERE event_id = ?2 AND user_id = ?3 AND day = ?4 AND kind != 'sun') < ?14)`,
+                            WHERE event_id = ?2 AND user_id = ?3 AND day = ?4 AND kind != 'sun') < ?14)
+           AND (?15 = 0 OR (SELECT COUNT(*) FROM user_marks
+                            WHERE kind = 'ip' AND value >= ?16 AND value < ?16 || '~') < ?15)`,
       )
       .bind(
         id,
@@ -264,6 +279,9 @@ async function writeDraw(
         ref,
         // 实物、线上奖品：每人每天最多中几个。阳光奖不限
         guard && prize.kind !== 'sun' ? s.prizesPerDay : 0,
+        // 同一个 IP 每天最多中几个奖品
+        guard && prize.kind !== 'sun' && ipTag ? s.ipPrizesPerDay : 0,
+        ipTag,
       ),
     ...(prize.kind !== 'sun'
       ? [
@@ -275,6 +293,16 @@ async function writeDraw(
             )
             .bind(id, s.eventId, userId, prize.id, prize.nameEn, prize.nameHi, now),
           db.prepare(`SELECT balance FROM users WHERE id = ?1 AND changes() = 1`).bind(userId),
+          ...(ipTag
+            ? [
+                db
+                  .prepare(
+                    `INSERT OR IGNORE INTO user_marks (user_id, kind, value, seen_at)
+                     SELECT ?1, 'ip', ?2, ?3 WHERE changes() = 1`,
+                  )
+                  .bind(userId, ipTag + id, now),
+              ]
+            : []),
         ]
       : [
           db
@@ -295,7 +323,7 @@ async function writeDraw(
 }
 
 /** POST /v1/festival/draw：用一把锤子砸一次。 */
-export async function festivalDraw(env: Env, userId: string, now: number) {
+export async function festivalDraw(env: Env, userId: string, now: number, ip = '') {
   const db = env.DB;
   const s = await getSetting(db, 'festival');
   if (phaseOf(s, now) !== 'live' && !(await isTester(db, s, userId)))
@@ -314,17 +342,18 @@ export async function festivalDraw(env: Env, userId: string, now: number) {
   if (s.oneDevice && c.drawn === 0 && (await deviceUsed(db, s, userId, d.day, now)))
     return { ok: false as const, reason: 'device' };
 
+  const ipTag = await ipTagOf(env, s, d.day, ip);
   const rolled = pickPrize(s.prizes, random01());
   const fallback = fallbackPrize(s);
   const seq = c.drawn + 1;
   let prize = rolled;
-  let done = await writeDraw(db, s, userId, d.day, seq, prize, null, true, now);
+  let done = await writeDraw(db, s, userId, d.day, seq, prize, null, true, now, ipTag);
   if (done === null && rolled.id !== fallback.id) {
-    // 没货、超预算，或这个人今天的奖品次数满了：换保底奖再写一次。次数已被并发占掉时这次也写不进去
+    // 没货、超预算，或这个人/这个 IP 今天的奖品次数满了：换保底奖再写一次。次数已被并发占掉时这次也写不进去
     prize = fallback;
-    done = await writeDraw(db, s, userId, d.day, seq, prize, rolled.id, false, now);
+    done = await writeDraw(db, s, userId, d.day, seq, prize, rolled.id, false, now, ipTag);
   } else if (done === null) {
-    done = await writeDraw(db, s, userId, d.day, seq, prize, null, false, now);
+    done = await writeDraw(db, s, userId, d.day, seq, prize, null, false, now, ipTag);
   }
   if (done === null) return { ok: false as const, reason: 'busy' };
   const balance = done.balance;

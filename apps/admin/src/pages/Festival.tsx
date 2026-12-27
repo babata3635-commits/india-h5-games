@@ -33,6 +33,7 @@ interface Festival {
   oneDevice: boolean;
   dailyBudget: number;
   prizesPerDay?: number;
+  ipPrizesPerDay?: number;
   testIds: string[];
   prizes: Prize[];
 }
@@ -293,6 +294,14 @@ export function FestivalSettings({ conn }: PageProps) {
                 inputMode="numeric"
                 value={f.prizesPerDay ?? 1}
                 onChange={(e) => setF({ ...f, prizesPerDay: num(e.target.value) })}
+              />
+            </label>
+            <label>
+              同一个 IP 每天最多中几个实物/线上奖品（0 = 不限）
+              <input
+                inputMode="numeric"
+                value={f.ipPrizesPerDay ?? 3}
+                onChange={(e) => setF({ ...f, ipPrizesPerDay: num(e.target.value) })}
               />
             </label>
             <label>
