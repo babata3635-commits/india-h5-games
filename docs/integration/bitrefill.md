@@ -17,14 +17,14 @@
 
 ## 接口（都要 ADMIN_TOKEN）
 
-| 接口 | 作用 |
-| --- | --- |
-| `GET /v1/admin/bitrefill/status` | 是否配了密钥、账户余额 |
-| `GET /v1/admin/bitrefill/products?q=&country=IN` | 搜索/浏览 Bitrefill 商品 |
-| `POST /v1/admin/festival/claims/:id/bitrefill/quote` | 报价（不花钱） |
-| `POST /v1/admin/festival/claims/:id/bitrefill` `{confirm:true, phone?}` | 下单（花钱） |
-| `POST /v1/admin/festival/claims/:id/bitrefill/refresh` | 查到账，到账自动标记已发放 |
-| `DELETE /v1/admin/festival/claims/:id/bitrefill` | 清掉 unknown/failed 的订单记录 |
+| 接口                                                                    | 作用                           |
+| ----------------------------------------------------------------------- | ------------------------------ |
+| `GET /v1/admin/bitrefill/status`                                        | 是否配了密钥、账户余额         |
+| `GET /v1/admin/bitrefill/products?q=&country=IN`                        | 搜索/浏览 Bitrefill 商品       |
+| `POST /v1/admin/festival/claims/:id/bitrefill/quote`                    | 报价（不花钱）                 |
+| `POST /v1/admin/festival/claims/:id/bitrefill` `{confirm:true, phone?}` | 下单（花钱）                   |
+| `POST /v1/admin/festival/claims/:id/bitrefill/refresh`                  | 查到账，到账自动标记已发放     |
+| `DELETE /v1/admin/festival/claims/:id/bitrefill`                        | 清掉 unknown/failed 的订单记录 |
 
 奖品设置（`settings.festival.prizes[]`，只对 `kind = digital`）多两项：`bitrefillProduct`（如 `jio-india`）、
 `bitrefillPackage`（固定面额的 package_id，如 `jio-india<&>199`；任意面额的商品填数字）。不出现在玩家能看到的奖品表里。
