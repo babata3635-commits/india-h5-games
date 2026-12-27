@@ -34,28 +34,88 @@ const FONT_FILES: Record<string, [family: string, file: string, weight: string]>
 };
 const fontJobs = new Map<string, Promise<void>>();
 
+const bundled = (file: string) => Object.entries(fontUrls).find(([p]) => p.includes(file))?.[1];
+
+function addFace(
+  family: string,
+  url: string,
+  weight: string,
+  unicodeRange?: string,
+): Promise<void> {
+  return new FontFace(
+    family,
+    `url(${url}) format("woff2")`,
+    unicodeRange ? { weight, unicodeRange } : { weight },
+  )
+    .load()
+    .then((face) => void document.fonts.add(face));
+}
+
+/**
+ * 大厅自己已经在用 Baloo 2（拆成拉丁、天城文两份放在 /fonts/ 下，见 apps/lobby/app/globals.css）。
+ * 游戏嵌在大厅里时直接用那两份：进游戏页时浏览器多半已经下好了，不用再下一份 151KB 的整字体。
+ * 两份没覆盖到的三十来个符号（− › ‰ ™ 等）用游戏自带的一小份补上，三份合起来和整字体的字形完全一样。
+ * unicodeRange 要和大厅 CSS 里写的一致。不在大厅里（本地开发、单独打开）或任何一份没下到：用自带的整字体。
+ */
+const LOBBY_BALOO: Record<'latin' | 'deva', [url: string, range: string]> = {
+  latin: [
+    '/fonts/Baloo2-latin.woff2',
+    'U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+20B9,U+2190-2193',
+  ],
+  deva: ['/fonts/Baloo2-deva.woff2', 'U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+25CC,U+A8E0-A8FF'],
+};
+const BALOO_EXTRA_RANGE =
+  'U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2007-200B,U+2010,U+2012,U+2015,U+201E,U+2020-2021,U+2030,U+2032-2033,U+2039-203A,U+2044,U+2122,U+2212,U+2215';
+const inLobby = () =>
+  typeof location !== 'undefined' &&
+  /^https?:$/.test(location.protocol) &&
+  location.pathname.startsWith('/games/');
+
+let balooFull: Promise<void> | undefined;
+/** 自带的整份 Baloo 2（151KB）。只下一次。 */
+function loadBalooFull(): Promise<void> {
+  const [family, file, weight] = FONT_FILES.display!;
+  const url = bundled(file);
+  balooFull ??= url ? addFace(family, url, weight).catch(() => undefined) : Promise.resolve();
+  return balooFull;
+}
+
+function loadBalooPart(part: 'latin' | 'deva'): Promise<void> {
+  const [family, , weight] = FONT_FILES.display!;
+  const extra = bundled('Baloo2-extra');
+  if (!inLobby() || !extra) return loadBalooFull();
+  const [url, range] = LOBBY_BALOO[part];
+  const jobs = [addFace(family, url, weight, range)];
+  if (part === 'latin') jobs.push(addFace(family, extra, weight, BALOO_EXTRA_RANGE));
+  return Promise.all(jobs).then(
+    () => undefined,
+    () => loadBalooFull(),
+  );
+}
+
 function loadFont(name: keyof typeof FONT_FILES | string): Promise<void> {
   const known = fontJobs.get(name);
   if (known) return known;
   const spec = FONT_FILES[name];
-  const url = spec && Object.entries(fontUrls).find(([p]) => p.includes(spec[1]))?.[1];
-  const job =
-    !spec || !url || typeof FontFace === 'undefined'
-      ? Promise.resolve()
-      : new FontFace(spec[0], `url(${url}) format("woff2")`, { weight: spec[2] }).load().then(
-          (face) => void document.fonts.add(face),
-          () => undefined,
-        );
+  const url = spec && bundled(spec[1]);
+  let job: Promise<void>;
+  if (typeof FontFace === 'undefined') job = Promise.resolve();
+  else if (name === 'display') job = loadBalooPart('latin');
+  else if (name === 'display-hi') job = loadBalooPart('deva');
+  else
+    job = !spec || !url ? Promise.resolve() : addFace(spec[0], url, spec[2]).catch(() => undefined);
   fontJobs.set(name, job);
   return job;
 }
 
 /**
  * 加载内容组的字体（OFL）。和引擎启动、资源下载同时进行，不再挡在前面。
- * 印地语字体（84KB）只在界面是印地语时才下载；之后切到印地语时再补。
+ * 印地语字体只在界面是印地语时才下载；之后切到印地语时再补。
  */
 export function loadFonts(lang = getLang()): Promise<unknown> {
-  const names = ['mark', 'display', 'latin', ...(lang === 'hi' ? ['hi'] : [])];
+  const names = ['mark', 'display', 'latin', ...(lang === 'hi' ? ['display-hi', 'hi'] : [])];
+  // 英语界面偶尔也会出现天城文（比如印地语的名字）：Baloo 2 的天城文那份照样下，只是不等它
+  if (lang !== 'hi') void loadFont('display-hi');
   return Promise.allSettled(names.map(loadFont));
 }
 
