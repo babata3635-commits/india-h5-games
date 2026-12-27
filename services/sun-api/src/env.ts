@@ -38,6 +38,12 @@ export interface Env {
   /** 可选：用 JSON 覆盖 DEFAULT_LIMITS 里的任意字段 */
   LIMITS_JSON?: string;
 
+  /**
+   * Bitrefill API v2 的密钥（Bearer）。设了才能在后台用 Bitrefill 发金蛋的线上奖品（话费、礼品卡）。
+   * 下单从 Bitrefill 账户余额扣真钱，用 wrangler secret 设置，类型选“秘密”。见 docs/integration/bitrefill.md
+   */
+  BITREFILL_API_KEY?: string;
+
   // ---------- 充值支付（见 docs/integration/payments.md）。全部可选，没配的渠道不会出现在充值页 ----------
   /** 充值总开关：只有 "true" 才开放充值。默认关闭，Sun 只在生态内流转（Key 兑换、游戏内获得和消耗） */
   PAY_ENABLED?: string;

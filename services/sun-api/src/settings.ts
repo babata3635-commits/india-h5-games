@@ -130,6 +130,20 @@ export interface FestivalPrize {
   big: boolean;
   /** 兑奖链接（可空）：填了的话，中奖贺卡上的「领奖」按钮打开它。只告诉中奖的人，不放进公开的奖品表 */
   claimUrl?: string;
+  /**
+   * 线上奖品用 Bitrefill 发放时的商品（可空）：Bitrefill 商品 id（如 jio-india）和面额
+   * （固定面额填 package_id，如 jio-india<&>199；任意面额的填数字）。只在后台用，不给玩家。
+   */
+  bitrefillProduct?: string;
+  bitrefillPackage?: string;
+}
+/** Bitrefill 商品 id / 面额：空，或不含空白的短字符串 */
+function bitrefillOf(v: unknown, at: string): string {
+  if (v === undefined || v === null || v === '') return '';
+  if (typeof v === 'number' && Number.isFinite(v) && v > 0) return String(v);
+  if (typeof v !== 'string' || v.trim().length > 120 || /\s/.test(v.trim()))
+    throw bad(`${at} must be a Bitrefill id without spaces (up to 120 characters)`);
+  return v.trim();
 }
 /** 兑奖链接：空，或一个 https:// 网址（最长 300 字） */
 function claimUrlOf(v: unknown, at: string): string {
@@ -673,6 +687,10 @@ function parsePrizes(list: unknown): FestivalPrize[] {
       stock,
       big: boolOf(x.big ?? false, `${at}.big`),
       claimUrl: claimUrlOf(x.claimUrl, `${at}.claimUrl`),
+      bitrefillProduct:
+        kind === 'digital' ? bitrefillOf(x.bitrefillProduct, `${at}.bitrefillProduct`) : '',
+      bitrefillPackage:
+        kind === 'digital' ? bitrefillOf(x.bitrefillPackage, `${at}.bitrefillPackage`) : '',
     };
   });
   const total = prizes.reduce((n, p) => n + Math.round(p.pct * 100), 0);
