@@ -134,12 +134,16 @@ test('有锤子：红点、砸蛋、出奖、再砸出大奖', async ({ page }) 
   expect((await page.getByTestId('festival-next').boundingBox())!.y).toBeLessThan(vp.height - 40);
   expect(api.draws()).toBe(1);
   await expect(page.getByTestId('festival-dot')).toHaveText('1');
-  await expect(page.getByTestId('festival-next')).toContainText('Smash again');
+  await expect(page.getByTestId('festival-next')).toHaveText('Smash again (1 left)');
   await page.getByTestId('festival-next').click();
   await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('5,00,000');
-  await expect(page.getByTestId('festival-next')).toHaveText('OK');
+  // 锤子用完但今天还能再拿：按钮带回金蛋那页，看怎么拿次数
+  await expect(page.getByTestId('festival-next')).toHaveText('Get more hammers');
   await page.getByTestId('festival-next').click();
+  await expect(page.getByTestId('festival-congrats')).toHaveCount(0);
+  await expect(page.getByTestId('festival-status')).toContainText('Play 3 more games');
+  await modal.getByRole('button', { name: 'Close' }).click();
   await expect(modal).toHaveCount(0);
   await expect(page.getByTestId('festival-dot')).toHaveCount(0);
   expect(api.draws()).toBe(2);
@@ -522,6 +526,75 @@ test('线上奖品（会员、话费）：只填充值账号，发放后看到�
   await expect(page.getByTestId('festival-claim')).toHaveCount(2);
   expect(st.sent).toEqual({ account: '9876543210', remark: 'Jio prepaid' });
   await expect(page.getByTestId('festival-claims')).toContainText('CODE-1234');
+});
+
+test('中了话费：贺卡有继续砸按钮；填写页是手机号栏，检查 10 位号码，有 Jio 说明', async ({
+  page,
+}) => {
+  const recharge = {
+    id: 'rc',
+    nameEn: 'Mobile Recharge 199 (28 Days)',
+    nameHi: 'मोबाइल रिचार्ज 199 (28 दिन)',
+    kind: 'digital',
+    amount: 0,
+    pct: 0,
+    big: true,
+  };
+  let sent: unknown = null;
+  const row = {
+    id: 'c1',
+    kind: 'digital',
+    prizeEn: recharge.nameEn,
+    prizeHi: recharge.nameHi,
+    at: 1,
+  };
+  await page.route('**/v1/festival/claims', (r) =>
+    r.fulfill({
+      headers: CORS,
+      json: {
+        items: [
+          sent
+            ? { ...row, status: 'submitted', name: '9876543210' }
+            : { ...row, status: 'pending' },
+        ],
+      },
+    }),
+  );
+  await page.route('**/v1/festival/claims/c1/address', (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+    sent = r.request().postDataJSON();
+    return r.fulfill({ headers: CORS, json: { ok: true, status: 'submitted' } });
+  });
+  await open(page, {
+    festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
+    state: { ...STATE, hammers: 5, prizes: [...PRIZES, recharge] },
+    draw: {
+      ok: true,
+      prize: recharge,
+      claimId: 'c1',
+      balance: 1,
+      hammers: 4,
+      drawn: 1,
+      perDay: 10,
+    },
+  });
+  await page.getByTestId('festival-entry').click();
+  await page.getByTestId('festival-egg').first().click();
+  // 攒了多把锤子：按钮写着还剩几次
+  await expect(page.getByTestId('festival-next')).toHaveText('🔨 Smash again (4 left)');
+  await page.getByTestId('festival-fill').click();
+  const form = page.getByTestId('festival-account');
+  await expect(form).toContainText('Mobile number to recharge (10 digits)');
+  await expect(page.getByTestId('festival-jio-note')).toContainText('Jio numbers are supported');
+  const input = page.getByTestId('festival-addr-account');
+  await expect(input).toHaveAttribute('type', 'tel');
+  await input.fill('12345');
+  await page.getByTestId('festival-addr-save').click();
+  await expect(page.getByTestId('festival-addr-error')).toContainText('10-digit');
+  expect(sent).toBeNull();
+  await input.fill('+91 98765 43210');
+  await page.getByTestId('festival-addr-save').click();
+  await expect.poll(() => sent).toEqual({ account: '9876543210', remark: '' });
 });
 
 // ---------- 游戏页 ----------
