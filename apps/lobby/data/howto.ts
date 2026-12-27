@@ -5,6 +5,12 @@ export type Gesture = "tap" | "swipe" | "drag" | "watch" | "sun";
 export type HowToStep = { gesture: Gesture; icon: string; en: string; hi: string };
 export type HowTo = { steps: HowToStep[]; wager?: boolean };
 
+/**
+ * 投流落地的游戏：第一次打开不自动弹玩法说明，直接看到游戏（少点一次，用户 12-26 定）。
+ * 游戏下面的 "How to play" 按钮照旧，想看的自己点。
+ */
+export const NO_AUTO_HOWTO: ReadonlySet<string> = new Set(["jet", "carrom", "bhoot", "kancha", "shaadi", "sadak"]);
+
 const sunTip = (en: string, hi: string): HowToStep => ({ gesture: "sun", icon: "☀", en, hi });
 
 export const HOWTO: Record<string, HowTo> = {

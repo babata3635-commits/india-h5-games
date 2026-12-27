@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { Sfx, vibrate } from '../../../_kit/src/audio';
+import { Sfx, sfxReady, vibrate } from '../../../_kit/src/audio';
 import { burst, fadeIn, floatText, FONT, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
@@ -229,15 +229,34 @@ export class GameScene extends Phaser.Scene {
     if (!this.endless && this.stageN === 1)
       this.time.delayedCall(300, () => toast(this, t('sadak.tutorial'), 4200));
 
-    this.engine = this.sound.add('engine', { loop: true, volume: 0.32 });
-    if (!Sfx.muted) {
+    // 音效在后台下载（见 _kit/audio.ts）：引擎声还没到就等它到了再响。
+    // 场景对象会重复使用（下一关、重来）：上一局的引擎声已经销毁，先清掉，不然这一局不会再建新的
+    this.engine = undefined;
+    const startEngine = () => {
+      if (this.engine || !sfxReady(this.game, 'engine')) return;
+      this.engine = this.sound.add('engine', { loop: true, volume: 0.32 });
+      if (Sfx.muted) return;
       try {
         this.engine.play();
       } catch {
         /* 音频未解锁时忽略 */
       }
+    };
+    startEngine();
+    if (!this.engine) {
+      const wait = this.time.addEvent({
+        delay: 500,
+        repeat: 40,
+        callback: () => {
+          startEngine();
+          if (this.engine) wait.remove();
+        },
+      });
     }
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.engine?.destroy());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.engine?.destroy();
+      this.engine = undefined;
+    });
     this.events.on(Phaser.Scenes.Events.PAUSE, () => this.engine?.pause());
     this.events.on(Phaser.Scenes.Events.RESUME, () => this.engine?.resume());
   }

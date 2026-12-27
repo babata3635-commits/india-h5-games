@@ -231,7 +231,8 @@ describe('stages', () => {
     for (const x of makeStage(1).waves.flatMap((w) => w.spawns))
       expect(x.row >= 1 && x.row <= 3).toBe(true);
     expect(COLS).toBe(7);
-  });
+    // 999 关逐个生成并检查，慢的 CI 机器上会超过默认的 5 秒
+  }, 30_000);
 
   it('is repeatable and varied', () => {
     expect(makeStage(123)).toEqual(makeStage(123));
