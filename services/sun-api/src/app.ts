@@ -1494,24 +1494,20 @@ export function createApp() {
         q: c.req.query('q'),
         country: c.req.query('country') ?? 'IN',
         start: Number(c.req.query('start')) || 0,
-        test: c.req.query('test') === '1',
+        phoneOnly: c.req.query('phone') === '1',
       }),
     ),
   );
 
   app.post('/v1/admin/festival/claims/:id/bitrefill/quote', async (c) =>
-    c.json(await bitrefillQuote(c.env, c.req.param('id'), await body(c))),
+    c.json(await bitrefillQuote(c.env, c.req.param('id'), await body(c), Date.now())),
   );
 
   app.post('/v1/admin/festival/claims/:id/bitrefill', async (c) => {
     const id = c.req.param('id');
     const b = await body(c);
     // 先记审计再下单：花钱的动作就算后面出错也留痕
-    await audit(c, 'festival.bitrefill.buy', {
-      id,
-      productId: b.productId ?? null,
-      package: b.package ?? null,
-    });
+    await audit(c, 'festival.bitrefill.pay', { id, invoiceId: b.invoiceId ?? null });
     return c.json(await bitrefillBuy(c.env, id, b, Date.now()));
   });
 
@@ -1521,7 +1517,7 @@ export function createApp() {
 
   app.delete('/v1/admin/festival/claims/:id/bitrefill', async (c) => {
     const id = c.req.param('id');
-    const r = await bitrefillClear(c.env, id);
+    const r = await bitrefillClear(c.env, id, Date.now());
     await audit(c, 'festival.bitrefill.clear', { id });
     return c.json(r);
   });
