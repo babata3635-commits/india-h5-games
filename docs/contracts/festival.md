@@ -20,7 +20,7 @@
 | `oneDevice`       | true       | 同一台设备每天只有一个账号能砸（比对 `user_marks` 的设备摘要，最近 30 天）                                                                              |
 | `dailyBudget`     | 20,000,000 | 全站每天最多发多少阳光。超了以后只出保底奖。0 = 不限                                                                                                    |
 | `prizesPerDay`    | 1          | 每人每天最多中几个实物/线上奖品（加起来算）。中满后当天只出保底阳光；阳光奖不限。0 = 不限                                                               |
-| `ipPrizesPerDay`  | 3          | 同一个 IP（IPv6 按 /64）每天最多中几个实物/线上奖品，换账号也算。超了只出保底阳光。0 = 不限。记号存在 user_marks（kind=ip，值带 fz: 前缀，HMAC 后的值） |
+| `ipPrizesPerDay`  | 5          | 同一个 IP（IPv6 按 /64）每天最多中几个实物/线上奖品，换账号也算。超了只出保底阳光。0 = 不限。记号存在 user_marks（kind=ip，值带 fz: 前缀，HMAC 后的值） |
 | `testIds`         | []         | 测试账号（玩家 ID）。活动关着、没到时间也能看到入口并真的砸                                                                                             |
 | `prizes`          | 5 档       | `{ id, nameEn, nameHi, kind: "sun", amount, pct, stock, big }`，1–12 个                                                                                 |
 

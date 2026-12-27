@@ -482,7 +482,7 @@ export const DEFAULTS = {
     oneDevice: true,
     dailyBudget: 20_000_000,
     prizesPerDay: 1,
-    ipPrizesPerDay: 3,
+    ipPrizesPerDay: 5,
     testIds: [],
     prizes: [
       {
@@ -864,7 +864,7 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       oneDevice: boolOf(o.oneDevice, 'oneDevice'),
       dailyBudget: intIn(o.dailyBudget, 'dailyBudget', 0, 100_000_000_000),
       prizesPerDay: intIn(o.prizesPerDay ?? 1, 'prizesPerDay', 0, 100),
-      ipPrizesPerDay: intIn(o.ipPrizesPerDay ?? 3, 'ipPrizesPerDay', 0, 1000),
+      ipPrizesPerDay: intIn(o.ipPrizesPerDay ?? 5, 'ipPrizesPerDay', 0, 1000),
       testIds: [...new Set(ids.map(String))],
       prizes: parsePrizes(o.prizes),
     };

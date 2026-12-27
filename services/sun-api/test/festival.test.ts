@@ -185,6 +185,7 @@ describe('锤子', () => {
   it('新装的默认值：游客能砸、首局先给、每 2 局一把', async () => {
     const d = (await t.call('GET', '/admin/settings', { token: ADMIN })).json.festival;
     expect(d).toMatchObject({ registeredOnly: false, firstPlayHammer: true, playsPerHammer: 2 });
+    expect(d).toMatchObject({ prizesPerDay: 1, ipPrizesPerDay: 5 });
   });
 
   it('看视频也给锤子：每看几条一把，和玩游戏的合起来算，设 0 就不给', async () => {
