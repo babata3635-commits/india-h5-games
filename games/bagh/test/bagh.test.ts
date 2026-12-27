@@ -231,7 +231,8 @@ describe('stages', () => {
     for (const x of makeStage(1).waves.flatMap((w) => w.spawns))
       expect(x.row >= 1 && x.row <= 3).toBe(true);
     expect(COLS).toBe(7);
-  });
+    // 999 关上万次断言，CI 上和其他包一起跑时会超过默认的 5 秒
+  }, 30_000);
 
   it('is repeatable and varied', () => {
     expect(makeStage(123)).toEqual(makeStage(123));
