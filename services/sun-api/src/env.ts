@@ -43,6 +43,8 @@ export interface Env {
    * 下单从 Bitrefill 账户余额扣真钱，用 wrangler secret 设置，类型选“秘密”。见 docs/integration/bitrefill.md
    */
   BITREFILL_API_KEY?: string;
+  /** Bitrefill 单笔订单最多多少美元，超过不付款（默认 50） */
+  BITREFILL_MAX_USD?: string;
 
   // ---------- 充值支付（见 docs/integration/payments.md）。全部可选，没配的渠道不会出现在充值页 ----------
   /** 充值总开关：只有 "true" 才开放充值。默认关闭，Sun 只在生态内流转（Key 兑换、游戏内获得和消耗） */

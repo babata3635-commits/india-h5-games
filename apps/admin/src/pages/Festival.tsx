@@ -725,7 +725,7 @@ interface Claim {
   bitrefill?: BitrefillOrder | null;
 }
 interface BitrefillOrder {
-  status: 'creating' | 'unknown' | 'paid' | 'delivered' | 'failed';
+  status: 'quoted' | 'paying' | 'pending' | 'delivered' | 'failed';
   productId: string;
   package: string;
   price: string | null;
@@ -733,23 +733,23 @@ interface BitrefillOrder {
   updatedAt: number;
 }
 const BR_STATUS: Record<BitrefillOrder['status'], string> = {
-  creating: '正在下单',
-  unknown: '不确定是否成功，请去 Bitrefill 后台核对',
-  paid: '已付款，等到账',
+  quoted: '已报价，没付款',
+  paying: '已发出付款，等 Bitrefill 确认',
+  pending: '已付款，等到账',
   delivered: '已到账',
-  failed: '失败 / 已退款',
+  failed: '失败',
 };
 interface Quote {
-  product: { id: string; name: string; country: string; currency: string; inStock: boolean };
-  package: string;
-  found: boolean;
-  value: string;
-  price: number | null;
-  needsPhone: boolean;
+  invoiceId: string;
+  product: { id: string; name: string; currency: string };
+  amount: number | null;
+  /** Bitrefill 的面额说明，例如 "₹7.47 Talktime Top-Up"（Jio ₹10 实际到账约 ₹7.47 话费） */
+  label: string;
+  priceUsd: number;
   phone: string;
   account: string;
-  existing: string | null;
-  balance: { configured: boolean; balance?: number | string | null; currency?: string } | null;
+  operators: string[] | null;
+  operatorMismatch: boolean;
 }
 const CLAIM_STATUS = {
   pending: '等玩家填信息',
@@ -786,49 +786,57 @@ function Claims({ conn }: PageProps) {
   };
   const [busy, setBusy] = useState('');
   /** 用 Bitrefill 发放：先报价（不花钱），确认后从 Bitrefill 余额扣钱下单 */
+  /**
+   * 用 Bitrefill 发放：①报价 = 在 Bitrefill 建一张未付款订单，拿到真实美元价（不花钱）；
+   * ②你确认后只给这张订单付款一次（从 Bitrefill 美元余额扣，真钱）。
+   */
   const sendBitrefill = async (c: Claim) => {
     setMsg('');
     setBusy(c.id);
-    try {
-      const q = await api<Quote>(
+    const quote = (phone?: string) =>
+      api<Quote>(
         conn,
         'POST',
         `/admin/festival/claims/${c.id}/bitrefill/quote`,
-        {},
+        phone ? { phone } : {},
       );
-      if (!q.found) {
-        setMsg(
-          `Bitrefill 的 ${q.product.id} 没有面额 ${q.package}，请在奖品表里改成目录里有的面额`,
-        );
-        return;
-      }
-      let phone = q.phone;
-      if (q.needsPhone) {
+    try {
+      let q = await quote();
+      if (q.phone) {
         const v = window.prompt(
-          `话费充值要国际格式手机号（玩家填的账号：${q.account}）。确认或修改：`,
-          phone || q.account,
+          `话费充值号码（+91 加 10 位）。玩家填的是：${q.account}。确认或修改：`,
+          q.phone,
         );
         if (v === null) return;
-        phone = v.trim();
+        if (v.trim() && v.trim() !== q.phone) q = await quote(v.trim());
       }
-      const bal = q.balance?.configured
-        ? `\nBitrefill 余额：${q.balance.balance ?? '?'} ${q.balance.currency ?? ''}`
-        : '';
+      const ops = q.operators?.length ? q.operators.join('、') : q.operators ? '查不到' : '没查成';
       const ok = window.confirm(
         `用 Bitrefill 给玩家 ${c.playerId ?? ''} 发「${c.prizeEn}」？\n\n` +
-          `商品：${q.product.name}（${q.product.id}）\n面额：${q.value} ${q.product.currency}\n` +
-          `价格：${q.price ?? '?'}（从 Bitrefill 余额扣，真钱，不能撤销）\n` +
-          (q.needsPhone ? `充值号码：${phone}\n` : `兑换码到账后会自动显示给玩家\n`) +
-          bal,
+          `商品：${q.product.name}（${q.product.id}）\n` +
+          `面额：₹${q.amount ?? '?'}${q.label && q.label !== String(q.amount) ? `（${q.label}）` : ''}\n` +
+          `价格：${q.priceUsd} 美元（从 Bitrefill 美元余额扣，真钱，不能撤销）\n` +
+          (q.phone
+            ? `充值号码：${q.phone}\nBitrefill 查到的运营商：${ops}\n` +
+              (q.operatorMismatch ? '⚠️ 号码的运营商和这个商品对不上，充值多半会失败！\n' : '')
+            : '兑换码到账后会自动显示给玩家\n'),
       );
-      if (!ok) return;
-      const r = await api<{ status: string; delivered: boolean }>(
+      if (!ok) {
+        setMsg('没有付款。报价 30 分钟内有效，下次点会重新报价。');
+        void load.reload();
+        return;
+      }
+      const r = await api<{ status: string; delivered: boolean; error?: string }>(
         conn,
         'POST',
         `/admin/festival/claims/${c.id}/bitrefill`,
-        { confirm: true, phone },
+        { confirm: true, invoiceId: q.invoiceId },
       );
-      setMsg(r.delivered ? '已到账，已自动标记已发放' : '已下单，等到账后点「查到账」');
+      setMsg(
+        r.delivered
+          ? '已到账，已自动标记已发放'
+          : `已付款，等到账后点「查到账」${r.error ? `（${r.error}）` : ''}`,
+      );
       void load.reload();
     } catch (e) {
       setMsg((e as Error).message);
@@ -857,7 +865,7 @@ function Claims({ conn }: PageProps) {
   const clearBitrefill = async (c: Claim) => {
     if (
       !window.confirm(
-        '只有在 Bitrefill 后台确认这笔没有扣钱（或已退款）时才清掉。清掉后可以重新下单。确定？',
+        '只有在 Bitrefill 后台确认这笔没有扣钱（或已退款）时才作废。作废后可以重新报价下单。确定？',
       )
     )
       return;
@@ -908,8 +916,8 @@ function Claims({ conn }: PageProps) {
         中奖记录绑定玩家账号，不能转给别人。玩家联系客服时报玩家 ID，在这里就能核对。
         「拒绝」时请在备注里写原因，玩家在活动页能看到备注和快递单号。线上奖品如果发的是兑换码，
         把兑换码填在「快递单号 / 兑换码」里再标记已发放，玩家就能看到。奖品表里配了 Bitrefill
-        商品的线上奖品，可以点「用 Bitrefill 发放」从 Bitrefill
-        余额直接下单（真钱，下单前会显示价格让你确认），到账后兑换码自动填好并标记已发放。收货信息和充值账号只有这里能看到，玩家注销账号后会被清空。
+        商品的线上奖品，可以点「用 Bitrefill 发放」：先报价（在 Bitrefill
+        建未付款订单，显示美元价和号码运营商，不花钱），你确认后才付款一次（真钱），到账后兑换码自动填好并标记已发放。收货信息和充值账号只有这里能看到，玩家注销账号后会被清空。
       </p>
       <div className="row">
         {(['submitted', 'pending', 'shipped', 'rejected', ''] as const).map((k) => (
@@ -969,7 +977,7 @@ function Claims({ conn }: PageProps) {
                         className={
                           c.bitrefill.status === 'delivered'
                             ? 'ok small'
-                            : c.bitrefill.status === 'paid'
+                            : c.bitrefill.status !== 'failed'
                               ? 'muted small'
                               : 'error small'
                         }
@@ -1021,7 +1029,7 @@ function Claims({ conn }: PageProps) {
                     {c.kind === 'digital' &&
                       load.data?.bitrefill &&
                       c.status === 'submitted' &&
-                      !c.bitrefill && (
+                      (!c.bitrefill || ['quoted', 'failed'].includes(c.bitrefill.status)) && (
                         <button
                           type="button"
                           disabled={busy === c.id || !c.bitrefillProduct}
@@ -1035,7 +1043,7 @@ function Claims({ conn }: PageProps) {
                           用 Bitrefill 发放
                         </button>
                       )}
-                    {c.bitrefill?.status === 'paid' && (
+                    {(c.bitrefill?.status === 'paying' || c.bitrefill?.status === 'pending') && (
                       <button
                         type="button"
                         disabled={busy === c.id}
@@ -1044,12 +1052,15 @@ function Claims({ conn }: PageProps) {
                         查到账
                       </button>
                     )}
-                    {c.bitrefill &&
-                      ['unknown', 'failed', 'creating'].includes(c.bitrefill.status) && (
-                        <button type="button" onClick={() => void clearBitrefill(c)}>
-                          清掉订单记录
-                        </button>
-                      )}{' '}
+                    {(c.bitrefill?.status === 'paying' || c.bitrefill?.status === 'pending') && (
+                      <button
+                        type="button"
+                        title="付款满 1 小时还没结果、且在 Bitrefill 后台核对过没扣钱时才用"
+                        onClick={() => void clearBitrefill(c)}
+                      >
+                        作废这笔
+                      </button>
+                    )}{' '}
                     {c.status !== 'shipped' && (
                       <button
                         type="button"
@@ -1087,7 +1098,7 @@ interface BrProduct {
   currency: string;
   recipientType: string;
   inStock: boolean;
-  packages: { id: string; value: string; price: number | null }[];
+  packages: { id: string; amount: number | null; label: string; usd: number | null }[];
   range: { min: number; max: number; step: number } | null;
 }
 
@@ -1108,6 +1119,7 @@ function BitrefillCatalog({
   }>(conn, open ? '/admin/bitrefill/status' : null);
   const [q, setQ] = useState('');
   const [country, setCountry] = useState('IN');
+  const [phoneOnly, setPhoneOnly] = useState(true);
   const [res, setRes] = useState<{ items: BrProduct[]; total: number | null } | null>(null);
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
@@ -1118,7 +1130,7 @@ function BitrefillCatalog({
     setErr('');
     setLoading(true);
     try {
-      const qs = new URLSearchParams({ country });
+      const qs = new URLSearchParams({ country, phone: phoneOnly ? '1' : '0' });
       if (q.trim()) qs.set('q', q.trim());
       setRes(await api(conn, 'GET', `/admin/bitrefill/products?${qs}`));
     } catch (e) {
@@ -1142,8 +1154,8 @@ function BitrefillCatalog({
       )}
       {status.data?.configured && (
         <p className="muted small">
-          Bitrefill 账户余额：{String(status.data.balance ?? '?')} {status.data.currency ?? ''}
-          。下单从这个余额扣钱，余额不够会下单失败（不会扣钱）。
+          Bitrefill 美元余额：{String(status.data.balance ?? '?')}{' '}
+          美元。下单只从美元余额扣，余额不够会失败（不会扣钱）。
         </p>
       )}
       {status.data?.configured && (
@@ -1168,6 +1180,14 @@ function BitrefillCatalog({
                 value={country}
                 onChange={(e) => setCountry(e.target.value.toUpperCase())}
               />
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={phoneOnly}
+                onChange={(e) => setPhoneOnly(e.target.checked)}
+              />{' '}
+              只看话费（不填关键词时）
             </label>
             <button type="button" onClick={() => void search()} disabled={loading}>
               {loading ? '搜索中…' : '搜索'}
@@ -1217,11 +1237,12 @@ function BitrefillCatalog({
                             type="button"
                             className="chip"
                             disabled={to < 0}
-                            title={`package_id: ${k.id}`}
+                            title={`${k.label} · package_id: ${k.id}`}
                             onClick={() => onPick(to, p.id, k.id)}
                           >
-                            {k.value} {p.currency}
-                            {k.price !== null ? ` ≈ ${k.price}` : ''}
+                            ₹{k.amount ?? '?'}
+                            {k.label && k.label !== String(k.amount) ? ` · ${k.label}` : ''}
+                            {k.usd !== null ? ` ≈ $${k.usd}` : ''}
                           </button>
                         ))}
                         {p.range && (
@@ -1238,7 +1259,10 @@ function BitrefillCatalog({
             </div>
           )}
           <p className="muted small">
-            点面额后记得点下面的「保存节日活动」。价格是 Bitrefill 账户货币的成本价，以下单时为准。
+            点面额后记得点下面的「保存节日活动」。真实价格在「用 Bitrefill
+            发放」报价时按美元给出，以那时为准。注意 Jio ₹10 那档实际到账约 ₹7.47 话费（Bitrefill
+            写的是 “₹7.47 Talktime Top-Up”）。DramaPX 的个人账户实测：接口上只有 Jio 能买
+            ₹10，Airtel ₹199 起、Vi 只有 ₹500、BSNL ₹58 起。
           </p>
         </>
       )}
