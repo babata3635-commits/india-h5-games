@@ -1,6 +1,7 @@
 "use client";
 // 电脑端竖屏游戏右侧：6 个其他自研游戏的卡片（2 列 × 3 行），点了直接换游戏。左侧是挂屏广告。全屏时不显示。
 import Link from "next/link";
+import DeferImg from "@/components/DeferImg";
 import type { GameDefinition } from "@/data/games";
 import { useI18n } from "@/lib/i18n";
 
@@ -15,9 +16,9 @@ export default function MoreGamesPanel({ games, className = "" }: { games: GameD
       <ul className="grid min-h-0 flex-1 grid-cols-2 grid-rows-3 gap-2">
         {games.map((g) => (
           <li key={g.slug} className="min-h-0">
-            <Link href={`${hi ? "/hi" : ""}/game/${g.slug}`} className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#253a68] bg-[#0f1a38] transition hover:border-[#ff8a1f]" data-game={g.slug}>
+            <Link prefetch={false} href={`${hi ? "/hi" : ""}/game/${g.slug}`} className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#253a68] bg-[#0f1a38] transition hover:border-[#ff8a1f]" data-game={g.slug}>
               <span className="block min-h-0 flex-1 overflow-hidden bg-[#1e3160]">
-                {g.poster || g.thumb ? <img src={g.poster || g.thumb} alt="" loading="lazy" className="h-full w-full object-cover object-bottom transition group-hover:scale-105" /> : <span className="grid h-full place-items-center text-3xl">{g.emoji}</span>}
+                {g.poster || g.thumb ? <DeferImg src={g.poster || g.thumb} loading="lazy" className="h-full w-full object-cover object-bottom transition group-hover:scale-105" /> : <span className="grid h-full place-items-center text-3xl">{g.emoji}</span>}
               </span>
               <span className="block shrink-0 truncate px-1.5 py-1 text-[11px] font-extrabold text-white">{hi && g.hindiTitle ? g.hindiTitle : g.title}</span>
             </Link>

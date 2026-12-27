@@ -130,7 +130,7 @@ function attributionPayload() {
 // ---------------- 像素 ----------------
 
 type Fbq = ((...args: unknown[]) => void) & { callMethod?: unknown; queue: unknown[]; push: unknown; loaded: boolean; version: string };
-type W = Window & { fbq?: Fbq; _fbq?: Fbq; dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void; ttq?: { track: (...a: unknown[]) => void; page: () => void; identify: (o: unknown) => void; load: (id: string) => void } };
+type W = Window & { /** 抢跑脚本（lib/early-promo.ts）已经发过 PageView 的路径 */ __k24pv?: string; fbq?: Fbq; _fbq?: Fbq; dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void; ttq?: { track: (...a: unknown[]) => void; page: () => void; identify: (o: unknown) => void; load: (id: string) => void } };
 const w = () => window as unknown as W;
 
 let cfg: TrackingConfig = { enabled: false };
@@ -217,7 +217,9 @@ export function trackPage(path: string) {
   lastPage = path;
   if (!started || !cfg.enabled || quietPath(path)) return;
   const win = w();
-  win.fbq?.("track", "PageView");
+  // 这一页的 Meta PageView 抢跑脚本已经发过了：不重复发（只抵一次，之后换页照常发）
+  if (win.__k24pv === path) win.__k24pv = undefined;
+  else win.fbq?.("track", "PageView");
   win.gtag?.("event", "page_view", { page_location: location.href, page_path: path, page_title: document.title });
   win.ttq?.page();
 }
