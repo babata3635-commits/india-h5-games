@@ -554,7 +554,7 @@ test('中了话费：贺卡有继续砸按钮；填写页是手机号栏，检�
       json: {
         items: [
           sent
-            ? { ...row, status: 'submitted', name: '9876543210' }
+            ? { ...row, status: 'submitted', name: '+919876543210' }
             : { ...row, status: 'pending' },
         ],
       },
@@ -584,7 +584,9 @@ test('中了话费：贺卡有继续砸按钮；填写页是手机号栏，检�
   await expect(page.getByTestId('festival-next')).toHaveText('🔨 Smash again (4 left)');
   await page.getByTestId('festival-fill').click();
   const form = page.getByTestId('festival-account');
-  await expect(form).toContainText('Mobile number to recharge (10 digits)');
+  await expect(form).toContainText('Mobile number to recharge (10 digits after +91)');
+  // 前面固定 +91，玩家只填后面 10 位
+  await expect(page.getByTestId('festival-addr-cc')).toHaveText('+91');
   await expect(page.getByTestId('festival-jio-note')).toContainText('Jio numbers are supported');
   const input = page.getByTestId('festival-addr-account');
   await expect(input).toHaveAttribute('type', 'tel');
@@ -594,7 +596,11 @@ test('中了话费：贺卡有继续砸按钮；填写页是手机号栏，检�
   expect(sent).toBeNull();
   await input.fill('+91 98765 43210');
   await page.getByTestId('festival-addr-save').click();
-  await expect.poll(() => sent).toEqual({ account: '9876543210', remark: '' });
+  // 粘贴进来的 +91 自动去掉，保存时统一带一个 +91
+  await expect.poll(() => sent).toEqual({ account: '+919876543210', remark: '' });
+  // 再点修改：栏里回填的是后面 10 位，不会变成两个 +91
+  await page.getByTestId('festival-claim-edit').click();
+  await expect(page.getByTestId('festival-addr-account')).toHaveValue('9876543210');
 });
 
 // ---------- 游戏页 ----------

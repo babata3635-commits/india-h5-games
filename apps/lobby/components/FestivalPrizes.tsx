@@ -14,7 +14,7 @@ const TEXT = {
     pending: "Tell us where to send it", submitted: "Details received. We will send it soon.", shipped: "Sent", rejected: "Not approved",
     claim: "Claim", claimed: "Claimed", review: "Under review", tracking: "Tracking", add: "Add delivery details", edit: "Edit details", form: "Delivery details",
     dPending: "Tell us which account to top up", dSubmitted: "Details received. We will top it up soon.", dShipped: "Done", code: "Code", dAdd: "Add account details", dForm: "Account details",
-    mobile: "Mobile number to recharge (10 digits)", badMobile: "Please enter a valid 10-digit Indian mobile number.", jio: "Jio numbers are supported right now. Recharge on other operators may not go through. Sorry for the inconvenience.",
+    mobile: "Mobile number to recharge (10 digits after +91)", badMobile: "Please enter a valid 10-digit Indian mobile number.", jio: "Jio numbers are supported right now. Recharge on other operators may not go through. Sorry for the inconvenience.",
     account: "Account ID, phone number or email to top up", remark: "Note (optional), e.g. Jio prepaid", badAccount: "Please enter the account, phone number or email.", badRemark: "The note is too long.", dSaved: "Saved. We will top it up soon.",
     name: "Full name", phone: "Phone number", line1: "House no., street", line2: "Area, landmark (optional)", city: "City", state: "State", pin: "PIN code",
     save: "Save", saving: "Saving…", saved: "Saved. We will send your prize soon.", locked: "This prize can no longer be changed.",
@@ -26,7 +26,7 @@ const TEXT = {
     pending: "बताएँ कि इसे कहाँ भेजना है", submitted: "जानकारी मिल गई। हम इसे जल्द भेजेंगे।", shipped: "भेज दिया गया", rejected: "मंज़ूर नहीं हुआ",
     claim: "इनाम लें", claimed: "मिल गया", review: "जाँच जारी है", tracking: "ट्रैकिंग", add: "डिलीवरी की जानकारी भरें", edit: "जानकारी बदलें", form: "डिलीवरी की जानकारी",
     dPending: "बताएँ कि किस अकाउंट पर रिचार्ज करना है", dSubmitted: "जानकारी मिल गई। हम जल्द रिचार्ज करेंगे।", dShipped: "हो गया", code: "कोड", dAdd: "अकाउंट की जानकारी भरें", dForm: "अकाउंट की जानकारी",
-    mobile: "रिचार्ज के लिए मोबाइल नंबर (10 अंक)", badMobile: "सही 10 अंकों का भारतीय मोबाइल नंबर लिखें।", jio: "अभी Jio नंबर पर रिचार्ज होता है। दूसरे ऑपरेटर पर रिचार्ज सफल होने की गारंटी नहीं है। असुविधा के लिए क्षमा करें।",
+    mobile: "रिचार्ज के लिए मोबाइल नंबर (+91 के बाद 10 अंक)", badMobile: "सही 10 अंकों का भारतीय मोबाइल नंबर लिखें।", jio: "अभी Jio नंबर पर रिचार्ज होता है। दूसरे ऑपरेटर पर रिचार्ज सफल होने की गारंटी नहीं है। असुविधा के लिए क्षमा करें।",
     account: "रिचार्ज के लिए अकाउंट ID, फ़ोन नंबर या ईमेल", remark: "नोट (वैकल्पिक), जैसे Jio प्रीपेड", badAccount: "अकाउंट, फ़ोन नंबर या ईमेल लिखें।", badRemark: "नोट बहुत लंबा है।", dSaved: "सेव हो गया। हम जल्द रिचार्ज करेंगे।",
     name: "पूरा नाम", phone: "फ़ोन नंबर", line1: "मकान नं., गली", line2: "इलाक़ा, लैंडमार्क (वैकल्पिक)", city: "शहर", state: "राज्य", pin: "पिन कोड",
     save: "सेव करें", saving: "सेव हो रहा है…", saved: "सेव हो गया। हम आपका इनाम जल्द भेजेंगे।", locked: "यह इनाम अब बदला नहीं जा सकता।",
@@ -79,14 +79,16 @@ export function indianMobile(s: string): string {
 
 function AccountForm({ claim, tx, hi, onDone }: { claim: FestivalClaim; tx: Tx; hi: boolean; onDone: (saved: boolean) => void }) {
   const ui = useUI();
-  const v = useRef({ account: claim.name ?? "", remark: claim.line1 ?? "" });
+  const phone = isRecharge(claim);
+  // 话费：栏里只填后面 10 位，前面固定 +91；以前存过带 +91 的，回填时去掉
+  const v = useRef({ account: phone ? indianMobile(claim.name ?? "") || (claim.name ?? "") : (claim.name ?? ""), remark: claim.line1 ?? "" });
   const [bad, setBad] = useState<"account" | "remark" | null>(null);
   const [busy, setBusy] = useState(false);
-  const phone = isRecharge(claim);
   const save = async () => {
     if (busy) return;
     const t = (s: string) => s.replace(/\s+/g, " ").trim();
-    const a = phone ? indianMobile(v.current.account) : t(v.current.account), r = t(v.current.remark);
+    const ten = phone ? indianMobile(v.current.account) : "";
+    const a = phone ? (ten ? `+91${ten}` : "") : t(v.current.account), r = t(v.current.remark);
     const wrong = a.length < 3 || a.length > 120 ? "account" : r.length > 120 ? "remark" : null;
     setBad(wrong);
     if (wrong) return;
@@ -113,9 +115,16 @@ function AccountForm({ claim, tx, hi, onDone }: { claim: FestivalClaim; tx: Tx; 
       {(["account", "remark"] as const).map((k) => (
         <label key={k} className="mt-3 block text-xs font-bold text-[#d7c8ff]">
           {phone && k === "account" ? tx.mobile : tx[k]}
-          <SafeInput name={k} data-testid={`festival-addr-${k}`} initial={v.current[k]} onText={(s) => { v.current[k] = s; }} autoComplete={phone && k === "account" ? "tel-national" : "off"} autoCapitalize="none" aria-invalid={bad === k}
-            {...(phone && k === "account" ? { type: "tel", inputMode: "tel" as const, maxLength: 16, placeholder: "98765 43210" } : {})}
-            className={`${INPUT} ${bad === k ? "border-[#ff6b86]" : ""}`} />
+          {phone && k === "account" ? (
+            <span className={`mt-1 flex items-center rounded-xl border bg-black/35 focus-within:border-[#ffc93c] ${bad === k ? "border-[#ff6b86]" : "border-white/20"}`}>
+              <span data-testid="festival-addr-cc" className="shrink-0 border-r border-white/20 px-3 py-2.5 text-base font-extrabold text-[#ffe58a]">+91</span>
+              <SafeInput name={k} data-testid={`festival-addr-${k}`} initial={v.current[k]} onText={(s) => { v.current[k] = s; }} autoComplete="tel-national" aria-invalid={bad === k}
+                type="tel" inputMode="tel" placeholder="98765 43210" className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base text-white outline-none placeholder:text-white/30" />
+            </span>
+          ) : (
+            <SafeInput name={k} data-testid={`festival-addr-${k}`} initial={v.current[k]} onText={(s) => { v.current[k] = s; }} autoComplete="off" autoCapitalize="none" aria-invalid={bad === k}
+              className={`${INPUT} ${bad === k ? "border-[#ff6b86]" : ""}`} />
+          )}
         </label>
       ))}
       {bad && <p role="alert" data-testid="festival-addr-error" className="mt-2 text-sm font-bold text-[#ff9db5]">{bad === "account" ? (phone ? tx.badMobile : tx.badAccount) : tx.badRemark}</p>}
