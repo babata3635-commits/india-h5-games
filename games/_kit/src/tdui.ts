@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Sfx } from './audio';
 import { burst, confetti, fadeIn, floatText, goto, INK } from './fx';
 import { num, t } from './i18n';
+import { titleLogo } from './levelmap';
 import { SunSDK, canGet, canSkip, sdkReady, spend, spendError } from './sdk';
 import { loadJSON, saveJSON } from './storage';
 import { roomFromUrl } from './party';
@@ -44,8 +45,6 @@ export interface TdGameDef {
   /** 图集 key。 */
   atlas: string;
   bg: string;
-  /** 标题两行，第二行用金色。 */
-  title: [string, string];
   /** i18n 前缀（qila / bagh）。 */
   ns: string;
   units: readonly string[];
@@ -142,20 +141,7 @@ export function makeMenuScene(def: TdGameDef) {
       def.decorate?.(this);
       this.pick = Math.min(MAX_STAGE, save.cleared + 1);
 
-      const title = this.add.container(W / 2, 210);
-      title.add(
-        label(this, 0, -54, def.title[0], { size: 108, color: '#FFFFFF', strokeThickness: 16 }),
-      );
-      title.add(
-        label(this, 0, 52, def.title[1], { size: 108, color: '#FFC93C', strokeThickness: 16 }),
-      );
-      title.setScale(0).setAngle(-3);
-      this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
-      label(this, W / 2, 340, t(`games.${def.gameId}.short`), {
-        size: 30,
-        color: '#FFF4DC',
-        maxWidth: W - 90,
-      });
+      titleLogo(this);
 
       // 一排合成链展示：同一个单位从 1 级到最高级
       const show = def.units[0]!;
@@ -253,8 +239,8 @@ export function makeMenuScene(def: TdGameDef) {
           size: 24,
           color: '#FFC93C',
         });
-      coinPill(this, 20, 62, [def.atlas, 'coin'], save.gold);
-      moreGamesPill(this, W - 424, 62);
+      moreGamesPill(this, 20, 62);
+      coinPill(this, 268, 62, [def.atlas, 'coin'], save.gold);
       audioButtons(this, W - 62, 62, 76);
     }
 

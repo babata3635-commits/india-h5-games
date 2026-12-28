@@ -8,7 +8,6 @@ export const DEF: TdGameDef = {
   gameId: GAME_CONFIG.gameId,
   atlas: 'qila',
   bg: 'bg_qila',
-  title: ['Qila', 'Guard'],
   ns: 'qila',
   units: WEAPONS,
   unlock: UNLOCK,

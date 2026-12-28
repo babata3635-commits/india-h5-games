@@ -8,7 +8,6 @@ export const DEF: TdGameDef = {
   gameId: GAME_CONFIG.gameId,
   atlas: 'bagh',
   bg: 'bg_bagh',
-  title: ['Bagh', 'Bachao'],
   ns: 'bagh',
   units: PLANTS,
   unlock: UNLOCK,

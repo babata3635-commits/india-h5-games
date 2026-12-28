@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { Sfx } from './audio';
 import { confetti, fadeIn, goto, INK } from './fx';
 import { num, t } from './i18n';
+import { LOGO, titleLogo } from './levelmap';
 import { SunSDK, canGet, canSkip, sdkReady, spend, spendError, type SunItem } from './sdk';
 import { roomFromUrl } from './party';
 import { autoJoin, openFriendsBattle, registerParty } from './partyui';
@@ -17,7 +18,7 @@ import {
   makePanel,
   moreGamesPill,
   popIn,
-  soundButton,
+  audioButtons,
   spendButton,
   starRow,
   toast,
@@ -118,37 +119,9 @@ export function makeStageMenu(def: StageGameDef) {
       const save = loadProgress(def.gameId, MAX);
       this.pick = Math.min(MAX, save.cleared + 1);
 
-      const title = this.add.container(W / 2, 220);
-      if (def.logo) {
-        const img = this.add.image(0, -14, def.logo.atlas, def.logo.frame);
-        img.setScale(def.logo.width / img.width);
-        title.add(img);
-      } else {
-        title.add(
-          label(this, 0, -54, def.title[0], { size: 108, color: '#FFFFFF', strokeThickness: 16 }),
-        );
-        title.add(
-          label(this, 0, 52, def.title[1], { size: 108, color: '#FFC93C', strokeThickness: 16 }),
-        );
-      }
-      title.setScale(0).setAngle(def.logo ? 0 : -3);
-      this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
-      // 标志图闲置时轻轻呼吸（规范 6：物件要"活着"）
-      if (def.logo)
-        this.tweens.add({
-          targets: title,
-          scale: 1.025,
-          delay: 650,
-          duration: 1400,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.InOut',
-        });
-      label(this, W / 2, def.tagline === 'bottom' ? H - 48 : 350, t(`games.${def.gameId}.short`), {
-        size: 30,
-        color: '#FFF4DC',
-        maxWidth: W - 90,
-      });
+      // 载了统一标题牌（BootScene 里的 LOGO）就用它，不再写一句话介绍；没换的游戏照旧
+      if (this.textures.exists(LOGO)) titleLogo(this);
+      else this.oldTitle(W, H);
 
       this.panelY = H - 500;
       def.showcase(this, (400 + this.panelY - 130) / 2);
@@ -220,7 +193,41 @@ export function makeStageMenu(def: StageGameDef) {
           color: '#FFC93C',
         });
       moreGamesPill(this, 20, 62);
-      soundButton(this, W - 62, 62, 76);
+      audioButtons(this, W - 62, 62, 76);
+    }
+
+    private oldTitle(W: number, H: number) {
+      const title = this.add.container(W / 2, 220);
+      if (def.logo) {
+        const img = this.add.image(0, -14, def.logo.atlas, def.logo.frame);
+        img.setScale(def.logo.width / img.width);
+        title.add(img);
+      } else {
+        title.add(
+          label(this, 0, -54, def.title[0], { size: 108, color: '#FFFFFF', strokeThickness: 16 }),
+        );
+        title.add(
+          label(this, 0, 52, def.title[1], { size: 108, color: '#FFC93C', strokeThickness: 16 }),
+        );
+      }
+      title.setScale(0).setAngle(def.logo ? 0 : -3);
+      this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
+      // 标志图闲置时轻轻呼吸（规范 6：物件要"活着"）
+      if (def.logo)
+        this.tweens.add({
+          targets: title,
+          scale: 1.025,
+          delay: 650,
+          duration: 1400,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.InOut',
+        });
+      label(this, W / 2, def.tagline === 'bottom' ? H - 48 : 350, t(`games.${def.gameId}.short`), {
+        size: 30,
+        color: '#FFF4DC',
+        maxWidth: W - 90,
+      });
     }
 
     private move(d: number, save: StageSave) {
