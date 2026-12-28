@@ -1,4 +1,5 @@
 import bg from '../../assets/bg/bg_kancha.webp';
+import menuBg from '../../assets/bg/bg_kancha_menu.webp';
 import atlas from '../../assets/kancha.json';
 import image from '../../assets/kancha.webp';
 import { GAME_CONFIG } from '../../game.config';
@@ -17,6 +18,7 @@ export const BootScene = makeBootScene({
   preload(scene) {
     scene.load.atlas('kancha', image, atlas as object);
     scene.load.image('bg_kancha', bg);
+    scene.load.image('bg_kancha_menu', menuBg);
     queueAudio(scene, audio);
   },
 });
