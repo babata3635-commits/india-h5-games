@@ -42,14 +42,17 @@ export type TrapKind =
   | 'snowball' // Boss：往后滚的雪球（事故）
   | 'blast'; // Boss：落地的烟花炮弹（先出红圈，炸的那一下算事故）
 
-/** 小怪：各有各的行为（见 race.ts stepThings）。 */
+/**
+ * 小怪：各有各的行为（见 race.ts stepThings）。
+ * 按美术规范 v2，不画牛、猴、蛇、象和宗教符号：横穿的动物用山羊、孔雀、绵羊。
+ */
 export type EnemyKind =
-  | 'cow' // 牛：慢慢横穿马路，走到一半可能停下来。只能躲，撞了算自己事故
-  | 'monkey' // 猴子：蹲在路边，摩托一靠近就窜过马路
+  | 'goat' // 山羊：一小群慢慢横穿马路，走到一半可能停下来。只能躲，撞了算自己事故
+  | 'peacock' // 孔雀：站在路边，摩托一靠近就扑腾着窜过马路
   | 'camel' // 骆驼：在一条道里慢慢往前走，左右晃
   | 'goon' // 飞车党：挡你的道、贴到旁边会侧身撞你；从后面撞上去能把他撞翻，掉道具
   | 'wrongway' // 逆行的小摩托：迎面开过来，按喇叭闪灯。只有冲撞 / 鞭炮能放倒
-  | 'yak' // 牦牛：两头一起慢慢横穿
+  | 'sheep' // 绵羊群：慢慢横穿（雪山）
   | 'baraat' // 迎亲马队：骑马的新郎带着乐手横穿马路
   | 'drone'; // 无人机：飞在你前面往路上扔路锥（先出红圈），鞭炮 / 冲撞能打下来
 
@@ -103,12 +106,12 @@ export const THINGS: Record<ThingKind, ThingDef> = {
   snowball: { cat: 'shot', w: 1.4, len: 1.4, effect: 'crash', avoid: true, part2: true },
   blast: { cat: 'shot', w: 2.6, len: 2.6, effect: 'crash', avoid: true, part2: true },
 
-  cow: { cat: 'enemy', w: 2.4, len: 1.4, effect: 'crash', avoid: true },
-  monkey: { cat: 'enemy', w: 0.9, len: 0.9, effect: 'bump', avoid: true },
+  goat: { cat: 'enemy', w: 2.4, len: 1.4, effect: 'crash', avoid: true },
+  peacock: { cat: 'enemy', w: 0.9, len: 0.9, effect: 'bump', avoid: true },
   camel: { cat: 'enemy', w: 1.4, len: 3, effect: 'crash', avoid: true },
   goon: { cat: 'enemy', w: 0.8, len: 2.1, effect: 'bump', avoid: true, knock: true },
   wrongway: { cat: 'enemy', w: 0.9, len: 2, effect: 'crash', avoid: true, knock: true },
-  yak: { cat: 'enemy', w: 2.6, len: 1.6, effect: 'crash', avoid: true, part2: true },
+  sheep: { cat: 'enemy', w: 2.6, len: 1.6, effect: 'crash', avoid: true, part2: true },
   baraat: { cat: 'enemy', w: 3, len: 1.8, effect: 'crash', avoid: true, part2: true },
   drone: { cat: 'enemy', w: 1.2, len: 1.2, effect: 'none', avoid: false, knock: true, part2: true },
 };
@@ -304,7 +307,7 @@ export const CHAPTERS: Chapter[] = [
       ['pothole', 3],
       ['breaker', 2],
     ],
-    enemies: [['cow', 1]],
+    enemies: [['goat', 1]],
     picks: [
       ['chai', 3],
       ['helmet', 2],
@@ -323,7 +326,7 @@ export const CHAPTERS: Chapter[] = [
     ],
     enemies: [
       ['goon', 3],
-      ['cow', 1],
+      ['goat', 1],
     ],
     picks: [
       ['chai', 3],
@@ -365,7 +368,7 @@ export const CHAPTERS: Chapter[] = [
       ['pothole', 1],
     ],
     enemies: [
-      ['monkey', 3],
+      ['peacock', 3],
       ['wrongway', 1],
     ],
     picks: [
@@ -389,7 +392,7 @@ export const CHAPTERS: Chapter[] = [
     enemies: [
       ['camel', 3],
       ['goon', 2],
-      ['cow', 1],
+      ['goat', 1],
     ],
     picks: [
       ['chai', 3],
@@ -412,7 +415,7 @@ export const CHAPTERS: Chapter[] = [
     enemies: [
       ['goon', 2],
       ['wrongway', 2],
-      ['cow', 1],
+      ['goat', 1],
     ],
     picks: [
       ['battery', 3],
@@ -454,8 +457,8 @@ export const CHAPTERS: Chapter[] = [
       ['rockfall', 2],
     ],
     enemies: [
-      ['yak', 3],
-      ['monkey', 1],
+      ['sheep', 3],
+      ['peacock', 1],
     ],
     picks: [
       ['battery', 3],

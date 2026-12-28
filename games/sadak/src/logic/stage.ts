@@ -365,12 +365,12 @@ export function placeThings(n: number, length: number, lanes: number): ThingSeed
   for (let i = 0; i < nPick; i++) put(ch.picks[rng.weighted(pickW)]![0], 30);
   const trapW = ch.traps.map((p) => p[1]);
   for (let i = 0; i < nTrap; i++) put(ch.traps[rng.weighted(trapW)]![0], 34);
-  // 第一章先只有牛（第 4 关起），别的小怪从第 2 章起
+  // 小怪第 4 关起出现，每章只出本章那几种（见 CHAPTERS）
   const enemies = ch.enemies;
   const enemyW = enemies.map((p) => p[1]);
   for (let i = 0; i < nEnemy; i++) {
     const kind = enemies[rng.weighted(enemyW)]![0];
-    const crossing = kind === 'cow' || kind === 'yak' || kind === 'baraat' || kind === 'monkey';
+    const crossing = kind === 'goat' || kind === 'sheep' || kind === 'baraat' || kind === 'peacock';
     put(kind, crossing ? 60 : 40, crossing);
   }
   return out.sort((a, b) => a.z - b.z);

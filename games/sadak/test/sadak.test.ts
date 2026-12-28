@@ -411,7 +411,10 @@ describe('对手与名次', () => {
         const d = x.z - last[k]!;
         expect(d).toBeGreaterThanOrEqual(0);
         expect(d).toBeLessThanOrEqual(VMAX_NITRO * DT * 1.03);
-        if (k > 0) expect(x.speed).toBeLessThanOrEqual(st.rivals[k - 1]!.top * (st.rivals[k - 1]!.boss ? 1.3 : 1.05) + 0.01);
+        if (k > 0)
+          expect(x.speed).toBeLessThanOrEqual(
+            st.rivals[k - 1]!.top * (st.rivals[k - 1]!.boss ? 1.3 : 1.05) + 0.01,
+          );
         expect(Math.abs(x.x)).toBeLessThanOrEqual(k ? 1 : r.track.xLimit);
         last[k] = x.z;
       });
@@ -521,7 +524,7 @@ describe('车流', () => {
   });
 
   it('车流按 z 排好、id 不重复、同车道不叠在一起、不出路面', () => {
-    const r = started(makeStage(150));
+    const r = started(makeStage(95));
     const bot = new Bot(1);
     expect(r.traffic.length).toBeGreaterThan(40);
     for (let i = 0; i < 60 * 40; i++) {

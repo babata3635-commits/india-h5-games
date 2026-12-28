@@ -37,7 +37,7 @@ import {
   type ThingKind,
   type TrapKind,
 } from './things';
-import { LANE_W, SPRITES, Track, type SpriteKind, type TrackDef, type Zone } from './track';
+import { SPRITES, Track, type SpriteKind, type TrackDef, type Zone } from './track';
 
 export const DT = 1 / 60;
 /** 米/秒 → km/h。 */
@@ -1173,6 +1173,7 @@ export class Race {
           this.smashVehicle(v, r, ev);
           continue;
         }
+        if ((v.hitT ?? -1) > this.time) continue;
         if (r.invuln > 0) r.invuln = 0.1 + DT;
         else this.crash(r, 'traffic', v.kind, v.id, v.speed, ev);
         break;
@@ -1482,7 +1483,7 @@ export class Race {
     if (kind === 'goon') th.vz = 24;
     else if (kind === 'wrongway') th.vz = -12;
     else if (kind === 'camel') th.vz = 2.2;
-    else if (kind === 'cow' || kind === 'yak') th.a = this.thingRng.range(-0.35, 0.35);
+    else if (kind === 'goat' || kind === 'sheep') th.a = this.thingRng.range(-0.35, 0.35);
     else if (kind === 'cracker' || kind === 'laser') th.a = this.thingRng.range(0, 3);
     const list = this.things;
     let i = list.length;
@@ -1552,11 +1553,11 @@ export class Race {
           moved = true;
           break;
         }
-        case 'cow':
-        case 'yak':
+        case 'goat':
+        case 'sheep':
         case 'baraat': {
           // 横穿：等摩托靠近才开始走；牛 / 牦牛走到一半可能停一下
-          const speed = th.kind === 'baraat' ? 1.7 : th.kind === 'yak' ? 1.1 : 1.35;
+          const speed = th.kind === 'baraat' ? 1.7 : th.kind === 'sheep' ? 1.1 : 1.35;
           if (th.state === 0 && dz < 150 && dz > 0) {
             th.state = 1;
             th.vx = -Math.sign(th.x) * speed;
@@ -1580,11 +1581,11 @@ export class Race {
           }
           break;
         }
-        case 'monkey':
+        case 'peacock':
           if (th.state === 0 && dz < 48 && dz > 0) {
             th.state = 1;
             th.vx = -Math.sign(th.x) * 7.5;
-            if (!quiet) ev.push({ t: 'enemy', id: th.id, kind: 'monkey', act: 'jump' });
+            if (!quiet) ev.push({ t: 'enemy', id: th.id, kind: 'peacock', act: 'jump' });
           } else if (th.state === 1) {
             th.x += (th.vx / hw) * DT;
             if (Math.abs(th.x) > 1.3 && Math.sign(th.x) === Math.sign(th.vx)) {
@@ -1935,17 +1936,13 @@ export class Race {
     this.addThing(kind, th.z + Math.max(25, this.player.speed * 0.9), this.track.laneX(lane));
   }
 
-  /** 冲撞 / 油罐车撞开一辆车：车被推到旁边、掉速。 */
+  /** 冲撞 / 油罐车撞上一辆车：车被撞得打晃、掉速，自己不吃亏。 */
   private smashVehicle(v: Vehicle, by: Rider, ev: Ev[]) {
     if ((v.hitT ?? -1) > this.time) return;
     v.hitT = this.time + 1.5;
-    const tr = this.track;
-    const dir = v.x >= by.x ? 1 : -1;
-    v.x = clamp(v.x + (dir * 1.6) / tr.halfW, -1.1, 1.1);
+    // 车被撞得一晃、猛减速（渲染层按 hitT 画打转），1.5 秒内能穿过去；不换车道，免得叠到别的车上
     v.speed = Math.min(v.speed, by.speed * 0.45);
-    v.cruise = Math.max(4, v.cruise * 0.6);
-    v.lane = v.toLane = tr.laneAt(v.x);
-    v.blink = 0;
+    v.cruise = Math.max(4, v.cruise * 0.7);
     if (by.isPlayer) by.speed *= 0.97;
     else by.speed *= 0.985;
     ev.push({ t: 'smash', id: v.id, what: v.kind, z: v.z, x: v.x });

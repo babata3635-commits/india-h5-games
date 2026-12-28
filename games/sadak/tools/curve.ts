@@ -13,7 +13,10 @@ tune.rival = a[1] || 0;
 tune.boss = a[2] || 0;
 thingTune.traps = a[3] ?? 1;
 thingTune.enemies = a[4] ?? 1;
-const skills: Record<string, BotOpts> = { ref: {}, novice: { react: 0.45, lapse: 0.1, noise: 0.5 } };
+const skills: Record<string, BotOpts> = {
+  ref: {},
+  novice: { react: 0.45, lapse: 0.1, noise: 0.5 },
+};
 const t0 = Date.now();
 const win: Record<string, number[]> = { ref: [], novice: [] };
 for (const [name, o] of Object.entries(skills))
@@ -39,6 +42,8 @@ for (let c = 0; c < 10; c++) {
   };
   const r = row('ref');
   const v = row('novice');
-  console.log(`${String(c * 10 + 1).padStart(3)}-${String(c * 10 + 10).padEnd(4)}  ${pct(r[0]!)}     ${pct(r[1]!)}        ${pct(v[0]!)}       ${pct(v[1]!)}         ${pct(v[2]!)}`);
+  console.log(
+    `${String(c * 10 + 1).padStart(3)}-${String(c * 10 + 10).padEnd(4)}  ${pct(r[0]!)}     ${pct(r[1]!)}        ${pct(v[0]!)}       ${pct(v[1]!)}         ${pct(v[2]!)}`,
+  );
 }
 console.log(`${((Date.now() - t0) / 1000).toFixed(0)}s`);

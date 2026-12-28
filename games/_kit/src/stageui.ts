@@ -68,6 +68,8 @@ export interface StageGameDef {
   gameId: string;
   atlas: string;
   bg: string;
+  /** 主页（选关页）单独用的背景；画得更满的那种，只盖一层很淡的底色。没有就用 bg。 */
+  menuBg?: string;
   title: [string, string];
   endlessFrom: number;
   /** 主页标题下方的展示（合成链、弹珠……），y 是可用区域的中线。 */
@@ -108,8 +110,8 @@ export function makeStageMenu(def: StageGameDef) {
         if (autoJoin(this, roomFromUrl())) return;
       }
       fadeIn(this);
-      addBackground(this, def.bg);
-      this.add.rectangle(0, 0, W, H, def.tint ?? 0x101a36, 0.4).setOrigin(0);
+      addBackground(this, def.menuBg ?? def.bg);
+      this.add.rectangle(0, 0, W, H, def.tint ?? 0x101a36, def.menuBg ? 0.1 : 0.4).setOrigin(0);
       const MAX = def.maxStage ?? STAGE_MAX;
       const save = loadProgress(def.gameId, MAX);
       this.pick = Math.min(MAX, save.cleared + 1);
