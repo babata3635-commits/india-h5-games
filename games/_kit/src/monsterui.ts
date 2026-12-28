@@ -272,7 +272,14 @@ export function introCard(
   );
   const ny = -ph / 2 + (o.boss ? 390 : 285);
   c.add(label(scene, 0, ny, o.name, { size: 46, color: INK, stroke: false, maxWidth: 500 }));
-  c.add(label(scene, 0, ny + 72, o.body, { size: 28, color: '#5a6690', stroke: false, wrap: 490 }));
+  c.add(
+    label(scene, 0, ny + 36, o.body, {
+      size: 28,
+      color: '#5a6690',
+      stroke: false,
+      wrap: 490,
+    }).setOrigin(0.5, 0),
+  );
   c.add(
     label(scene, 0, ph / 2 - 34, t('mon.tapGo'), { size: 26, color: '#E84A7F', stroke: false }),
   );

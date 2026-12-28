@@ -66,14 +66,15 @@ export class LatePacks {
 
   private run(game: Phaser.Game, p: LatePack, tries = 0) {
     const key = `${LOADER}:${p.id}`;
-    const scene = game.scene.getScene(key) ?? game.scene.add(key, {}, true);
+    let scene: Phaser.Scene | null = game.scene.getScene(key);
+    if (!scene && !tries) scene = game.scene.add(key, {}, true);
     const finish = () => {
       this.busy.delete(p.id);
       if (this.has(game, p.id)) this.failedAt.delete(p.id);
       else this.failedAt.set(p.id, Date.now());
       this.flush();
     };
-    // 正在切场景时 add() 要到下一帧才生效，先返回 null：等一下再来
+    // 正在切场景时 add() 要到下一帧才生效，先返回 null：等一下再来（不能重复 add）
     if (!scene) {
       if (tries > 50) finish();
       else window.setTimeout(() => this.run(game, p, tries + 1), 60);
