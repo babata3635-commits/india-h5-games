@@ -373,7 +373,8 @@ export async function updateProfile(
     set.avatar = b.avatar;
   }
   if (b.lang !== undefined) {
-    if (typeof b.lang !== 'string' || !LANGS.includes(b.lang)) throw bad('lang must be en, hi or hl');
+    if (typeof b.lang !== 'string' || !LANGS.includes(b.lang))
+      throw bad('lang must be en, hi or hl');
     set.lang = b.lang;
   }
   if (!Object.keys(set).length) throw bad('nothing to update');

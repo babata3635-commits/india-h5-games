@@ -8,7 +8,7 @@ const DEVANAGARI = /[\u0900-\u097f]/;
 
 test('new visitors get Hinglish, in the first HTML and in the game', async ({ page, request }) => {
   const html = await (await request.get('/')).text();
-  expect(html).toContain('Sab games');
+  expect(html).toContain('Abhi khelo');
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi-Latn');
   // 界面上除了"切到印地语"的选项，没有天城文
@@ -26,7 +26,7 @@ test('a language picked before is kept; /hi stays Hindi', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('k24_lang', 'en'));
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.locator('main')).toContainText('All games');
+  await expect(page.locator('main')).toContainText('Play now');
   await page.evaluate(() => localStorage.removeItem('k24_lang'));
   await page.goto('/hi');
   await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
