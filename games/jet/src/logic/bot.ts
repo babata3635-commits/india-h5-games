@@ -222,7 +222,9 @@ export class Bot {
     }
     if (!tg) return { x: W / 2, y: HOME_Y, wx: 0.08, wy: 0.12 };
     // 火箭自己会找目标，不用对准
-    const wx = w.weapon.type === 'rocket' ? 0.05 : w.weapon.type === 'chakri' ? 0.12 : 0.2;
+    const t = w.weapon.type;
+    const wx =
+      t === 'rocket' || t === 'bijli' || t === 'drone' ? 0.05 : t === 'chakri' ? 0.12 : 0.2;
     return { x: tg.x + tg.vx * 0.15, y: HOME_Y, wx, wy: 0.12 };
   }
 }

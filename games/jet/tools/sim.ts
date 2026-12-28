@@ -34,8 +34,8 @@ if (arg[0] === 'stage') {
   const every = Number(arg[0] ?? 7);
   tune.hp = Number(arg[1] ?? 1);
   tune.bullets = Number(arg[2] ?? 1);
-  const rows = botCampaign(1, 999, every);
-  const bucket = Math.max(1, Math.round(100 / every));
+  const rows = botCampaign(1, 100, every);
+  const bucket = Math.max(1, Math.round(10 / every));
   console.log(
     'stages    firstTry  avgTries  maxTries  avgStars  avgSecs  score/s  maxScore/s  stuck',
   );

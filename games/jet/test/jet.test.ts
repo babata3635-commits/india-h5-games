@@ -28,6 +28,9 @@ import {
   W,
   World,
   weaponDps,
+  SUPERS,
+  SUPER_SECS,
+  SUPER_TIERS,
   type BossArche,
   type EBullet,
   type Ev,
@@ -41,6 +44,8 @@ import {
 const stage = (over: Partial<StageDef> = {}): StageDef => ({
   n: 1,
   seed: 7,
+  chapter: 0,
+  superTier: -1,
   power: 10,
   hpK: 1,
   bulletSpeed: 1,
@@ -176,6 +181,106 @@ describe('World: player and weapons', () => {
         expect(weaponDps(t, l)).toBeGreaterThan(weaponDps(t, l - 1));
     expect(weaponDps('chakri', 4)).toBeGreaterThan(weaponDps('spark', 4));
     expect(weaponDps('rocket', 4)).toBeLessThan(weaponDps('spark', 4));
+  });
+  it('chapter 2 weapons: the laser pierces, bijli chains, drones orbit and fire homing orbs', () => {
+    // 一列三个 gunner：激光一发能穿过去打到后面的
+    const col = stage({
+      chapter: 1,
+      waves: [
+        wave({ kind: 'gunner', y: 200, hpMul: 50 }),
+        wave({ kind: 'gunner', y: 330, hpMul: 50 }),
+        bystander(),
+      ],
+    });
+    const w = new World(col);
+    expect(w.weapon.type).toBe('laser');
+    run(w, 1.6, { god: true });
+    const hurt = w.enemies.filter((e) => e.kind === 'gunner' && e.hp < e.maxHp);
+    expect(hurt.length).toBe(2);
+    expect(w.bullets.some((b) => b.kind === 'laser' && b.pierce)).toBe(true);
+
+    const z = new World(
+      stage({
+        chapter: 1,
+        waves: [wave({ kind: 'gunner', count: 3, spread: 200, y: 260 }), bystander()],
+      }),
+    );
+    z.weapon = { type: 'bijli', level: 6 };
+    const ev = run(z, 1.6, { god: true });
+    const zap = ev.find((e) => e.t === 'zap');
+    expect(zap && zap.t === 'zap' && zap.pts.length).toBeGreaterThanOrEqual(6);
+
+    const d = new World(
+      stage({ chapter: 1, waves: [wave({ kind: 'gunner', x: 120, y: 260 }), bystander()] }),
+    );
+    d.weapon = { type: 'drone', level: 8 };
+    d.player.x = 620;
+    const dev = run(d, 8, { god: true });
+    expect(d.drones.length).toBe(4);
+    expect(dev.some((e) => e.t === 'kill' && e.kind === 'gunner')).toBe(true);
+    for (const t of ['laser', 'bijli', 'drone'] as const)
+      for (let l = 2; l <= MAX_LEVEL; l++)
+        expect(weaponDps(t, l)).toBeGreaterThan(weaponDps(t, l - 1));
+  });
+  it('every big-item tier works, lasts SUPER_SECS and hits harder tier by tier', () => {
+    const dealt: number[] = [];
+    for (let tier = 0; tier < SUPER_TIERS; tier++) {
+      // 一个打不死的 carrier 悬停在正上方，量 4 秒里大道具多打了多少
+      const make = () =>
+        new World(
+          stage({
+            superTier: tier,
+            chapter: tier >= 5 ? 1 : 0,
+            waves: [wave({ kind: 'carrier', y: 300, hpMul: 1e4 })],
+          }),
+        );
+      const measure = (sup: boolean) => {
+        const w = make();
+        w.weapon = { type: w.weapons[0]!, level: 1 };
+        run(w, 1.2, { god: true });
+        if (sup) w.pickups.push(pickup('super', w.player.x, w.player.y));
+        const c = w.enemies.find((e) => e.kind === 'carrier')!;
+        const before = c.hp;
+        const ev = run(w, 4, { god: true });
+        if (sup) {
+          expect(ev.some((e) => e.t === 'superOn' && e.tier === tier)).toBe(true);
+          expect(w.superT).toBeGreaterThan(0);
+        }
+        return { dmg: before - c.hp, w };
+      };
+      const base = measure(false).dmg;
+      const { dmg, w } = measure(true);
+      expect(dmg).toBeGreaterThan(base * 1.4);
+      dealt.push(dmg / base);
+      const off = run(w, SUPER_SECS, { god: true });
+      expect(off.some((e) => e.t === 'superOff')).toBe(true);
+      expect(w.superT).toBe(0);
+      expect(w.column).toBeNull();
+      expect(w.hole).toBeNull();
+    }
+    // 后五档整体比前五档猛
+    const avg = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+    expect(avg(dealt.slice(5))).toBeGreaterThan(avg(dealt.slice(0, 5)));
+    for (let i = 1; i < SUPERS.length; i++)
+      expect(SUPERS[i]!.dps).toBeGreaterThan(SUPERS[i - 1]!.dps);
+  });
+  it('a meteor breaks into three shards and warp probes blink around before leaving', () => {
+    const w = new World(
+      stage({ chapter: 1, waves: [wave({ kind: 'rock', x: 360 }), bystander()] }),
+    );
+    w.weapon = { type: 'bijli', level: 8 };
+    const ev = run(w, 5, { god: true });
+    expect(ev.some((e) => e.t === 'kill' && e.kind === 'rock')).toBe(true);
+    expect(ev.filter((e) => e.t === 'spawn' && e.kind === 'shard')).toHaveLength(3);
+    const v = new World(
+      stage({ chapter: 1, waves: [wave({ kind: 'warp', hpMul: 1e5 }), bystander()] }),
+    );
+    v.player.x = 60;
+    v.weapon = { type: 'laser', level: 1 };
+    const vev = run(v, 9, { god: true });
+    expect(vev.filter((e) => e.t === 'blink')).toHaveLength(2);
+    expect(vev.some((e) => e.t === 'ebShoot')).toBe(true);
+    expect(v.enemies.some((e) => e.kind === 'warp')).toBe(false);
   });
   it('rockets home in on an enemy the straight shots cannot reach', () => {
     const w = new World(stage({ waves: [wave({ kind: 'gunner', x: 140 })] }));
@@ -373,6 +478,30 @@ describe('World: bosses and clearing', () => {
       expect(w.score).toBeGreaterThanOrEqual(SCORE.boss);
     }
   });
+  it('the stage-50 boss has 4 phases, the final boss 5, and every new boss can be beaten', () => {
+    for (const [arche, phases] of [
+      ['raavan', 4],
+      ['grahan', 5],
+    ] as const) {
+      const w = new World(
+        stage({ boss: { arche, mini: false, phases, final: arche === 'grahan', hpSec: 8 } }),
+      );
+      const ev = run(w, 120, { god: true });
+      expect(ev.filter((e) => e.t === 'bossPhase')).toHaveLength(phases - 1);
+      expect(w.state).toBe('won');
+      if (arche === 'grahan') expect(w.score).toBeGreaterThanOrEqual(SCORE.finalBoss);
+    }
+    for (const arche of ['satellite', 'comet', 'ufo', 'golem'] as const) {
+      const w = new World(
+        stage({ chapter: 1, superTier: 6, boss: { arche, mini: true, hpSec: 6 } }),
+      );
+      const ev = run(w, 90, { god: true });
+      expect(ev.some((e) => e.t === 'ebShoot')).toBe(true);
+      // 进第 2 阶段掉大道具
+      expect(ev.some((e) => e.t === 'drop' && e.kind === 'super')).toBe(true);
+      expect(w.state).toBe('won');
+    }
+  });
   it('a mini boss has 2 phases', () => {
     const w = new World(bossStage('pankha', true));
     const ev = run(w, 90, { god: true });
@@ -475,12 +604,19 @@ describe('stage generator', () => {
       expect(t).toBeLessThan(90);
       if (n % 97 === 0) expect(makeStage(n)).toEqual(s);
     }
-    // 999 关全部生成并校验，CI 上和其他包的测试并行跑时会超过默认 5 秒
+    expect(MAX_STAGE).toBe(100);
+    // 100 关全部生成并校验，CI 上和其他包的测试并行跑时会超过默认 5 秒
   }, 30_000);
   it('introduces each enemy kind exactly on schedule', () => {
     const first: Partial<Record<MobKind, number>> = {};
-    for (let n = 1; n <= 40; n++) for (const k of kindsOf(makeStage(n))) first[k] ??= n;
-    expect(first).toEqual(INTRO);
+    for (let n = 1; n <= 60; n++) for (const k of kindsOf(makeStage(n))) first[k] ??= n;
+    const { shard: _s, ...scheduled } = INTRO;
+    expect(first).toEqual(scheduled);
+    // 第二章的敌人不会提前出现，无尽模式（第一章）里也没有
+    for (let i = 0; i < 12; i++) {
+      const k = kindsOf(makeEndless(5)(i));
+      expect(k.has('rock') || k.has('warp')).toBe(false);
+    }
     expect(INTRO).toMatchObject({
       gunner: 3,
       diver: 6,
@@ -499,25 +635,39 @@ describe('stage generator', () => {
     expect(s.waves.reduce((a, w) => a + w.count, 0)).toBeLessThan(45);
     expect(s.hpK).toBeLessThan(makeStage(9).hpK);
   });
-  it('puts a mini boss on every 5th stage and a big boss on every 10th, rotating archetypes', () => {
-    expect(bossAt(4)).toBeNull();
-    expect(bossAt(5)).toMatchObject({ mini: true });
-    expect(bossAt(10)).toMatchObject({ mini: false });
-    expect(makeStage(15).boss?.mini).toBe(true);
-    expect(makeStage(990).boss?.mini).toBe(false);
-    const seen = new Set<string>();
-    for (let n = 5; n <= 50; n += 5) seen.add(`${bossAt(n)!.arche}/${bossAt(n)!.mini}`);
-    expect(seen.size).toBe(10);
+  it('mini bosses every 10th stage, the big boss on 50 and the final boss on 100', () => {
+    for (let n = 1; n <= MAX_STAGE; n++) if (n % 10) expect(bossAt(n)).toBeNull();
+    const minis = [10, 20, 30, 40, 60, 70, 80, 90].map((n) => bossAt(n)!);
+    for (const b of minis) expect(b).toMatchObject({ mini: true });
+    expect(new Set(minis.map((b) => b.arche)).size).toBe(8);
+    expect(bossAt(50)).toMatchObject({ arche: 'raavan', mini: false, phases: 4 });
+    expect(bossAt(100)).toMatchObject({ arche: 'grahan', mini: false, final: true, phases: 5 });
+    expect(bossAt(100)!.hpSec).toBeGreaterThan(bossAt(50)!.hpSec);
     expect(new Set(BOSS_ORDER).size).toBeGreaterThanOrEqual(4);
   });
+  it('the second chapter starts at 51 with new weapons, and every stage drops a big item that tiers up every 10', () => {
+    expect(makeStage(50).chapter).toBe(0);
+    expect(makeStage(51).chapter).toBe(1);
+    expect(new World(makeStage(50)).weapon.type).toBe('spark');
+    expect(new World(makeStage(51)).weapon.type).toBe('laser');
+    for (let n = 1; n <= MAX_STAGE; n++) {
+      const s = makeStage(n);
+      expect(s.superTier).toBe(Math.floor((n - 1) / 10));
+      expect(s.waves.filter((w) => w.drop === 'super').length).toBe(1);
+      const tokens = s.waves.map((w) => w.drop).filter((d) => d?.startsWith('w_'));
+      for (const d of tokens)
+        expect(['w_laser', 'w_bijli', 'w_drone'].includes(d!)).toBe(s.chapter === 1);
+    }
+  });
   it('difficulty is a saw-tooth that peaks on boss stages and creeps up over time', () => {
-    for (const n of [10, 50, 200, 990]) {
+    for (const n of [10, 30, 50, 70, 90]) {
       expect(tension(n)).toBeGreaterThan(tension(n - 1));
       expect(tension(n)).toBeGreaterThan(tension(n + 1));
     }
     expect(tension(1)).toBeLessThan(tension(4));
-    expect(tension(508)).toBeGreaterThan(tension(18));
-    expect(powerAt(999)).toBeGreaterThan(powerAt(1) * 1e9);
+    expect(tension(88)).toBeGreaterThan(tension(18));
+    expect(tension(100)).toBeGreaterThan(tension(50));
+    expect(powerAt(100)).toBeGreaterThan(powerAt(1) * 500);
   });
   it('stages differ from each other', () => {
     const sig = (n: number) =>
@@ -525,8 +675,8 @@ describe('stage generator', () => {
         .waves.map((w) => `${w.kind}${w.form}${w.count}`)
         .join(',');
     const all = new Set<string>();
-    for (let n = 30; n < 130; n++) all.add(sig(n));
-    expect(all.size).toBe(100);
+    for (let n = 1; n <= MAX_STAGE; n++) all.add(sig(n));
+    expect(all.size).toBe(MAX_STAGE);
   });
   it('endless mode chains segments with rising difficulty and a boss each', () => {
     const gen = makeEndless(42);
