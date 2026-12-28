@@ -100,7 +100,7 @@
     "h": 176
    }
   },
-  "bandar_0": {
+  "billi_0": {
    "frame": {
     "x": 1869,
     "y": 365,
@@ -120,7 +120,7 @@
     "h": 170
    }
   },
-  "bandar_1": {
+  "billi_1": {
    "frame": {
     "x": 1,
     "y": 729,
@@ -138,6 +138,46 @@
    "sourceSize": {
     "w": 170,
     "h": 170
+   }
+  },
+  "boss_billa_0": {
+   "frame": {
+    "x": 1,
+    "y": 1,
+    "w": 320,
+    "h": 360
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 360
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 360
+   }
+  },
+  "boss_billa_1": {
+   "frame": {
+    "x": 325,
+    "y": 1,
+    "w": 320,
+    "h": 360
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 360
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 360
    }
   },
   "boss_jadugar_0": {
@@ -203,46 +243,6 @@
   "boss_rani_1": {
    "frame": {
     "x": 973,
-    "y": 1,
-    "w": 320,
-    "h": 360
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 320,
-    "h": 360
-   },
-   "sourceSize": {
-    "w": 320,
-    "h": 360
-   }
-  },
-  "boss_sardar_0": {
-   "frame": {
-    "x": 1,
-    "y": 1,
-    "w": 320,
-    "h": 360
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 320,
-    "h": 360
-   },
-   "sourceSize": {
-    "w": 320,
-    "h": 360
-   }
-  },
-  "boss_sardar_1": {
-   "frame": {
-    "x": 325,
     "y": 1,
     "w": 320,
     "h": 360

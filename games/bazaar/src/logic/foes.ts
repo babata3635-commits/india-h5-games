@@ -2,7 +2,7 @@
  * 100 关的“剧本”：哪一关出哪些小怪、陷阱，Boss 是谁、会什么招，打怪掉什么。
  *
  * 节奏（每样新东西第一次出现时有教学卡）：
- *   7 猴子 · 10 小 Boss 猴子头领 · 14 乌鸦 · 20 乌鸦女王 · 23 假货 · 27 老鼠 · 30 街头魔术师
+ *   7 野猫 · 10 小 Boss 野猫老大 · 14 乌鸦 · 20 乌鸦女王 · 23 假货 · 27 老鼠 · 30 街头魔术师
  *   33 山羊 · 36 铁链 · 40 贪心财主 · 44 鞭炮 · 50 大 Boss 集市恶霸（两阶段）
  *   51 起第二章「夜晚庙会」：60 鞭炮大叔 · 70 木偶王 · 80 猫头鹰巫师（天黑）· 90 鼠王 · 100 最终 Boss（三阶段）
  * 掉落随关卡变：前段掉撤回、洗牌；中段加吸铁石、移出；第二章加灯笼和笼子，越往后越强。
@@ -25,7 +25,7 @@ export function isBossStage(n: number) {
 
 /** 新东西第一次出现的关。 */
 export const UNLOCK = {
-  bandar: 7,
+  billi: 7,
   kauwa: 14,
   nakli: 23,
   chuha: 27,
@@ -38,28 +38,28 @@ const FEATURES = Object.keys(UNLOCK) as Feature[];
 
 // prettier-ignore
 export const BOSSES: Record<number, BossDef> = {
-  10: { id: 'sardar', every: 7, power: 1, phases: [['bandar', 'bandar']], drops: [] },
+  10: { id: 'billa', every: 7, power: 1, phases: [['billi', 'billi']], drops: [] },
   20: { id: 'rani', every: 6, power: 2, phases: [['leaves', 'kauwa', 'leaves']], drops: [] },
   30: { id: 'jadugar', every: 6, power: 2, phases: [['nakli', 'leaves', 'nakli']], drops: [] },
   40: { id: 'seth', every: 6, power: 2, phases: [['lock', 'chuha', 'lock']], drops: [] },
   50: {
     id: 'thug', every: 6, power: 2,
-    phases: [['bakri', 'lock', 'bandar'], ['fuse', 'leaves', 'chuha']],
+    phases: [['bakri', 'lock', 'billi'], ['fuse', 'leaves', 'chuha']],
     drops: [['magnet', 'shuffle']],
   },
   60: { id: 'chakri', every: 6, power: 3, phases: [['fuse', 'leaves', 'fuse']], drops: [] },
-  70: { id: 'kathputli', every: 6, power: 2, phases: [['chain', 'bandar', 'chain']], drops: [] },
+  70: { id: 'kathputli', every: 6, power: 2, phases: [['chain', 'billi', 'chain']], drops: [] },
   80: { id: 'ullu', every: 8, power: 2, phases: [['dark', 'kauwa', 'nakli']], drops: [] },
   90: { id: 'mushak', every: 6, power: 3, phases: [['chuha', 'nakli', 'chuha']], drops: [] },
   100: {
     id: 'maha', every: 6, power: 3,
-    phases: [['bandar', 'lock', 'nakli'], ['chain', 'fuse', 'chuha'], ['dark', 'leaves', 'bakri']],
+    phases: [['billi', 'lock', 'nakli'], ['chain', 'fuse', 'chuha'], ['dark', 'leaves', 'bakri']],
     drops: [['magnet', 'lantern'], ['cage', 'out']],
   },
 };
 
 export const BOSS_IDS: readonly BossId[] = [
-  'sardar',
+  'billa',
   'rani',
   'jadugar',
   'seth',
@@ -127,8 +127,8 @@ export function scriptOf(n: number, rng: Rng): Script {
   }
   const late = n >= 51 ? 1 : 0;
   for (const f of picks) {
-    if (f === 'bandar')
-      sc.foes.push({ kind: 'bandar', count: 1 + (n >= 40 ? rng.int(2) : 0) + late });
+    if (f === 'billi')
+      sc.foes.push({ kind: 'billi', count: 1 + (n >= 40 ? rng.int(2) : 0) + late });
     else if (f === 'kauwa') sc.foes.push({ kind: 'kauwa', count: 1 });
     else if (f === 'chuha') sc.foes.push({ kind: 'chuha', count: 1 + (n >= 75 ? rng.int(2) : 0) });
     else if (f === 'bakri') sc.foes.push({ kind: 'bakri', count: 1 });

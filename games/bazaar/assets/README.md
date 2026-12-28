@@ -8,7 +8,7 @@
 - `items_b`：festival / textiles / kitchen / music / pottery / chai 的货物，同上。
 - `bazaar`：通用件（见下）。
 
-- `foes`（第 7 关起用，第 4 关起后台下载，见 `src/scenes/extra.ts`）：小怪 `bandar/kauwa/chuha/bakri_{0,1}`、第一章 Boss `boss_{id}_{0,1}`（0 平时、1 出招）、陷阱叠加 `ov_*`、`chain_*`、`fx_boom`、掉落道具 `b_lantern` / `b_cage`、血条 `hp_frame`、倒计时 `timer_badge`、气泡 `bubble`。
+- `foes`（第 7 关起用，第 4 关起后台下载，见 `src/scenes/extra.ts`）：小怪 `billi/kauwa/chuha/bakri_{0,1}`、第一章 Boss `boss_{id}_{0,1}`（0 平时、1 出招）、陷阱叠加 `ov_*`、`chain_*`、`fx_boom`、掉落道具 `b_lantern` / `b_cage`、血条 `hp_frame`、倒计时 `timer_badge`、气泡 `bubble`。
 - `mela/`（第 51 关起，第 44 关起后台下载）：第二章 Boss、夜色牌面 `tile_n` / `tile_back_n`、两张背景 `bg_mela_{0,1}`（1 = Boss 关）。
 
 货物画在牌面中心：牌 `tile` 120×132（上面 120×120 是牌面，下面 10px 是厚度），货物缩放 0.78–0.82 放在 (60, 60)。

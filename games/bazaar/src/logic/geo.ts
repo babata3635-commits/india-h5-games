@@ -40,8 +40,8 @@ export interface TileDef {
   chain?: number;
 }
 
-/** 小怪：猴子蹲在牌上挡着、乌鸦扔叶子盖牌、老鼠钻进货槽占格、山羊趴在两块牌上。 */
-export type FoeKind = 'bandar' | 'kauwa' | 'chuha' | 'bakri';
+/** 小怪：野猫蹲在牌上挡着、乌鸦扔叶子盖牌、老鼠钻进货槽占格、山羊趴在两块牌上。 */
+export type FoeKind = 'billi' | 'kauwa' | 'chuha' | 'bakri';
 /** 掉落的道具：进本局的战利品袋，攒着自己挑时机用（免费、不掉星）。 */
 export const BAG_LOOT = ['magnet', 'shuffle', 'out', 'undo', 'lantern', 'cage'] as const;
 export type BagLoot = (typeof BAG_LOOT)[number];
@@ -49,12 +49,12 @@ export type Loot = BagLoot;
 
 export interface FoeDef {
   kind: FoeKind;
-  /** 猴子/山羊蹲在哪块牌上（山羊还有 on2）。 */
+  /** 野猫/山羊蹲在哪块牌上（山羊还有 on2）。 */
   on?: number;
   on2?: number;
   /** 乌鸦隔几步扔一次叶子；老鼠隔几步来一次。 */
   every?: number;
-  /** 猴子赶几次才走；乌鸦扔几片叶子就飞走；老鼠来几趟；山羊要消几组才起身。 */
+  /** 野猫赶几次才走；乌鸦扔几片叶子就飞走；老鼠来几趟；山羊要消几组才起身。 */
   life?: number;
   /** 老鼠每趟在货槽里待几步。 */
   stay?: number;
@@ -63,10 +63,10 @@ export interface FoeDef {
 
 /** Boss 的招式：前四个是叫小怪来，其余直接作用在牌上。 */
 export type BossSkill =
-  'bandar' | 'kauwa' | 'chuha' | 'bakri' | 'leaves' | 'nakli' | 'lock' | 'chain' | 'fuse' | 'dark';
+  'billi' | 'kauwa' | 'chuha' | 'bakri' | 'leaves' | 'nakli' | 'lock' | 'chain' | 'fuse' | 'dark';
 
 export type BossId =
-  | 'sardar'
+  | 'billa'
   | 'rani'
   | 'jadugar'
   | 'seth'

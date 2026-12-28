@@ -5,7 +5,7 @@
  * 每一步给每块拿得到的牌打分：能凑成三张的最优先，其次是马上续得上的；
  * 再看一步——拿走它会露出什么、货槽还剩多少余地；最后加一点随机，偶尔手滑乱点一块。
  * 花钱的道具一概不用；打怪掉的道具会用（像普通玩家一样：快满了才用吸铁石/移出，有假货、叶子就点灯笼，
- * Boss 关小怪多了就放笼子）。小怪：挡着想拿的牌就赶猴子，货槽紧了就赶老鼠，乌鸦看见就赶。
+ * Boss 关小怪多了就放笼子）。小怪：挡着想拿的牌就赶野猫，货槽紧了就赶老鼠，乌鸦看见就赶。
  * 道具冷却按秒算，机器人按“每步约 1.2 秒”换算成步数遵守。
  */
 import { makeRng, type Rng } from '../../../_kit/src/td';
@@ -27,19 +27,19 @@ function remembers(id: number, seed: number) {
   return ((Math.imul(id + 3, 0x2c1b3c6d) ^ seed) >>> 0) % 10 < 6;
 }
 
-/** 拿得到的牌（含被猴子挡着的：机器人会先赶猴子）。 */
+/** 拿得到的牌（含被野猫挡着的：机器人会先赶野猫）。 */
 function reachable(g: Bazaar) {
   const out: number[] = [];
   for (const t of g.tiles) {
     if (!g.isFree(t.id) || t.lock > 0) continue;
     const f = g.sitter(t.id);
-    if (f && f.kind !== 'bandar') continue;
+    if (f && f.kind !== 'billi') continue;
     out.push(t.id);
   }
   return out;
 }
 
-/** 机器人这一步点哪块牌；没得点返回 -1。被猴子挡着的牌也可能选中（botAct 会先赶猴子）。 */
+/** 机器人这一步点哪块牌；没得点返回 -1。被野猫挡着的牌也可能选中（botAct 会先赶野猫）。 */
 export function botMove(g: Bazaar, rng: Rng, skill: BotSkill = SKILL): number {
   const free = reachable(g);
   if (!free.length) return -1;

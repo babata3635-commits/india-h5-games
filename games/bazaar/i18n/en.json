@@ -30,7 +30,7 @@
       "tokri": "A basket is a stack: only the top item can be picked. The number shows how many are left.",
       "ice": "Ice takes two taps. The first one cracks it.",
       "lock": "A lock opens after you clear as many sets as its number while it's showing.",
-      "bandar": "The monkey blocks this tile. Tap it 3 times and it runs off, sometimes dropping a helper!",
+      "billi": "The cat blocks this tile. Tap it 3 times and it runs off, sometimes dropping a helper!",
       "kauwa": "When its number hits 0, the crow drops leaves on your goods. Tap the crow to chase it off!",
       "chuha": "The mouse steals a tray slot. Tap it to send it home, but it may sneak back!",
       "bakri": "This lazy goat won't move for taps. Clear as many sets as its number and it leaves.",
@@ -57,9 +57,9 @@
       "cage": "No one to catch"
     },
     "boss": {
-      "sardar": {
-        "name": "Bandar Sardar",
-        "line": "My boys will sit on all your goods!"
+      "billa": {
+        "name": "Billa Ustad",
+        "line": "My cats will nap on all your goods!"
       },
       "rani": {
         "name": "Kauwa Rani",
@@ -86,11 +86,11 @@
         "line": "Dance to my strings!"
       },
       "ullu": {
-        "name": "Ullu Baba",
+        "name": "Ullu Master",
         "line": "Hoo! The night belongs to me."
       },
       "mushak": {
-        "name": "Mushak Maharaj",
+        "name": "Chuha Raja",
         "line": "Squeak! My army takes your tray!"
       },
       "maha": {
@@ -105,7 +105,7 @@
       "mini": "BOSS"
     },
     "skill": {
-      "bandar": "Get them, boys!",
+      "billi": "Get them, kitties!",
       "kauwa": "Crows, go!",
       "chuha": "Mice, raid the tray!",
       "bakri": "Goat, nap right there!",

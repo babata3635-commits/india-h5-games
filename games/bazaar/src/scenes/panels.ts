@@ -125,7 +125,7 @@ function foeDemo(
     a.setVisible(false);
   } else {
     const look: Record<FoeKind, [number, number, number]> = {
-      bandar: [66, -10, 0.85],
+      billi: [66, -10, 0.85],
       kauwa: [0, -60, 0.9],
       chuha: [0, 10, 0.95],
       bakri: [0, 0, 0.85],

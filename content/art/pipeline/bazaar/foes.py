@@ -2,7 +2,7 @@
 风格照 style-guide-v2：粗 Ink Navy 外描边、左上光三段明暗、反光边、接触阴影。
 
 pack：
-  foes   小怪（猴子/乌鸦/老鼠/山羊各两帧）、第一章 5 个 Boss（各两帧：平时 / 出招）、陷阱叠加、
+  foes   小怪（野猫/乌鸦/老鼠/山羊各两帧）、第一章 5 个 Boss（各两帧：平时 / 出招）、陷阱叠加、
          掉落道具按钮、Boss 血条和出招倒计时、对话气泡。第 7 关起才用，后台按需下载。
   mela   第二章（夜晚庙会，第 51 关起）：5 个 Boss、夜色牌面/盖布背面。第 44 关起后台下载。
 """
@@ -109,44 +109,70 @@ def zigzag(x0, y0, x1, y1, n=6, amp=5):
 
 
 # ───────────────────────── 小怪
-def bandar(frame):
-    """猴子：棕毛、米色脸、大耳朵、卷尾巴，坐着抱膝坏笑；第二帧蹦起来（四肢张开、尾巴甩开）。"""
+def cat_ears(x1, x2, y, w, h, fur, tilt=6):
+    """两只三角耳朵 + 粉色耳窝。"""
+    out = []
+    for x, sg in ((x1, -1), (x2, 1)):
+        out.append(P(poly([(x - w, y + 4), (x + sg * tilt, y - h), (x + w, y + 4)]), fur, g='lin'))
+        out.append(P(poly([(x - w * .5, y), (x + sg * tilt * .8, y - h * .62), (x + w * .5, y)]), '#FFB0B8', g='lin', out=False))
+    return out
+
+
+def whiskers(cx, cy, dx, L, w=2):
+    return ''.join(f'<path d="M{f(cx + sg * dx)} {f(cy + k * 5)} L{f(cx + sg * (dx + L))} {f(cy + k * 10 - 3)}" stroke="{INKC}" stroke-width="{w}" opacity=".7" stroke-linecap="round"/>'
+                   for sg in (-1, 1) for k in (0, 1))
+
+
+def half_eye(cx, cy, r, col, frac, px=0, py=0, iris='#1F6E3A'):
+    """半眯的圆眼：眼皮沿着眼眶剪，不出方角。"""
+    cid = f'he{int(cx)}{int(cy)}{int(r)}'
+    y = cy - r * 1.05 + r * 2.1 * frac
+    return (eye(cx, cy, r, r * 1.05, px, py, iris=iris)
+            + f'<clipPath id="{cid}"><ellipse cx="{f(cx)}" cy="{f(cy)}" rx="{f(r)}" ry="{f(r * 1.05)}"/></clipPath>'
+            + f'<g clip-path="url(#{cid})"><rect x="{f(cx - r - 2)}" y="{f(cy - r * 1.2)}" width="{f(r * 2 + 4)}" height="{f(y - cy + r * 1.2)}" fill="{col}"/></g>'
+            + f'<ellipse cx="{f(cx)}" cy="{f(cy)}" rx="{f(r)}" ry="{f(r * 1.05)}" fill="none" stroke="{INKC}" stroke-width="3"/>'
+            + f'<path d="M{f(cx - r)} {f(y)} L{f(cx + r)} {f(y)}" stroke="{INKC}" stroke-width="4" stroke-linecap="round"/>')
+
+
+def cat_nose(cx, cy, r):
+    return (f'<path d="M{f(cx - r)} {f(cy)} L{f(cx + r)} {f(cy)} L{f(cx)} {f(cy + r)}Z" fill="#FF8FA3" stroke="{INKC}" stroke-width="2.5" stroke-linejoin="round"/>')
+
+
+def billi(frame):
+    """野猫：橘色虎斑、白嘴套、三角耳、长尾巴，揣着手蹲着，半眯眼得意；第二帧蹦起来（四爪张开、尾巴竖直）。"""
     s = Svg(170, 170)
-    fur, face = '#9A5A2E', '#F2C79A'
+    fur, cream, stripe = '#F0963C', '#FFF2DC', '#B8541A'
     jump = frame == 1
-    dy = -10 if jump else 0
-    tail = 'M118 130 Q160 128 150 92 Q142 66 124 80' if not jump else 'M112 120 Q160 140 158 100 Q156 70 136 74'
-    parts = [P(D(tail), fur, line=11)]
+    dy = -2 if jump else 0
+    tail = 'M116 132 Q160 138 154 104 Q148 84 132 96' if not jump else 'M112 122 Q152 120 150 60'
+    parts = [P(D(tail), fur, line=13)]
     if jump:
-        parts += [P(D('M52 108 Q22 96 18 70'), fur, line=14), P(D('M118 108 Q148 96 152 70'), fur, line=14),
-                  P(C(18, 66, 10), face, g='rad'), P(C(152, 66, 10), face, g='rad'),
-                  P(D('M68 132 Q52 152 40 158'), fur, line=14), P(D('M102 132 Q118 152 130 158'), fur, line=14)]
-    body = P(E(85, 118 + dy, 36, 34), fur, g='rad', tex='noise')
-    belly = P(E(85, 124 + dy, 22, 22), face, g='rad')
-    parts += [body, belly]
+        parts += [P(D('M54 106 Q30 98 20 78'), fur, line=16), P(D('M116 106 Q134 100 140 84'), fur, line=16),
+                  P(C(19, 74, 11), cream, g='rad'), P(C(141, 80, 11), cream, g='rad'),
+                  P(D('M68 132 Q54 148 42 154'), fur, line=16), P(D('M102 132 Q116 148 128 154'), fur, line=16)]
+    parts += [P(E(85, 118 + dy, 42, 35), fur, g='rad', tex='noise'), P(E(85, 124 + dy, 23, 24), cream, g='rad')]
     if not jump:
-        parts += [P(E(58, 140, 16, 11), fur, g='rad'), P(E(112, 140, 16, 11), fur, g='rad'),   # 脚
-                  P(D('M60 112 Q70 132 84 128'), fur, line=13), P(D('M110 112 Q100 132 86 128'), fur, line=13),
-                  P(C(84, 128, 8), face, g='rad')]
-    hy = 62 + dy
-    parts += [P(C(44, hy + 2, 16), fur, g='rad'), P(C(126, hy + 2, 16), fur, g='rad'),
-              P(C(44, hy + 2, 9), face, g='rad', out=False), P(C(126, hy + 2, 9), face, g='rad', out=False),
-              P(blob(85, hy, 40, 11, .05, 3, 1, .95), fur, g='rad', tex='noise'),
-              P(smooth([(85, hy - 22), (60, hy - 14), (54, hy + 12), (66, hy + 32), (85, hy + 36), (104, hy + 32), (116, hy + 12), (110, hy - 14)]), face, g='rad')]
-    s.icon(parts, shadow=(85, 160, 46, 8))
-    # 头顶一撮毛
-    s.add(f'<path d="M74 {hy - 36} Q84 {hy - 52} 88 {hy - 36} Q96 {hy - 50} 98 {hy - 34}" stroke="{INKC}" stroke-width="9" fill="none" stroke-linecap="round"/>'
-          f'<path d="M74 {hy - 36} Q84 {hy - 52} 88 {hy - 36} Q96 {hy - 50} 98 {hy - 34}" stroke="{fur}" stroke-width="4" fill="none" stroke-linecap="round"/>')
+        parts += [P(E(70, 146, 15, 10), cream, g='rad'), P(E(100, 146, 15, 10), cream, g='rad')]
+    hy = 64 + dy
+    parts += cat_ears(56, 114, hy - 22, 18, 30, fur)
+    parts += [P(E(85, hy, 45, 37), fur, g='rad', tex='noise'),
+              P(E(75, hy + 17, 14, 11), cream, g='rad', out=False), P(E(95, hy + 17, 14, 11), cream, g='rad', out=False)]
+    s.icon(parts, shadow=(85, 160, 48, 8))
+    # 虎斑：额头三道、脸颊、身侧
+    s.add(''.join(f'<path d="{d}" stroke="{stripe}" stroke-width="{w}" fill="none" stroke-linecap="round"/>' for d, w in [
+        (f'M85 {hy - 34} L85 {hy - 18}', 6), (f'M73 {hy - 32} L75 {hy - 20}', 5), (f'M97 {hy - 32} L95 {hy - 20}', 5),
+        (f'M43 {hy + 4} L53 {hy + 6}', 4.5), (f'M127 {hy + 4} L117 {hy + 6}', 4.5),
+        (f'M46 {112 + dy} Q54 {112 + dy} 58 {117 + dy}', 5), (f'M46 {125 + dy} Q53 {124 + dy} 57 {128 + dy}', 5),
+        (f'M124 {112 + dy} Q116 {112 + dy} 112 {117 + dy}', 5), (f'M124 {125 + dy} Q117 {124 + dy} 113 {128 + dy}', 5)]))
     if jump:
-        s.add(eye(72, hy - 2, 10, 12, 1, -2) + eye(98, hy - 2, 10, 12, -1, -2))
-        s.add(grin(85, hy + 16, 15, 8))
+        s.add(eye(67, hy - 1, 11, 12, 1, 0, iris='#1F6E3A') + eye(103, hy - 1, 11, 12, -1, 0, iris='#1F6E3A'))
+        s.add(grin(85, hy + 20, 11, 7))
     else:
-        s.add(lidded(72, hy - 2, 10, 11, face, .38, 3, 1) + lidded(98, hy - 2, 10, 11, face, .38, 3, 1))
-        s.add(brow(62, hy - 16, 80, hy - 12, 5) + brow(90, hy - 12, 108, hy - 18, 5))
-        s.add(smirk(86, hy + 18, 13))
-    s.add(f'<ellipse cx="80" cy="{hy + 10}" rx="2.5" ry="2" fill="{INKC}"/><ellipse cx="90" cy="{hy + 10}" rx="2.5" ry="2" fill="{INKC}"/>')
-    s.add(blush(62, hy + 12) + blush(108, hy + 12))
-    s.add(gloss(70, hy - 26, 10, 5, -20, .45))
+        s.add(half_eye(67, hy, 12, '#D9802C', .42, 3, 3) + half_eye(103, hy, 12, '#D9802C', .42, 3, 3))
+        s.add(f'<path d="M75 {hy + 19} Q80 {hy + 25} 85 {hy + 19} Q91 {hy + 26} 99 {hy + 17}" stroke="{INKC}" stroke-width="3.5" fill="none" stroke-linecap="round"/>')
+        s.add(''.join(f'<path d="M{x} 143 l0 8" stroke="{INKC}" stroke-width="2" opacity=".6"/>' for x in (66, 74, 96, 104)))
+    s.add(cat_nose(85, hy + 11, 5.5) + whiskers(85, hy + 14, 24, 28))
+    s.add(blush(54, hy + 14, 7) + blush(116, hy + 14, 7) + gloss(66, hy - 22, 10, 5, -20, .45))
     return s
 
 
@@ -253,57 +279,68 @@ def boss_base(s, x=160, y=304, rx=110):
     s.add(f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{rx * .16}" fill="{INKC}" opacity=".25" filter="url(#soft)"/>')
 
 
-def sardar(frame):
-    """猴子头领 Bandar Sardar：大块头猴子，红头巾插孔雀毛、金耳环、肩披黄布，手拿一根香蕉当权杖。出招：举香蕉吹口哨叫小弟。"""
+def billa(frame):
+    """野猫老大 Billa Ustad：大块头橘猫，歪戴青色鸭舌帽、脸上一道疤、金耳环、红领巾，手拿一根鱼骨头当权杖。出招：举起鱼骨喵一声叫小弟。"""
     s = Svg(320, 360, 0, -40)
-    fur, face, cloth = '#8A4E26', '#F2C79A', '#1FA398'
+    fur, cream, stripe, cap = '#E8822A', '#FFF2DC', '#A84814', '#1FA398'
     cast = frame == 1
     boss_base(s)
-    arm_r = 'M214 196 Q262 150 262 104' if cast else 'M214 196 Q252 226 236 258'
-    parts = [P(D('M100 260 Q40 270 44 220 Q48 186 76 196'), fur, line=18),   # 尾巴
-             P(E(160, 228, 76, 70), fur, g='rad', tex='noise'),
-             P(E(160, 240, 48, 46), face, g='rad'),
-             P(smooth([(96, 176), (160, 200), (226, 176), (234, 214), (160, 236), (88, 214)]), cloth, g='lin'),
-             P(E(116, 292, 30, 16), fur, g='rad'), P(E(204, 292, 30, 16), fur, g='rad'),
-             P(D('M106 196 Q70 232 92 262'), fur, line=26), P(C(94, 264, 15), face, g='rad'),
-             P(D(arm_r), fur, line=26)]
-    # 香蕉权杖
-    bx, by = (262, 92) if cast else (240, 262)
-    parts += [P(C(bx, by + (10 if cast else 0), 15), face, g='rad'),
-              G([P(D(f'M{bx - 6} {by - 6} Q{bx + 30} {by - 40} {bx + 10} {by - 86}'), '#FFD43A', line=20),
-                 P(R(bx + 4, by - 96, 10, 14, 3), '#6A4A1A', g='flat')], f'rotate({0 if cast else 40} {bx} {by})')]
-    hy = 108
-    parts += [P(C(88, hy + 6, 28), fur, g='rad'), P(C(232, hy + 6, 28), fur, g='rad'),
-              P(C(88, hy + 6, 16), face, g='rad', out=False), P(C(232, hy + 6, 16), face, g='rad', out=False),
-              P(blob(160, hy, 72, 12, .04, 4, 1, .92), fur, g='rad', tex='noise'),
-              P(smooth([(160, hy - 40), (114, hy - 26), (104, hy + 18), (124, hy + 56), (160, hy + 64), (196, hy + 56), (216, hy + 18), (206, hy - 26)]), face, g='rad'),
-              # 红头巾
-              P(smooth([(96, hy - 38), (160, hy - 76), (224, hy - 38), (210, hy - 20), (160, hy - 40), (110, hy - 20)]), '#E0222E', g='lin'),
-              P(D('M214 hy0 Q246 hy1 250 hy2'.replace('hy0', str(hy - 30)).replace('hy1', str(hy - 10)).replace('hy2', str(hy + 20))), '#E0222E', line=12),
-              P(C(160, hy - 52, 11), '#1FA398', g='rad')]
+    arm_r = 'M218 196 Q258 160 262 108' if cast else 'M218 196 Q256 222 244 254'
+    parts = [P(D('M100 268 Q30 280 34 214 Q38 176 66 184'), fur, line=24),   # 尾巴
+             P(E(160, 226, 84, 74), fur, g='rad', tex='noise'),
+             P(E(160, 242, 52, 50), cream, g='rad'),
+             P(E(118, 292, 32, 16), cream, g='rad'), P(E(202, 292, 32, 16), cream, g='rad'),
+             P(D('M102 196 Q66 230 90 258'), fur, line=30), P(C(94, 262, 17), cream, g='rad'),
+             P(D(arm_r), fur, line=30)]
+    # 鱼骨权杖
+    bx, by = (262, 98) if cast else (246, 258)
+    rot = 8 if cast else 28
+    bone = '#FFFDF0'
+    parts += [G([P(R(bx - 4, by - 92, 8, 104, 4), bone, g='cyl'),
+                 P(R(bx - 20, by - 34, 40, 8, 4), bone, g='cylh'), P(R(bx - 25, by - 54, 50, 8, 4), bone, g='cylh'), P(R(bx - 20, by - 74, 40, 8, 4), bone, g='cylh'),
+                 P(smooth([(bx - 22, by - 88), (bx, by - 124), (bx + 22, by - 88), (bx, by - 80)]), bone, g='rad')], f'rotate({rot} {bx} {by})'),
+              P(C(bx, by, 17), cream, g='rad')]
+    hy = 112
+    parts += cat_ears(104, 216, hy - 36, 30, 52, fur, 12)
+    parts += [P(E(160, hy + 4, 82, 64), fur, g='rad', tex='noise'),
+              P(E(141, hy + 34, 27, 20), cream, g='rad', out=False), P(E(179, hy + 34, 27, 20), cream, g='rad', out=False),
+              # 红领巾
+              P(smooth([(100, hy + 58), (160, hy + 76), (220, hy + 58), (214, hy + 76), (160, hy + 94), (106, hy + 76)]), '#E0222E', g='lin'),
+              P(poly([(150, hy + 82), (126, hy + 116), (158, hy + 108), (160, hy + 88)]), '#E0222E', g='lin'),
+              P(poly([(170, hy + 82), (194, hy + 112), (164, hy + 108), (160, hy + 88)]), '#C8102E', g='lin'),
+              P(C(160, hy + 84, 10), '#F2B92E', g='rad'),
+              # 歪戴的鸭舌帽
+              G([P(smooth([(112, hy - 38), (120, hy - 72), (162, hy - 86), (206, hy - 72), (214, hy - 38), (162, hy - 48)]), cap, g='lin'),
+                 P(smooth([(150, hy - 48), (214, hy - 44), (244, hy - 26), (206, hy - 24), (156, hy - 34)]), dark(cap, .25), g='lin'),
+                 P(C(162, hy - 84, 7), '#F2B92E', g='rad')], f'rotate(-7 160 {hy - 40})')]
     s.icon(parts)
-    # 孔雀毛
-    s.add(f'<path d="M160 {hy - 60} Q150 {hy - 110} 178 {hy - 140}" stroke="{INKC}" stroke-width="8" fill="none" stroke-linecap="round"/>'
-          f'<path d="M160 {hy - 60} Q150 {hy - 110} 178 {hy - 140}" stroke="#5BBA47" stroke-width="4" fill="none" stroke-linecap="round"/>'
-          f'<ellipse cx="176" cy="{hy - 136}" rx="16" ry="22" fill="#1FA398" stroke="{INKC}" stroke-width="4" transform="rotate(30 176 {hy - 136})"/>'
-          f'<ellipse cx="176" cy="{hy - 136}" rx="8" ry="11" fill="#2E3F9C" transform="rotate(30 176 {hy - 136})"/>'
-          f'<circle cx="176" cy="{hy - 136}" r="4" fill="#FFC93C"/>')
-    # 头巾上的金点花纹 + 耳环
-    s.add(dots([(124, hy - 40), (142, hy - 52), (178, hy - 52), (196, hy - 40)], 3.5, '#FFC93C'))
-    s.add(f'<circle cx="76" cy="{hy + 30}" r="9" fill="none" stroke="{INKC}" stroke-width="7"/><circle cx="76" cy="{hy + 30}" r="9" fill="none" stroke="#F2B92E" stroke-width="3.5"/>')
+    # 虎斑
+    s.add(''.join(f'<path d="{d}" stroke="{stripe}" stroke-width="{w}" fill="none" stroke-linecap="round"/>' for d, w in [
+        (f'M86 {hy + 2} L104 {hy + 6}', 8), (f'M88 {hy + 20} L104 {hy + 20}', 7), (f'M234 {hy + 2} L216 {hy + 6}', 8), (f'M232 {hy + 20} L216 {hy + 20}', 7),
+        ('M84 214 Q98 212 106 220', 9), ('M82 238 Q96 234 104 242', 9), ('M236 214 Q222 212 214 220', 9), ('M238 238 Q224 234 216 242', 9),
+        ('M36 220 L52 224', 7), ('M44 250 L60 244', 7)]))
+    # 帽子格纹 + 金耳环
+    s.add(f'<path d="M130 {hy - 60} Q160 {hy - 72} 196 {hy - 66}" stroke="#7FE0D0" stroke-width="3" fill="none" opacity=".7" stroke-dasharray="7 6"/>')
+    s.add(f'<circle cx="80" cy="{hy - 34}" r="9" fill="none" stroke="{INKC}" stroke-width="7"/><circle cx="80" cy="{hy - 34}" r="9" fill="none" stroke="#F2B92E" stroke-width="3.5"/>')
+    # 鱼骨上的眼
+    s.add(f'<g transform="rotate({rot} {bx} {by})"><circle cx="{bx}" cy="{by - 98}" r="5" fill="{INKC}"/></g>')
+    ey = hy + 4
     if cast:
-        s.add(eye(138, hy + 2, 13, 15, 0, -4) + eye(182, hy + 2, 13, 15, 0, -4))
-        s.add(brow(120, hy - 18, 148, hy - 22, 7, bend=4) + brow(172, hy - 22, 200, hy - 18, 7, bend=4))
-        s.add(f'<ellipse cx="160" cy="{hy + 42}" rx="12" ry="14" fill="#7A1E2E" stroke="{INKC}" stroke-width="4"/>')   # 吹口哨的嘴
-        s.add(''.join(f'<path d="M{250 + i * 14} {50 - i * 10} q8 -6 16 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity="{.9 - i * .2}"/>' for i in range(3)))
-        s.add(f'<text x="30" y="70" font-family="&quot;Baloo 2&quot;" font-weight="800" font-size="34" fill="#FFE14D" stroke="{INKC}" stroke-width="7" paint-order="stroke">♪</text>'
-              f'<text x="62" y="44" font-family="&quot;Baloo 2&quot;" font-weight="800" font-size="26" fill="#FFE14D" stroke="{INKC}" stroke-width="6" paint-order="stroke">♪</text>')
+        s.add(eye(130, ey, 17, 18, 0, -3, iris='#1F6E3A') + eye(190, ey, 17, 18, 0, -3, iris='#1F6E3A'))
+        s.add(brow(108, ey - 24, 146, ey - 18, 8) + brow(174, ey - 18, 212, ey - 24, 8))
+        s.add(f'<path d="M140 {hy + 38} Q160 {hy + 46} 180 {hy + 38} Q184 {hy + 66} 160 {hy + 68} Q136 {hy + 66} 140 {hy + 38}Z" fill="#7A1E2E" stroke="{INKC}" stroke-width="4" stroke-linejoin="round"/>'
+              f'<ellipse cx="160" cy="{hy + 60}" rx="12" ry="6" fill="#F0607A"/>'
+              f'<path d="M145 {hy + 41} l4 11 l5 -9Z M175 {hy + 41} l-4 11 l-5 -9Z" fill="#fff" stroke="{INKC}" stroke-width="2"/>')
+        s.add(''.join(f'<path d="M{44 - i * 13} {70 - i * 9} q-12 16 0 32" stroke="#FFE14D" stroke-width="5" fill="none" stroke-linecap="round" opacity="{.95 - i * .25:.2f}"/>' for i in range(3)))
     else:
-        s.add(lidded(138, hy + 2, 13, 14, face, .42, 3, 2) + lidded(182, hy + 2, 13, 14, face, .42, 3, 2))
-        s.add(brow(118, hy - 16, 150, hy - 12, 7) + brow(170, hy - 12, 202, hy - 18, 7))
-        s.add(grin(162, hy + 34, 26, 10))
-    s.add(f'<ellipse cx="152" cy="{hy + 22}" rx="3.5" ry="2.5" fill="{INKC}"/><ellipse cx="168" cy="{hy + 22}" rx="3.5" ry="2.5" fill="{INKC}"/>')
-    s.add(blush(118, hy + 28, 10) + blush(202, hy + 28, 10) + gloss(130, hy - 22, 16, 7, -15, .3) + gloss(126, 200, 18, 9, -20, .3))
+        s.add(half_eye(130, ey, 18, '#C96A1E', .42, 4, 4) + half_eye(190, ey, 18, '#C96A1E', .42, 4, 4))
+        s.add(brow(108, ey - 18, 148, ey - 11, 8) + brow(172, ey - 11, 212, ey - 20, 8))
+        s.add(f'<path d="M138 {hy + 38} Q149 {hy + 50} 160 {hy + 39} Q174 {hy + 54} 192 {hy + 34}" stroke="{INKC}" stroke-width="5" fill="none" stroke-linecap="round"/>'
+              f'<path d="M172 {hy + 45} l4 11 l6 -13Z" fill="#fff" stroke="{INKC}" stroke-width="2.5" stroke-linejoin="round"/>')
+    # 脸上一道旧伤疤
+    s.add(f'<path d="M204 {hy + 22} L220 {hy + 36} M208 {hy + 34} L216 {hy + 25}" stroke="{stripe}" stroke-width="4" stroke-linecap="round"/>')
+    s.add(cat_nose(160, hy + 24, 10) + whiskers(160, hy + 32, 44, 44, 3))
+    s.add(blush(104, hy + 36, 11) + gloss(128, hy - 28, 16, 6, -15, .35) + gloss(124, 196, 18, 9, -20, .3))
     return s
 
 
@@ -577,7 +614,7 @@ def kathputli(frame):
     s.add(eye(140, hy + 10, 11, 9, 2, pyo, iris='#1D2B53') + eye(180, hy + 10, 11, 9, 2, pyo, iris='#1D2B53'))
     s.add(f'<path d="M124 {hy + 12} L114 {hy + 8} M196 {hy + 12} L206 {hy + 8}" stroke="{INKC}" stroke-width="4" stroke-linecap="round"/>')
     s.add(moustache(160, hy + 30, 30, '#1D1214', 1.3))
-    s.add(f'<circle cx="160" cy="{hy - 14}" r="4" fill="#E0103A"/>' + blush(130, hy + 30, 10, .6) + blush(190, hy + 30, 10, .6))
+    s.add(blush(130, hy + 30, 10, .6) + blush(190, hy + 30, 10, .6))
     if cast:
         s.add(grin(160, hy + 44, 14, 6, tongue=False))
         s.add(magic(70, 90, 26, ('#FFE14D', '#fff'), 5, 4) + magic(250, 90, 26, ('#FFE14D', '#fff'), 5, 6))
@@ -588,7 +625,7 @@ def kathputli(frame):
 
 
 def ullu(frame):
-    """猫头鹰巫师 Ullu Baba：圆滚滚的大猫头鹰，金黄大眼睛，戴星星尖帽，紫色长袍，手里一颗月亮珠；出招：张开翅膀，月亮珠放出黑雾。"""
+    """猫头鹰巫师 Ullu Master：圆滚滚的大猫头鹰，金黄大眼睛，戴星星尖帽，紫色长袍，手里一颗月亮珠；出招：张开翅膀，月亮珠放出黑雾。"""
     s = Svg(320, 360, 0, -40)
     feather, belly, robe = '#8A6A4A', '#E8D2A8', '#3A2E7A'
     cast = frame == 1
@@ -631,7 +668,7 @@ def ullu(frame):
 
 
 def mushak(frame):
-    """鼠王 Mushak Maharaj：胖胖的灰老鼠站着，戴歪金冠，披红斗篷镶白毛边，长尾巴卷着一根奶酪权杖；出招：吹口哨，尾巴甩出一串小老鼠脚印。"""
+    """鼠王 Chuha Raja：胖胖的灰老鼠站着，戴歪金冠，披红斗篷镶白毛边，长尾巴卷着一根奶酪权杖；出招：吹口哨，尾巴甩出一串小老鼠脚印。"""
     s = Svg(320, 360, 0, -40)
     fur, pink = '#8A90A8', '#FF9FB0'
     cast = frame == 1
@@ -726,9 +763,9 @@ def maha(frame):
     return s
 
 
-BOSS_FN = {'sardar': sardar, 'rani': rani, 'jadugar': jadugar, 'seth': seth, 'thug': thug,
+BOSS_FN = {'billa': billa, 'rani': rani, 'jadugar': jadugar, 'seth': seth, 'thug': thug,
            'chakri': chakri, 'kathputli': kathputli, 'ullu': ullu, 'mushak': mushak, 'maha': maha}
-CH1 = ['sardar', 'rani', 'jadugar', 'seth', 'thug']
+CH1 = ['billa', 'rani', 'jadugar', 'seth', 'thug']
 CH2 = ['chakri', 'kathputli', 'ullu', 'mushak', 'maha']
 
 
@@ -877,7 +914,7 @@ def mela_tiles():
 
 def build():
     for k in range(2):
-        for name, fn in (('bandar', bandar), ('kauwa', kauwa), ('chuha', chuha), ('bakri', bakri)):
+        for name, fn in (('billi', billi), ('kauwa', kauwa), ('chuha', chuha), ('bakri', bakri)):
             fn(k).save('foes', f'{name}_{k}')
     for b in CH1:
         for k in range(2):

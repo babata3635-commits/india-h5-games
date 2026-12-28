@@ -12,7 +12,7 @@
  *  - 金牌 gold：照常配对，消掉时额外加分、加金币。
  *
  * 第 7 关起有小怪和陷阱，第 10、20… 关有 Boss（都在这个类里，见“小怪与 Boss”一节）：
- *  - 猴子 bandar 蹲在牌上，那块牌拿不了；点猴子它就跳到别的牌上，赶够次数才跑掉。
+ *  - 野猫 billi 蹲在牌上，那块牌拿不了；点野猫它就跳到别的牌上，赶够次数才跑掉。
  *  - 乌鸦 kauwa 落在牌堆边上，隔几步往一块露着的牌上扔片叶子（看不见正面，照样能拿）。
  *  - 老鼠 chuha 隔一阵钻进货槽占一格，待几步自己走；点它也能赶走。
  *  - 山羊 bakri 趴在两块牌上，消够几组才起身。
@@ -132,7 +132,7 @@ export type Ev =
   // ── 小怪与 Boss
   /** 小怪来了（by：开局就在 / Boss 叫来的 / 老鼠从洞里钻出来）。 */
   | { t: 'foeIn'; uid: number; kind: FoeKind; by: 'start' | 'boss' | 'hole' }
-  /** 猴子从一块牌跳到另一块。 */
+  /** 野猫从一块牌跳到另一块。 */
   | { t: 'hop'; uid: number; from: number; to: number }
   /** 小怪走了：shoo 被赶走、tired 自己走、cage 被笼子抓走、free 脚下的牌没了。 */
   | { t: 'foeOut'; uid: number; why: 'shoo' | 'tired' | 'cage' | 'free'; loot: Loot | null }
@@ -171,10 +171,10 @@ export type Ev =
 export interface Foe {
   uid: number;
   kind: FoeKind;
-  /** 猴子/山羊脚下的牌（老鼠、乌鸦是 -1）。 */
+  /** 野猫/山羊脚下的牌（老鼠、乌鸦是 -1）。 */
   on: number;
   on2: number;
-  /** 猴子还能跳几次 / 乌鸦还剩几片叶子 / 老鼠还来几趟 / 山羊还要消几组。 */
+  /** 野猫还能跳几次 / 乌鸦还剩几片叶子 / 老鼠还来几趟 / 山羊还要消几组。 */
   life: number;
   /** 乌鸦、老鼠的周期（步）。 */
   every: number;
@@ -314,7 +314,7 @@ export class Bazaar {
     // 一开始就露着的盖布牌直接翻开
     for (const t of this.tiles) if (t.where === 'board' && this.cover[t.id] === 0) t.hidden = false;
     for (const f of stage.foes ?? []) {
-      const life = f.life ?? (f.kind === 'bandar' ? 3 : f.kind === 'bakri' ? 2 : 3);
+      const life = f.life ?? (f.kind === 'billi' ? 3 : f.kind === 'bakri' ? 2 : 3);
       const every = f.every ?? 8;
       this.foes.push({
         uid: this.foes.length,
@@ -388,7 +388,7 @@ export class Bazaar {
     const t = this.tiles[id];
     return !!t && this.isFree(id) && t.lock === 0 && !this.sitter(id);
   }
-  /** 蹲在这块牌上的小怪（猴子、山羊）。 */
+  /** 蹲在这块牌上的小怪（野猫、山羊）。 */
   sitter(id: number): Foe | null {
     for (const f of this.foes)
       if (f.state === 'here' && (f.on === id || f.on2 === id) && f.kind !== 'chuha') return f;
@@ -1107,13 +1107,13 @@ export class Bazaar {
     }
   }
 
-  /** 点小怪：猴子跳走（赶够次数才走），乌鸦、老鼠直接赶走。算一步。 */
+  /** 点小怪：野猫跳走（赶够次数才走），乌鸦、老鼠直接赶走。算一步。 */
   shoo(uid: number): Ev[] {
     if (!this.canShoo(uid)) return [];
     const f = this.foes[uid]!;
     const ev: Ev[] = [];
     this.steps++;
-    if (f.kind === 'bandar') {
+    if (f.kind === 'billi') {
       f.life--;
       if (f.life <= 0 || !this.hop(f, ev)) this.foeLeave(f, 'shoo', ev);
     } else if (f.kind === 'chuha') {
@@ -1131,7 +1131,7 @@ export class Bazaar {
     return ev;
   }
 
-  /** 猴子跳到另一块露着的牌上；没地方跳返回 false。 */
+  /** 野猫跳到另一块露着的牌上；没地方跳返回 false。 */
   private hop(f: Foe, ev: Ev[]) {
     const from = f.on;
     const to = this.nasty(
@@ -1154,7 +1154,7 @@ export class Bazaar {
     if (loot) this.giveLoot([loot], f.uid, ev);
   }
 
-  /** 脚下的牌没了 / 被压住了：猴子换一块蹲（不算赶），山羊干脆走开。 */
+  /** 脚下的牌没了 / 被压住了：野猫换一块蹲（不算赶），山羊干脆走开。 */
   private fixFoes(ev: Ev[]) {
     for (const f of this.foes) {
       if (f.state !== 'here') continue;
@@ -1162,7 +1162,7 @@ export class Bazaar {
         const t = this.tiles[id];
         return !!t && t.where === 'board' && this.cover[id] === 0;
       };
-      if (f.kind === 'bandar' && !ok(f.on)) {
+      if (f.kind === 'billi' && !ok(f.on)) {
         if (!this.hop(f, ev)) this.foeLeave(f, 'free', ev);
       } else if (f.kind === 'bakri' && (!ok(f.on) || !ok(f.on2))) this.foeLeave(f, 'free', ev);
     }
@@ -1184,7 +1184,7 @@ export class Bazaar {
       state: 'here',
       by,
     };
-    if (kind === 'bandar') {
+    if (kind === 'billi') {
       if (here >= (p >= 3 ? 3 : 2)) return false;
       const t = this.nasty(this.openBoard(), 1, 0x55)[0];
       if (!t) return false;
@@ -1238,7 +1238,7 @@ export class Bazaar {
     const p = this.boss?.def.power ?? 2;
     const open = this.openBoard();
     switch (skill) {
-      case 'bandar':
+      case 'billi':
       case 'kauwa':
       case 'chuha':
       case 'bakri':

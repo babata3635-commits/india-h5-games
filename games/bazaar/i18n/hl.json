@@ -30,7 +30,7 @@
       "tokri": "Basket ek stack hai: sirf sabse upar wala item uthta hai. Number batata hai kitne baaki hain.",
       "ice": "Ice par 2 baar tap karo. Pehle tap mein crack hogi.",
       "lock": "Lock dikhne ke baad, uske number jitne sets clear karo, tab khulega.",
-      "bandar": "Bandar item rok leta hai. 3 baar tap karo, bhaag jayega, kabhi helper bhi girayega!",
+      "billi": "Billi item rok leti hai. 3 baar tap karo, bhaag jayegi, kabhi helper bhi girayegi!",
       "kauwa": "Number 0 hote hi kauwa items pe patte girata hai. Kauwe ko tap karke bhagao!",
       "chuha": "Chuha tray ki ek jagah le leta hai. Tap karke bhagao, par wo phir aa sakta hai!",
       "bakri": "Aalsi bakri tap se nahi hatti. Uske number jitne sets clear karo, tab jayegi.",
@@ -57,9 +57,9 @@
       "cage": "Pakadne ko koi nahi"
     },
     "boss": {
-      "sardar": {
-        "name": "Bandar Sardar",
-        "line": "Mere bandar tumhare saare maal pe baithenge!"
+      "billa": {
+        "name": "Billa Ustad",
+        "line": "Meri billiyan tumhare saare maal pe soyengi!"
       },
       "rani": {
         "name": "Kauwa Rani",
@@ -86,11 +86,11 @@
         "line": "Meri dor pe naacho!"
       },
       "ullu": {
-        "name": "Ullu Baba",
+        "name": "Ullu Master",
         "line": "Hoo! Raat meri hai."
       },
       "mushak": {
-        "name": "Mushak Maharaj",
+        "name": "Chuha Raja",
         "line": "Chee chee! Meri sena tumhari tray le legi!"
       },
       "maha": {
@@ -105,7 +105,7 @@
       "mini": "BOSS"
     },
     "skill": {
-      "bandar": "Pakdo, bandaron!",
+      "billi": "Pakdo, billiyon!",
       "kauwa": "Kauwe, jao!",
       "chuha": "Chuhe, tray pe dhaava!",
       "bakri": "Bakri, wahin so jao!",

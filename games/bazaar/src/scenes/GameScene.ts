@@ -434,7 +434,7 @@ export class GameScene extends Phaser.Scene {
     };
     const foeKinds = new Set(this.g.foes.map((f) => f.kind));
     const more: Partial<Record<TeachKind, boolean>> = {
-      bandar: foeKinds.has('bandar'),
+      billi: foeKinds.has('billi'),
       kauwa: foeKinds.has('kauwa'),
       chuha: foeKinds.has('chuha'),
       bakri: foeKinds.has('bakri'),
@@ -452,7 +452,7 @@ export class GameScene extends Phaser.Scene {
         'tokri',
         'ice',
         'lock',
-        'bandar',
+        'billi',
         'kauwa',
         'chuha',
         'bakri',

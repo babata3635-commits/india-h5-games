@@ -1,7 +1,7 @@
 /**
  * 小怪和 Boss 的画面。逻辑（board.ts）只说谁在哪、干了什么；这里负责把它们画出来、跟着牌走、播进场退场。
  *
- * - 猴子蹲在牌上、山羊趴在两块牌上：每帧追着脚下那块牌的位置（缓动着追，所以“跳到另一块牌”自然就有动画）。
+ * - 野猫蹲在牌上、山羊趴在两块牌上：每帧追着脚下那块牌的位置（缓动着追，所以“跳到另一块牌”自然就有动画）。
  * - 乌鸦停在牌堆左上方的空中，头上的数字 = 还有几步扔叶子。
  * - 老鼠蹲在货槽里牌的后面，占一格，头上的数字 = 还待几步。
  * - Boss 站在右上角，下面是血条（剩几组）和出招倒计时（还有几步）。
@@ -45,7 +45,7 @@ interface FoeSprite {
 
 /** 小怪图的大小（相对牌的缩放）和原点。 */
 const LOOK: Record<FoeKind, { k: number; ox: number; oy: number }> = {
-  bandar: { k: 0.8, ox: 0.5, oy: 0.86 },
+  billi: { k: 0.8, ox: 0.5, oy: 0.86 },
   kauwa: { k: 0.66, ox: 0.5, oy: 0.6 },
   chuha: { k: 0.62, ox: 0.5, oy: 0.75 },
   bakri: { k: 0.92, ox: 0.47, oy: 0.72 },
@@ -53,7 +53,7 @@ const LOOK: Record<FoeKind, { k: number; ox: number; oy: number }> = {
 
 /** 没下到小怪图集时的替身颜色。 */
 const FALLBACK_TINT: Record<FoeKind, number> = {
-  bandar: 0x9a5a2e,
+  billi: 0xf0963c,
   kauwa: 0x2a3150,
   chuha: 0x9ca2b8,
   bakri: 0xf4f0e6,
@@ -116,7 +116,7 @@ export class FoeLayer {
     });
     let badge: Phaser.GameObjects.Container | null = null;
     let badgeTx: Phaser.GameObjects.Text | null = null;
-    if (f.kind !== 'bandar') {
+    if (f.kind !== 'billi') {
       const bx = w * (1 - look.ox) - 26;
       const by = -hgt * look.oy + 22;
       const bg = art
@@ -162,7 +162,7 @@ export class FoeLayer {
     }
     c.setDepth(to.d);
     this.badge(sp, f);
-    // 偶尔做个小动作（猴子挠头蹦一下、乌鸦扑扇、老鼠抖胡子、山羊嚼两口）
+    // 偶尔做个小动作（野猫伸懒腰蹦一下、乌鸦扑扇、老鼠抖胡子、山羊嚼两口）
     if (!isReducedMotion())
       s.time.addEvent({
         delay: 2200 + Math.random() * 1600,
@@ -179,7 +179,7 @@ export class FoeLayer {
   private target(f: Foe): { x: number; y: number; s: number; d: number } {
     const look = LOOK[f.kind];
     const W = this.s.scale.width;
-    if (f.kind === 'bandar' || f.kind === 'bakri') {
+    if (f.kind === 'billi' || f.kind === 'bakri') {
       const a = this.h.views.get(f.on);
       const b = f.kind === 'bakri' ? this.h.views.get(f.on2) : a;
       if (a && b) {
@@ -242,7 +242,7 @@ export class FoeLayer {
       if (foeArt(this.s)) sp.img.setFrame(`${sp.kind}_${moving || time < sp.actUntil ? 1 : 0}`);
       if (sp.kind === 'kauwa') sp.img.y = Math.sin(time / 380 + sp.uid) * 6;
       else if (!moving) sp.img.setScale(1, 1 + Math.sin(time / 520 + sp.uid) * 0.025);
-      if (sp.kind === 'bandar' || sp.kind === 'chuha') sp.img.setFlipX(dx < -6);
+      if (sp.kind === 'billi' || sp.kind === 'chuha') sp.img.setFlipX(dx < -6);
     }
   }
 
@@ -256,7 +256,7 @@ export class FoeLayer {
     ring(this.s, sp.c.x, sp.c.y, { color: 0xffe14d, from: 10, to: 60, ms: 300, depth: 3000 });
   }
 
-  /** 猴子跳：亮一下第二帧（位置自己追过去）。 */
+  /** 野猫跳：亮一下第二帧（位置自己追过去）。 */
   hop(uid: number) {
     const sp = this.sprites.get(uid);
     if (!sp) return;
@@ -335,9 +335,9 @@ export class FoeLayer {
       targets: c,
       x: tx,
       y: ty,
-      angle: why === 'shoo' && sp.kind === 'bandar' ? 25 : 0,
+      angle: why === 'shoo' && sp.kind === 'billi' ? 25 : 0,
       duration: slow ? 1100 : 620,
-      ease: sp.kind === 'bandar' ? 'Back.In' : 'Cubic.In',
+      ease: sp.kind === 'billi' ? 'Back.In' : 'Cubic.In',
       onComplete: () => c.destroy(),
     });
   }
@@ -377,7 +377,7 @@ export class BossView {
     } else if (s.textures.exists(FOES_ATLAS)) {
       // 第二章的图没下到：用第一章最像的那个顶上
       this.atlas = FOES_ATLAS;
-      this.frame = `boss_${ch2 ? (id === 'mushak' ? 'sardar' : id === 'ullu' ? 'rani' : id === 'kathputli' ? 'jadugar' : 'thug') : id}`;
+      this.frame = `boss_${ch2 ? (id === 'mushak' ? 'billa' : id === 'ullu' ? 'rani' : id === 'kathputli' ? 'jadugar' : 'thug') : id}`;
     } else {
       this.atlas = ATLAS;
       this.frame = '';

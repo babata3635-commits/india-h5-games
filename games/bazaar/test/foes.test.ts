@@ -40,9 +40,9 @@ const find = <T extends Ev['t']>(ev: Ev[], t: T) =>
   ev.find((e) => e.t === t) as Extract<Ev, { t: T }> | undefined;
 
 describe('小怪', () => {
-  it('猴子蹲着的牌拿不了；点猴子它跳到别的牌上，赶三次才走并掉道具', () => {
+  it('野猫蹲着的牌拿不了；点野猫它跳到别的牌上，赶三次才走并掉道具', () => {
     const g = new Bazaar(
-      flat([0, 0, 0, 1, 1, 1], { foes: [{ kind: 'bandar', on: 0, life: 3, drop: 'shuffle' }] }),
+      flat([0, 0, 0, 1, 1, 1], { foes: [{ kind: 'billi', on: 0, life: 3, drop: 'shuffle' }] }),
     );
     expect(g.canTake(0)).toBe(false);
     expect(g.take(0)).toEqual([]);
@@ -59,8 +59,8 @@ describe('小怪', () => {
     expect(g.liveFoes()).toEqual([]);
   });
 
-  it('猴子脚下的牌被吸铁石拿走了，它换一块蹲（不算赶）', () => {
-    const g = new Bazaar(flat([0, 0, 0, 1, 1, 1], { foes: [{ kind: 'bandar', on: 1, life: 3 }] }));
+  it('野猫脚下的牌被吸铁石拿走了，它换一块蹲（不算赶）', () => {
+    const g = new Bazaar(flat([0, 0, 0, 1, 1, 1], { foes: [{ kind: 'billi', on: 1, life: 3 }] }));
     g.take(0);
     const ev = g.magnet();
     expect(find(ev, 'hop')).toBeTruthy();
@@ -247,7 +247,7 @@ describe('Boss', () => {
           { kind: 1, x: 12, y: 12 },
         ].map((t, id) => ({ x: id * 2, y: 0, ...t })),
         {
-          foes: [{ kind: 'bandar', on: 1 }],
+          foes: [{ kind: 'billi', on: 1 }],
           villain: BOSSES[10],
         },
       ),

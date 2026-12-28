@@ -631,7 +631,7 @@ export function makeStage(n: number, code?: number): StageDef {
   const h = Math.floor(c / CALIB_VARIANTS) - CALIB_H;
   const rng = makeRng(mixSeed(n, 0xba2 + (c % CALIB_VARIANTS) * 7919));
   const sc = scriptOf(n, makeRng(mixSeed(n, 0x5c12)));
-  // 会占格、挡牌的东西（猴子、老鼠、山羊、铁链、Boss）才给余地；乌鸦、假货、鞭炮只是看不见
+  // 会占格、挡牌的东西（野猫、老鼠、山羊、铁链、Boss）才给余地；乌鸦、假货、鞭炮只是看不见
   const busy =
     sc.foes.filter((f) => f.kind !== 'kauwa').length + (sc.villain ? 1 : 0) + (sc.chains ? 1 : 0);
   const p = stageParams(n, rng, h, n <= 5 ? 0 : busy >= 3 ? 2 : busy > 0 ? 1 : 0);
@@ -724,7 +724,7 @@ export function decorate(base: StageDef, rng: Rng, salt = 0, lite = false): Stag
   let goats = 0;
   for (const { kind, count } of sc.foes) {
     for (let k = 0; k < count; k++) {
-      if (kind === 'bandar') {
+      if (kind === 'billi') {
         const c = freeAtStart.filter((t) => !taken.has(t.id));
         if (!c.length) break;
         const t = rng.pick(c);
@@ -780,7 +780,7 @@ export function decorate(base: StageDef, rng: Rng, salt = 0, lite = false): Stag
 }
 
 /**
- * 带着小怪和 Boss 把参考解走一遍：该赶的猴子赶走、货槽快满时先赶老鼠、冰块多点一下。
+ * 带着小怪和 Boss 把参考解走一遍：该赶的野猫赶走、货槽快满时先赶老鼠、冰块多点一下。
  * 下一块被锁着或被山羊趴着时，允许先拿参考解里往后最多 LOOKAHEAD 块中能拿的那块。
  * 走完清空就说明这一关（从开局起）一定有解。
  */
