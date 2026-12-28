@@ -71,12 +71,12 @@ export async function playUntilRevivePanel(page: Page, frame: Frame) {
   );
   await page.waitForTimeout(600);
   await tapGame(page, frame, { gx: 100, gy: 600 }); // 第一次点击：开始跑
-  // 不再操作，等主角撞上障碍
+  // 不再操作，等主角撞上障碍。慢机器上游戏时间比真实时间慢几倍，45 秒不够（12-28 两个分支都在电脑尺寸上超时）
   await frame.waitForFunction(
     () => (window as unknown as GameWindow).__game.scene.getScene('Game').state === 'dead',
     null,
     {
-      timeout: 45_000,
+      timeout: 100_000,
     },
   );
   await waitRevivePanel(frame); // 固定等 1.6 秒在慢机器上不够，点早了会落空
