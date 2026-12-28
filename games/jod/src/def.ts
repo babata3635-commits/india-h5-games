@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { type StageGameDef } from '../../_kit/src/stageui';
-import { ENDLESS_FROM } from './logic/stage';
+import { loadProgress, type StageGameDef } from '../../_kit/src/stageui';
+import { LATE } from './late';
+import { ENDLESS_FROM, MAX_STAGE } from './logic/stage';
 
 export const DEF: StageGameDef = {
   gameId: 'jod',
@@ -9,8 +10,12 @@ export const DEF: StageGameDef = {
   title: ['Laddu', 'Jod'],
   party: true,
   endlessFrom: ENDLESS_FROM,
+  maxStage: MAX_STAGE,
   tint: 0x3a1a08,
   showcase(scene: Phaser.Scene, y: number) {
+    // 怪物和后半段的图在后台下：老玩家马上下，新玩家等菜单稳了再下，不抢首屏
+    const next = loadProgress('jod', MAX_STAGE).cleared + 1;
+    scene.time.delayedCall(next > 3 ? 200 : 3000, () => LATE.prefetch(scene.game, next));
     // 合成链：1 → 12 级甜点，两行
     const W = scene.scale.width;
     for (let i = 0; i < 12; i++) {

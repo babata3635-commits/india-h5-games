@@ -1,0 +1,121 @@
+{
+  "mon": {
+    "bossTag": "BOSS!",
+    "newTag": "NEW!",
+    "tapGo": "Tap to continue",
+    "loading": "Loading monsters…",
+    "netRetry": "No network. Tap to try again",
+    "angry": "It is angry now!",
+    "blocked": "Blocked!",
+    "champion": "All 100 stages cleared! You are the champion!"
+  },
+  "kan": {
+    "m": {
+      "pickSpot": "Tap where the bomb should land",
+      "boss": "Beat the boss!",
+      "rage": "Rage in {n}",
+      "raging": "RAGE! The wall falls twice as fast",
+      "alarm": "Alarm! The wall drops one more row",
+      "frozen": "Frozen! The wall stays put"
+    },
+    "intro": {
+      "plus": {
+        "n": "Extra Marble",
+        "d": "Hit it to get one more marble for this stage."
+      },
+      "rowz": {
+        "n": "Lightning",
+        "d": "Every marble that passes through zaps the whole row or column."
+      },
+      "walker": {
+        "n": "Chabi Keeda",
+        "d": "A wind-up beetle. It walks one step sideways every turn, so aim where it will be."
+      },
+      "steel": {
+        "n": "Steel Plate",
+        "d": "Cannot be broken. Bounce your marbles around it."
+      },
+      "cross": {
+        "n": "Cross Lightning",
+        "d": "Zaps the row and the column together."
+      },
+      "bomb": {
+        "n": "Barood Box",
+        "d": "Break it and everything around it blows up."
+      },
+      "shield": {
+        "n": "Dhakkan",
+        "d": "Hides behind a pot lid. Hits from below do nothing, so bounce in from the side or the top."
+      },
+      "well": {
+        "n": "Marble Pit",
+        "d": "A trap! It swallows marbles for this turn until it is full."
+      },
+      "splitter": {
+        "n": "Jelly Jodi",
+        "d": "Break it and it splits into two small ones."
+      },
+      "fire": {
+        "n": "Fireball",
+        "d": "Goes to your item bar. Use it for double damage on your next shot."
+      },
+      "alarm": {
+        "n": "Alarm Clock",
+        "d": "A trap! Break it before the count ends, or the wall drops an extra row."
+      },
+      "healer": {
+        "n": "Chai Doctor",
+        "d": "Heals everything around it every turn. Break it first!"
+      },
+      "freeze": {
+        "n": "Freeze",
+        "d": "Goes to your item bar. Use it and nothing moves at the end of the turn."
+      },
+      "hopper": {
+        "n": "Mendhak",
+        "d": "Jumps one row closer when its count ends."
+      },
+      "spawner": {
+        "n": "Eent Murgi",
+        "d": "This hen lays bricks! It drops a new one every 2 turns."
+      },
+      "blast": {
+        "n": "Big Bomb",
+        "d": "Goes to your item bar. Pick a spot and blow up 3 by 3 blocks."
+      },
+      "pierce": {
+        "n": "Pierce Shot",
+        "d": "Goes to your item bar. Your next shot flies straight through bricks."
+      },
+      "ghost": {
+        "n": "Patang Bhoot",
+        "d": "See-through every other turn. Marbles pass right through it then."
+      },
+      "b_lattu": {
+        "n": "Lattu Raja",
+        "d": "The spinning-top king rolls around and throws bricks below him."
+      },
+      "b_matka": {
+        "n": "Matka Dada",
+        "d": "New monsters climb out of his pot every turn."
+      },
+      "b_dhaal": {
+        "n": "Dhaal Pehalwan",
+        "d": "His shield blocks one side. Watch where it turns and hit the open side."
+      },
+      "b_chuha": {
+        "n": "Chuha Seth",
+        "d": "The sly rat boss jumps to a new spot and leaves marble pits behind."
+      },
+      "b_raddi": {
+        "n": "Raddi Rakshas",
+        "d": "A giant made of scrap! He throws steel junk, and calls monsters when he is angry."
+      },
+      "b_jaadugar": {
+        "n": "Mela Jaadugar",
+        "d": "The final boss! He summons, vanishes, shields himself and digs pits."
+      }
+    },
+    "evo": "Super {name}"
+  }
+}
