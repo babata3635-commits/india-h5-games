@@ -1,5 +1,7 @@
+import logo from '../../assets/logo.webp';
 import { GAME_CONFIG } from '../../game.config';
 import { queueAudio } from '../../../_kit/src/audio';
+import { LOGO } from '../../../_kit/src/levelmap';
 import { makeBootScene } from '../../../_kit/src/scenes';
 import batterAtlas from '../../assets/batter.json';
 import batterImg from '../../assets/batter.webp';
@@ -28,6 +30,7 @@ export const BootScene = makeBootScene({
   next: 'Menu',
   preload(scene) {
     scene.load.atlas('chakka', image, atlas as object);
+    scene.load.image(LOGO, logo);
     scene.load.atlas('batter', batterImg, batterAtlas as object);
     // 场地背景都很小（共约 200KB），菜单也要用，全部预加载
     for (const id of ['gully', 'maidan', 'rooftop', 'coastal', 'hill', 'stadium']) {

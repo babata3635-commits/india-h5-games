@@ -332,6 +332,11 @@
     "wicketsLeft": "Wickets left"
   },
   "diya": {
+    "chapters": {
+      "a": "River Ghat",
+      "b": "Moonlit Ghat",
+      "c": "Royal Ghat"
+    },
     "taps": "Taps",
     "lit": "Lit",
     "goal": "Light all {count} diyas",
@@ -529,6 +534,11 @@
     }
   },
   "rang": {
+    "chapters": {
+      "a": "Colour Shop",
+      "b": "Gulal Gali",
+      "c": "Holi Mela"
+    },
     "moves": "Moves",
     "undo": "Undo",
     "extraTube": "+1 bottle",

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, goto, INK } from '../../../_kit/src/fx';
+import { titleLogo } from '../../../_kit/src/levelmap';
 import { num, t } from '../../../_kit/src/i18n';
 import { loadJSON, saveJSON } from '../../../_kit/src/storage';
 import { addBackground } from '../../../_kit/src/tdui';
@@ -47,15 +48,10 @@ export class MenuScene extends Phaser.Scene {
     Sfx.music();
     const save = loadSave();
 
-    const title = this.add.container(W / 2, 170);
-    title.add(label(this, -150, 0, 'Carrom', { size: 104, color: '#FFFFFF', strokeThickness: 16 }));
-    title.add(label(this, 178, 0, 'Adda', { size: 104, color: '#FFC93C', strokeThickness: 16 }));
-    title.setScale(0).setAngle(-3);
-    this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
-    label(this, W / 2, 262, t('games.carrom.short'), { size: 28, color: '#FFF4DC', wrap: W - 100 });
+    titleLogo(this, { y: 208, scale: 0.84 });
 
     // 展示：斜放的棋盘，母子一杆把皇后打进洞，循环播放
-    const top = 318;
+    const top = 326;
     const bottom = H - 740;
     const size = Math.max(220, Math.min(460, bottom - top));
     const by = top + size / 2 + 4;
@@ -255,7 +251,7 @@ export class MenuScene extends Phaser.Scene {
     }
 
     moreGamesPill(this, 20, 62);
-    audioButtons(this, W - 56, 62, 72);
+    audioButtons(this, W - 62, 62, 76);
     makeButton(this, W / 2 - 145, H - 62, t('carrom.rulesBtn'), () => showRules(this), {
       width: 250,
       height: 70,
