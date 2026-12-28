@@ -9,6 +9,7 @@ import { Keys } from './pages/Keys';
 import { Leaderboard } from './pages/Leaderboard';
 import { Ledger } from './pages/Ledger';
 import { Prices } from './pages/Prices';
+import { PromoStats } from './pages/PromoStats';
 import { RecordsSettings } from './pages/Records';
 import { TaskSettings } from './pages/Tasks';
 import { Settings } from './pages/Settings';
@@ -32,6 +33,7 @@ const TABS = [
   { id: 'settings', name: '运营设置', el: Settings },
   { id: 'hype', name: '人气与通知', el: HypeSettings },
   { id: 'tracking', name: '投放数据', el: Tracking },
+  { id: 'promoStats', name: '商家广告', el: PromoStats },
 ] as const;
 
 export function App() {

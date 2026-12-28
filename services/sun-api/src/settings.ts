@@ -26,6 +26,8 @@ export interface AdCreative {
   link: string;
   weight: number;
   enabled: boolean;
+  /** 投放这条广告的商家（后台填的名字，用来按商家汇总展示/点击给商家报数；空 = 自家广告） */
+  advertiser?: string;
 }
 
 export interface AdSettings {
@@ -349,6 +351,8 @@ export interface TaskVideo {
   sec: number;
   /** 每人每天最多看这条几次；0 或没有 = 不限（只受 videoPerDay 限制） */
   perUser?: number;
+  /** 投放这条视频的商家（见 AdCreative.advertiser） */
+  advertiser?: string;
   enabled: boolean;
 }
 
@@ -645,6 +649,15 @@ const boolOf = (v: unknown, name: string) => {
   if (typeof v !== 'boolean') throw bad(`${name} must be true or false`);
   return v;
 };
+/** 商家名：去掉首尾空格，最多 40 字，只留字母数字、空格和 _ - . & 以及中文等文字（报数链接里要用） */
+export const advertiserOf = (v: unknown, name: string) => {
+  if (v === undefined || v === null || v === '') return '';
+  if (typeof v !== 'string') throw bad(`${name} is invalid`);
+  const t = v.trim().replace(/\s+/g, ' ');
+  if (t.length > 40 || !/^[\p{L}\p{N} _.&-]*$/u.test(t))
+    throw bad(`${name}: up to 40 letters, digits, spaces or _ . & -`);
+  return t;
+};
 const httpsUrl = (v: unknown, name: string, optional = false) => {
   if (optional && (v === '' || v === undefined || v === null)) return '';
   if (typeof v !== 'string' || v.length > 1000) throw bad(`${name} is invalid`);
@@ -666,6 +679,7 @@ function parseCreatives(list: unknown): AdCreative[] {
       link: httpsUrl(x.link, `creatives[${i}].link`, true),
       weight: intIn(x.weight ?? 1, `creatives[${i}].weight`, 1, 100),
       enabled: x.enabled === undefined ? true : boolOf(x.enabled, `creatives[${i}].enabled`),
+      advertiser: advertiserOf(x.advertiser, `creatives[${i}].advertiser`),
     };
   });
 }
@@ -703,6 +717,7 @@ function parseVideos(list: unknown): TaskVideo[] {
       sec: intIn(x.sec ?? 30, `videos[${i}].sec`, 5, 7200),
       perUser: intIn(x.perUser ?? 0, `videos[${i}].perUser`, 0, 500),
       enabled: x.enabled === undefined ? true : boolOf(x.enabled, `videos[${i}].enabled`),
+      advertiser: advertiserOf(x.advertiser, `videos[${i}].advertiser`),
     };
   });
 }
