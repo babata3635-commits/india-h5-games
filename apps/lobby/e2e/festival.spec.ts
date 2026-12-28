@@ -625,7 +625,7 @@ test('手机游戏页：游戏下面什么都没有，一屏放下；电脑端�
   expect(doc).toBeLessThanOrEqual(view + 1);
 });
 
-test('游戏页的金蛋：进游戏和结束时在画面右边，玩的时候在顶上窄条里；退出全屏也有', async ({
+test('游戏页的金蛋：进游戏、玩的时候在顶上窄条里，结算面板出来挂在面板右上角；退出全屏也有', async ({
   page,
 }) => {
   await open(page, {
@@ -634,14 +634,17 @@ test('游戏页的金蛋：进游戏和结束时在画面右边，玩的时候�
   });
   await dismissHowTo(page);
   const entry = page.getByTestId('festival-entry').locator('visible=true');
-  // 游戏主页：大金蛋在画面上（游戏加载好才出现）
+  // 游戏主页：窄条里是"金蛋 + 活动名"的金色胶囊
   await expect(entry).toHaveCount(1, { timeout: 60_000 });
+  await expect(entry).toContainText('Golden Egg');
   await expect(entry.getByTestId('festival-dot')).toHaveText('2');
   const frame = (await page.getByTestId('game-frame').boundingBox())!;
-  const menu = (await entry.boundingBox())!;
-  expect(menu.y).toBeGreaterThan(frame.y);
-  expect(menu.x + menu.width).toBeLessThanOrEqual(frame.x + frame.width);
-  // 开始一局：收进顶上的窄条，不盖在游戏上
+  const above = async () => {
+    const b = await entry.boundingBox();
+    return b ? b.y + b.height : 9999;
+  };
+  expect(await above()).toBeLessThanOrEqual(frame.y + 1);
+  // 开始一局：还在窄条里，缩成小蛋（不带字）
   const f = page.frames().find((x) => x.url().includes('/games/'))!;
   const send = (type: string, payload: object, id?: string) =>
     f.evaluate((m) => window.parent.postMessage(m, '*'), {
@@ -651,16 +654,34 @@ test('游戏页的金蛋：进游戏和结束时在画面右边，玩的时候�
       id,
     });
   await send('play', { op: 'start', level: 1, clientPlayId: `e2e-egg-${Date.now()}` }, 'egg-1');
+  await expect(entry).not.toContainText('Golden Egg');
+  expect(await above()).toBeLessThanOrEqual(frame.y + 1);
+  await expect(entry).toHaveCount(1);
+  // 一局结束：又变回带字的胶囊，仍在窄条里（游戏还没报面板位置）
+  await send('gameOver', { level: 1, score: 10, cleared: 0 });
+  await expect(entry).toContainText('Golden Egg');
+  expect(await above()).toBeLessThanOrEqual(frame.y + 1);
+  // 结算面板报了右上角：金蛋挂过去（中心对准报的位置），窄条里不再放
+  await send('corner', { x: 0.82, y: 0.3, size: 0.12 });
+  const egg = page.getByTestId('corner-egg');
+  await expect(egg).toBeVisible();
+  await expect(entry).toHaveCount(1);
+  await expect(entry).not.toContainText('Golden Egg');
   await expect
     .poll(async () => {
-      const b = await entry.boundingBox();
-      return b ? b.y + b.height : 9999;
+      const b = (await egg.boundingBox())!;
+      return [
+        Math.round(((b.x + b.width / 2 - frame.x) / frame.width) * 100),
+        Math.round(((b.y + b.height / 2 - frame.y) / frame.height) * 100),
+      ];
     })
-    .toBeLessThanOrEqual(frame.y + 1);
-  await expect(entry).toHaveCount(1);
-  // 一局结束：又变回大金蛋
-  await send('gameOver', { level: 1, score: 10, cleared: 0 });
-  await expect.poll(async () => (await entry.boundingBox())?.y ?? 0).toBeGreaterThan(frame.y);
+    .toEqual([82, 30]);
+  // 面板关了：回到窄条里的胶囊
+  await send('corner', {});
+  await expect(egg).toHaveCount(0);
+  await expect(entry).toContainText('Golden Egg');
+  await send('corner', { x: 0.82, y: 0.3, size: 0.12 });
+  await expect(egg).toBeVisible();
   await entry.click();
   await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('5,000');

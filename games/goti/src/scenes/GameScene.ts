@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
+import { reportPanelCorner } from '../../../_kit/src/panelcorner';
 import { burst, confetti, fadeIn, floatText, goto, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
@@ -533,7 +534,10 @@ export class GameScene extends Phaser.Scene {
     dim(this, 0.6).setDepth(800);
     const ph = 380 + rows.length * 86;
     const panel = this.add.container(W / 2, H / 2 - 30).setDepth(801);
-    panel.add(makePanel(this, 620, ph));
+    const bg = makePanel(this, 620, ph);
+    panel.add(bg);
+    // 右上角留给大厅的活动金蛋
+    reportPanelCorner(this, bg, () => ({ x: 620 / 2 - 24, y: -ph / 2 + 24, size: 84 }));
     let y = -ph / 2 + 70;
     if (won) panel.add(this.add.image(0, y - 70, ATLAS, 'crown').setScale(1.1));
     panel.add(
@@ -1370,7 +1374,10 @@ export class GameScene extends Phaser.Scene {
     dim(this, 0.6).setDepth(800);
     const panel = this.add.container(W / 2, H / 2).setDepth(801);
     const ph = 360 + this.s.players.length * 86;
-    panel.add(makePanel(this, 620, ph));
+    const bg = makePanel(this, 620, ph);
+    panel.add(bg);
+    // 右上角留给大厅的活动金蛋
+    reportPanelCorner(this, bg, () => ({ x: 620 / 2 - 24, y: -ph / 2 + 24, size: 84 }));
     let y = -ph / 2 + 70;
     if (r.won) panel.add(this.add.image(0, y - 70, ATLAS, 'crown').setScale(1.1));
     panel.add(

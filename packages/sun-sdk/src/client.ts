@@ -19,6 +19,7 @@ import {
   type ResponsePayload,
   type RoundPayload,
   type SpendOkResult,
+  type PanelCornerPayload,
 } from './protocol';
 import {
   SUN_ITEMS,
@@ -550,6 +551,14 @@ export class SunSDKClient {
   /** 请大厅打开 Key 兑换窗口（模拟模式下没有效果）。 */
   openRedeem() {
     this.channel?.send(makeEnvelope('openRedeem'));
+  }
+
+  /**
+   * 告诉大厅结算面板右上角在哪（大厅把活动金蛋挂在那儿）；面板关掉时传 null。
+   * 模拟模式、老大厅都没有效果。
+   */
+  reportPanelCorner(p: PanelCornerPayload | null) {
+    this.channel?.send(makeEnvelope('corner', p ?? undefined));
   }
 
   /** 请大厅打开「更多游戏」列表（模拟模式下没有效果）。 */

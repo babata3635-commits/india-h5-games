@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
+import { reportPanelCorner } from '../../../_kit/src/panelcorner';
 import { burst, confetti, fadeIn, floatText, goto, hitStop } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { getParty } from '../../../_kit/src/party';
@@ -839,7 +840,10 @@ export class GameScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     const shade = dim(this).setDepth(1000);
     const c = this.add.container(W / 2, H / 2).setDepth(1001);
-    c.add(makePanel(this, 600, h));
+    const bg = makePanel(this, 600, h);
+    c.add(bg);
+    // 右上角留给大厅的活动金蛋
+    reportPanelCorner(this, bg, () => ({ x: 600 / 2 - 24, y: -h / 2 + 24, size: 84 }));
     popIn(this, c);
     return { c, shade, top: -h / 2 };
   }
