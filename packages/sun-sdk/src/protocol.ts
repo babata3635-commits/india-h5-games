@@ -44,6 +44,16 @@ export interface SpendPayload {
   /** 看广告换道具：这一局的视频次数用完了，只能花 Sun */
   adUsed?: boolean;
 }
+/**
+ * 结算面板右上角在游戏画面里的位置（大厅把活动金蛋挂在那儿，和左上角的回主页按钮对称）。
+ * x / y 是角上那颗圆按钮的中心、size 是它的直径，都是占游戏 iframe 宽 / 高的比例（0–1；size 按宽算）。
+ * 面板关掉时发 null。
+ */
+export interface PanelCornerPayload {
+  x: number;
+  y: number;
+  size: number;
+}
 export interface ProgressPayload {
   level: number;
   score: number;
@@ -133,6 +143,7 @@ export type GameToHostType =
   | 'reveal'
   | 'openRedeem'
   | 'openGames'
+  | 'corner'
   | 'party'
   | 'share'
   | 'play';
