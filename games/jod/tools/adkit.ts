@@ -9,7 +9,7 @@
 import { makeRng } from '../../_kit/src/td';
 import { runAdkit, sample } from '../../_kit/tools/adkit';
 import { Jod } from '../src/logic/board';
-import { botMove } from '../src/logic/bot';
+import { botTurn, newCooldowns } from '../src/logic/bot';
 import { MAX_STAGE, makeStage, stageSeed, tune } from '../src/logic/stage';
 
 const BOX_MOVES = 5;
@@ -19,7 +19,7 @@ runAdkit<number>({
   game: 'jod',
   note: `pad ${tune.pad}`,
   stages: sample(1, MAX_STAGE, Number(process.argv[2]) || 3),
-  band: (n) => (n <= 100 ? '001-100' : n <= 300 ? '101-300' : n <= 600 ? '301-600' : '601-999'),
+  band: (n) => (n <= 25 ? '001-025' : n <= 50 ? '026-050' : n <= 75 ? '051-075' : '076-100'),
   skills: { ref: 0.06, novice: 0.18 },
   kits: ['00', '10', '20', '30', '01', '11', '21', '31', '02', '32'],
   tries: Number(process.argv[3]) || 6,
@@ -27,11 +27,10 @@ runAdkit<number>({
     const g = new Jod(makeStage(n), stageSeed(n, attempt));
     const slip = makeRng(n * 31 + attempt).next;
     const used = [0, 0];
+    const cd = newCooldowns();
     for (let guard = 0; guard < 5000; guard++) {
       if (g.state === 'play') {
-        const d = botMove(g, slip, slipRate);
-        if (d === null) break;
-        g.move(d);
+        if (botTurn(g, slip, cd, false, slipRate) === null && g.state === 'play') break;
       } else if (g.state === 'out' && used[0]! < boxes) {
         used[0]!++;
         g.addMoves(BOX_MOVES);

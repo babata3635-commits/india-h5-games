@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { dayStart, duePeriods, settleDue, weekStart } from '../src/leaderboard';
 import { ADMIN, setup, type T } from './helpers';
 
@@ -148,6 +148,13 @@ describe('游戏记录榜', () => {
 describe('关卡封顶（闯关游戏改 100 关）', () => {
   it('封顶后超过的记录按封顶值显示，同样封顶的先达到的在前；不改数据，去掉封顶就恢复', async () => {
     const { LEVEL_CAPS } = await import('../src/settings');
+    // 线上 kancha 已封顶：先拿掉，测"加上前后"的差别，测完放回去
+    const live = LEVEL_CAPS.kancha!;
+    expect(live).toBe(100);
+    delete LEVEL_CAPS.kancha;
+    onTestFinished(() => {
+      LEVEL_CAPS.kancha = live;
+    });
     const a = await registered('Old300');
     const b = await registered('New100');
     const c = await registered('Mid60');
