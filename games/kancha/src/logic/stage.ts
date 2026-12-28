@@ -13,6 +13,7 @@
 import { makeRng, mixSeed, type Rng } from '../../../_kit/src/td';
 import {
   COLS,
+  ITEM_KINDS,
   type BossDef,
   type BossType,
   type Cell,
@@ -33,20 +34,34 @@ const EASE: Record<number, number> = {
   15: 0.9,
   16: 0.9,
   35: 0.93,
-  39: 0.9,
+  39: 0.88,
   47: 0.85,
-  57: 0.88,
+  56: 0.92,
+  57: 0.8,
   76: 0.92,
+  78: 0.93,
+  79: 0.93,
   87: 0.78,
 };
+/**
+ * 道具改成“存着自己放”之后，第一章后半段（刚有火焰 / 冰冻 / 爆破的那几段）bot 几乎不会输，
+ * 砖整体加厚一点补回来：[到第几关为止, 倍数]。
+ */
+const BAND_K: [number, number][] = [
+  [20, 1],
+  [30, 1.12],
+  [40, 1.08],
+  [50, 1.04],
+];
+const bandK = (n: number) => BAND_K.find(([to]) => n <= to)?.[1] ?? 1;
 /** Boss 血量 ≈ 弹珠数 × 威力 × BOSS_K。 */
 export const BOSS_K: Record<number, number> = {
   10: 20,
   20: 16,
   30: 16,
-  40: 16,
-  50: 32,
-  60: 21,
+  40: 22,
+  50: 36,
+  60: 27,
   70: 28,
   80: 14,
   90: 21,
@@ -57,11 +72,11 @@ export const FEED_K: Record<number, number> = {
   10: 3.3,
   20: 2.32,
   30: 2.49,
-  40: 1.84,
-  50: 2.05,
+  40: 3.0,
+  50: 2.2,
   60: 1.51,
   70: 2.23,
-  80: 2.55,
+  80: 2.0,
   90: 2.03,
   100: 2.22,
 };
@@ -110,6 +125,19 @@ const DROP_FROM: Partial<Record<Kind, number>> = { fire: 22, blast: 42 };
 export function dropsAt(n: number): Kind[] {
   const band = DROP_BANDS.find(([to]) => n <= to) ?? DROP_BANDS[DROP_BANDS.length - 1]!;
   return band[1].filter((k) => n >= (n <= 50 ? (DROP_FROM[k] ?? 0) : 0));
+}
+
+/** 这一关掉落表里“存着用”的那几种（火焰 / 穿透 / 冰冻 / 爆破）。 */
+export function itemsAt(n: number): Kind[] {
+  return dropsAt(n).filter((k) => (ITEM_KINDS as readonly Kind[]).includes(k));
+}
+/** 有存着用的道具可掉的关，掉落时这么大概率直接从它们里抽（不然玩家攒不起来）。 */
+const ITEM_BIAS = 0.5;
+/** 从 table 里抽一个；这一关有存着用的道具时偏向它们。 */
+function pickDrop(n: number, table: Kind[], rng: Rng): Kind {
+  const items = itemsAt(n).filter((k) => table.includes(k));
+  if (items.length && rng.next() < ITEM_BIAS) return rng.pick(items);
+  return rng.pick(table);
 }
 
 /** 每种小怪从第几关开始出现。 */
@@ -204,7 +232,7 @@ function mobCell(
   hp: number,
   n: number,
   rng: Rng,
-  dropRate = 0.45,
+  dropRate = itemsAt(n).length ? 0.55 : 0.45,
 ): NonNullable<Cell> {
   const cell: NonNullable<Cell> = {
     kind: 'mob',
@@ -214,7 +242,7 @@ function mobCell(
   if (mob === 'walker') cell.dir = rng.next() < 0.5 ? 1 : -1;
   if (mob === 'hopper' || mob === 'spawner') cell.timer = 2;
   if (mob === 'ghost' && rng.next() < 0.5) cell.phased = true;
-  if (rng.next() < dropRate) cell.drop = rng.pick(dropsAt(n));
+  if (rng.next() < dropRate) cell.drop = pickDrop(n, dropsAt(n), rng);
   return cell;
 }
 
@@ -230,6 +258,7 @@ function mobPool(n: number): { types: MobType[]; weights: number[] } {
   return { types, weights };
 }
 
+const isItem = (k: Kind) => (ITEM_KINDS as readonly Kind[]).includes(k);
 type Pos = [number, number];
 function cellsOf(rows: Cell[][], ok: (x: Cell, i: number) => boolean): Pos[] {
   const out: Pos[] = [];
@@ -257,7 +286,7 @@ export function makeStage(n: number): StageDef {
     n <= 2 ? 3 : n <= 5 ? 4 : Math.min(12, 6 + Math.floor(n / 20) + Math.floor(phase / 3));
   const visible = Math.min(total, n <= 5 ? 3 : 5);
   // 有新东西登场的关放松一点，让玩家先认识它
-  const unit = balls * power * HP_K * tune.hp * (intro ? 0.85 : 1) * (EASE[n] ?? 1);
+  const unit = balls * power * HP_K * tune.hp * (intro ? 0.85 : 1) * (EASE[n] ?? 1) * bandK(n);
   const special = dropsAt(n).filter((k) => k !== 'plus');
 
   // 一关用一两种图案：前半一种，后半另一种
@@ -293,7 +322,7 @@ export function makeStage(n: number): StageDef {
     }
     if (free.length > 1 && n >= 4 && rng.next() < 0.22) {
       const at = free.splice(rng.int(free.length), 1)[0]!;
-      row[at] = { kind: rng.pick(special), hp: 1 };
+      row[at] = { kind: pickDrop(n, special, rng), hp: 1 };
     }
     rows.push(row);
   }
@@ -385,6 +414,13 @@ export function makeStage(n: number): StageDef {
     }
   }
 
+  // 有存着用的道具的关，至少保证能拿到一个：一个都没摆的话，在空格里补一个（优先开局看得见的地方）
+  const items = itemsAt(n);
+  if (items.length && !rows.some((row) => row.some((x) => x && isItem(x.drop ?? x.kind)))) {
+    const p = take(empty, rng, seen);
+    if (p) rows[p[0]]![p[1]] = { kind: rng.pick(items), hp: 1 };
+  }
+
   const par = total - visible + 3 + (phase === 8 ? 1 : 0);
   return {
     n,
@@ -434,7 +470,7 @@ function makeBossStage(n: number): StageDef {
           : { kind: 'brick', hp };
     }
     if (i % 2 === 0) row[pull()] = { kind: 'plus', hp: 1 };
-    if (rng.next() < 0.35) row[pull()] = { kind: rng.pick(special), hp: 1 };
+    if (rng.next() < 0.35) row[pull()] = { kind: pickDrop(n, special, rng), hp: 1 };
     rows.push(row);
   }
   return {

@@ -9,7 +9,7 @@
 import { makeRng } from '../../_kit/src/td';
 import { runAdkit, sample } from '../../_kit/tools/adkit';
 import { Jod } from '../src/logic/board';
-import { botMove } from '../src/logic/bot';
+import { botTurn, newCooldowns } from '../src/logic/bot';
 import { MAX_STAGE, makeStage, stageSeed, tune } from '../src/logic/stage';
 
 const BOX_MOVES = 5;
@@ -27,11 +27,10 @@ runAdkit<number>({
     const g = new Jod(makeStage(n), stageSeed(n, attempt));
     const slip = makeRng(n * 31 + attempt).next;
     const used = [0, 0];
+    const cd = newCooldowns();
     for (let guard = 0; guard < 5000; guard++) {
       if (g.state === 'play') {
-        const d = botMove(g, slip, slipRate);
-        if (d === null) break;
-        g.move(d);
+        if (botTurn(g, slip, cd, false, slipRate) === null && g.state === 'play') break;
       } else if (g.state === 'out' && used[0]! < boxes) {
         used[0]!++;
         g.addMoves(BOX_MOVES);

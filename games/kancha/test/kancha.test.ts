@@ -134,7 +134,7 @@ describe('Field basics', () => {
         const f = new Field(makeStage(n));
         const log: Ev[] = [];
         for (let i = 0; i < 6 && f.state === 'aim'; i++) log.push(...f.runTurn(0.6 + i * 0.4));
-        return JSON.stringify([f.grid, f.boss, log.length, f.launchX, f.score, f.fx, f.armed]);
+        return JSON.stringify([f.grid, f.boss, log.length, f.launchX, f.score, f.fx, f.stock]);
       };
       expect(run()).toBe(run());
     }
@@ -258,53 +258,105 @@ describe('pickups', () => {
     expect(of(ev, 'plus')).toHaveLength(1);
     expect(f.ballCount).toBe(2);
   });
-  it('fire doubles the power for exactly the next turn', () => {
-    const f = new Field(stage([row({ 3: item('fire') }), row({ 3: brick(50) })], { power: 2 }));
+  it('fire / pierce / freeze / blast are stockpiled, not triggered, when a ball touches them', () => {
+    const f = new Field(
+      stage(
+        [
+          row({ 3: item('fire') }),
+          row({ 3: item('blast') }),
+          row({ 3: item('fire') }),
+          row({ 2: brick(50), 3: brick(50), 4: brick(50) }),
+        ],
+        { balls: 4, power: 2 },
+      ),
+    );
+    expect(f.stock).toEqual({ fire: 0, pierce: 0, freeze: 0, blast: 0 });
     const ev = f.runTurn(UP);
-    expect(of(ev, 'pickup').map((e) => e.kind)).toEqual(['fire']);
-    expect(of(ev, 'armed').map((e) => e.kind)).toEqual(['fire']);
-    expect(f.grid[2]![3]?.hp).toBe(48);
+    expect(of(ev, 'pickup').map((e) => e.kind)).toEqual(['fire', 'blast', 'fire']);
+    expect(of(ev, 'armed')).toHaveLength(0);
+    expect(of(ev, 'blast')).toHaveLength(0);
+    expect(f.stock).toEqual({ fire: 2, pierce: 0, freeze: 0, blast: 1 });
+    // 没炸、没翻倍：只有正上方那块被 4 颗弹珠各撞一下
+    expect(f.fx).toEqual({ fire: false, pierce: false, freeze: false });
+    expect(f.grid[2]![2]?.hp).toBe(50);
+    expect(f.grid[2]![3]?.hp).toBe(50 - 4 * 2);
+    // 不用就一直留着
+    f.runTurn(UP);
+    expect(f.stock.fire).toBe(2);
+    expect(f.hitPower()).toBe(2);
+  });
+  it('useItem needs the aim state and stock; canUse says the same', () => {
+    const f = new Field(stage([row({ 3: brick(50) })]));
+    for (const k of ['fire', 'pierce', 'freeze', 'blast'] as const) {
+      expect(f.canUse(k)).toBe(false);
+      expect(f.useItem(k, 1, 3)).toBeNull();
+    }
+    f.stock.fire = 1;
+    expect(f.canUse('fire')).toBe(true);
+    f.shoot(UP);
+    expect(f.canUse('fire')).toBe(false);
+    expect(f.useItem('fire')).toBeNull();
+    expect(f.stock.fire).toBe(1);
+  });
+  it('fire doubles the power of exactly the coming shot; twice in a turn is a no-op', () => {
+    const f = new Field(stage([row({ 3: brick(50) })], { power: 2 }));
+    f.stock.fire = 3;
+    expect(f.useItem('fire')).toEqual([{ t: 'armed', kind: 'fire' }]);
+    expect(f.stock.fire).toBe(2);
     expect(f.fx.fire).toBe(true);
-    expect(f.armed.fire).toBe(false);
     expect(f.hitPower()).toBe(4);
+    expect(f.canUse('fire')).toBe(false);
+    expect(f.useItem('fire')).toBeNull();
+    expect(f.stock.fire).toBe(2);
+    f.runTurn(UP);
+    expect(f.grid[2]![3]?.hp).toBe(46);
+    expect(f.fx.fire).toBe(false);
+    expect(f.canUse('fire')).toBe(true);
     f.runTurn(UP);
     expect(f.grid[3]![3]?.hp).toBe(44);
-    expect(f.fx.fire).toBe(false);
-    f.runTurn(UP);
-    expect(f.grid[4]![3]?.hp).toBe(42);
+    expect(f.stock.fire).toBe(2);
   });
-  it('pierce lets next-turn balls fly through bricks, hitting each once per pass', () => {
-    const f = new Field(
-      stage([row({ 3: item('pierce') }), row({ 3: brick(50) }), row({ 3: mob('shield', 50) })]),
-    );
-    f.runTurn(UP);
-    expect(f.grid[3]![3]?.hp).toBe(49);
+  it('pierce lets the coming shot fly through bricks, hitting each once per pass', () => {
+    const f = new Field(stage([row({ 3: brick(50) }), row({ 3: mob('shield', 50) })]));
+    f.stock.pierce = 1;
+    expect(f.useItem('pierce')).toEqual([{ t: 'armed', kind: 'pierce' }]);
     expect(f.fx.pierce).toBe(true);
     // 穿透回合：上去穿一次、撞到天花板折回来再穿一次；盾也挡不住
     const ev = f.runTurn(UP);
-    expect(f.grid[4]![3]?.hp).toBe(47);
     expect(f.grid[3]![3]?.hp).toBe(48);
+    expect(f.grid[2]![3]?.hp).toBe(48);
     expect(of(ev, 'block')).toHaveLength(0);
     expect(f.launchX).toBeCloseTo(3.5, 5);
     expect(f.fx.pierce).toBe(false);
+    expect(f.stock.pierce).toBe(0);
+    expect(f.useItem('pierce')).toBeNull();
+  });
+  it('fire and pierce can be used together in the same turn', () => {
+    const f = new Field(stage([row({ 3: brick(50) })], { power: 2 }));
+    f.stock.fire = 1;
+    f.stock.pierce = 1;
+    expect(f.useItem('fire')).not.toBeNull();
+    expect(f.useItem('pierce')).not.toBeNull();
+    expect(f.fx).toEqual({ fire: true, pierce: true, freeze: false });
+    f.runTurn(UP);
+    expect(f.grid[2]![3]?.hp).toBe(50 - 2 * 4);
   });
   it('piercing balls still bounce off steel', () => {
-    const f = new Field(
-      stage([row({ 3: item('pierce') }), row({ 3: item('steel') }), row({ 3: brick(50) })]),
-    );
+    const f = new Field(stage([row({ 3: item('steel') }), row({ 3: brick(50) })]));
+    f.stock.pierce = 1;
+    f.useItem('pierce');
     f.runTurn(UP);
-    f.runTurn(UP);
-    expect(f.grid[3]![3]?.hp).toBe(50);
+    expect(f.grid[3]![3]?.kind).toBe('steel');
+    expect(f.grid[2]![3]?.hp).toBe(50);
   });
-  it('freeze stops the wall, the mobs and the alarms at the end of this turn', () => {
+  it('freeze stops the wall, the mobs and the alarms at the end of the coming turn', () => {
     const f = new Field(
-      stage([
-        row({ 3: item('freeze') }),
-        row({ 0: mob('walker', 9, { dir: 1 }), 3: brick(50), 6: item('alarm', 9) }),
-      ]),
+      stage([row({ 0: mob('walker', 9, { dir: 1 }), 3: brick(50), 6: item('alarm', 9) })]),
     );
+    f.stock.freeze = 1;
+    expect(f.useItem('freeze')).toEqual([{ t: 'armed', kind: 'freeze' }]);
+    expect(f.useItem('freeze')).toBeNull();
     const ev = f.runTurn(UP);
-    expect(of(ev, 'pickup').map((e) => e.kind)).toEqual(['freeze']);
     expect(of(ev, 'frozen')).toHaveLength(1);
     expect(of(ev, 'shift')).toHaveLength(0);
     expect(f.grid[1]![3]?.hp).toBe(49);
@@ -315,18 +367,74 @@ describe('pickups', () => {
     expect(f.grid[2]![3]?.hp).toBe(48);
     expect(f.grid[2]![1]?.mob).toBe('walker');
   });
-  it('blast damages the 3×3 around it by power × balls × 0.5, at once', () => {
+  it('blast damages the 3×3 around the chosen cell by power × balls × 0.5, at once', () => {
     const f = new Field(
-      stage([row({ 3: item('blast') }), row({ 2: brick(50), 3: brick(50), 4: brick(50) })], {
-        balls: 4,
-        power: 2,
-      }),
+      stage(
+        [
+          row({ 2: brick(50), 3: brick(50), 4: brick(50), 6: brick(50) }),
+          row({ 3: mob('walker', 3, { drop: 'plus' }) }),
+        ],
+        { balls: 4, power: 2 },
+      ),
     );
-    const ev = f.runTurn(UP);
-    expect(of(ev, 'blast')).toHaveLength(1);
+    f.stock.blast = 2;
+    expect(f.useItem('blast')).toBeNull();
+    expect(f.useItem('blast', ROWS - 1, 3)).toBeNull();
+    expect(f.useItem('blast', 2, COLS)).toBeNull();
+    expect(f.stock.blast).toBe(2);
+    const ev = f.useItem('blast', 2, 3)!;
+    expect(ev[0]).toEqual({ t: 'blast', r: 2, c: 3 });
+    expect(f.stock.blast).toBe(1);
+    expect(f.state).toBe('aim');
+    expect(f.turn).toBe(0);
     expect(f.grid[2]![2]?.hp).toBe(46);
+    expect(f.grid[2]![3]?.hp).toBe(46);
     expect(f.grid[2]![4]?.hp).toBe(46);
-    expect(f.grid[2]![3]?.hp).toBe(46 - 4 * 2);
+    expect(f.grid[2]![6]?.hp).toBe(50);
+    expect(of(ev, 'hit')).toHaveLength(3);
+    expect(of(ev, 'break').map((e) => e.mob)).toEqual(['walker']);
+    expect(of(ev, 'drop').map((e) => e.kind)).toEqual(['plus']);
+    expect(f.grid[1]![3]?.kind).toBe('plus');
+    expect(of(ev, 'turnEnd')).toHaveLength(0);
+    // 同一回合可以再炸一次（冷却归 UI 管）
+    expect(f.useItem('blast', 2, 3)).not.toBeNull();
+    expect(f.grid[2]![3]?.hp).toBe(42);
+  });
+  it('a blast that clears a finished stage wins it on the spot', () => {
+    const f = new Field(stage([row({ 3: brick(2) })], { balls: 4, power: 1 }));
+    f.stock.blast = 1;
+    const ev = f.useItem('blast', 1, 2)!;
+    expect(ev.map((e) => e.t)).toEqual(['blast', 'break', 'turnEnd', 'won']);
+    expect(f.state).toBe('won');
+    expect(f.turn).toBe(0);
+    expect(f.useItem('blast', 1, 2)).toBeNull();
+  });
+  it('a blast counts a boss once and can kill it', () => {
+    const f = new Field(bossStage('lattu', 10, { balls: 4, power: 2 }));
+    f.stock.blast = 3;
+    const B = f.boss!;
+    const ev = f.useItem('blast', B.r + 1, B.c)!;
+    expect(of(ev, 'bossHit')).toHaveLength(1);
+    expect(B.hp).toBe(6);
+    f.useItem('blast', B.r + 2, B.c + 2);
+    expect(B.hp).toBe(2);
+    const end = f.useItem('blast', B.r, B.c)!;
+    expect(end.slice(-3).map((e) => e.t)).toEqual(['bossDie', 'turnEnd', 'won']);
+    expect(f.state).toBe('won');
+    expect(f.turn).toBe(0);
+  });
+  it('clone copies the stock and the pending effects', () => {
+    const f = new Field(stage([row({ 3: brick(50) })]));
+    f.stock.fire = 2;
+    f.stock.blast = 1;
+    f.useItem('fire');
+    const c = f.clone();
+    expect(c.stock).toEqual(f.stock);
+    expect(c.fx.fire).toBe(true);
+    c.useItem('blast', 1, 3);
+    c.stock.fire = 0;
+    expect(f.stock).toEqual({ fire: 1, pierce: 0, freeze: 0, blast: 1 });
+    expect(f.grid[1]![3]?.hp).toBe(50);
   });
   it('a mob with a drop leaves that pickup in its cell, and it can be collected', () => {
     const f = new Field(

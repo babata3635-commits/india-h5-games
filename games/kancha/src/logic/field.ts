@@ -10,6 +10,8 @@
  * 格子里的东西分两类：
  *  - 实心（挡弹珠）：brick 普通砖、bomb 炸药砖、steel 钢砖（打不坏）、alarm 闹钟砖、mob 小怪、boss Boss 占的格子；
  *  - 不挡弹珠：道具 plus/rowz/colz/cross/fire/pierce/freeze/blast，陷阱 well（吞弹珠的井）。
+ * fire / pierce / freeze / blast 捡到不会马上生效，而是存进 stock（可以攒），玩家瞄准时用 useItem 自己放；
+ * 冷却时间由 UI 管，逻辑层只保证同一种效果一回合不叠两次。
  * 回合结束的顺序：结算道具 →（没被冻住的话）闹钟走字 → 墙下压 1 行（闹钟响了就 2 行）→ 小怪行动 → Boss 行动。
  */
 
@@ -51,13 +53,13 @@ export type Kind =
   | 'cross'
   /** +1 弹珠。 */
   | 'plus'
-  /** 火焰：下一回合弹珠威力 ×2。 */
+  /** 火焰（存起来用）：用了之后这一发弹珠威力 ×2。 */
   | 'fire'
-  /** 穿透：下一回合弹珠穿过砖不反弹，每穿过一块砖打它一次。 */
+  /** 穿透（存起来用）：用了之后这一发弹珠穿过砖不反弹，每穿过一块砖打它一次。 */
   | 'pierce'
-  /** 冰冻：这回合结束时墙不下压，小怪和 Boss 也不动。 */
+  /** 冰冻（存起来用）：用了之后这一发打完，墙不下压，小怪和 Boss 也不动。 */
   | 'freeze'
-  /** 爆破：捡到立刻对周围 3×3 造成 威力 × 弹珠数 × 0.5 的伤害。 */
+  /** 爆破（存起来用）：对指定格子为中心的 3×3 立刻造成 威力 × 弹珠数 × 0.5 的伤害。 */
   | 'blast'
   /** 井（陷阱）：弹珠掉进去就被吞掉（这回合作废，不算落地）；hp = 还能吞几颗，吞满就合上。 */
   | 'well';
@@ -200,6 +202,13 @@ export interface Fx {
   freeze: boolean;
 }
 
+/** 捡到先存着、玩家自己决定什么时候用的道具。 */
+export type ItemKind = 'fire' | 'pierce' | 'freeze' | 'blast';
+export const ITEM_KINDS: readonly ItemKind[] = ['fire', 'pierce', 'freeze', 'blast'];
+export type Stock = Record<ItemKind, number>;
+/** 爆破的伤害 = 威力 × 弹珠数 × BLAST_K。 */
+export const BLAST_K = 0.5;
+
 export type Ev =
   | { t: 'hit'; r: number; c: number; hp: number }
   | { t: 'break'; r: number; c: number; kind: Kind; mob?: MobType; id?: number }
@@ -212,10 +221,11 @@ export type Ev =
   | { t: 'lost' }
   /** 这一下没掉血：打在盾怪底面 / 钢砖上。 */
   | { t: 'block'; r: number; c: number; kind: Kind }
-  /** 捡到一次性道具（fire / pierce / freeze / blast）。+1 仍然发 'plus'，闪电发 'zap'。 */
+  /** 捡到一个存着用的道具（fire / pierce / freeze / blast），stock 已经 +1。+1 仍然发 'plus'，闪电发 'zap'。 */
   | { t: 'pickup'; r: number; c: number; kind: Kind }
-  /** 效果挂上了：fire / pierce 下一回合生效，freeze 这回合结束时生效。 */
+  /** useItem 用掉了一个 fire / pierce / freeze：效果挂在马上要打的这一发上（只从 useItem 返回，step 不会发）。 */
   | { t: 'armed'; kind: 'fire' | 'pierce' | 'freeze' }
+  /** useItem('blast', r, c)：以 (r,c) 为中心的 3×3 炸了（只从 useItem 返回）。 */
   | { t: 'blast'; r: number; c: number }
   /** 小怪死后在原地掉了个道具。 */
   | { t: 'drop'; r: number; c: number; kind: Kind }
@@ -307,10 +317,10 @@ export class Field {
   /** 还没压下来的行（stage 模式）。 */
   queue: Cell[][] = [];
   boss: Boss | null = null;
-  /** 正在飞的这一回合生效的效果。 */
+  /** 这一发（瞄准中 = 马上要打的这一发）生效的效果，useItem 挂上，回合结束清掉。 */
   fx: Fx = { fire: false, pierce: false, freeze: false };
-  /** 已经捡到、下一回合生效的效果。 */
-  armed: Fx = { fire: false, pierce: false, freeze: false };
+  /** 攒着的道具：捡到 +1，useItem 用掉 -1。每关从 0 开始。 */
+  stock: Stock = { fire: 0, pierce: 0, freeze: 0, blast: 0 };
   private nextId = 1;
   private toEmit = 0;
   private emitWait = 0;
@@ -511,12 +521,12 @@ export class Field {
     }
   }
 
-  /** 周围 8 格各吃一次伤害；Boss 占好几格也只算一次。 */
-  private area(r: number, c: number, amount: number, ev: Ev[]) {
+  /** 周围 8 格（centre = true 时连中间一共 9 格）各吃一次伤害；Boss 占好几格也只算一次。 */
+  private area(r: number, c: number, amount: number, ev: Ev[], centre = false) {
     let bossDone = false;
     for (let dr = -1; dr <= 1; dr++)
       for (let dc = -1; dc <= 1; dc++) {
-        if (!dr && !dc) continue;
+        if (!dr && !dc && !centre) continue;
         const rr = r + dr;
         const cc = c + dc;
         if (rr < 0 || rr >= ROWS || cc < 0 || cc >= COLS) continue;
@@ -661,17 +671,11 @@ export class Field {
       case 'fire':
       case 'pierce':
       case 'freeze':
-        this.grid[r]![c] = null;
-        ev.push({ t: 'pickup', r, c, kind: b.kind });
-        if (b.kind === 'freeze') this.fx.freeze = true;
-        else this.armed[b.kind] = true;
-        ev.push({ t: 'armed', kind: b.kind });
-        return;
       case 'blast':
+        // 先存着，玩家自己挑时候用（useItem）
         this.grid[r]![c] = null;
-        ev.push({ t: 'pickup', r, c, kind: 'blast' });
-        ev.push({ t: 'blast', r, c });
-        this.area(r, c, this.hitPower() * this.ballCount * 0.5, ev);
+        this.stock[b.kind]++;
+        ev.push({ t: 'pickup', r, c, kind: b.kind });
         return;
       default:
         break;
@@ -781,8 +785,7 @@ export class Field {
     if (this.landed) this.launchX = this.nextX;
     for (const row of this.grid) for (let c = 0; c < COLS; c++) if (row[c]?.touched) row[c] = null;
     const frozen = this.fx.freeze;
-    this.fx = { fire: this.armed.fire, pierce: this.armed.pierce, freeze: false };
-    this.armed = { fire: false, pierce: false, freeze: false };
+    this.fx = { fire: false, pierce: false, freeze: false };
 
     if (this.stage && !this.boss && this.queue.length === 0 && this.solidCount() === 0) {
       this.state = 'won';
@@ -1166,7 +1169,7 @@ export class Field {
   }
 
   /** Boss 死了：场上剩下的全碎，立刻过关。 */
-  private bossDie(ev: Ev[]) {
+  private bossDie(ev: Ev[], shot = true) {
     const B = this.boss!;
     this.bossDown = false;
     const cells: [number, number][] = [];
@@ -1180,7 +1183,7 @@ export class Field {
     this.queue = [];
     this.balls = [];
     this.toEmit = 0;
-    this.turn++;
+    if (shot) this.turn++;
     this.ballCount += this.gained;
     this.gained = 0;
     this.fx = { fire: false, pierce: false, freeze: false };
@@ -1191,6 +1194,50 @@ export class Field {
   }
 
   // ───────────────────────── 道具、结算
+
+  /** 现在能不能用这个道具：瞄准中、手里有、这一发还没挂过同一种效果。 */
+  canUse(kind: ItemKind): boolean {
+    if (this.state !== 'aim' || !(this.stock[kind] > 0)) return false;
+    return kind === 'blast' || !this.fx[kind];
+  }
+
+  /** 爆破一下打多少血（跟着 hitPower 走：先用了火焰的话也翻倍）。 */
+  blastPower() {
+    return this.hitPower() * this.ballCount * BLAST_K;
+  }
+
+  /**
+   * 用掉一个攒着的道具（只能在瞄准时）。用不了（不在瞄准、没存货、这一发已经挂过同一种、
+   * 爆破没给格子或格子出界）返回 null，什么都不变。
+   *  - fire：马上要打的这一发威力 ×2；pierce：这一发穿透；freeze：这一发打完墙和怪都不动。
+   *    返回 [{ t: 'armed', kind }]，效果记在 fx 上，回合结束清掉。fire 和 pierce 可以同一发一起用。
+   *  - blast：立刻对 (r,c) 为中心的 3×3 各造成 blastPower() 的伤害（Boss 只算一次），
+   *    返回 blast + hit/break/drop/split/boom/bossHit/bossPhase… 不算一回合（turn 不加）。
+   *    如果这一炸直接过关（普通关清空且队列空 / Boss 死了），state 变 'won'，事件以 turnEnd、won 结尾。
+   * 冷却时间逻辑层不管，UI 自己计时。
+   */
+  useItem(kind: ItemKind, r?: number, c?: number): Ev[] | null {
+    if (!this.canUse(kind)) return null;
+    if (kind !== 'blast') {
+      this.stock[kind]--;
+      this.fx[kind] = true;
+      return [{ t: 'armed', kind }];
+    }
+    if (r === undefined || c === undefined) return null;
+    if (!Number.isInteger(r) || !Number.isInteger(c)) return null;
+    if (r < 0 || r >= ROWS - 1 || c < 0 || c >= COLS) return null;
+    this.stock.blast--;
+    const ev: Ev[] = [{ t: 'blast', r, c }];
+    this.area(r, c, this.blastPower(), ev, true);
+    this.killed = false;
+    this.idle = 0;
+    if (this.bossDown) this.bossDie(ev, false);
+    else if (this.stage && !this.boss && this.queue.length === 0 && this.solidCount() === 0) {
+      this.state = 'won';
+      ev.push({ t: 'turnEnd' }, { t: 'won' });
+    }
+    return ev;
+  }
 
   /** 复活：清掉最下面 REVIVE_ROWS 行的砖，接着打。Boss 不会被清掉。 */
   revive(): [number, number][] {
@@ -1280,7 +1327,7 @@ export class Field {
       queue: this.queue.slice(),
       boss: this.boss ? { ...this.boss } : null,
       fx: { ...this.fx },
-      armed: { ...this.armed },
+      stock: { ...this.stock },
     });
     return c;
   }

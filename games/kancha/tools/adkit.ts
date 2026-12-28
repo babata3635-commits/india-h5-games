@@ -8,7 +8,7 @@
  */
 import { makeRng } from '../../_kit/src/td';
 import { runAdkit, sample } from '../../_kit/tools/adkit';
-import { botAngle } from '../src/logic/bot';
+import { botTurn, newCooldowns } from '../src/logic/bot';
 import { COLS, Field, ROWS, isTarget } from '../src/logic/field';
 import { MAX_STAGE, makeStage, tune } from '../src/logic/stage';
 
@@ -37,6 +37,7 @@ runAdkit<{ angles: number; shake: number }>({
     const raw = makeRng(n * 131 + attempt).next;
     const noise = () => 0.5 + (raw() - 0.5) * skill.shake;
     const used = [0, 0];
+    const cd = newCooldowns();
     for (let guard = 0; guard < 400; guard++) {
       if (f.state === 'aim') {
         if (f.turn >= 80) break;
@@ -44,7 +45,7 @@ runAdkit<{ angles: number; shake: number }>({
           used[0]!++;
           f.addBalls(JAR_BALLS);
         }
-        f.runTurn(botAngle(f, noise, skill.angles));
+        botTurn(f, noise, cd, skill.angles);
       } else if (f.state === 'lost' && used[1]! < revives) {
         used[1]!++;
         f.revive();

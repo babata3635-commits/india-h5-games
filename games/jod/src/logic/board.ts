@@ -8,7 +8,10 @@
  *   MOB 不会跟着滑的小怪（具体是谁看 mobs 列表）；ANT 蚂蚁（跟着棋盘滑，但不合成）；
  *   BOSS Boss 占的格子（2×2 或 3×3）；
  *   CHILLI 辣椒（能滑、不能合成，倒数到 0 爆炸，旁边发生合成就拆掉）；
- *   CLOCK / STAR / BOMB 小怪掉的道具（能滑，彼此不合成，甜点和它并到一起就生效）。
+ *   CLOCK / STAR / BOMB 旧版“掉在棋盘上的道具”格子（代码还认，但已经不会再长出来）。
+ * 道具现在攒在 stock 里：小怪被打跑时掉的闹钟 / 星星 / 炸弹直接进库存，
+ *   玩家想用的时候调 useClock / useStar / useBomb（不花步数，小怪和 Boss 不行动）。
+ *   冷却时间（秒）由界面管，逻辑层不管。
  * 地板（floor，和 cells 一样长）：0 普通；HONEY 蜂蜜（滑进来的东西停在这格）；
  *   PIT..PIT+2 坑（滑完停在这格的甜点掉一级；还能用 1..3 次，用完变回普通地板）。
  * 粘住（held，和 cells 一样长，按位）：HELD_WEB 被蜘蛛网缠住，HELD_GLUE 挨着壁虎被粘住。
@@ -247,9 +250,12 @@ export interface MoveResult extends SlideResult {
   spawn: { at: number; tier: number } | null;
   /** 小怪挨打。at 是挨打时它在的格子，hp 是打完剩的血。 */
   mobHits: { id: number; at: number; dmg: number; hp: number }[];
-  /** 小怪被打跑。drop 是它留下的道具格子值（CLOCK / STAR / BOMB），没掉是 0。 */
+  /**
+   * 小怪被打跑。drop 是它掉的道具的代号（CLOCK / STAR / BOMB），没掉是 0。
+   * 道具不留在棋盘上（那格变空），直接进 g.stock；at 是它掉出来的格子，界面从那里飞到道具栏。
+   */
   mobDeaths: { id: number; type: MobType; at: number; drop: number }[];
-  /** 掉出来的道具（和 mobDeaths 里 drop 非 0 的一一对应）。 */
+  /** 这步进了库存的道具（和 mobDeaths 里 drop 非 0 的一一对应、顺序相同）；at 是小怪死的格子。 */
   drops: { at: number; kind: PickupKind }[];
   /** 小怪自己挪了地方（苍蝇飞、老鼠窜、乌鸦飞）。蚂蚁跟着滑的在 slides 里。 */
   mobMoves: { id: number; type: MobType; from: number; to: number }[];
@@ -281,6 +287,25 @@ export interface MoveResult extends SlideResult {
 }
 
 export type State = 'play' | 'won' | 'stuck' | 'out';
+
+/** useClock() 的结果。 */
+export interface ClockResult {
+  kind: 'clock';
+  /** 加了几步。 */
+  movesAdded: number;
+}
+/**
+ * useStar() / useBomb() 的结果：和 MoveResult 同一套字段（moved 恒为 true；
+ * slides / spawn / mobActs / mobMoves / mobSpawns / bossAct / chilliTicks / chilliBooms 恒为空），
+ * 另外带上用的是什么、用在哪一格。
+ */
+export interface UseResult extends MoveResult {
+  kind: 'star' | 'bomb';
+  /** 用在哪一格（星星：升级的那块；炸弹：3×3 的中心）。 */
+  at: number;
+  /** 星星：那块甜点升完之后的级数；炸弹：0。 */
+  tier: number;
+}
 
 /** 合成出 tier 级甜点的得分。 */
 export function mergeScore(tier: number) {
@@ -533,6 +558,8 @@ export class Jod {
   chillis: Chilli[] = [];
   /** 还没进场的增援。 */
   queue: { type: MobType; hp?: number }[] = [];
+  /** 攒着没用的道具。小怪掉的直接进这里，用 useClock / useStar / useBomb 花掉。 */
+  stock: Record<PickupKind, number> = { clock: 0, star: 0, bomb: 0 };
   /** 已经打跑几只小怪。 */
   kills = 0;
   movesLeft: number;
@@ -751,7 +778,7 @@ export class Jod {
     return v - 1;
   }
 
-  /** 收走血量归零的小怪：掉道具、记数、安排增援。 */
+  /** 收走血量归零的小怪：掉的道具进库存、记数、安排增援。 */
   private reap(r: MoveResult) {
     for (let i = 0; i < this.mobs.length; i++) {
       const m = this.mobs[i]!;
@@ -762,9 +789,10 @@ export class Jod {
       if (table.kinds.length && this.rng.next() < table.rate) {
         const kind = table.kinds[this.rng.weighted(table.weights)]!;
         drop = PICKUP_CODE[kind];
+        this.stock[kind]++;
         r.drops.push({ at: m.at, kind });
       }
-      this.cells[m.at] = drop;
+      this.cells[m.at] = EMPTY;
       this.kills++;
       this.score += 40 * m.max;
       if (this.queue.length > this.owed) this.owed++;
@@ -998,7 +1026,6 @@ export class Jod {
     const s = slide(this.cells, this.size, dir, this.env());
     if (!s.moved) return emptyMove();
     const r: MoveResult = { ...emptyMove(), ...s };
-    const nb = neighbours(this.size);
     this.movesUsed++;
     this.movesLeft--;
     this.score += r.gained;
@@ -1011,17 +1038,7 @@ export class Jod {
     }
     // 并进被网缠住的格子：网破（不管并的是甜点还是道具）
     for (const sl of r.slides) if (sl.merged) this.clearWeb(sl.to, r);
-    for (const m of r.merges) {
-      this.made[m.tier] = (this.made[m.tier] ?? 0) + 1;
-      this.best = Math.max(this.best, m.tier);
-      for (const k of nb[m.at]!) {
-        const v = this.cells[k]!;
-        this.clearWeb(k, r);
-        if (v === MOB || v === ANT) this.hurtMob(k, mobDamage(m.tier), r);
-        else if (v === BOSS) this.hurtBoss(bossDamage(m.tier), m.at, r);
-        else if (v === CHILLI) this.defuse(k, r);
-      }
-    }
+    this.applyMerges(r);
     for (const p of r.pickups) {
       if (p.kind === 'clock') {
         const add = this.stage?.drops?.clock ?? 3;
@@ -1049,8 +1066,116 @@ export class Jod {
     return r;
   }
 
-  /** 炸弹：周围 3×3。 */
-  private explode(at: number, r: MoveResult) {
+  /** 合成波及旁边：记目标进度、破网、打小怪、打 Boss、拆辣椒。（碎冰在 slide() / useStar() 里。） */
+  private applyMerges(r: MoveResult) {
+    const nb = neighbours(this.size);
+    for (const m of r.merges) {
+      this.made[m.tier] = (this.made[m.tier] ?? 0) + 1;
+      this.best = Math.max(this.best, m.tier);
+      for (const k of nb[m.at]!) {
+        const v = this.cells[k]!;
+        this.clearWeb(k, r);
+        if (v === MOB || v === ANT) this.hurtMob(k, mobDamage(m.tier), r);
+        else if (v === BOSS) this.hurtBoss(bossDamage(m.tier), m.at, r);
+        else if (v === CHILLI) this.defuse(k, r);
+      }
+    }
+  }
+
+  // ───────────────────────── 用道具（不花步数，小怪和 Boss 不行动）
+
+  /** 炸弹放在 at 会波及到的格子（3×3 里的小怪、Boss、冰、石臼、辣椒、网）；空 = 炸了也白炸。 */
+  bombTargets(at: number): number[] {
+    const n = this.size;
+    const out: number[] = [];
+    if (!Number.isInteger(at) || at < 0 || at >= n * n) return out;
+    const r0 = Math.floor(at / n);
+    const c0 = at % n;
+    for (let dr = -1; dr <= 1; dr++)
+      for (let dc = -1; dc <= 1; dc++) {
+        const rr = r0 + dr;
+        const cc = c0 + dc;
+        if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+        const k = rr * n + cc;
+        const v = this.cells[k]!;
+        if (v === MOB || v === ANT || v === BOSS || v === ICE || v === STONE || v === CHILLI)
+          out.push(k);
+        else if (this.web[k]) out.push(k);
+      }
+    return out;
+  }
+
+  /**
+   * 现在能不能用这个道具。
+   * clock：库存有、状态是 play 或 out。
+   * star：库存有、play、at 是 1..MAX_TIER-1 级的甜点（被网缠住 / 被壁虎粘住的也行）。
+   * bomb：库存有、play、at 周围 3×3（含 at）里有能炸的东西（见 bombTargets）。
+   */
+  canUse(kind: PickupKind, at?: number): boolean {
+    if (!this.stage || !(this.stock[kind] > 0)) return false;
+    if (kind === 'clock') return this.state === 'play' || this.state === 'out';
+    if (this.state !== 'play' || at === undefined) return false;
+    if (!Number.isInteger(at) || at < 0 || at >= this.cells.length) return false;
+    if (kind === 'star') {
+      const v = this.cells[at]!;
+      return v > 0 && v < MAX_TIER;
+    }
+    return this.bombTargets(at).length > 0;
+  }
+
+  /** 闹钟：加 stage.drops.clock 步；步数用完（out）时用了就接着玩。用不了返回 null。 */
+  useClock(): ClockResult | null {
+    if (!this.canUse('clock')) return null;
+    const add = this.stage?.drops?.clock ?? 3;
+    this.stock.clock--;
+    this.movesLeft += add;
+    this.settle();
+    return { kind: 'clock', movesAdded: add };
+  }
+
+  /**
+   * 星星：at 那块甜点升一级，算一次真正的合成（记进 merges / 目标进度 / 得分，
+   * 旁边的冰碎、小怪和 Boss 挨打、辣椒拆掉、网破；它自己身上的网也破）。用不了返回 null。
+   */
+  useStar(at: number): UseResult | null {
+    if (!this.canUse('star', at)) return null;
+    this.stock.star--;
+    const tier = this.cells[at]! + 1;
+    const r: UseResult = { ...emptyMove(), moved: true, kind: 'star', at, tier };
+    this.cells[at] = tier;
+    r.merges.push({ at, tier });
+    r.pickups.push({ at, kind: 'star', tier });
+    r.gained = mergeScore(tier);
+    this.score += r.gained;
+    this.clearWeb(at, r);
+    for (const k of neighbours(this.size)[at]!)
+      if (this.cells[k] === ICE) {
+        this.cells[k] = EMPTY;
+        r.iceBroken.push(k);
+      }
+    this.applyMerges(r);
+    this.reap(r);
+    this.afterChange();
+    return r;
+  }
+
+  /**
+   * 炸弹：以 at 为中心的 3×3（含 at）。小怪 −2、Boss −5（只算一次）、冰和辣椒清掉、网破、石臼炸碎；
+   * 甜点不受影响。用不了（没库存 / 3×3 里没东西可炸）返回 null。
+   */
+  useBomb(at: number): UseResult | null {
+    if (!this.canUse('bomb', at)) return null;
+    this.stock.bomb--;
+    const r: UseResult = { ...emptyMove(), moved: true, kind: 'bomb', at, tier: 0 };
+    r.pickups.push({ at, kind: 'bomb', tier: Math.max(0, this.cells[at]!) });
+    this.explode(at, r, true);
+    this.reap(r);
+    this.afterChange();
+    return r;
+  }
+
+  /** 炸弹：周围 3×3。centre：中心那格也算（道具栏里的炸弹）；旧的棋盘炸弹中心是甜点，不算。 */
+  private explode(at: number, r: MoveResult, centre = false) {
     const n = this.size;
     const r0 = Math.floor(at / n);
     const c0 = at % n;
@@ -1061,7 +1186,7 @@ export class Jod {
       for (let dc = -1; dc <= 1; dc++) {
         const rr = r0 + dr;
         const cc = c0 + dc;
-        if ((!dr && !dc) || rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+        if ((!dr && !dc && !centre) || rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
         const k = rr * n + cc;
         const v = this.cells[k]!;
         let touched = true;
@@ -1159,6 +1284,7 @@ export class Jod {
       mobs: this.mobs.map((m) => ({ ...m })),
       chillis: this.chillis.map((x) => ({ ...x })),
       queue: this.queue.slice(),
+      stock: { ...this.stock },
       boss: this.boss ? { ...this.boss } : null,
     });
     return c;

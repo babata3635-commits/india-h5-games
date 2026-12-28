@@ -1,7 +1,9 @@
 /**
  * 模拟一个“会玩但不完美”的玩家，用来调步数。
  * 每步看两手：把大块往一个角上靠、留空格、让相邻的块级数接近；
- * 知道要在小怪 / Boss 旁边合成、会去捡道具、会躲坑和拆辣椒；偶尔手滑随便走一步。
+ * 知道要在小怪 / Boss 旁边合成、会躲坑和拆辣椒；偶尔手滑随便走一步。
+ * 攒着的道具也会用：步数快没了按闹钟，星星点在小怪 / Boss 旁边的甜点上，炸弹扔在小怪 / Boss / 石臼最多的地方。
+ * 界面上道具有冷却（闹钟 6 秒、星星 12 秒、炸弹 20 秒），这里折成步数：闹钟 2 步、星星 4 步、炸弹 7 步。
  */
 import { makeRng } from '../../../_kit/src/td';
 import {
@@ -9,13 +11,17 @@ import {
   BOSS,
   CHILLI,
   DIRS,
+  ICE,
   Jod,
+  MAX_TIER,
   MOB,
+  STONE,
   bossDamage,
   mobDamage,
   neighbours,
   slide,
   type Dir,
+  type PickupKind,
   type SlideEnv,
   type SlideResult,
 } from './board';
@@ -108,11 +114,7 @@ function gainOf(r: SlideResult, after: number[], size: number, w: Weights): numb
 
 export function botMove(g: Jod, slip: () => number, slipRate = 0.06): Dir | null {
   const env: SlideEnv = g.env();
-  const goals = g.stage?.goals ?? [];
-  const w: Weights = {
-    mob: goals.some((x) => x.kind === 'mobs' && g.goalProgress(x).have < x.count) ? 14 : 3,
-    boss: 3.5,
-  };
+  const w = weightsOf(g);
   const ok: { d: Dir; v: number }[] = [];
   for (const d of DIRS) {
     const a = g.cells.slice();
@@ -134,16 +136,147 @@ export function botMove(g: Jod, slip: () => number, slipRate = 0.06): Dir | null
   return ok[0]!.d;
 }
 
+/** 道具冷却折成的步数（界面上是 6 / 12 / 20 秒）。 */
+export const BOT_COOLDOWN: Record<PickupKind, number> = { clock: 2, star: 4, bomb: 7 };
+/** 各道具还要等几步才能再用。 */
+export type Cooldowns = Record<PickupKind, number>;
+export const newCooldowns = (): Cooldowns => ({ clock: 0, star: 0, bomb: 0 });
+
+/** 这一局里小怪 / Boss 值多少（和 botMove 用的是同一套）。 */
+function weightsOf(g: Jod): Weights {
+  const goals = g.stage?.goals ?? [];
+  return {
+    mob: goals.some((x) => x.kind === 'mobs' && g.goalProgress(x).have < x.count) ? 14 : 3,
+    boss: 3.5,
+  };
+}
+
+/** 星星点在哪块甜点上最值；没有值得点的返回 -1。 */
+function bestStar(g: Jod, w: Weights): number {
+  const nb = neighbours(g.size);
+  const goals = g.stage?.goals ?? [];
+  const iceGoal = goals.some((x) => x.kind === 'ice');
+  const targets = g.mobs.length > 0 || (g.boss !== null && g.boss.hp > 0);
+  let best = -1;
+  let bestV = 0;
+  for (let i = 0; i < g.cells.length; i++) {
+    const t = g.cells[i]!;
+    if (t <= 0 || t >= MAX_TIER) continue;
+    let v = 0;
+    let pair = false;
+    for (const k of nb[i]!) {
+      const c = g.cells[k]!;
+      if (c === MOB || c === ANT) v += w.mob * mobDamage(t + 1);
+      else if (c === BOSS) v += w.boss * bossDamage(t + 1);
+      else if (c === ICE) v += iceGoal ? 10 : 2;
+      else if (c === CHILLI) v += 6;
+      else if (c === t + 1) pair = true;
+    }
+    for (const x of goals)
+      if (x.kind === 'make' && x.tier === t + 1 && g.goalProgress(x).have < x.count) v += 40;
+    // 没有小怪 / Boss 可打的关：升完能和旁边凑成一对也值得（越高级越值）
+    if (pair && (v > 0 || !targets)) v += 3 + t;
+    if (g.held[i]) v += 2;
+    if (v > bestV) {
+      bestV = v;
+      best = i;
+    }
+  }
+  // 只为凑对 / 敲普通冰的话门槛高一点，别把星星浪费在 1 级上
+  return bestV >= 6 ? best : -1;
+}
+
+/** 炸弹扔在哪格最值；没有值得炸的返回 -1。 */
+function bestBomb(g: Jod, w: Weights): number {
+  const goals = g.stage?.goals ?? [];
+  const iceGoal = goals.some((x) => x.kind === 'ice');
+  let best = -1;
+  let bestV = 0;
+  for (let i = 0; i < g.cells.length; i++) {
+    const hit = g.bombTargets(i);
+    if (!hit.length) continue;
+    let v = 0;
+    let boss = false;
+    let big = false;
+    for (const k of hit) {
+      const c = g.cells[k]!;
+      if (c === MOB || c === ANT) {
+        v += w.mob * Math.min(2, g.mobAt(k)?.hp ?? 2) + 4;
+        big = true;
+      } else if (c === BOSS) boss = true;
+      else if (c === STONE) v += 5;
+      else if (c === ICE) v += iceGoal ? 8 : 3;
+      else if (c === CHILLI) v += 5;
+      else v += 3; // 网
+    }
+    if (boss) {
+      v += w.boss * 5;
+      big = true;
+    }
+    // 没炸到小怪 / Boss 的话，至少要清掉两样东西才扔
+    if (!big && v < 10) continue;
+    if (v > bestV) {
+      bestV = v;
+      best = i;
+    }
+  }
+  return best;
+}
+
+/**
+ * 走下一步之前先看看要不要用道具（可能连用几样）。cd 是各道具还要等几步。
+ * eager：闹钟一冷却好就用（量步数时用：步数给得无限多，“快没了”永远不会发生；
+ * 结果和“留到快没步数再用”是一样的，因为 bot 怎么滑不看剩几步）。
+ */
+export function botItems(g: Jod, cd: Cooldowns, eager = false) {
+  if (!g.stage) return;
+  if (g.state === 'out') {
+    // 步数用完了：玩家会等冷却好再按闹钟，所以这里不看冷却
+    if (g.useClock()) cd.clock = BOT_COOLDOWN.clock;
+    return;
+  }
+  if (g.state !== 'play') return;
+  if (g.stock.clock > 0 && cd.clock <= 0 && (eager || g.movesLeft <= 2)) {
+    g.useClock();
+    cd.clock = BOT_COOLDOWN.clock;
+  }
+  const w = weightsOf(g);
+  if (g.stock.bomb > 0 && cd.bomb <= 0) {
+    const at = bestBomb(g, w);
+    if (at >= 0 && g.useBomb(at)) cd.bomb = BOT_COOLDOWN.bomb;
+  }
+  if (g.state === 'play' && g.stock.star > 0 && cd.star <= 0) {
+    const at = bestStar(g, w);
+    if (at >= 0 && g.useStar(at)) cd.star = BOT_COOLDOWN.star;
+  }
+}
+
+/** bot 的一整步：先用道具，再滑。返回滑的方向；没得滑（或用道具就过关了）返回 null。 */
+export function botTurn(
+  g: Jod,
+  slip: () => number,
+  cd: Cooldowns,
+  eager = false,
+  slipRate = 0.06,
+): Dir | null {
+  botItems(g, cd, eager);
+  if (g.state !== 'play') return null;
+  const d = botMove(g, slip, slipRate);
+  if (d === null) return null;
+  g.move(d);
+  for (const k of ['clock', 'star', 'bomb'] as const) if (cd[k] > 0) cd[k]--;
+  // 最后一步走完步数没了：手里有闹钟就接着玩
+  if ((g.state as string) === 'out') botItems(g, cd, eager);
+  return d;
+}
+
 export function botPlay(n: number, attempt: number, moves?: number) {
   const st = makeStage(n);
   if (moves) st.moves = moves;
   const g = new Jod(st, stageSeed(n, attempt));
   const slip = makeRng(n * 31 + attempt).next;
-  while (g.state === 'play') {
-    const d = botMove(g, slip);
-    if (d === null) break;
-    g.move(d);
-  }
+  const cd = newCooldowns();
+  while (g.state === 'play') if (botTurn(g, slip, cd) === null) break;
   return g;
 }
 
@@ -155,10 +288,9 @@ export function botNeed(n: number, attempt: number): number {
   const g = new Jod(st, stageSeed(n, attempt));
   const slip = makeRng(n * 31 + attempt).next;
   let low = BIG;
+  const cd = newCooldowns();
   while (g.state === 'play') {
-    const d = botMove(g, slip);
-    if (d === null) break;
-    g.move(d);
+    if (botTurn(g, slip, cd, true) === null) break;
     if (g.state === 'play') low = Math.min(low, g.movesLeft);
   }
   return g.state === 'won' ? BIG - low + 1 : Infinity;

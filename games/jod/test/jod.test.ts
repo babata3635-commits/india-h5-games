@@ -30,7 +30,15 @@ import {
   type Dir,
   type StageDef,
 } from '../src/logic/board';
-import { botPar, botPlay } from '../src/logic/bot';
+import {
+  BOT_COOLDOWN,
+  botItems,
+  botMove,
+  botPar,
+  botPlay,
+  botTurn,
+  newCooldowns,
+} from '../src/logic/bot';
 import { PAR, PAR_Q, PAR_TRIES } from '../src/logic/par';
 import {
   CH2_FROM,
@@ -598,7 +606,7 @@ describe('mobs', () => {
     expect(g.cells[1]).toBe(2);
     expect(r.websCleared).toEqual([1]);
   });
-  it('beaten mobs drop pickups by the stage table, and reinforcements walk in', () => {
+  it('beaten mobs drop pickups into the stock by the stage table, and reinforcements walk in', () => {
     const g = new Jod(
       stage({
         mobs: [{ type: 'chuha', at: 1, hp: 1 }],
@@ -615,7 +623,9 @@ describe('mobs', () => {
     const r = g.move(UP);
     expect(r.mobDeaths).toMatchObject([{ type: 'chuha', at: 1, drop: CLOCK }]);
     expect(r.drops).toEqual([{ at: 1, kind: 'clock' }]);
-    expect(g.cells[1]).toBe(CLOCK);
+    // 道具不留在棋盘上：直接进库存
+    expect(g.cells.includes(CLOCK)).toBe(false);
+    expect(g.stock).toEqual({ clock: 1, star: 0, bomb: 0 });
     expect(g.goalProgress({ kind: 'mobs', count: 2 })).toEqual({ have: 1, need: 2 });
     expect(r.mobSpawns).toHaveLength(1);
     expect(r.mobSpawns[0]).toMatchObject({ type: 'makkhi', hp: 2, max: 2 });
@@ -964,6 +974,268 @@ describe('boss', () => {
     const r2 = g2.move(LEFT);
     expect(r2.chilliBooms).toHaveLength(1);
     expect(r2.bossHit).toEqual({ dmg: 2, hp: 48, from: [0] });
+  });
+});
+
+describe('stockpiled items', () => {
+  it('stock starts empty, is cloned, and nothing is usable without stock', () => {
+    const g = new Jod(stage({ start: [{ at: 0, tier: 3 }], stones: [5] }), 1);
+    expect(g.stock).toEqual({ clock: 0, star: 0, bomb: 0 });
+    expect(g.canUse('clock')).toBe(false);
+    expect(g.canUse('star', 0)).toBe(false);
+    expect(g.canUse('bomb', 0)).toBe(false);
+    expect(g.useClock()).toBeNull();
+    expect(g.useStar(0)).toBeNull();
+    expect(g.useBomb(0)).toBeNull();
+    g.stock.star = 2;
+    const c = g.clone();
+    c.stock.star--;
+    expect(g.stock.star).toBe(2);
+    expect(c.stock.star).toBe(1);
+  });
+  it('drops accumulate in the stock over several kills', () => {
+    const g = new Jod(
+      stage({
+        mobs: [
+          { type: 'chuha', at: 1, hp: 1 },
+          { type: 'chuha', at: 2, hp: 1 },
+        ],
+        drops: { kinds: ['bomb'], weights: [1], rate: 1, clock: 3 },
+        start: [
+          { at: 4, tier: 1 },
+          { at: 8, tier: 1 },
+          { at: 7, tier: 1 },
+          { at: 11, tier: 1 },
+        ],
+      }),
+      1,
+    );
+    const r = g.move(UP); // 0 和 3 各合出一块，分别打到 1 和 2 上的老鼠
+    expect(r.mobDeaths.map((d) => d.drop)).toEqual([BOMB, BOMB]);
+    expect(r.drops).toEqual([
+      { at: 1, kind: 'bomb' },
+      { at: 2, kind: 'bomb' },
+    ]);
+    expect(g.stock.bomb).toBe(2);
+    expect(g.cells.includes(BOMB)).toBe(false);
+  });
+  it('useClock adds the stage clock value and resumes an out game', () => {
+    const g = new Jod(
+      stage({
+        moves: 1,
+        drops: { kinds: ['clock'], weights: [1], rate: 1, clock: 5 },
+        start: [
+          { at: 1, tier: 1 },
+          { at: 6, tier: 2 },
+        ],
+      }),
+      1,
+    );
+    g.stock.clock = 2;
+    expect(g.useClock()).toEqual({ kind: 'clock', movesAdded: 5 });
+    expect(g.movesLeft).toBe(6);
+    expect(g.stock.clock).toBe(1);
+    g.movesLeft = 1;
+    g.move(LEFT);
+    expect(g.state).toBe('out');
+    expect(g.canUse('star', 0)).toBe(false);
+    expect(g.canUse('clock')).toBe(true);
+    expect(g.useClock()).toEqual({ kind: 'clock', movesAdded: 5 });
+    expect(g.state).toBe('play');
+    expect(g.movesLeft).toBe(5);
+    expect(g.useClock()).toBeNull();
+  });
+  it('useStar lifts a sweet one tier as a real merge, without spending a move', () => {
+    const g = new Jod(
+      stage({
+        ice: [1],
+        mobs: [{ type: 'chuha', at: 4, hp: 5 }],
+        chillis: [8],
+        start: [
+          { at: 0, tier: 3 },
+          { at: 15, tier: MAX_TIER },
+        ],
+        goals: [{ kind: 'make', tier: 4, count: 2 }],
+      }),
+      1,
+    );
+    g.stock.star = 3;
+    expect(g.canUse('star', 15)).toBe(false); // 已经最高级
+    expect(g.canUse('star', 2)).toBe(false); // 空格
+    expect(g.canUse('star', 4)).toBe(false); // 小怪
+    expect(g.canUse('star', 99)).toBe(false);
+    const timer = g.mobs[0]!.timer;
+    const r = g.useStar(0)!;
+    expect(r).toMatchObject({ kind: 'star', at: 0, tier: 4, moved: true, spawn: null });
+    expect(r.merges).toEqual([{ at: 0, tier: 4 }]);
+    expect(r.pickups).toEqual([{ at: 0, kind: 'star', tier: 4 }]);
+    expect(r.iceBroken).toEqual([1]);
+    expect(r.mobHits).toMatchObject([{ at: 4, dmg: 2, hp: 3 }]);
+    expect(r.slides).toEqual([]);
+    expect(r.mobActs).toEqual([]);
+    expect(g.cells[0]).toBe(4);
+    expect(g.cells[1]).toBe(0);
+    expect(g.made[4]).toBe(1);
+    expect(g.score).toBe(r.gained);
+    expect(g.movesLeft).toBe(20);
+    expect(g.movesUsed).toBe(0);
+    expect(g.mobs[0]!.timer).toBe(timer); // 小怪没行动
+    expect(g.chillis[0]!.timer).toBe(6); // 辣椒没倒数
+    expect(g.stock.star).toBe(2);
+    expect(g.cells.filter((v) => v > 0)).toHaveLength(2); // 没长新的
+  });
+  it('useStar next to a mob kills it, defuses chillies, breaks webs and can win the stage', () => {
+    const g = new Jod(
+      stage({
+        mobs: [{ type: 'chuha', at: 1, hp: 1 }],
+        chillis: [4],
+        drops: { kinds: ['clock'], weights: [1], rate: 1, clock: 3 },
+        start: [{ at: 0, tier: 2 }],
+        goals: [{ kind: 'mobs', count: 1 }],
+      }),
+      1,
+    );
+    g.web[0] = 1;
+    g.stock.star = 1;
+    const r = g.useStar(0)!;
+    expect(r.websCleared).toEqual([0]);
+    expect(r.chilliDefused).toHaveLength(1);
+    expect(r.mobDeaths).toMatchObject([{ type: 'chuha', at: 1, drop: CLOCK }]);
+    expect(r.drops).toEqual([{ at: 1, kind: 'clock' }]);
+    expect(g.stock).toEqual({ clock: 1, star: 0, bomb: 0 });
+    expect(g.cells[1]).toBe(0);
+    expect(g.state).toBe('won');
+    expect(g.canUse('clock')).toBe(false); // 已经过关
+  });
+  it('useStar hits the boss for the new tier and works on glued sweets', () => {
+    const g = new Jod(bossStage({ hp: 5 }, { start: [{ at: 0, tier: 4 }] }), 1);
+    g.stock.star = 1;
+    const step = g.boss!.timer;
+    const r = g.useStar(0)!;
+    expect(r.bossHit).toEqual({ dmg: 5, hp: 0, from: [0] });
+    expect(r.bossDead).toBe(true);
+    expect(r.bossAct).toBeNull();
+    expect(g.boss!.timer).toBe(step);
+    expect(g.state).toBe('won');
+    const g2 = new Jod(
+      stage({ mobs: [{ type: 'chipkali', at: 1, hp: 9 }], start: [{ at: 0, tier: 2 }] }),
+      1,
+    );
+    g2.stock.star = 1;
+    expect(g2.held[0]).toBeTruthy();
+    expect(g2.useStar(0)).not.toBeNull();
+    expect(g2.cells[0]).toBe(3);
+  });
+  it('useBomb blasts the 3×3 around the chosen cell (centre included) and spares sweets', () => {
+    const g = new Jod(
+      stage({
+        stones: [0],
+        ice: [8],
+        mobs: [
+          { type: 'chuha', at: 9, hp: 3 },
+          { type: 'chuha', at: 5, hp: 2 },
+        ],
+        chillis: [1],
+        drops: { kinds: ['star'], weights: [1], rate: 1, clock: 3 },
+        start: [
+          { at: 4, tier: 3 },
+          { at: 6, tier: 2 },
+          { at: 15, tier: 1 },
+        ],
+        goals: [{ kind: 'make', tier: 9, count: 1 }, { kind: 'ice' }],
+      }),
+      1,
+    );
+    g.web[6] = 1;
+    expect(g.canUse('bomb', 5)).toBe(false);
+    g.stock.bomb = 2;
+    expect(g.bombTargets(15)).toEqual([]);
+    expect(g.canUse('bomb', 15)).toBe(false); // 3×3 里没东西可炸
+    expect(g.useBomb(15)).toBeNull();
+    expect(g.stock.bomb).toBe(2);
+    expect(
+      g
+        .bombTargets(5)
+        .slice()
+        .sort((a, b) => a - b),
+    ).toEqual([0, 1, 5, 6, 8, 9]);
+    const r = g.useBomb(5)!;
+    expect(r).toMatchObject({ kind: 'bomb', at: 5, moved: true, spawn: null });
+    expect(r.bombs).toHaveLength(1);
+    expect(r.bombs[0]!.at).toBe(5);
+    expect(r.bombs[0]!.stones).toEqual([0]);
+    expect(r.bombs[0]!.cells.slice().sort((a, b) => a - b)).toEqual([0, 1, 5, 6, 8, 9]);
+    expect(r.merges).toEqual([]);
+    expect(r.iceBroken).toEqual([8]);
+    expect(r.chilliDefused).toHaveLength(1);
+    expect(r.websCleared).toEqual([6]);
+    expect(r.mobHits).toHaveLength(2);
+    expect(r.mobDeaths).toMatchObject([{ type: 'chuha', at: 5, drop: STAR }]);
+    expect(r.drops).toEqual([{ at: 5, kind: 'star' }]);
+    expect(g.stock).toEqual({ clock: 0, star: 1, bomb: 1 });
+    expect(g.mobs).toHaveLength(1);
+    expect(g.mobs[0]!.hp).toBe(1);
+    // 甜点一块没少、级数没变
+    expect([g.cells[4], g.cells[6], g.cells[15]]).toEqual([3, 2, 1]);
+    expect(g.cells[0]).toBe(0);
+    expect(g.cells[5]).toBe(0);
+    expect(g.movesLeft).toBe(20);
+    expect(g.goalProgress({ kind: 'ice' })).toEqual({ have: 1, need: 1 });
+  });
+  it('useBomb hits the boss for 5 once, wherever it overlaps', () => {
+    const g = new Jod(bossStage({ hp: 50 }, { start: [{ at: 20, tier: 1 }] }), 1);
+    g.stock.bomb = 2;
+    const r = g.useBomb(g.boss!.cells[0]!)!;
+    expect(r.bossHit).toEqual({ dmg: 5, hp: 45, from: [g.boss!.cells[0]!] });
+    expect(r.bossAct).toBeNull();
+    g.boss!.hp = 3;
+    const r2 = g.useBomb(g.boss!.adj[0]!)!;
+    expect(r2.bossDead).toBe(true);
+    expect(g.state).toBe('won');
+  });
+  it('same stage + seed + same swipes and item uses ⇒ same game', () => {
+    const run = () => {
+      const g = new Jod(makeStage(45), stageSeed(45, 1));
+      const slip = makeRng(7).next;
+      const cd = newCooldowns();
+      const log: string[] = [];
+      for (let i = 0; i < 60 && g.state === 'play'; i++) {
+        botTurn(g, slip, cd);
+        log.push(
+          `${g.cells.join(',')}|${g.stock.clock}${g.stock.star}${g.stock.bomb}|${g.movesLeft}`,
+        );
+      }
+      return log;
+    };
+    expect(run()).toEqual(run());
+  });
+  it('the bot respects its move cooldowns and never leaves pickup tiles on real stages', () => {
+    let used = 0;
+    for (const n of [45, 58, 77, 90]) {
+      const g = new Jod(makeStage(n), stageSeed(n, 1));
+      const slip = makeRng(n).next;
+      const cd = newCooldowns();
+      const last: Record<string, number> = {};
+      for (let i = 0; i < 400 && g.state === 'play'; i++) {
+        const before = { ...g.stock };
+        botItems(g, cd);
+        for (const k of ['star', 'bomb'] as const)
+          if (g.stock[k] < before[k]) {
+            expect(g.stock[k]).toBe(before[k] - 1);
+            if (last[k] !== undefined)
+              expect(g.movesUsed - last[k]!).toBeGreaterThanOrEqual(BOT_COOLDOWN[k]);
+            last[k] = g.movesUsed;
+            used++;
+          }
+        if (g.state !== 'play') break;
+        const d = botMove(g, slip);
+        if (d === null) break;
+        g.move(d);
+        for (const k of ['clock', 'star', 'bomb'] as const) if (cd[k] > 0) cd[k]--;
+        expect(g.cells.some((v) => v === CLOCK || v === STAR || v === BOMB)).toBe(false);
+      }
+    }
+    expect(used).toBeGreaterThan(0);
   });
 });
 
