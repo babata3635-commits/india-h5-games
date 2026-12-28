@@ -27,30 +27,30 @@ const pages = {
   'qila-cover': { W: 800, H: 600, bg: bgQ, html: () => `${dark('180deg', 0, 0.8)}
     <div class="glow" style="left:470px;top:60px;width:340px;height:340px"></div>
     ${chain('qila', 'w_cannon', [1, 3, 5, 7], 40, 120, 150, 185)}
-    ${img('qila/e_boss', 610, -20, 170, shadow)}${img('qila/e_grunt', 530, 20, 90, shadow)}
+    ${img('qila/b_ret_0', 610, -20, 170, shadow)}${img('qila/e_grunt_0', 530, 20, 90, shadow)}
     <div class="title" style="top:410px;font-size:118px">QILA ${T('#FFC93C')}GUARD</span></div>` },
   'qila-banner': { W: 1600, H: 800, bg: bgQ, html: () => `${dark('90deg', 0.85, 0)}
     <div class="glow" style="left:1180px;top:120px;width:500px;height:500px"></div>
     ${chain('qila', 'w_archer', [1, 3, 5, 7], 540, 400, 240, 235)}
-    ${img('qila/e_boss', 1250, 0, 360, shadow)}${img('qila/e_runner', 1080, 90, 170, shadow)}${img('qila/e_shield', 900, 140, 170, shadow)}` },
+    ${img('qila/b_ret_0', 1250, 0, 360, shadow)}${img('qila/e_runner_0', 1080, 90, 170, shadow)}${img('qila/e_shield_0', 900, 140, 170, shadow)}` },
   'qila-poster': { W: 720, H: 1280, bg: bgQ, html: () => `${dark('180deg', 0, 0.8)}
     <div class="glow" style="left:280px;top:260px;width:520px;height:520px"></div>
-    ${img('qila/e_boss', 400, 120, 300, shadow)}${img('qila/e_grunt', 250, 210, 140, shadow)}${img('qila/e_swarm', 120, 140, 120, shadow)}
+    ${img('qila/b_ret_0', 400, 120, 300, shadow)}${img('qila/e_grunt_0', 250, 210, 140, shadow)}${img('qila/e_swarm_0', 120, 140, 120, shadow)}
     ${chain('qila', 'w_bolt', [1, 4, 7], 40, 560, 190, 215)}
     <div class="title" style="top:850px;font-size:150px">QILA<br>${T('#FFC93C')}GUARD</span></div>
     <div class="tag" style="top:1160px;font-size:34px;padding:10px 40px">SUMMON · MERGE · DEFEND</div>` },
   'bagh-cover': { W: 800, H: 600, bg: bgB, html: () => `${dark('180deg', 0, 0.8)}
     <div class="glow" style="left:-40px;top:40px;width:420px;height:420px"></div>
     ${chain('bagh', 'p_mirchi', [1, 3, 5], 40, 130, 170, 200)}
-    ${img('bagh/x_stag', 560, 40, 230, shadow)}${img('bagh/x_locust', 600, 230, 120, shadow)}
+    ${img('bagh/b_stag_0', 560, 40, 230, shadow)}${img('bagh/e_locust_0', 600, 230, 120, shadow)}
     <div class="title" style="top:410px;font-size:110px">BAGH ${T('#FFC93C')}BACHAO</span></div>` },
   'bagh-banner': { W: 1600, H: 800, bg: bgB, html: () => `${dark('90deg', 0.85, 0)}
     <div class="glow" style="left:760px;top:140px;width:520px;height:520px"></div>
     ${chain('bagh', 'p_kaddu', [1, 3, 5], 640, 330, 280, 300)}
-    ${img('bagh/x_stag', 1260, -30, 340, shadow)}${img('bagh/x_cater', 1180, 520, 220, shadow)}${img('bagh/x_moth', 1060, 20, 180, shadow)}` },
+    ${img('bagh/b_stag_0', 1260, -30, 340, shadow)}${img('bagh/e_cater_0', 1180, 520, 220, shadow)}${img('bagh/e_moth_0', 1060, 20, 180, shadow)}` },
   'bagh-poster': { W: 720, H: 1280, bg: bgB, html: () => `${dark('180deg', 0, 0.8)}
     <div class="glow" style="left:-60px;top:380px;width:600px;height:600px"></div>
-    ${img('bagh/x_stag', 360, 110, 330, shadow)}${img('bagh/x_beetle', 170, 210, 150, shadow)}${img('bagh/x_moth', 60, 110, 130, shadow)}
+    ${img('bagh/b_stag_0', 360, 110, 330, shadow)}${img('bagh/e_beetle_0', 170, 210, 150, shadow)}${img('bagh/e_moth_0', 60, 110, 130, shadow)}
     ${chain('bagh', 'p_mirchi', [1, 3, 5], 30, 560, 200, 225)}
     <div class="title" style="top:850px;font-size:146px">BAGH<br>${T('#FFC93C')}BACHAO</span></div>
     <div class="tag" style="top:1160px;font-size:34px;padding:10px 40px">GROW · MERGE · PROTECT</div>` },
