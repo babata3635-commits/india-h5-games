@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { burst } from '../../_kit/src/fx';
 import { type StageGameDef } from '../../_kit/src/stageui';
 import { ENDLESS_FROM, MAX_STAGE } from './logic/stage';
 
@@ -12,59 +13,258 @@ export const DEF: StageGameDef = {
   maxStage: MAX_STAGE,
   tagline: 'bottom',
   tint: 0x0e2a5a,
-  showcase(scene: Phaser.Scene, y: number) {
-    // 主角从下面飞上来开火，几个雾霾机器人在上面晃，被打中冒烟
+  showcase(scene: Phaser.Scene) {
+    // 投流第一屏：大 Boss 带一队小兵压过来，主角在下面开火，Boss 掉血、被打爆、再满血回来，一直循环
     const W = scene.scale.width;
-    const foes = ['e_puff', 'e_gunner', 'e_zig'];
-    foes.forEach((f, i) => {
-      const x = W / 2 + (i - 1) * 190;
-      const e = scene.add.image(x, y - 150, 'jet', f).setScale(0);
+    const H = scene.scale.height;
+    // 可用高度：标题下面到选关面板上沿（stageui 里 panelY - 115）
+    const top = 300;
+    const panelTop = H - 615;
+    const k = Phaser.Math.Clamp((panelTop - top) / 590, 0.55, 1.1);
+    const by = top + 178 * k;
+
+    // 小兵：左右各两只，错开相位晃
+    const foes: [string, number, number][] = [
+      ['e_puff', -190, 70],
+      ['e_zig', 190, 70],
+      ['e_gunner', -285, -40],
+      ['e_diver', 285, -40],
+    ];
+    foes.forEach(([f, dx, dy], i) => {
+      const x = W / 2 + dx * k;
+      const e = scene.add
+        .image(x, by + dy * k, 'jet', f)
+        .setScale(0)
+        .setDepth(2);
+      if (dx > 0 && f === 'e_diver') e.setFlipX(true);
       scene.tweens.add({
         targets: e,
-        scale: 0.9,
-        delay: 200 + i * 120,
-        duration: 380,
+        scale: 0.95 * k,
+        delay: 500 + i * 110,
+        duration: 360,
         ease: 'Back.Out',
       });
       scene.tweens.add({
         targets: e,
-        y: y - 170,
-        x: x + 14,
-        duration: 900 + i * 150,
+        y: e.y - 18 * k,
+        x: x + (dx > 0 ? -12 : 12),
+        angle: dx > 0 ? -6 : 6,
+        duration: 900 + i * 170,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.InOut',
       });
+      // 小兵也偶尔往下吐子弹
+      scene.time.addEvent({
+        delay: 1500 + i * 230,
+        startAt: i * 300,
+        loop: true,
+        callback: () => shoot(e.x, e.y + 40 * k, 0, 'eb_small'),
+      });
     });
-    const jet = scene.add.image(W / 2, y + 200, 'jet', 'jet').setScale(0.8);
-    const flame = scene.add.image(W / 2, y + 200 + 66, 'jet', 'flame_0').setScale(0.75);
-    scene.tweens.add({ targets: [jet], y: y + 10, duration: 700, ease: 'Back.Out' });
-    scene.tweens.add({ targets: [flame], y: y + 76, duration: 700, ease: 'Back.Out' });
-    scene.tweens.add({ targets: flame, scaleY: 1.2, duration: 90, yoyo: true, repeat: -1 });
+
+    // Boss：从天上砸下来，然后上下浮动、左右慢慢摆
+    const boss = scene.add
+      .image(W / 2, by - 420, 'jet', 'boss_chimney')
+      .setScale(1.35 * k)
+      .setDepth(3);
+    scene.tweens.add({
+      targets: boss,
+      y: by,
+      duration: 650,
+      ease: 'Back.Out',
+      onComplete: () => {
+        scene.cameras.main.shake(160, 0.006);
+        scene.tweens.add({
+          targets: boss,
+          y: by - 12 * k,
+          duration: 1300,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.InOut',
+        });
+        scene.tweens.add({
+          targets: boss,
+          x: W / 2 + 22 * k,
+          duration: 2100,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.InOut',
+        });
+      },
+    });
+    // 烟囱冒烟
+    scene.time.addEvent({
+      delay: 260,
+      loop: true,
+      callback: () => {
+        const s = scene.add
+          .image(boss.x + Phaser.Math.Between(-70, 70) * k, boss.y - 130 * k, 'jet', 'smoke')
+          .setScale(0.5 * k)
+          .setAlpha(0.75)
+          .setDepth(2);
+        scene.tweens.add({
+          targets: s,
+          y: s.y - 40 * k,
+          x: s.x + Phaser.Math.Between(-20, 20),
+          scale: 1.1 * k,
+          alpha: 0,
+          duration: 800,
+          onComplete: () => s.destroy(),
+        });
+      },
+    });
+
+    // 血条：被打就掉，打空了 Boss 炸一下再满血
+    const barW = 300 * k;
+    const barY = by + 182 * k; // 血条挂在 Boss 脚下，不压标题
+    const bar = scene.add.graphics().setDepth(4);
+    let hp = 1;
+    const drawBar = () => {
+      const bx = boss.x - barW / 2;
+      bar.clear();
+      bar.fillStyle(0x1a1036, 0.85).fillRoundedRect(bx - 4, barY - 4, barW + 8, 22, 11);
+      bar.fillStyle(0xff3b5c, 1).fillRoundedRect(bx, barY, Math.max(14, barW * hp), 14, 7);
+      bar
+        .fillStyle(0xffffff, 0.35)
+        .fillRoundedRect(bx + 4, barY + 2, Math.max(6, barW * hp - 8), 4, 2);
+    };
+    drawBar();
+    scene.events.on('update', drawBar);
+    scene.events.once('shutdown', () => scene.events.off('update', drawBar));
+
+    function shoot(x: number, y: number, dx: number, frame = 'eb_round') {
+      const b = scene.add
+        .image(x, y, 'jet', frame)
+        .setScale(0.9 * k)
+        .setDepth(2);
+      scene.tweens.add({
+        targets: b,
+        y: y + 300 * k,
+        x: x + dx,
+        alpha: 0,
+        duration: 1000,
+        onComplete: () => b.destroy(),
+      });
+    }
+    // Boss 每隔一会儿扇形开火
+    scene.time.addEvent({
+      delay: 1700,
+      startAt: 600,
+      loop: true,
+      callback: () => {
+        for (let i = -2; i <= 2; i++) shoot(boss.x + i * 30 * k, boss.y + 110 * k, i * 110 * k);
+      },
+    });
+
+    // 主角
+    const jy = panelTop - 105 * k;
+    const jet = scene.add
+      .image(W / 2, H + 120, 'jet', 'jet')
+      .setScale(0.85 * k)
+      .setDepth(5);
+    const flame = scene.add
+      .image(W / 2, H + 190, 'jet', 'flame_0')
+      .setScale(0.8 * k)
+      .setDepth(4);
+    scene.tweens.add({ targets: jet, y: jy, duration: 700, delay: 200, ease: 'Back.Out' });
+    scene.tweens.add({
+      targets: flame,
+      y: jy + 70 * k,
+      duration: 700,
+      delay: 200,
+      ease: 'Back.Out',
+    });
+    scene.tweens.add({ targets: flame, scaleY: 1.2 * k, duration: 90, yoyo: true, repeat: -1 });
     scene.tweens.add({
       targets: [jet, flame],
-      x: '+=40',
-      duration: 1400,
+      x: '+=70',
+      duration: 1500,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.InOut',
-      delay: 700,
+      delay: 900,
     });
+    let dying = false;
     scene.time.addEvent({
-      delay: 140,
+      delay: 130,
+      startAt: -800,
       loop: true,
       callback: () => {
-        for (const dx of [-14, 14]) {
-          const b = scene.add.image(jet.x + dx, jet.y - 50, 'jet', 'b_spark').setScale(0.8);
+        for (const dx of [-16, 16]) {
+          const b = scene.add
+            .image(jet.x + dx * k, jet.y - 60 * k, 'jet', 'b_spark')
+            .setScale(0.85 * k)
+            .setDepth(4);
           scene.tweens.add({
             targets: b,
-            y: y - 190,
-            alpha: 0.2,
-            duration: 420,
-            onComplete: () => b.destroy(),
+            y: boss.y + 80 * k,
+            x: boss.x + dx * 2 * k + (jet.x - boss.x) * 0.3,
+            duration: 300,
+            onComplete: () => {
+              b.destroy();
+              if (dying) return;
+              const m = scene.add
+                .image(b.x, b.y, 'jet', 'muzzle')
+                .setScale(0.7 * k)
+                .setDepth(4);
+              scene.tweens.add({
+                targets: m,
+                scale: 0,
+                alpha: 0,
+                duration: 160,
+                onComplete: () => m.destroy(),
+              });
+              // 挨打只泛一下红，不整只变白
+              boss.setTint(0xffb0a0);
+              scene.time.delayedCall(50, () => boss.clearTint());
+              hp -= 0.022;
+              if (hp <= 0) blowUp();
+            },
           });
         }
       },
     });
+    // 打空血：Boss 闪白炸开、震屏，再满血回来
+    function blowUp() {
+      dying = true;
+      hp = 0;
+      scene.cameras.main.shake(260, 0.012);
+      boss.setTintFill(0xffffff);
+      scene.time.delayedCall(90, () => boss.clearTint());
+      for (let i = 0; i < 6; i++)
+        scene.time.delayedCall(i * 70, () =>
+          burst(
+            scene,
+            boss.x + Phaser.Math.Between(-90, 90) * k,
+            boss.y + Phaser.Math.Between(-70, 70) * k,
+            'jet',
+            6,
+            { scale: { start: 1.2 * k, end: 0 }, lifespan: 600 },
+            6,
+            'smoke',
+          ),
+        );
+      burst(
+        scene,
+        boss.x,
+        boss.y,
+        'jet',
+        18,
+        { scale: { start: 1 * k, end: 0 }, speed: { min: 200, max: 520 } },
+        6,
+        'chip',
+      );
+      scene.tweens.add({ targets: boss, scale: 1.5 * k, duration: 120, yoyo: true });
+      scene.time.delayedCall(700, () => {
+        scene.tweens.addCounter({
+          from: 0,
+          to: 1,
+          duration: 600,
+          onUpdate: (tw) => (hp = tw.getValue() ?? 1),
+          onComplete: () => (dying = false),
+        });
+      });
+    }
   },
 };
