@@ -9,18 +9,17 @@
 import { makeRng } from '../../_kit/src/td';
 import { runAdkit, sample } from '../../_kit/tools/adkit';
 import { botAngle } from '../src/logic/bot';
-import { COLS, Field, ROWS } from '../src/logic/field';
+import { COLS, Field, ROWS, isTarget } from '../src/logic/field';
 import { MAX_STAGE, makeStage, tune } from '../src/logic/stage';
 
 const JAR_BALLS = 5;
 tune.hp = Number(process.argv[4]) || 1;
 
-/** 最下面一块砖离发射线还有几行 */
+/** 最下面一块砖 / 小怪离发射线还有几行 */
 function gap(f: Field) {
   for (let r = ROWS - 1; r >= 0; r--)
     for (let c = 0; c < COLS; c++) {
-      const b = f.grid[r]![c];
-      if (b && (b.kind === 'brick' || b.kind === 'bomb')) return ROWS - 1 - r;
+      if (isTarget(f.grid[r]![c])) return ROWS - 1 - r;
     }
   return ROWS;
 }
@@ -29,7 +28,7 @@ runAdkit<{ angles: number; shake: number }>({
   game: 'kancha',
   note: `hp ${tune.hp}`,
   stages: sample(1, MAX_STAGE, Number(process.argv[2]) || 5),
-  band: (n) => (n <= 100 ? '001-100' : n <= 300 ? '101-300' : n <= 600 ? '301-600' : '601-999'),
+  band: (n) => (n <= 25 ? '001-025' : n <= 50 ? '026-050' : n <= 75 ? '051-075' : '076-100'),
   skills: { ref: { angles: 14, shake: 1 }, novice: { angles: 6, shake: 4 } },
   kits: ['00', '10', '20', '30', '01', '11', '21', '31', '02', '32'],
   tries: Number(process.argv[3]) || 4,
