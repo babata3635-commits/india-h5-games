@@ -183,12 +183,12 @@
     "qila": {
       "name": "Qila Guard",
       "short": "Summon, merge and defend the fort gate!",
-      "store": "Monsters march down the road to your fort. Summon weapons onto the wall and drag two of the same kind together to merge them: each merge changes the weapon's look and attack and more than doubles its damage. Six weapons, seven forms each, 999 stages that keep getting tougher, a boss every 10 stages and an Endless mode for high scores. Spend the gold you win in the Workshop for permanent upgrades. Use Sun for a supply crate, a revive or to skip a stage."
+      "store": "Monsters march down the road to your fort. Summon weapons onto the wall and drag two of the same kind together to merge them: each merge changes the weapon's look and attack and more than doubles its damage. Six weapons, seven forms each, 100 stages in two chapters with 13 kinds of monsters, a boss every 10 stages, items to collect and traps to dodge, plus an Endless mode for high scores. Spend the gold you win in the Workshop for permanent upgrades. Use Sun for a supply crate, a revive or to skip a stage."
     },
     "bagh": {
       "name": "Bagh Bachao",
       "short": "Grow, merge and save the garden from pests!",
-      "store": "Beetles, locusts and snails crawl across your garden row by row. Plant chillies, mint, pumpkins and more, then merge two of the same plant to grow a stronger one with a new attack: fire chillies, whole-lane mint wind, exploding pumpkins. 999 stages, a boss beetle every 10 stages and an Endless mode for high scores. Upgrade your plants for good in the Workshop. Use Sun for a water bucket, a revive or to skip a stage."
+      "store": "Beetles, locusts and snails crawl across your garden row by row. Plant chillies, mint, pumpkins and more, then merge two of the same plant to grow a stronger one with a new attack: fire chillies, whole-lane mint wind, exploding pumpkins. 100 stages in two chapters with 13 kinds of pests, a boss every 10 stages, items to collect and traps to dodge, plus an Endless mode for high scores. Upgrade your plants for good in the Workshop. Use Sun for a water bucket, a revive or to skip a stage."
     },
     "chakka": {
       "name": "Chakka Champs",
@@ -590,7 +590,14 @@
       "heal": "Waters friends!",
       "rows": "3 rows!",
       "thorns": "Thorns!"
-    }
+    },
+    "newEnemy": "NEW!",
+    "loadingChapter": "Chapter 2 is loading...",
+    "itemCd": "Ready in {n}s",
+    "allClear": "All 100 stages cleared!",
+    "allClearBody": "You beat the final boss. Endless mode is waiting for your best run.",
+    "enraged": "Enraged {name}",
+    "chapter2": "Chapter 2"
   },
   "qila": {
     "summon": "Summon",

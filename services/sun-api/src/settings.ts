@@ -259,6 +259,21 @@ export interface RecordGame {
 }
 /** 会上报获胜用时的游戏，只有它们能按 time 排 */
 export const TIME_GAMES: readonly string[] = ['carrom', 'sadak'];
+/**
+ * 按关卡排的榜封顶（只改显示和排序，不动 game_bests 里的数据）。
+ * 闯关游戏从 999 关改成 100 关后，老玩家打到 300 关的记录会一直压在榜首；
+ * 加上这一行后，榜上最多显示到封顶值（= 全通关），同样全通关的按先达到的排。
+ * 每款等自己的 100 关上线时，在同一个 PR 里加一行，例如 `qila: 100`。docs/contracts/records.md。
+ */
+export const LEVEL_CAPS: Record<string, number> = {
+  qila: 100,
+  bagh: 100,
+  kancha: 100,
+  jod: 100,
+};
+/** 这个榜的关卡封顶值；不按关卡排或没封顶时为 undefined。 */
+export const levelCapOf = (game: RecordGame): number | undefined =>
+  game.by === 'level' ? LEVEL_CAPS[game.id] : undefined;
 export interface RecordsSettings {
   games: RecordGame[];
   /** 每个榜显示前几名 */

@@ -252,57 +252,7 @@ for wid, fn in QWEAP.items():
         body = a + plinth(L) + fn(L) + pips(62, 114, L, 10)
         save('qila', f'w_{wid}_{L}', QS, QS, body, d)
 
-# 敌人：圆滚滚的泥巴小怪（虚构，不是任何动物或神话形象）
-QE = 96
-
-
-def blob(col, extra='', w=34, h=30, cy=54, face_y=50, angry=True, look=-1):
-    return (f'<ellipse cx="48" cy="88" rx="{w * .8:.0f}" ry="6" fill="{INK}" opacity=".25"/>'
-            f'<path d="M{48 - w} {cy + h * .6:.0f} Q{48 - w} {cy - h} 48 {cy - h} Q{48 + w} {cy - h} {48 + w} {cy + h * .6:.0f} Q{48 + w} {cy + h} 48 {cy + h} Q{48 - w} {cy + h} {48 - w} {cy + h * .6:.0f}Z" fill="{col}" stroke="{INK}" stroke-width="4"/>'
-            + hi(48 - w * .45, cy - h * .45, w * .3, h * .2, .45)
-            + extra + eyes(48 + look * 4, face_y, 9, 6.5, look, angry)
-            + f'<path d="M{40 + look * 4} {face_y + 14} Q{48 + look * 4} {face_y + 9} {56 + look * 4} {face_y + 14}" stroke="{INK}" stroke-width="3" fill="none" stroke-linecap="round"/>')
-
-
-feet = lambda col: (f'<ellipse cx="36" cy="84" rx="9" ry="5" fill="{shade(col, -.35)}" stroke="{INK}" stroke-width="3"/>'
-                    f'<ellipse cx="60" cy="84" rx="9" ry="5" fill="{shade(col, -.35)}" stroke="{INK}" stroke-width="3"/>')
-save('qila', 'e_grunt', QE, QE, feet('#7ac943') + blob('#7ac943', f'<path d="M26 34 Q48 14 70 34 Z" fill="#9AA3B5" stroke="{INK}" stroke-width="4"/>'))
-save('qila', 'e_runner', QE, QE,
-     f'<path d="M14 50 L2 46 M14 58 L0 58 M14 66 L4 70" stroke="#FFC93C" stroke-width="3" stroke-linecap="round" opacity=".8"/>'
-     + feet('#FF9F1C') + blob('#FF9F1C', f'<path d="M30 30 Q48 22 66 30" stroke="#F2542D" stroke-width="7" fill="none" stroke-linecap="round"/>', w=28, h=26, cy=58, face_y=56))
-save('qila', 'e_swarm', QE, QE,
-     f'<path d="M30 48 Q8 30 12 56 Q20 50 30 58Z" fill="#b68ee8" stroke="{INK}" stroke-width="3"/>'
-     f'<path d="M66 48 Q88 30 84 56 Q76 50 66 58Z" fill="#b68ee8" stroke="{INK}" stroke-width="3"/>'
-     + f'<circle cx="48" cy="56" r="20" fill="#7B4FC9" stroke="{INK}" stroke-width="4"/>' + hi(40, 48, 6, 4, .45) + eyes(48, 54, 7, 5, -1, False))
-save('qila', 'e_brute', QE, QE,
-     feet('#8d8a83') + blob('#8d8a83', f'<path d="M24 40 L32 30 L42 36 M58 32 L68 28 L72 40" stroke="{INK}" stroke-width="3" fill="none"/>'
-                                     f'<circle cx="30" cy="66" r="4" fill="{shade("#8d8a83", -.2)}"/><circle cx="66" cy="70" r="3" fill="{shade("#8d8a83", -.2)}"/>', w=40, h=36, cy=52, face_y=50))
-save('qila', 'e_shield', QE, QE,
-     feet('#4fb7d9') + blob('#4fb7d9', '', w=30, h=30, cy=54, face_y=50)
-     + f'<path d="M8 40 Q22 34 34 40 L34 66 Q22 80 8 66Z" fill="#B07A45" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
-     f'<path d="M21 42 L21 72 M10 55 L33 55" stroke="{shade("#B07A45", -.3)}" stroke-width="3"/><circle cx="21" cy="55" r="5" fill="#9AA3B5" stroke="{INK}" stroke-width="2"/>')
-save('qila', 'e_splitter', QE, QE,
-     feet('#E84A7F') + blob('#E84A7F', f'<circle cx="34" cy="70" r="7" fill="{shade("#E84A7F", .35)}" stroke="{INK}" stroke-width="2"/>'
-                                     f'<circle cx="62" cy="72" r="6" fill="{shade("#E84A7F", .35)}" stroke="{INK}" stroke-width="2"/>'
-                                     f'<circle cx="48" cy="76" r="5" fill="{shade("#E84A7F", .35)}" stroke="{INK}" stroke-width="2"/>'))
-save('qila', 'e_healer', QE, QE,
-     feet('#1FA398') + blob('#1FA398', '', w=30, h=30)
-     + f'<path d="M80 22 L76 84" stroke="{INK}" stroke-width="6" stroke-linecap="round"/><path d="M80 22 L76 84" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/>'
-     f'<path d="M80 22 Q70 8 80 2 Q90 8 80 22Z" fill="#5BBA47" stroke="{INK}" stroke-width="3"/><circle cx="80" cy="14" r="14" fill="#9cf29c" opacity=".35"/>')
-QB = 176
-save('qila', 'e_boss', QB, QB,
-     f'<ellipse cx="88" cy="164" rx="66" ry="10" fill="{INK}" opacity=".3"/>'
-     f'<ellipse cx="58" cy="154" rx="20" ry="11" fill="#5d5a55" stroke="{INK}" stroke-width="5"/><ellipse cx="118" cy="154" rx="20" ry="11" fill="#5d5a55" stroke="{INK}" stroke-width="5"/>'
-     f'<path d="M20 120 Q16 40 88 36 Q160 40 156 120 Q156 156 88 156 Q20 156 20 120Z" fill="#8d8a83" stroke="{INK}" stroke-width="6"/>'
-     f'<path d="M40 70 L54 56 L66 66 M112 58 L126 66 L136 82 M46 126 L60 132" stroke="{INK}" stroke-width="4" fill="none" stroke-linecap="round"/>'
-     f'<path d="M20 98 Q-2 104 6 128 Q14 136 26 124Z" fill="#8d8a83" stroke="{INK}" stroke-width="5"/>'
-     f'<path d="M156 98 Q178 104 170 128 Q162 136 150 124Z" fill="#8d8a83" stroke="{INK}" stroke-width="5"/>'
-     + hi(54, 64, 18, 10, .35)
-     + f'<path d="M52 40 L58 12 L74 30 L88 6 L102 30 L118 12 L124 40Z" fill="#FFC93C" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
-     f'<circle cx="88" cy="28" r="6" fill="#E84A7F" stroke="{INK}" stroke-width="2.5"/>'
-     + eyes(88, 88, 18, 12, -1, True)
-     + f'<path d="M64 122 Q88 108 112 122" stroke="{INK}" stroke-width="5" fill="none" stroke-linecap="round"/>'
-     f'<path d="M72 118 L76 126 L80 117 M96 117 L100 126 L104 118" fill="#fff" stroke="{INK}" stroke-width="2"/>')
+# 敌人、Boss、掉落、陷阱和第二章背景都在 mobs.py（文件末尾 exec）
 
 # 弹道与特效
 save('qila', 'arrow', 48, 14,
@@ -536,69 +486,6 @@ for pid, fn in BPLANT.items():
     # 种子卡上用的图标（1 级的样子，无花盆）
     save('bagh', f'seed_{pid}', 80, 80, f'<g transform="translate(-12 -14)">{fn(1)}</g>')
 
-# 害虫（卡通化）
-BE = 92
-
-
-def legs(n, y, x0, x1, col=INK):
-    return ''.join(f'<path d="M{x0 + i * (x1 - x0) / max(1, n - 1):.0f} {y} l-4 12" stroke="{col}" stroke-width="3.5" stroke-linecap="round"/>' for i in range(n))
-
-
-save('bagh', 'x_beetle', BE, BE,
-     f'<ellipse cx="50" cy="82" rx="30" ry="6" fill="{INK}" opacity=".25"/>' + legs(3, 66, 34, 66)
-     + f'<ellipse cx="52" cy="56" rx="30" ry="22" fill="#5d3a8a" stroke="{INK}" stroke-width="4"/><path d="M52 36 L52 78" stroke="{INK}" stroke-width="3"/>'
-     + hi(40, 46, 8, 4, .4)
-     + f'<circle cx="22" cy="56" r="14" fill="#3a2560" stroke="{INK}" stroke-width="4"/>' + eyes(20, 54, 5, 4, -1, True)
-     + f'<path d="M14 44 Q6 30 12 24 M24 42 Q22 28 30 24" stroke="{INK}" stroke-width="3" fill="none" stroke-linecap="round"/>')
-save('bagh', 'x_locust', BE, BE,
-     f'<ellipse cx="50" cy="82" rx="30" ry="5" fill="{INK}" opacity=".25"/>'
-     f'<path d="M48 56 Q60 30 86 40 Q70 52 60 60Z" fill="#d8e88a" stroke="{INK}" stroke-width="3" opacity=".9"/>'
-     + f'<ellipse cx="54" cy="62" rx="30" ry="12" fill="#a3c93a" stroke="{INK}" stroke-width="4"/>'
-     + f'<path d="M64 66 L80 50 L88 74" stroke="{INK}" stroke-width="4" fill="none" stroke-linejoin="round"/>'
-     + f'<circle cx="24" cy="58" r="12" fill="#a3c93a" stroke="{INK}" stroke-width="4"/>' + eyes(22, 56, 4, 3.5, -1, True)
-     + f'<path d="M16 48 Q8 34 2 32" stroke="{INK}" stroke-width="3" fill="none"/>'
-     f'<path d="M6 76 Q2 70 10 68 M2 64 Q-2 60 6 58" stroke="#FFC93C" stroke-width="2" opacity=".6"/>')
-save('bagh', 'x_hopper', BE, BE,
-     f'<ellipse cx="50" cy="82" rx="30" ry="5" fill="{INK}" opacity=".25"/>'
-     + f'<ellipse cx="54" cy="58" rx="28" ry="14" fill="#1FA398" stroke="{INK}" stroke-width="4"/>'
-     + f'<path d="M66 56 L84 30 L90 78" stroke="{INK}" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="M66 56 L84 30 L90 78" stroke="#4fd0c0" stroke-width="3.5" fill="none" stroke-linejoin="round"/>'
-     + legs(2, 68, 40, 54) + f'<circle cx="26" cy="54" r="13" fill="#1FA398" stroke="{INK}" stroke-width="4"/>' + eyes(24, 52, 5, 4, -1, False)
-     + f'<path d="M18 42 Q14 26 24 18" stroke="{INK}" stroke-width="3" fill="none"/>')
-save('bagh', 'x_snail', BE, BE,
-     f'<ellipse cx="50" cy="82" rx="36" ry="6" fill="{INK}" opacity=".25"/>'
-     f'<path d="M8 78 Q6 60 20 58 L80 74 Q86 80 76 82 L12 82Z" fill="#c9b48a" stroke="{INK}" stroke-width="4"/>'
-     f'<circle cx="54" cy="50" r="28" fill="#b07a45" stroke="{INK}" stroke-width="4"/>'
-     f'<path d="M54 50 m0 -18 a18 18 0 1 1 -18 18 a12 12 0 1 1 12 -12 a6 6 0 1 1 -6 6" stroke="{INK}" stroke-width="3" fill="none"/>'
-     + hi(42, 34, 8, 4, .4)
-     + f'<path d="M16 60 L10 40 M24 60 L22 40" stroke="{INK}" stroke-width="3"/><circle cx="10" cy="38" r="5" fill="#fff" stroke="{INK}" stroke-width="2"/><circle cx="22" cy="38" r="5" fill="#fff" stroke="{INK}" stroke-width="2"/><circle cx="9" cy="38" r="2.2" fill="{INK}"/><circle cx="21" cy="38" r="2.2" fill="{INK}"/>')
-save('bagh', 'x_cater', BE, BE,
-     f'<ellipse cx="50" cy="82" rx="38" ry="5" fill="{INK}" opacity=".25"/>'
-     + ''.join(f'<circle cx="{78 - i * 14}" cy="{66 - (i % 2) * 6}" r="12" fill="{"#E84A7F" if i % 2 else "#ff7aa8"}" stroke="{INK}" stroke-width="3.5"/>' for i in range(4, -1, -1))
-     + f'<circle cx="18" cy="56" r="14" fill="#E84A7F" stroke="{INK}" stroke-width="4"/>' + eyes(16, 54, 5, 4, -1, True)
-     + f'<path d="M12 42 L8 32 M22 42 L24 32" stroke="{INK}" stroke-width="3" stroke-linecap="round"/>')
-save('bagh', 'x_moth', BE, BE,
-     f'<ellipse cx="50" cy="86" rx="22" ry="4" fill="{INK}" opacity=".15"/>'
-     f'<path d="M46 44 Q30 6 66 14 Q70 34 52 46Z" fill="#c8a4f0" stroke="{INK}" stroke-width="3.5"/>'
-     f'<path d="M46 50 Q26 70 54 78 Q64 64 52 50Z" fill="#b68ee8" stroke="{INK}" stroke-width="3.5"/>'
-     f'<circle cx="56" cy="26" r="6" fill="#FFC93C" stroke="{INK}" stroke-width="2"/>'
-     + f'<ellipse cx="44" cy="48" rx="22" ry="9" fill="#7B4FC9" stroke="{INK}" stroke-width="4"/>'
-     + f'<circle cx="20" cy="46" r="10" fill="#7B4FC9" stroke="{INK}" stroke-width="4"/>' + eyes(18, 45, 4, 3.2, -1, False)
-     + f'<path d="M14 38 Q6 26 14 20 M22 37 Q24 24 32 22" stroke="{INK}" stroke-width="2.5" fill="none"/>')
-save('bagh', 'x_larva', 60, 60,
-     f'<ellipse cx="30" cy="52" rx="20" ry="4" fill="{INK}" opacity=".25"/>'
-     + ''.join(f'<circle cx="{46 - i * 9}" cy="40" r="8" fill="#ff9ec0" stroke="{INK}" stroke-width="3"/>' for i in range(3, -1, -1))
-     + f'<circle cx="12" cy="38" r="9" fill="#ff7aa8" stroke="{INK}" stroke-width="3"/><circle cx="10" cy="36" r="2.4" fill="{INK}"/>')
-BB = 170
-save('bagh', 'x_stag', BB, BB,
-     f'<ellipse cx="92" cy="156" rx="64" ry="9" fill="{INK}" opacity=".3"/>'
-     + ''.join(f'<path d="M{70 + i * 26} 128 l-8 22" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>' for i in range(3))
-     + f'<ellipse cx="100" cy="96" rx="58" ry="42" fill="#2e2350" stroke="{INK}" stroke-width="6"/><path d="M100 56 L100 138" stroke="#5d4a8a" stroke-width="4"/>'
-     + hi(80, 76, 16, 8, .35)
-     + ''.join(f'<path d="M36 {96 + k * 12} Q-2 {96 + k * 30} 14 {96 + k * 56} Q20 {96 + k * 40} 30 {96 + k * 36}" stroke="{INK}" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-               f'<path d="M36 {96 + k * 12} Q-2 {96 + k * 30} 14 {96 + k * 56} Q20 {96 + k * 40} 30 {96 + k * 36}" stroke="#c9962a" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' for k in (-1, 1))
-     + f'<circle cx="46" cy="96" r="24" fill="#3a2d63" stroke="{INK}" stroke-width="5"/>'
-     + f'<path d="M30 70 L36 58 L44 68 L52 56 L58 70" fill="#FFC93C" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
-     + eyes(44, 94, 8, 6, -1, True))
 
 # 弹道
 save('bagh', 'seedshot', 26, 26, f'<circle cx="13" cy="13" r="8" fill="#F2542D" stroke="{INK}" stroke-width="3"/>' + hi(10, 10, 3, 2, .6))
@@ -650,6 +537,8 @@ save('bagh_bg', 'bg_bagh', W_, H_,
      + fence + rows + hut
      + f'<rect y="830" width="{W_}" height="450" fill="#5a9a44" opacity=".55"/>',
      '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FD1F2"/><stop offset=".2" stop-color="#bfe9f7"/></linearGradient>')
+
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mobs.py'), encoding='utf-8').read())
 
 json.dump(items, open(f'{out}/manifest.json', 'w'), indent=1)
 print(len(items), 'sprites')

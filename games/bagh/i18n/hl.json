@@ -1,0 +1,70 @@
+{
+  "bagh": {
+    "enemy": {
+      "beetle": "Beetle",
+      "locust": "Locust",
+      "hopper": "Grasshopper",
+      "snail": "Snail",
+      "cater": "Caterpillar",
+      "moth": "Moth",
+      "aphid": "Aphid",
+      "parrot": "Hungry Parrot",
+      "mole": "Mole",
+      "stink": "Stink Bug",
+      "termite": "Termite",
+      "frostbug": "Frost Bug",
+      "leafcut": "Leafcutter"
+    },
+    "foe": {
+      "beetle": "Raaste mein jo mile use chabata hai.",
+      "locust": "Chhota aur bahut tez.",
+      "hopper": "Pehle plant ke upar se kood jaata hai.",
+      "snail": "Iski slime se plants slow ho jaate hain.",
+      "cater": "Girne par 2 chhote keede nikalte hain.",
+      "moth": "Plants ke upar se ud jaata hai.",
+      "aphid": "Apni ginti badhata rehta hai. Jaldi karo!",
+      "parrot": "Row ke best plant ko chonch maarta hai. Hawa mein nariyal nahi lagta.",
+      "mole": "Aage wale plant ke neeche se nikalta hai. Aage ek extra plant lagao.",
+      "stink": "Iski gas paas ke plants ko 2s rok deti hai.",
+      "termite": "Bagal wali row mein chhote keede bhejta hai.",
+      "frostbug": "Paas ke plants slow hote hain. Mint ise slow nahi karta.",
+      "leafcut": "Iski patti 3 mirchi rokti hai. Nariyal ya haldi lagao."
+    },
+    "boss": {
+      "stag": "Stag Sardar",
+      "ghonga": "Ghonga Raja",
+      "tiddi": "Tiddi Rani",
+      "surang": "Surang Sardar",
+      "pala": "Pala Raja",
+      "deemak": "Deemak Rani"
+    },
+    "item": {
+      "bucket": "Water Bucket",
+      "khaad": "Khaad",
+      "spray": "Bug Spray",
+      "scare": "Scarecrow",
+      "rain": "Rain Cloud",
+      "thanda": "Ice Dew",
+      "dawa": "Dawa",
+      "golden": "Golden Seed"
+    },
+    "itemDo": {
+      "bucket": "Turant paani.",
+      "khaad": "Sab plants heal aur 6s tez. Plants hone chahiye.",
+      "spray": "Sabse bhari row ke sab keedon par hit. Keede hone chahiye.",
+      "scare": "Sabse bhari row ko peeche bhagata hai. Keede hone chahiye.",
+      "rain": "Paani, aur har plant ko thodi health.",
+      "thanda": "Sab keede freeze. Keede hone chahiye.",
+      "dawa": "1 heart wapas deti hai. Abhi hearts full hain.",
+      "golden": "Ek plant ka level badhata hai. Max se neeche wala plant chahiye."
+    },
+    "trap": {
+      "weed": "Jungli ghaas! Nikaalne ke liye 2 baar tap karo.",
+      "hail": "Ole! Marked row se plants hatao.",
+      "wind": "Tez hawa! Seeds badal gaye. 3s ruko.",
+      "frost": "Paala! Red mark se plants hatao.",
+      "hole": "Gaddha! Bharne ke liye 3 baar tap karo ya plant hatao."
+    },
+    "itemHint": "Naya item! Use karne ke liye uska button tap karo. Strong item ko ready hone mein zyada time lagta hai."
+  }
+}
