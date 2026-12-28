@@ -399,3 +399,135 @@ for layer, (n, rmax) in enumerate(((60, 1.8), (26, 3.2))):  # 平铺星空：近
                 st += (f'<circle cx="{x:.0f}" cy="{y + dy:.0f}" r="{r:.1f}" fill="#fff" opacity=".9"/>' if r < 2.4
                        else f'<polygon points="{star(x, y + dy, r * 2.4, r * .5, 4, 0)}" fill="#fff" opacity=".9"/>')
     save('jet_bg', f'stars_{layer}', W_, H_, st)
+
+
+# ═══════════════════════════════════════ 三架可选飞机（jet 图集）
+# 卡车彩绘机沿用 art.py 的 jet / jet_flash / flame_* / b_spark*。
+# Titli：轻快小飞机，细长机身 + 一对蝴蝶翅膀（紫青渐变 + 点点花纹），蓝色尾焰，青紫色细针子弹。
+# Garuda：看广告解锁的金色新型战机。美术线程在 art3.py 里画正式版；没有 art3.py 时用这里的占位。
+def ship_titli():
+    lw = 'M66 64 Q34 30 10 46 Q0 70 22 86 Q40 92 66 84Z'  # 左上大翅
+    lw2 = 'M66 88 Q40 96 26 116 Q30 134 50 128 Q62 118 66 100Z'  # 左下小翅
+    mir = lambda d: f'<path d="{d}" transform="translate(140 0) scale(-1 1)"/>'
+    wings = ''
+    for d, g in ((lw, 'tw1'), (lw2, 'tw2')):
+        wings += (f'<path d="{d}" fill="url(#{g})" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
+                  f'<g transform="translate(140 0) scale(-1 1)"><path d="{d}" fill="url(#{g})" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/></g>')
+    dots = ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c}" stroke="{INK}" stroke-width="1.4"/>'
+                   for x, y, r, c in [(28, 60, 6, '#FFE07A'), (44, 50, 4, '#fff'), (22, 76, 3.5, '#ff8ad8'), (44, 112, 4, '#FFE07A'),
+                                      (112, 60, 6, '#FFE07A'), (96, 50, 4, '#fff'), (118, 76, 3.5, '#ff8ad8'), (96, 112, 4, '#FFE07A')])
+    veins = (f'<path d="M64 70 Q40 56 18 58 M64 76 Q42 76 20 80 M76 70 Q100 56 122 58 M76 76 Q98 76 120 80" stroke="#fff" stroke-width="2" opacity=".45" fill="none"/>')
+    body = 'M70 8 Q82 30 82 80 Q82 126 74 146 L66 146 Q58 126 58 80 Q58 30 70 8Z'
+    s = (f'<g opacity=".25" transform="translate(0 6)"><path d="{lw}" fill="{INK}"/>{mir(lw)}</g>'
+         + wings + veins + dots
+         # 两根触须一样的机炮
+         + f'<path d="M64 26 Q54 12 50 4 M76 26 Q86 12 90 4" stroke="{INK}" stroke-width="3" fill="none"/>'
+         f'<circle cx="50" cy="5" r="4" fill="#7FD1F2" stroke="{INK}" stroke-width="2"/><circle cx="90" cy="5" r="4" fill="#7FD1F2" stroke="{INK}" stroke-width="2"/>'
+         f'<path d="M70 128 L52 150 L70 144 L88 150Z" fill="#7b5cff" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
+         f'<path d="{body}" fill="url(#tb)" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+         + ''.join(f'<path d="M60 {y} Q70 {y + 5} 80 {y}" stroke="#7b5cff" stroke-width="3" fill="none"/>' for y in (96, 108, 120))
+         + f'<ellipse cx="70" cy="58" rx="10" ry="18" fill="#bff6ff" stroke="{INK}" stroke-width="3"/>'
+         f'<circle cx="70" cy="62" r="6.5" fill="#a0603a" stroke="{INK}" stroke-width="1.8"/>'
+         f'<rect x="63" y="58" width="14" height="5" rx="2.5" fill="#ff5ec8" stroke="{INK}" stroke-width="1.4"/>'
+         + hi(65, 46, 3, 7, .7, -10) + hi(64, 30, 3, 9, .45, -8))
+    d = (grad('tw1', '#b9a4ff', '#2fc6d8') + grad('tw2', '#ff9ad8', '#7b5cff') + grad('tb', '#f4f7ff', '#9fb3e8'))
+    return s, d, (body, lw, lw2)
+
+
+def ship_garuda_ph():  # 占位：金色宽翼神鸟战机
+    wing = 'M70 58 L4 96 Q0 108 10 112 L30 106 L36 118 L50 104 L70 100 L90 104 L104 118 L110 106 L130 112 Q140 108 136 96Z'
+    body = 'M70 4 Q90 26 92 76 Q92 122 82 146 L58 146 Q48 122 48 76 Q50 26 70 4Z'
+    tail = 'M70 124 L40 152 L58 146 L70 156 L82 146 L100 152Z'
+    s = (f'<path d="{wing}" fill="{INK}" opacity=".25" transform="translate(0 6)"/>'
+         f'<path d="{wing}" fill="url(#gw)" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+         + ''.join(f'<path d="M{x} {y} L{x + dx} {y + 14}" stroke="#c23a1a" stroke-width="3" opacity=".7"/>'
+                   for x, y, dx in [(24, 98, 2), (40, 92, 2), (56, 86, 2), (116, 98, -2), (100, 92, -2), (84, 86, -2)])
+         + f'<path d="{tail}" fill="#c23a1a" stroke="{INK}" stroke-width="3.5" stroke-linejoin="round"/>'
+         f'<path d="{body}" fill="url(#gb)" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+         f'<path d="M58 30 L70 22 L82 30" stroke="#c23a1a" stroke-width="4" fill="none"/>'
+         f'<path d="M54 96 L70 106 L86 96" stroke="#c23a1a" stroke-width="4" fill="none"/>'
+         + ''.join(bolt(x, y, 2) for x, y in [(56, 84), (84, 84)])
+         + f'<ellipse cx="70" cy="60" rx="13" ry="20" fill="#ffb3a0" stroke="{INK}" stroke-width="3.5"/>'
+         + sparkle(70, 40, 7) + hi(64, 50, 4, 9, .65, -10))
+    d = grad('gw', '#ffe68a', '#e08a12') + grad('gb', '#fff3b0', '#f0a81c')
+    return s, d, (body, wing, tail)
+
+
+def flash_of(paths):
+    return ''.join(f'<path d="{p}" fill="#fff"/>' for p in paths)
+
+
+def flame(name, c1, c2, c3):
+    for i, k in enumerate((1, .8)):
+        save(P, f'{name}_{i}', 40, 80,
+             f'<path d="M20 {78 * k:.0f} Q4 30 12 4 L28 4 Q36 30 20 {78 * k:.0f}Z" fill="url(#fl{name})"/>'
+             f'<path d="M20 {54 * k:.0f} Q12 24 16 4 L24 4 Q28 24 20 {54 * k:.0f}Z" fill="#fff" opacity=".85"/>',
+             f'<linearGradient id="fl{name}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c1}"/><stop offset=".6" stop-color="{c2}"/><stop offset="1" stop-color="{c3}" stop-opacity="0"/></linearGradient>')
+
+
+def sparks(tag, c1, c2):
+    save(P, f'b_spark_{tag}', 24, 52,
+         f'<path d="M12 2 Q19 20 12 50 Q5 20 12 2Z" fill="url(#bs{tag})"/><path d="M12 6 Q14.5 20 12 40 Q9.5 20 12 6Z" fill="#fff"/>',
+         f'<linearGradient id="bs{tag}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="{c1}"/><stop offset="1" stop-color="{c2}" stop-opacity="0"/></linearGradient>')
+    save(P, f'b_spark2_{tag}', 40, 72,
+         f'<path d="M20 2 Q34 26 20 70 Q6 26 20 2Z" fill="url(#bt{tag})"/><path d="M20 8 Q26 26 20 52 Q14 26 20 8Z" fill="#fff"/>' + sparkle(20, 16, 12),
+         f'<linearGradient id="bt{tag}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="{c1}"/><stop offset="1" stop-color="{c2}" stop-opacity="0"/></linearGradient>')
+
+
+b, d, paths = ship_titli()
+save(P, 'ship_titli', 140, 160, b, d)
+save(P, 'ship_titli_flash', 140, 160, flash_of(paths) + f'<path d="{paths[1]}" fill="#fff" transform="translate(140 0) scale(-1 1)"/><path d="{paths[2]}" fill="#fff" transform="translate(140 0) scale(-1 1)"/>')
+flame('flame_titli', '#e9fbff', '#38d9ff', '#7b5cff')
+sparks('titli', '#7FE8FF', '#9a6cff')
+save(P, 'fx_titli', 24, 24, sparkle(12, 12, 10, '#bff6ff'))
+
+_art3 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art3.py')
+if os.path.exists(_art3):
+    exec(open(_art3, encoding='utf-8').read())
+else:
+    b, d, paths = ship_garuda_ph()
+    save(P, 'ship_garuda', 140, 160, b, d)
+    save(P, 'ship_garuda_flash', 140, 160, flash_of(paths))
+    flame('flame_garuda', '#fff6c8', '#FFC93C', '#F2542D')
+    sparks('garuda', '#FFD24D', '#ff6a1c')
+    save(P, 'fx_garuda', 24, 24, f'<path d="M12 2 Q20 10 12 22 Q4 10 12 2Z" fill="#FFD24D" stroke="#c27a12" stroke-width="1.5"/>')
+
+
+# ═══════════════════════════════════════ 新小怪和小陷阱
+def e_kite():  # 风筝机器人：菱形风筝 + 独眼 + 往上飘的蝴蝶结尾巴
+    tail = ''.join(f'<path d="M{50 + dx} {y} l-7 -5 l0 10Z M{50 + dx} {y} l7 -5 l0 10Z" fill="{c}" stroke="{INK}" stroke-width="1.6"/>'
+                   for dx, y, c in [(-4, 34, '#FFC93C'), (4, 22, '#E84A7F'), (-3, 10, '#5BBA47')])
+    return (f'<path d="M50 44 Q44 30 50 20 Q56 10 50 2" stroke="{INK}" stroke-width="2" fill="none"/>' + tail
+            + f'<path d="M50 40 L88 64 L50 98 L12 64Z" fill="url(#mt2)" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            f'<path d="M50 40 L50 98 M12 64 L88 64" stroke="{INK}" stroke-width="2.4" opacity=".5"/>'
+            f'<path d="M50 40 L88 64 L50 64Z" fill="#E84A7F" opacity=".75"/><path d="M50 64 L12 64 L50 98Z" fill="#FFC93C" opacity=".6"/>'
+            + eye(50, 66, 9) + hi(36, 56, 6, 3, .45))
+
+
+def s_zapper():  # 激光探头：六角机身 + 往下的红色透镜 + 两侧散热片
+    hexp = ' '.join(f'{55 + math.cos(math.radians(a)) * 34:.1f},{50 + math.sin(math.radians(a)) * 34:.1f}' for a in range(30, 390, 60))
+    return (f'<path d="M20 44 L2 30 L6 64Z M90 44 L108 30 L104 64Z" fill="#3f6f8a" stroke="{INK}" stroke-width="3" stroke-linejoin="round"/>'
+            f'<polygon points="{hexp}" fill="url(#sm)" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+            f'<rect x="43" y="78" width="24" height="16" rx="4" fill="#2a3550" stroke="{INK}" stroke-width="3"/>'
+            + glow(55, 98, 12, '#ff4e6a', .45)
+            + f'<circle cx="55" cy="96" r="7" fill="#ff8a9a" stroke="{INK}" stroke-width="2.5"/>'
+            + eye2(55, 46, 10) + hi(42, 30, 7, 4, .45))
+
+
+save(P, 'e_kite', 100, 100, e_kite(), DEFS)
+save(P2, 's_zapper', 110, 110, s_zapper(), SM)
+# 高压电线杆：中间那根横担对准电线；黄色闪电警示牌
+save(P, 'trap_pole', 60, 120,
+     f'<rect x="25" y="6" width="10" height="110" rx="3" fill="#6b6f80" stroke="{INK}" stroke-width="3"/>'
+     f'<rect x="6" y="54" width="48" height="10" rx="3" fill="#4e5472" stroke="{INK}" stroke-width="3"/>'
+     + ''.join(f'<rect x="{x}" y="44" width="8" height="12" rx="3" fill="#d9dde8" stroke="{INK}" stroke-width="2"/>' for x in (8, 44))
+     + f'<path d="M30 76 L44 100 L16 100Z" fill="#FFC93C" stroke="{INK}" stroke-width="2.5" stroke-linejoin="round"/>'
+     f'<path d="M31 82 L27 91 L32 91 L28 98" stroke="{INK}" stroke-width="2" fill="none"/>')
+save(P2, 'trap_emitter', 70, 70,
+     f'<circle cx="35" cy="35" r="28" fill="url(#sm)" stroke="{INK}" stroke-width="4"/>'
+     + glow(35, 35, 16, '#ff4e6a', .4)
+     + f'<circle cx="35" cy="35" r="10" fill="#ff8a9a" stroke="{INK}" stroke-width="2.5"/>' + hi(26, 24, 6, 3, .5), SM)
+
+_armor = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art_armor.py')
+if os.path.exists(_armor):
+    exec(open(_armor, encoding='utf-8').read())

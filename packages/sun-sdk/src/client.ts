@@ -118,7 +118,9 @@ function mockAdsFromUrl(): ItemAdsInfo | undefined {
   const v = new URLSearchParams(window.location.search).get('ads');
   if (!v || v === '0') return undefined;
   const items = v === '1' ? [...SUN_ITEMS] : SUN_ITEMS.filter((i) => v.split(',').includes(i));
-  return items.length ? { items, perRun: 3, adOnly: ['skip_level'], sunPerRun: 1 } : undefined;
+  return items.length
+    ? { items, perRun: 3, adOnly: ['skip_level', 'unlock'], sunPerRun: 1 }
+    : undefined;
 }
 
 function fmt(n: number) {

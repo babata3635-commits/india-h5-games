@@ -2,6 +2,11 @@ import Phaser from 'phaser';
 import { burst } from '../../_kit/src/fx';
 import { type StageGameDef } from '../../_kit/src/stageui';
 import { ENDLESS_FROM, MAX_STAGE } from './logic/stage';
+import { shipLook } from './ships';
+import { shipPicker, type Picker } from './shipPicker';
+
+/** 主页的选飞机控件（showcase 里建，canPlay 里用）。 */
+let picker: Picker | null = null;
 
 export const DEF: StageGameDef = {
   gameId: 'jet',
@@ -13,6 +18,8 @@ export const DEF: StageGameDef = {
   maxStage: MAX_STAGE,
   tagline: 'bottom',
   tint: 0x0e2a5a,
+  // 选着还没解锁的飞机点开始：弹解锁提示，不开局
+  canPlay: () => picker?.ensure() ?? true,
   showcase(scene: Phaser.Scene) {
     // 投流第一屏：大 Boss 带一队小兵压过来，主角在下面开火，Boss 掉血、被打爆、再满血回来，一直循环
     const W = scene.scale.width;
@@ -168,6 +175,8 @@ export const DEF: StageGameDef = {
       .setScale(0.8 * k)
       .setDepth(4);
     scene.tweens.add({ targets: jet, y: jy, duration: 700, delay: 200, ease: 'Back.Out' });
+    picker = shipPicker(scene, jet, flame, jy, k);
+    scene.events.once('shutdown', () => (picker = null));
     scene.tweens.add({
       targets: flame,
       y: jy + 70 * k,
@@ -193,7 +202,12 @@ export const DEF: StageGameDef = {
       callback: () => {
         for (const dx of [-16, 16]) {
           const b = scene.add
-            .image(jet.x + dx * k, jet.y - 60 * k, 'jet', 'b_spark')
+            .image(
+              jet.x + dx * k,
+              jet.y - 60 * k,
+              'jet',
+              shipLook(picker?.shown() ?? 'truck').spark,
+            )
             .setScale(0.85 * k)
             .setDepth(4);
           scene.tweens.add({

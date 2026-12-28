@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Bot, botEndless, botPlay } from '../src/logic/bot';
 import {
+  BOMB_CD,
+  GATE_OFF,
+  GATE_WARN,
+  MAX_SUPERS,
+  SHIPS,
+  SHIP_IDS,
+  superCd,
+} from '../src/logic/world';
+import {
   ENDLESS_FROM,
   INTRO,
   MAX_STAGE,
@@ -9,6 +18,7 @@ import {
   makeStage,
   powerAt,
   tension,
+  TRAP_FROM,
 } from '../src/logic/stage';
 import {
   BOMB_BOSS_FRAC,
@@ -53,6 +63,7 @@ const stage = (over: Partial<StageDef> = {}): StageDef => ({
   rate: 1,
   pester: 0,
   waves: [],
+  traps: [],
   boss: null,
   ...over,
 });
@@ -94,7 +105,11 @@ const pickup = (kind: PickupKind, x: number, y: number): Pickup => ({
   dead: false,
 });
 /** 跑 secs 秒，返回期间所有事件。god = 一直无敌。 */
-function run(w: World, secs: number, o: { god?: boolean; until?: (ev: Ev[]) => boolean } = {}) {
+function run(
+  w: World,
+  secs: number,
+  o: { god?: boolean; still?: boolean; until?: (ev: Ev[]) => boolean } = {},
+) {
   const all: Ev[] = [];
   for (let i = 0; i < secs / DT && w.state === 'play'; i++) {
     if (o.god) w.player.invuln = 1;
@@ -238,7 +253,13 @@ describe('World: player and weapons', () => {
         const w = make();
         w.weapon = { type: w.weapons[0]!, level: 1 };
         run(w, 1.2, { god: true });
-        if (sup) w.pickups.push(pickup('super', w.player.x, w.player.y));
+        if (sup) {
+          w.pickups.push(pickup('super', w.player.x, w.player.y));
+          run(w, 0.1, { god: true });
+          expect(w.supers).toEqual([tier]);
+          expect(w.useSuper()).toBe(true);
+          expect(w.useSuper()).toBe(false);
+        }
         const c = w.enemies.find((e) => e.kind === 'carrier')!;
         const before = c.hp;
         const ev = run(w, 4, { god: true });
@@ -725,5 +746,128 @@ describe('bot', () => {
     expect(a.secs).toBe(b.secs);
     const e = botEndless(3, {}, 120);
     expect(e.world.score).toBeGreaterThan(500);
+  });
+});
+
+describe('ships, new mobs, traps and cooldowns', () => {
+  it('each ship has its own hitbox, hearts, bombs and damage', () => {
+    for (const id of SHIP_IDS) {
+      const w = new World(stage(), null, id);
+      expect(w.ship).toBe(id);
+      expect(w.pr).toBe(SHIPS[id].r);
+      expect(w.player.hp).toBe(SHIPS[id].hp);
+      expect(w.maxHp).toBe(SHIPS[id].hp);
+      expect(w.bombs).toBe(SHIPS[id].bombs);
+    }
+    expect(SHIPS.titli.r).toBeLessThan(SHIPS.truck.r);
+    expect(SHIPS.titli.dmg).toBeLessThan(1);
+    expect(SHIPS.garuda.hp).toBeGreaterThan(SHIPS.truck.hp);
+    expect(SHIPS.titli.unlock).toBe(10);
+    expect(SHIPS.garuda.unlock).toBe('ad');
+    // 不认识的飞机当卡车机
+    expect(new World(stage(), null, 'nope' as never).ship).toBe('truck');
+  });
+  it('bomb has a cooldown; supers stack and cool down longer at higher tiers', () => {
+    const w = new World(
+      stage({
+        superTier: 3,
+        waves: [wave({ kind: 'carrier', y: 300, hpMul: 1e4 }), wave({ t: 60, hpMul: 1e6 })],
+      }),
+    );
+    w.addBombs(2);
+    run(w, 1, { god: true });
+    expect(w.useBomb()).toBe(true);
+    expect(w.useBomb()).toBe(false);
+    run(w, BOMB_CD + 0.1, { god: true });
+    expect(w.useBomb()).toBe(true);
+    for (let i = 0; i < MAX_SUPERS + 1; i++)
+      w.pickups.push(pickup('super', w.player.x, w.player.y));
+    run(w, 0.2, { god: true });
+    expect(w.supers.length).toBe(MAX_SUPERS);
+    expect(w.useSuper()).toBe(true);
+    expect(w.superCdT).toBeCloseTo(superCd(3), 1);
+    run(w, SUPER_SECS + 0.5, { god: true });
+    expect(w.useSuper()).toBe(false);
+    run(w, superCd(3) - SUPER_SECS, { god: true });
+    expect(w.useSuper()).toBe(true);
+    expect(superCd(0)).toBeLessThan(superCd(9));
+    expect(superCd(9)).toBeLessThanOrEqual(20);
+  });
+  it('kites drop bullets while crossing, zappers fire beams and lose them when shot down', () => {
+    const k = new World(
+      stage({
+        n: 20,
+        waves: [wave({ kind: 'kite', form: 'column', side: -1, y: 220, hpMul: 1e4 })],
+      }),
+    );
+    const ev = run(k, 4, { god: true, still: true });
+    const kite = k.enemies.find((e) => e.kind === 'kite');
+    expect(ev.some((e) => e.t === 'ebShoot')).toBe(true);
+    expect(kite === undefined || kite.x > 100).toBe(true);
+    const z = new World(
+      stage({ n: 60, chapter: 1, waves: [wave({ kind: 'zapper', y: 220, hpMul: 1e4 })] }),
+    );
+    const zev = run(z, 3, { god: true, still: true });
+    expect(zev.some((e) => e.t === 'beamWarn')).toBe(true);
+    expect(z.beams.some((b) => b.owner !== undefined)).toBe(true);
+  });
+  it('wires hurt outside the gap only; gates only while lit; bombs clear traps', () => {
+    const w = new World(
+      stage({
+        traps: [{ t: 0, kind: 'wire', gx: 200, gw: 200 }],
+        waves: [wave({ t: 30, hpMul: 1e6 })],
+      }),
+    );
+    run(w, 0.05, { god: true, still: true });
+    const tr = w.traps[0]!;
+    expect(w.trapHits(tr, 200, tr.y)).toBe(false);
+    expect(w.trapHits(tr, 500, tr.y)).toBe(true);
+    expect(w.trapHits(tr, 500, tr.y + 60)).toBe(false);
+    const g = new World(
+      stage({
+        chapter: 1,
+        traps: [{ t: 0, kind: 'gate', gx: 0, gw: 0 }],
+        waves: [wave({ t: 30, hpMul: 1e6 })],
+      }),
+    );
+    run(g, 0.05, { god: true, still: true });
+    const gt = g.traps[0]!;
+    expect(gt.on).toBe(false);
+    expect(g.trapHits(gt, 360, gt.y)).toBe(false);
+    run(g, GATE_OFF + GATE_WARN + 0.1, { god: true, still: true });
+    expect(gt.on).toBe(true);
+    expect(g.trapHits(gt, 360, gt.y)).toBe(true);
+    // 真的会掉血
+    const h = new World(
+      stage({
+        traps: [{ t: 0, kind: 'wire', gx: 100, gw: 150 }],
+        waves: [wave({ t: 30, hpMul: 1e6 })],
+      }),
+    );
+    const hp = h.player.hp;
+    run(h, 8, { still: true });
+    expect(h.player.hp).toBe(hp - 1);
+    w.addBombs(1);
+    expect(w.useBomb()).toBe(true);
+    expect(w.traps.length).toBe(0);
+  });
+  it('stages bring kites and wires in chapter 1, zappers and gates in chapter 2', () => {
+    const kinds = (a: number, b: number) => {
+      const set = new Set<string>();
+      for (let n = a; n <= b; n++) {
+        const s = makeStage(n);
+        s.waves.forEach((w) => set.add(w.kind));
+        s.traps.forEach((t) => set.add(`trap:${t.kind}`));
+      }
+      return set;
+    };
+    const c1 = kinds(1, 50);
+    const c2 = kinds(51, 100);
+    expect(c1.has('kite') && c1.has('trap:wire')).toBe(true);
+    expect(c1.has('zapper') || c1.has('trap:gate')).toBe(false);
+    expect(c2.has('zapper') && c2.has('trap:gate')).toBe(true);
+    expect(c2.has('kite') || c2.has('trap:wire')).toBe(false);
+    expect(makeStage(TRAP_FROM.wire - 1).traps.length).toBe(0);
+    expect(makeStage(TRAP_FROM.wire).traps.length).toBe(1);
   });
 });

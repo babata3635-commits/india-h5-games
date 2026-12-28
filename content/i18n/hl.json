@@ -918,7 +918,26 @@
       "7": "Chhe wingmen V mein aakar saath fire karte hain.",
       "8": "Bada sunbeam, andar aane wali goliyan bhi jal jaati hain.",
       "9": "Black hole upar jaata hai, goliyan aur dushman nigal leta hai."
-    }
+    },
+    "superTap": "Super weapon jama ho gaya! Chalane ke liye ★ button dabao.",
+    "trapWire": "⚡ Bijli ka taar! Gap se niklo",
+    "trapGate": "⚠ Laser gate! Band ho tab cross karo",
+    "ship": {
+      "truck": "Rangeela Truck Jet",
+      "titli": "Titli Flyer",
+      "garuda": "Garuda Gold"
+    },
+    "shipTip": {
+      "truck": "All-rounder. Na koi khaas power, na kamzori.",
+      "titli": "Chhota target, bachna easy. 15% kam firepower.",
+      "garuda": "+1 dil, start mein +1 bomb. Bada body, jaldi lagta hai."
+    },
+    "shipAd": "▶ Ad dekho, unlock karo",
+    "shipStage": "Unlock ke liye stage {n} clear karo",
+    "unlockTitle": "Naya fighter jet!",
+    "unlockBtn": "▶ Ad dekho aur unlock karo",
+    "adNone": "Abhi koi ad nahi hai. Thodi der baad try karo.",
+    "unlocked": "{name} unlock ho gaya!"
   },
   "sadak": {
     "tutorial": "Mudne ke liye left ya right dabaye rakho. Speed ke liye NITRO tap karo. Top 3 mein aao!",

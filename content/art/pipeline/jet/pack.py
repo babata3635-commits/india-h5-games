@@ -3,6 +3,8 @@ import json, os, sys
 from PIL import Image
 png, repo = sys.argv[1], sys.argv[2]
 items = json.load(open(os.path.join(png, '../svg/manifest.json')))
+# 同名帧（art3.py / art_armor.py 覆盖重画的）只留最后一张
+items = list({(i['pack'], i['name']): i for i in items}.values())
 
 
 def atlas(pack, dst):

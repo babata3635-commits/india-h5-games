@@ -82,6 +82,8 @@ export interface StageGameDef {
   logo?: { atlas: string; frame: string; width: number };
   /** 一共几关（默认 STAGE_MAX = 999）。 */
   maxStage?: number;
+  /** 点「开始」/「无尽」之前问一句：返回 false 就不开局（比如主页上选中的角色还没解锁，游戏自己弹解锁提示）。 */
+  canPlay?: (scene: Phaser.Scene) => boolean;
 }
 
 export function makeStageMenu(def: StageGameDef) {
@@ -171,7 +173,10 @@ export function makeStageMenu(def: StageGameDef) {
         W / 2,
         H - 310,
         t('common.play'),
-        () => goto(this, 'Game', { stage: this.pick }),
+        () => {
+          if (def.canPlay && !def.canPlay(this)) return;
+          goto(this, 'Game', { stage: this.pick });
+        },
         {
           width: 420,
           height: 118,
@@ -197,7 +202,7 @@ export function makeStageMenu(def: StageGameDef) {
         t('td.endless'),
         () => {
           if (locked) toast(this, t('td.endlessLocked', { n: def.endlessFrom }));
-          else goto(this, 'Game', { endless: true });
+          else if (!def.canPlay || def.canPlay(this)) goto(this, 'Game', { endless: true });
         },
         {
           width: def.party ? 260 : 360,

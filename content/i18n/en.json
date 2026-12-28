@@ -918,7 +918,26 @@
       "7": "Six wingmen join in a V and fire with you.",
       "8": "A huge sunbeam that also burns away bullets inside it.",
       "9": "A black hole drifts up, swallowing bullets and enemies."
-    }
+    },
+    "superTap": "Super weapon saved! Tap the ★ button to fire it.",
+    "trapWire": "⚡ Live wire! Fly through the gap",
+    "trapGate": "⚠ Laser gate! Cross when it's off",
+    "ship": {
+      "truck": "Rangeela Truck Jet",
+      "titli": "Titli Flyer",
+      "garuda": "Garuda Gold"
+    },
+    "shipTip": {
+      "truck": "All-rounder. Nothing special, nothing weak.",
+      "titli": "Tiny hitbox, easy to dodge. 15% less firepower.",
+      "garuda": "+1 heart, +1 bomb at start. Bigger body, easier to hit."
+    },
+    "shipAd": "▶ Watch an ad to unlock",
+    "shipStage": "Clear stage {n} to unlock",
+    "unlockTitle": "New fighter jet!",
+    "unlockBtn": "▶ Watch ad & unlock",
+    "adNone": "No ad available right now. Try again in a bit.",
+    "unlocked": "{name} unlocked!"
   },
   "sadak": {
     "tutorial": "Hold left or right to steer. Tap NITRO for a burst of speed. Finish in the top 3!",

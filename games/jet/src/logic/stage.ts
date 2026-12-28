@@ -16,6 +16,7 @@
 import { makeRng, mixSeed, type Rng } from '../../../_kit/src/td';
 import {
   BOSS_ORDER,
+  CH1_ONLY,
   CH2_ONLY,
   CH_WEAPONS,
   W,
@@ -25,6 +26,7 @@ import {
   type MobKind,
   type PickupKind,
   type StageDef,
+  type TrapDef,
   type WaveDef,
 } from './world';
 
@@ -53,11 +55,15 @@ export const INTRO: Record<MobKind, number> = {
   tank: 12,
   mine: 15,
   carrier: 20,
+  kite: 18,
   // 第二章才有
   rock: 52,
   shard: Infinity,
   warp: 56,
+  zapper: 60,
 };
+/** 小陷阱第几关登场：第一章高压电线，第二章激光门。 */
+export const TRAP_FROM = { wire: 7, gate: 57 } as const;
 export const BOSS_EVERY = 10;
 /** 第 10/20/30/40 关、第 60/70/80/90 关的小 Boss。 */
 const CH1_MINI = ['chimney', 'pankha', 'genset', 'tanker'] as const;
@@ -382,7 +388,67 @@ const TPLS: Tpl[] = [
       return 11;
     },
   },
+  {
+    id: 'kiteSweep',
+    need: ['kite'],
+    run: (c) => {
+      c.add(0, 'kite', 'column', 2, { side: c.side, y: c.rx(170, 300), gap: 0.9 });
+      c.add(2.2, 'kite', 'column', 1, { side: c.side < 0 ? 1 : -1, y: c.rx(240, 360) });
+      return 6.5;
+    },
+  },
+  {
+    id: 'kitePuffs',
+    need: ['kite', 'puff'],
+    run: (c) => {
+      c.add(0, 'puff', 'line', c.cnt(4), { x: c.rx(), spread: 92 });
+      c.add(1.4, 'kite', 'column', 2, { side: c.side, y: 220, gap: 1.1 });
+      return 6;
+    },
+  },
+  {
+    id: 'kiteGunner',
+    heavy: true,
+    need: ['kite', 'gunner'],
+    from: 26,
+    run: (c) => {
+      c.add(0, 'gunner', 'line', 1, { x: c.rx(220, 500), y: 250 });
+      c.add(1, 'kite', 'column', 2, { side: -1, y: 200, gap: 1.2 });
+      c.add(2.6, 'kite', 'column', 2, { side: 1, y: 300, gap: 1.2 });
+      return 8.5;
+    },
+  },
   // —— 第二章 ——
+  {
+    id: 'zapperPair',
+    need: ['zapper'],
+    run: (c) => {
+      c.add(0, 'zapper', 'line', 2, { x: W / 2, spread: 380, y: 210 });
+      return 7.5;
+    },
+  },
+  {
+    id: 'zapperRocks',
+    heavy: true,
+    need: ['zapper', 'rock'],
+    from: 64,
+    run: (c) => {
+      c.add(0, 'zapper', 'line', 1, { x: c.rx(220, 500), y: 200 });
+      c.add(1.4, 'rock', 'scatter', c.cnt(3), { gap: 0.8 });
+      return 8;
+    },
+  },
+  {
+    id: 'zapperWarp',
+    heavy: true,
+    need: ['zapper', 'warp'],
+    from: 72,
+    run: (c) => {
+      c.add(0, 'zapper', 'line', 2, { x: W / 2, spread: 420, y: 190 });
+      c.add(2.2, 'warp', 'scatter', 2, { gap: 1, y: 300 });
+      return 9;
+    },
+  },
   {
     id: 'meteorShower',
     need: ['rock', 'puff'],
@@ -465,7 +531,8 @@ function build(b: Build): StageDef {
   // 100 关走完原来 150 关的难度曲线：弹速 / 弹量 / 节奏都按 d 算
   const d = n * 1.5;
   const long = Math.min(1, d / 150);
-  const has = (m: MobKind) => n >= INTRO[m] && (chapter === 1 || !CH2_ONLY.has(m));
+  const has = (m: MobKind) =>
+    n >= INTRO[m] && (chapter === 1 ? !CH1_ONLY.has(m) : !CH2_ONLY.has(m));
   // 数量强度：前三关很稀，之后 0.9 → 1.25
   const k = n <= 3 ? 0.62 + n * 0.08 : (0.95 + long * 0.2) * (0.85 + tens * 0.15);
   // 节奏：越往后波次排得越紧
@@ -566,6 +633,25 @@ function build(b: Build): StageDef {
   }
   waves.sort((a, c) => a.t - c.t);
 
+  // 小陷阱：登场那关 1 道，之后每关 1–3 道，摆在波次中段，不和大道具挤在一起
+  const traps: TrapDef[] = [];
+  const tk = chapter ? 'gate' : 'wire';
+  const from = TRAP_FROM[tk];
+  if (n >= from) {
+    const m = n - from;
+    const count = m === 0 ? 1 : 1 + (m >= 12 ? 1 : 0) + (m >= 28 ? 1 : 0);
+    for (let i = 0; i < count; i++) {
+      const at = b.dur * (0.22 + (0.62 * (i + 0.5)) / count) + rng.range(-2, 2);
+      // 缺口：开头宽，后面窄一点（第一章 230 → 170）
+      const gw = Math.round(230 - 60 * ramp(n, from, 50));
+      traps.push({
+        t: Math.round(at * 100) / 100,
+        kind: tk,
+        gx: Math.round(rng.range(140, W - 140)),
+        gw,
+      });
+    }
+  }
   return {
     n,
     seed: b.seed,
@@ -585,6 +671,7 @@ function build(b: Build): StageDef {
     rate: Math.min(1.5, 0.82 + d / 300 + (tens - 0.9) * 0.5),
     pester: n < 8 ? 0 : Math.min(0.35, 0.05 + (d - 8) / 300),
     waves,
+    traps,
     boss: b.boss,
   };
 }

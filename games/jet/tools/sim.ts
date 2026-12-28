@@ -5,6 +5,10 @@
  */
 import { botCampaign, botEndless, botPlay } from '../src/logic/bot';
 import { tune } from '../src/logic/stage';
+import { type ShipId } from '../src/logic/world';
+
+/** SHIP=titli / garuda 换飞机（默认 truck）。 */
+const ship = (process.env.SHIP ?? 'truck') as ShipId;
 
 const arg = process.argv.slice(2);
 const t0 = Date.now();
@@ -15,7 +19,7 @@ if (arg[0] === 'stage') {
   const tries = Number(arg[2] ?? 10);
   console.log('try  won  secs   hits  stars  score  weapon');
   for (let a = 1; a <= tries; a++) {
-    const r = botPlay(n, a);
+    const r = botPlay(n, a, {}, 300, ship);
     const w = r.world;
     console.log(
       `${pad(a, 3)}  ${r.won ? ' yes' : '  no'} ${pad(r.secs.toFixed(1), 6)} ${pad(w.hits, 5)} ${pad(w.stars(), 6)} ${pad(w.finalScore(), 6)}  ${w.weapon.type} ${w.weapon.level}`,
@@ -25,7 +29,7 @@ if (arg[0] === 'stage') {
   const runs = Number(arg[1] ?? 10);
   console.log('seed  secs    segment  score   score/s');
   for (let s = 1; s <= runs; s++) {
-    const r = botEndless(s);
+    const r = botEndless(s, {}, 1200, ship);
     console.log(
       `${pad(s, 4)} ${pad(r.secs.toFixed(0), 6)} ${pad(r.world.segment + 1, 8)} ${pad(r.world.score, 7)} ${pad((r.world.score / r.secs).toFixed(1), 8)}`,
     );
@@ -34,7 +38,7 @@ if (arg[0] === 'stage') {
   const every = Number(arg[0] ?? 7);
   tune.hp = Number(arg[1] ?? 1);
   tune.bullets = Number(arg[2] ?? 1);
-  const rows = botCampaign(1, 100, every);
+  const rows = botCampaign(1, 100, every, 12, {}, ship);
   const bucket = Math.max(1, Math.round(10 / every));
   console.log(
     'stages    firstTry  avgTries  maxTries  avgStars  avgSecs  score/s  maxScore/s  stuck',

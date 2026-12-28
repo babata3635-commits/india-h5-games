@@ -384,6 +384,7 @@ const ITEM_ICON: Record<string, string> = {
   hint: 'hint',
   reroll: 'reroll',
   shield: 'shield',
+  unlock: 'shield',
 };
 
 /** 道具按钮：图标 + 名称 + 参考价格（真实价格以大厅确认弹窗为准）。 */
