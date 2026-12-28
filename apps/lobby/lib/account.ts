@@ -4,6 +4,7 @@
 // 接口见 docs/contracts/account-api.md。
 //
 // 这个文件不能 import lib/store.ts（store 要 import 它）。
+import type { Lang } from "./i18n";
 import { announceBonus, type BonusReply } from "./guest-bonus";
 import { forgetLastAccount, rememberAccount } from "./last-account";
 import { forgetAutoPassword } from "./auto-password";
@@ -36,7 +37,7 @@ export type Me = {
   /** 个人签名，最多 50 个字符 */
   bio?: string | null;
   avatar: string | null;
-  lang: "en" | "hi" | null;
+  lang: Lang | null;
   phone: string | null;
   email: string | null;
   google: boolean;
@@ -221,7 +222,7 @@ export async function deleteServerAccount(): Promise<boolean> {
   return true;
 }
 
-export async function saveProfile(patch: { nickname?: string; avatar?: string; lang?: "en" | "hi"; bio?: string }) {
+export async function saveProfile(patch: { nickname?: string; avatar?: string; lang?: Lang; bio?: string }) {
   const r = await api<Me>("PUT", "/me", patch);
   if (r.ok) setMe(r.data);
   return r;

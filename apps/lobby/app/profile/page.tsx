@@ -479,7 +479,7 @@ export default function ProfilePage() {
           <div className="flex flex-wrap items-center gap-3 px-4 py-3">
             <span className="flex-1 text-sm font-bold text-white">🌐 {t("language")}</span>
             <div className="flex rounded-lg bg-[#0c1530] p-1" role="radiogroup" aria-label={t("language")}>
-              {LANGS.map((l) => <button key={l.id} role="radio" aria-checked={lang === l.id} onClick={() => chooseLang(l.id)} className={`rounded-md px-3 py-1.5 text-xs font-black ${lang === l.id ? "bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] text-white" : "text-[#a8b5d6]"}`}>{l.id === "en" ? "English" : "हिन्दी"}</button>)}
+              {LANGS.map((l) => <button key={l.id} role="radio" aria-checked={lang === l.id} onClick={() => chooseLang(l.id)} className={`rounded-md px-3 py-1.5 text-xs font-black ${lang === l.id ? "bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] text-white" : "text-[#a8b5d6]"}`}>{l.id === "hi" ? "हिन्दी" : l.label}</button>)}
             </div>
           </div>
           <div className="flex gap-4 px-4 py-3 text-xs font-bold text-[#a8b5d6]">

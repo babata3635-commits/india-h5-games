@@ -33,6 +33,18 @@ const TEXT = {
     bad: { name: "अपना पूरा नाम लिखें।", phone: "सही फ़ोन नंबर लिखें।", line1: "अपना पता लिखें।", line2: "पते की दूसरी लाइन बहुत लंबी है।", city: "अपना शहर लिखें।", state: "अपना राज्य लिखें।", pin: "सही पिन कोड लिखें।" },
     privacyPre: "यह जानकारी सिर्फ़ आपका इनाम पहुँचाने के लिए इस्तेमाल होगी। देखें हमारी ", privacy: "प्राइवेसी पॉलिसी", privacyPost: "।",
   },
+  hl: {
+    mine: "Mere prizes", back: "Back", empty: "Abhi koi prize nahi.", retry: "Phir try karo", error: "Kuch gadbad ho gayi. Phir try karo.",
+    pending: "Batao ise kahan bhejna hai", submitted: "Details mil gayi. Hum ise jaldi bhejenge.", shipped: "Bhej diya", rejected: "Approve nahi hua",
+    claim: "Claim", claimed: "Claimed", review: "Under review", tracking: "Tracking", add: "Delivery details bharo", edit: "Details badlo", form: "Delivery details",
+    dPending: "Batao kis number par recharge karna hai", dAuto: "Kuch bharna nahi hai. Prize yahin milega.", dSubmitted: "Details mil gayi. Hum jaldi recharge karenge.", dShipped: "Ho gaya", code: "Code", dAdd: "Account details bharo", dForm: "Account details",
+    mobile: "Recharge ke liye mobile number (+91 ke baad 10 digits)", badMobile: "Sahi 10-digit Indian mobile number daalo.", jio: "Abhi Jio numbers supported hain. Doosre operators par recharge shayad na ho paye. Pareshani ke liye sorry.",
+    account: "Recharge ke liye account ID, phone number ya email", remark: "Note (optional), jaise Jio prepaid", badAccount: "Account, phone number ya email daalo.", badRemark: "Note bahut lamba hai.", dSaved: "Save ho gaya. Hum jaldi recharge karenge.",
+    name: "Poora naam", phone: "Phone number", line1: "House no., street", line2: "Area, landmark (optional)", city: "City", state: "State", pin: "PIN code",
+    save: "Save karo", saving: "Save ho raha hai…", saved: "Save ho gaya. Hum tumhara prize jaldi bhejenge.", locked: "Ye prize ab badla nahi ja sakta.",
+    bad: { name: "Apna poora naam daalo.", phone: "Sahi phone number daalo.", line1: "Apna address daalo.", line2: "Address ki doosri line bahut lambi hai.", city: "Apni city daalo.", state: "Apna state daalo.", pin: "Sahi PIN code daalo." },
+    privacyPre: "Ye details sirf tumhara prize pahunchane ke liye use hoti hain. Dekho hamari ", privacy: "Privacy Policy", privacyPost: ".",
+  },
 };
 type Tx = typeof TEXT.en;
 const FIELDS = ["name", "phone", "line1", "line2", "city", "state", "pin"] as const;
@@ -197,7 +209,7 @@ function AddressForm({ claim, tx, hi, onDone }: { claim: FestivalClaim; tx: Tx; 
 export default function FestivalPrizes({ focus, onBack }: { focus?: { id: string; prizeEn: string; prizeHi: string; kind?: "item" | "digital" } | null; onBack?: () => void }) {
   const { lang } = useI18n();
   const hi = lang === "hi";
-  const tx = hi ? TEXT.hi : TEXT.en;
+  const tx = TEXT[lang];
   const [items, setItems] = useState<FestivalClaim[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<FestivalClaim | null>(focus ? { id: focus.id, kind: focus.kind ?? "item", prizeEn: focus.prizeEn, prizeHi: focus.prizeHi, status: "pending", at: Date.now() } : null);

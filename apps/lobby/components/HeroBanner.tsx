@@ -74,7 +74,7 @@ export default function HeroBanner() {
     key: g.slug,
     badge: `${isNewGame(g.slug) ? `${t("newBadge")} · ` : ""}SunQQ ${t("originalBadge")} · ${cat(g.category)}`,
     title: lang === "hi" ? g.hindiTitle : g.title,
-    sub: lang === "en" ? g.tagline || g.description : lang === "hi" ? g.hindiDescription : g.tagline || g.description,
+    sub: lang === "hi" ? g.hindiDescription : (lang === "hl" && g.taglineHl) || g.tagline || g.description,
     cta: t("heroCupCta"),
     href: href(`/game/${g.slug}`),
     glow: g.accent,

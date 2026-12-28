@@ -15,6 +15,7 @@ import { useBackClose } from "@/lib/back-close";
 const TEXT: Record<Lang, { title: string; need: string; bucket: string; wallet: string; ready: string; wait: (t: string) => string; daily: string; tasks: string; signup: string; redeem: string; later: string; play: string }> = {
   en: { title: "Not enough Sun", need: "One game costs", bucket: "Sun bucket", wallet: "Wallet", ready: "Your bucket has refilled. You can play now!", wait: (t) => `Your bucket refills by itself. Enough for a game in ${t}.`, daily: "Claim daily reward", tasks: "Earn Sun in the Task Hall", signup: "Sign up and get", redeem: "I have a Game Key", later: "Maybe later", play: "Play now" },
   hi: { title: "Sun कम है", need: "एक गेम की कीमत", bucket: "Sun बाल्टी", wallet: "वॉलेट", ready: "आपकी बाल्टी भर गई है। अब खेल सकते हैं!", wait: (t) => `बाल्टी अपने आप भरती है। ${t} में एक गेम लायक हो जाएगी।`, daily: "रोज़ का इनाम लें", tasks: "टास्क हॉल में Sun कमाएँ", signup: "साइन अप करें और पाएँ", redeem: "मेरे पास Game Key है", later: "बाद में", play: "अभी खेलें" },
+  hl: { title: "Sun kam hai", need: "Ek game ka price", bucket: "Sun bucket", wallet: "Wallet", ready: "Tumhari bucket bhar gayi hai. Ab khel sakte ho!", wait: (t) => `Bucket apne aap bharti hai. ${t} mein ek game ke liye kaafi Sun hoga.`, daily: "Daily reward claim karo", tasks: "Task Hall mein Sun kamao", signup: "Sign up karo aur pao", redeem: "Mere paas Game Key hai", later: "Baad mein", play: "Abhi khelo" },
 };
 
 const fmt = (n: number) => n.toLocaleString("en-IN");

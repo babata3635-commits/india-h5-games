@@ -2,9 +2,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { altPath } from "@/lib/seo";
+import { hl } from "@/lib/i18n.hl";
 
-export type Lang = "en" | "hi";
+/** hl = Hinglish：印地语用英文字母写（12-28 用户定为默认）。没写 hl 的地方退回英文 */
+export type Lang = "en" | "hi" | "hl";
+export const DEFAULT_LANG: Lang = "hl";
 export const LANGS: { id: Lang; label: string }[] = [
+  { id: "hl", label: "Hinglish" },
   { id: "en", label: "English" },
   { id: "hi", label: "हिन्दी (Hindi)" },
 ];
@@ -337,7 +341,7 @@ const en = {
   noticeClose: "Close",
 };
 export type TKey = keyof typeof en;
-type Dict = Record<TKey, string>;
+export type Dict = Record<TKey, string>;
 
 const hi: Dict = {
   search: "क्रिकेट, रेसिंग, लूडो खोजें…",
@@ -667,7 +671,7 @@ const hi: Dict = {
   noticeClose: "बंद करें",
 };
 
-const DICTS: Record<Lang, Dict> = { en, hi };
+const DICTS: Record<Lang, Dict> = { en, hi, hl };
 export const CATEGORY_KEYS: Record<string, TKey> = {
   All: "catAll", Cricket: "catCricket", "Ludo & Board": "catBoard", Action: "catAction", Racing: "catRacing", Puzzle: "catPuzzle", Shooting: "catShooting", Prediction: "catPrediction",
 };
@@ -682,20 +686,23 @@ type Ctx = {
   /** 用户在页头切语言：保存偏好；当前页有另一种语言的网址时跳过去 */
   switchLang: (l: Lang) => void;
 };
-const I18nCtx = createContext<Ctx>({ lang: "en", setLang: () => {}, t: (k) => en[k], cat: (c) => c, href: (p) => p, switchLang: () => {} });
+const I18nCtx = createContext<Ctx>({ lang: DEFAULT_LANG, setLang: () => {}, t: (k) => hl[k], cat: (c) => c, href: (p) => p, switchLang: () => {} });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname() || "/";
   const router = useRouter();
   // /hi 开头的网址固定显示印地语（服务端渲染就是印地语，搜索引擎能收录）
   const routeLang: Lang | null = pathname === "/hi" || pathname.startsWith("/hi/") ? "hi" : null;
-  const [saved, setSaved] = useState<Lang>("en");
+  const [saved, setSaved] = useState<Lang>(DEFAULT_LANG); // 服务端也渲染默认语言，新访客不会先闪一下英文
   useEffect(() => {
     const v = localStorage.getItem("k24_lang") as Lang | null;
     if (v && v in DICTS) setSaved(v);
   }, []);
   const lang: Lang = routeLang ?? saved;
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => {
+    document.documentElement.lang = lang === "hl" ? "hi-Latn" : lang;
+    document.documentElement.translate = lang !== "hl"; // 别让浏览器弹"翻译此网页"
+  }, [lang]);
   const setLang = (l: Lang) => { setSaved(l); localStorage.setItem("k24_lang", l); };
   const switchLang = (l: Lang) => {
     setLang(l);

@@ -12,7 +12,7 @@ export default function MoreGamesPanel({ games, className = "" }: { games: GameD
     <aside className={`relative rounded-2xl border border-[#2f4a82] bg-[#14234a] ${className}`} data-testid="more-games-panel" aria-label="More games">
       {/* 绝对定位：高度跟着游戏框走，海报图片不会把这一行撑高 */}
       <div className="absolute inset-0 flex flex-col p-2.5">
-      <div className="mb-2 px-0.5 text-[11px] font-black uppercase tracking-widest text-[#8a9bc4]">{hi ? "और गेम" : "More games"}</div>
+      <div className="mb-2 px-0.5 text-[11px] font-black uppercase tracking-widest text-[#8a9bc4]">{{ en: "More games", hi: "और गेम", hl: "Aur games" }[lang]}</div>
       <ul className="grid min-h-0 flex-1 grid-cols-2 grid-rows-3 gap-2">
         {games.map((g) => (
           <li key={g.slug} className="min-h-0">

@@ -25,6 +25,11 @@ const TEXT: Record<Lang, {
     tapPlay: "चलाने के लिए टैप करें", leave: "अभी छोड़ें?", leaveSub: (s, item) => `${item} के लिए ${s} सेकंड और देखें। अभी छोड़ेंगे तो कुछ नहीं मिलेगा।`, stay: "देखते रहें", quit: "छोड़ें",
     cantPlay: "वीडियो अभी नहीं चल रहा", cantPlaySub: "इंटरनेट जाँचें। ऐड ब्लॉकर हो तो SunQQ के लिए बंद करें।", retry: "फिर कोशिश करें", close: "बंद करें", error: "कुछ गड़बड़ हुई। फिर कोशिश करें।",
   },
+  hl: {
+    title: (item) => `Dekho aur pao: ${item}`, left: (s) => `${s}s`, loading: "Video load ho raha hai…", giving: "Item aa raha hai…", got: (item) => `${item} mil gaya!`,
+    tapPlay: "Play karne ke liye tap karo", leave: "Abhi chhodna hai?", leaveSub: (s, item) => `${item} ke liye ${s}s aur dekho. Abhi chhodoge to kuch nahi milega.`, stay: "Dekhte raho", quit: "Chhodo",
+    cantPlay: "Video abhi nahi chal raha", cantPlaySub: "Internet check karo. Ad blocker use karte ho to SunQQ ke liye band karo.", retry: "Phir try karo", close: "Band karo", error: "Kuch gadbad ho gayi. Phir try karo.",
+  },
 };
 
 /** 这么久连视频信息都没读到，就当放不出来（有的拦截方式不报错，只是一直没有回应） */
