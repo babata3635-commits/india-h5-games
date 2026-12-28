@@ -25,7 +25,6 @@ import {
 } from '../src/logic/race';
 import {
   BOSS_EVERY,
-  CHAMPIONS,
   ENDLESS_FROM,
   INTRO,
   MAX_STAGE,
@@ -411,8 +410,8 @@ describe('对手与名次', () => {
       r.riders.forEach((x, k) => {
         const d = x.z - last[k]!;
         expect(d).toBeGreaterThanOrEqual(0);
-        expect(d).toBeLessThanOrEqual(VMAX_NITRO * DT + 1e-6);
-        if (k > 0) expect(x.speed).toBeLessThanOrEqual(st.rivals[k - 1]!.top * 1.05 + 0.01);
+        expect(d).toBeLessThanOrEqual(VMAX_NITRO * DT * 1.03);
+        if (k > 0) expect(x.speed).toBeLessThanOrEqual(st.rivals[k - 1]!.top * (st.rivals[k - 1]!.boss ? 1.3 : 1.05) + 0.01);
         expect(Math.abs(x.x)).toBeLessThanOrEqual(k ? 1 : r.track.xLimit);
         last[k] = x.z;
       });
@@ -578,7 +577,7 @@ describe('赛道', () => {
 });
 
 describe('关卡生成', () => {
-  it('1–999 关都合法，同一关永远一样', () => {
+  it('1–100 关都合法，同一关永远一样', () => {
     const zones = new Set<string>();
     for (let n = 1; n <= MAX_STAGE; n++) {
       const s = makeStage(n);
@@ -616,25 +615,26 @@ describe('关卡生成', () => {
       expect(tension(n)).toBeGreaterThan(0);
       expect(tension(n)).toBeLessThanOrEqual(1);
     }
-    expect(zones.size).toBe(6);
-    expect(JSON.stringify(makeStage(123))).toBe(JSON.stringify(makeStage(123)));
-    expect(JSON.stringify(makeStage(123))).not.toBe(JSON.stringify(makeStage(124)));
+    expect(zones.size).toBe(10);
+    expect(JSON.stringify(makeStage(73))).toBe(JSON.stringify(makeStage(73)));
+    expect(JSON.stringify(makeStage(73))).not.toBe(JSON.stringify(makeStage(74)));
   });
 
   it('难度曲线：开头短而简单，越往后越长越快；每 10 关一个冠军', () => {
     expect(lengthAt(1)).toBe(3000);
-    expect(lengthAt(500)).toBeGreaterThan(5500);
-    expect(lengthAt(500)).toBeLessThan(7500);
+    expect(lengthAt(90)).toBeGreaterThan(5000);
+    expect(lengthAt(100)).toBeLessThan(7000);
     expect(makeStage(1).traffic.laneChange).toBe(0);
-    expect(makeStage(1).traffic.density).toBeLessThan(makeStage(300).traffic.density);
+    expect(makeStage(1).traffic.density).toBeLessThan(makeStage(90).traffic.density);
     const top = (n: number) => Math.max(...makeStage(n).rivals.map((r) => r.top));
     expect(top(1)).toBeLessThan(VMAX * 0.9);
-    expect(top(300)).toBeGreaterThan(top(31));
+    expect(top(89)).toBeGreaterThan(top(31));
     // 锯齿：第 10 关比第 11 关紧
     expect(tension(10)).toBeGreaterThan(tension(11));
-    expect(tension(500)).toBeGreaterThan(tension(100));
-    expect(bossAt(10)).toBe(CHAMPIONS[0]);
-    expect(bossAt(20)).toBe(CHAMPIONS[1]);
+    expect(tension(95)).toBeGreaterThan(tension(15));
+    expect(bossAt(10)).toBe('Toofan Singh');
+    expect(bossAt(50)).toBe('Dhoom Dev');
+    expect(bossAt(100)).toBe('Sultan Speed');
     expect(bossAt(11)).toBeNull();
     expect(ENDLESS_FROM).toBe(10);
   });

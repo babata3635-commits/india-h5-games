@@ -1,10 +1,10 @@
 /**
- * pnpm --filter @khelo/game-sadak sim [每隔几关抽一关] [对手极速加成] [车流密度倍数]：让 bot 跑闯关，看难度曲线。
+ * pnpm --filter @khelo/game-sadak sim [每隔几关抽一关] [对手极速加成] [车流密度倍数] [陷阱倍数] [小怪倍数]：让 bot 跑闯关，看难度曲线（每 10 关一行）。
  * pnpm --filter @khelo/game-sadak sim stage 37 [次数]：单看某一关。
  * pnpm --filter @khelo/game-sadak sim endless [局数]：看无尽模式能撑多久、每秒拿多少分。
  */
 import { botCampaign, botEndless, botPlay } from '../src/logic/bot';
-import { makeStage, tune } from '../src/logic/stage';
+import { MAX_STAGE, makeStage, thingTune, tune } from '../src/logic/stage';
 
 const arg = process.argv.slice(2);
 const t0 = Date.now();
@@ -39,8 +39,10 @@ if (arg[0] === 'stage') {
   const every = Number(arg[0] ?? 7);
   tune.rival = Number(arg[1] ?? 0);
   tune.traffic = Number(arg[2] ?? 1);
-  const rows = botCampaign(1, 999, every);
-  const bucket = Math.max(1, Math.round(100 / every));
+  thingTune.traps = Number(arg[3] ?? 1);
+  thingTune.enemies = Number(arg[4] ?? 1);
+  const rows = botCampaign(1, MAX_STAGE, every);
+  const bucket = Math.max(1, Math.round(10 / every));
   console.log(
     'stages    firstTry  avgTries  maxTries  avgStars  avgSecs  crashes  score/s  maxScore/s  stuck',
   );
