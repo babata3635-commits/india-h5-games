@@ -183,27 +183,30 @@ export async function recordClick(
   if (!c || !c.link) return null;
   const clickId = crypto.randomUUID().replaceAll('-', '');
   const viewer = typeof input.viewer === 'string' && VIEWER.test(input.viewer) ? input.viewer : '';
-  if (!input.isBot && viewer) {
-    const counted = await bump(db, 'click', input.placement, c, viewer, input.now);
-    if (counted)
-      await db
-        .prepare(
-          `INSERT INTO promo_clicks (id, at, day, placement, creative_id, advertiser, viewer, country)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
-        )
-        .bind(
-          clickId,
-          input.now,
-          istDay(input.now),
-          input.placement,
-          c.id,
-          c.advertiser,
-          viewer,
-          input.country.slice(0, 4),
-        )
-        .run();
-  }
+  // 统计出错（例如还没建表）也要照样跳到商家网站
+  if (!input.isBot && viewer)
+    await promoSafe(countClick(db, input.placement, c, clickId, viewer, input.country, input.now));
   return landingUrl(c.link, input.placement, c.id, clickId);
+}
+
+async function countClick(
+  db: D1Database,
+  placement: Placement,
+  c: Found,
+  clickId: string,
+  viewer: string,
+  country: string,
+  now: number,
+) {
+  const counted = await bump(db, 'click', placement, c, viewer, now);
+  if (counted)
+    await db
+      .prepare(
+        `INSERT INTO promo_clicks (id, at, day, placement, creative_id, advertiser, viewer, country)
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+      )
+      .bind(clickId, now, istDay(now), placement, c.id, c.advertiser, viewer, country.slice(0, 4))
+      .run();
 }
 
 export interface PromoRow {

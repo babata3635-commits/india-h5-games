@@ -570,7 +570,13 @@ export function createApp() {
     const now = Date.now();
     await enforce(c.env.DB, `promo-seen:ip:${ip(c)}`, 300, 600, now);
     const b = await body(c);
-    return c.json({ ok: true, counted: await recordViews(c.env.DB, b.items, b.v, now) });
+    // 统计表出错只打日志，不让大厅收到 500（参数不对的 400 照常）
+    const counted = await recordViews(c.env.DB, b.items, b.v, now).catch((e) => {
+      if (e instanceof ApiError) throw e;
+      console.error('promo seen failed', e);
+      return 0;
+    });
+    return c.json({ ok: true, counted });
   });
 
   /** 点广告：计点击，302 跳到商家链接（自动带 utm 和点击 ID sqclid）。?p=位置&c=广告 id&v=本机统计 ID */
