@@ -7,12 +7,12 @@ import { useI18n, type Lang } from "@/lib/i18n";
 import { SunMark, SunText } from "@/components/SunMark";
 import { useBackClose } from "@/lib/back-close";
 
-export const ITEM_ICON: Record<SunItem, string> = { revive: "💖", skip_level: "⏭️", extra_moves: "➕", hint: "💡", reroll: "🎲", shield: "🛡️" };
+export const ITEM_ICON: Record<SunItem, string> = { revive: "💖", skip_level: "⏭️", extra_moves: "➕", hint: "💡", reroll: "🎲", shield: "🛡️", unlock: "✈️" };
 
 export const ITEM_LABEL: Record<Lang, Record<SunItem, string>> = {
-  en: { revive: "Revive", skip_level: "Skip level", extra_moves: "Extra moves", hint: "Hint", reroll: "Re-roll", shield: "Start shield" },
-  hi: { revive: "रिवाइव", skip_level: "लेवल स्किप", extra_moves: "अतिरिक्त चालें", hint: "हिंट", reroll: "दोबारा पासा", shield: "शुरुआती शील्ड" },
-  hl: { revive: "Revive", skip_level: "Level skip", extra_moves: "Extra moves", hint: "Hint", reroll: "Re-roll", shield: "Start shield" },
+  en: { revive: "Revive", skip_level: "Skip level", extra_moves: "Extra moves", hint: "Hint", reroll: "Re-roll", shield: "Start shield", unlock: "Unlock" },
+  hi: { revive: "रिवाइव", skip_level: "लेवल स्किप", extra_moves: "अतिरिक्त चालें", hint: "हिंट", reroll: "दोबारा पासा", shield: "शुरुआती शील्ड", unlock: "अनलॉक" },
+  hl: { revive: "Revive", skip_level: "Level skip", extra_moves: "Extra moves", hint: "Hint", reroll: "Re-roll", shield: "Start shield", unlock: "Unlock" },
 };
 
 const TEXT: Record<Lang, { title: string; level: (n: number) => string; balance: string; after: string; cancel: string; confirm: (p: string) => string; get: string; watch: string; once: string; sunUsed: string; adUsed: string }> = {

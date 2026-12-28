@@ -28,6 +28,37 @@ export const INVULN_HIT = 1.6;
 export const INVULN_BOMB = 2;
 export const INVULN_REVIVE = 3;
 export const MAGNET_R = 140;
+/** 黄金战机试驾：几秒、伤害倍率、翼下两发金弹各占火力的几成、道具的吸附距离和下落速度。 */
+export const GOLD_SECS = 15;
+export const GOLD_DMG = 1.35;
+const GOLD_SIDE = 0.15;
+const GOLD_MAGNET = 260;
+const GOLD_VY = 170;
+
+/**
+ * 三架可选飞机：总体强度差不多，各有长短（数值用 bot 跑 100 关调过）。
+ * truck 卡车彩绘机（默认，平均）；titli 轻快小飞机（判定点小、好躲，火力弱一点）；
+ * garuda 金色新型战机（看广告解锁）：多 1 颗心、开局多 1 个炸弹，判定点大、火力弱 12%。
+ * bot 一次通过率（第 45–100 关抽 6 关各 16 次）：truck 77%、titli 83%、garuda 85%。
+ */
+export type ShipId = 'truck' | 'titli' | 'garuda';
+export const SHIP_IDS: readonly ShipId[] = ['truck', 'titli', 'garuda'];
+export interface ShipDef {
+  /** 判定点半径。 */
+  r: number;
+  hp: number;
+  /** 开局几个炸弹。 */
+  bombs: number;
+  /** 伤害倍数（子弹和大道具都算）。 */
+  dmg: number;
+  /** 怎么解锁：0 = 一开始就有；数字 = 过第几关；'ad' = 看一次广告。 */
+  unlock: number | 'ad';
+}
+export const SHIPS: Record<ShipId, ShipDef> = {
+  truck: { r: PLAYER_R, hp: MAX_HP, bombs: 1, dmg: 1, unlock: 0 },
+  titli: { r: 6, hp: MAX_HP, bombs: 1, dmg: 0.9, unlock: 10 },
+  garuda: { r: 14, hp: MAX_HP + 1, bombs: 2, dmg: 0.88, unlock: 'ad' },
+};
 export const PICK_R = 44;
 /** 场上敌弹上限：到了就不再发新的。 */
 export const EB_CAP = 250;
@@ -39,21 +70,71 @@ export const BODY_HIT = 0.75;
 /** 被打中时清掉这个范围内的敌弹。 */
 export const HIT_CLEAR_R = 240;
 export const BOSS_Y = 230;
-export const BOSS_R = { mini: 68, big: 96 } as const;
+export const BOSS_R = { mini: 68, big: 96, huge: 112, final: 120 } as const;
 /** 炸弹对 Boss 造成最大血量的这个比例。 */
 export const BOMB_BOSS_FRAC = 0.06;
 /** 炸弹对普通敌人的伤害：相当于参考秒伤打这么多秒（tank / carrier 这种厚的炸不死）。 */
 export const BOMB_SEC = 3;
 
-export type WeaponType = 'spark' | 'chakri' | 'rocket';
+/**
+ * 武器：第一章（1–50 关，城市上空）是烟花三件套 spark / chakri / rocket；
+ * 第二章（51–100 关，冲上太空）换成 laser（穿透激光）/ bijli（连锁闪电）/ drone（环绕无人机）。
+ */
+export type WeaponType = 'spark' | 'chakri' | 'rocket' | 'laser' | 'bijli' | 'drone';
+export const CH_WEAPONS: readonly (readonly WeaponType[])[] = [
+  ['spark', 'chakri', 'rocket'],
+  ['laser', 'bijli', 'drone'],
+];
+/** rock（陨石，被打碎会裂成 shard）、shard、warp（会瞬移的外星探头）只在第二章出现。 */
 export type EnemyKind =
-  'puff' | 'zig' | 'gunner' | 'diver' | 'spinner' | 'tank' | 'mine' | 'carrier' | 'boss';
+  | 'puff'
+  | 'zig'
+  | 'gunner'
+  | 'diver'
+  | 'spinner'
+  | 'tank'
+  | 'mine'
+  | 'carrier'
+  | 'rock'
+  | 'shard'
+  | 'warp'
+  | 'kite'
+  | 'zapper'
+  | 'boss';
 export type MobKind = Exclude<EnemyKind, 'boss'>;
-export type BossArche = 'chimney' | 'pankha' | 'genset' | 'tanker' | 'kabaad';
-/** 玩家子弹：spark 直射、chakri 扇形弹、rocket 追踪火箭、stream 火箭武器附带的细直射。 */
-export type BulletKind = 'spark' | 'chakri' | 'rocket' | 'stream';
+export type BossArche =
+  | 'chimney'
+  | 'pankha'
+  | 'genset'
+  | 'tanker'
+  | 'kabaad'
+  | 'raavan'
+  | 'satellite'
+  | 'comet'
+  | 'ufo'
+  | 'golem'
+  | 'grahan';
+/**
+ * 玩家子弹：spark 直射、chakri 扇形弹、rocket 追踪火箭、stream 细直射（rocket / drone 附带），
+ * laser 穿透激光、orb 无人机的追踪光球、sx 大道具打出来的子弹（样子看 skin）。
+ */
+export type BulletKind = 'spark' | 'chakri' | 'rocket' | 'stream' | 'laser' | 'orb' | 'sx';
 export type EBulletKind = 'small' | 'round' | 'big';
-export type PickupKind = 'p' | 'w_spark' | 'w_chakri' | 'w_rocket' | 'gem' | 'heart' | 'bomb';
+export type PickupKind =
+  | 'p'
+  | 'w_spark'
+  | 'w_chakri'
+  | 'w_rocket'
+  | 'w_laser'
+  | 'w_bijli'
+  | 'w_drone'
+  | 'gem'
+  | 'heart'
+  | 'bomb'
+  /** 大道具：吃到后 SUPER_SECS 秒超级武器，样子和威力按 StageDef.superTier 分 10 档。 */
+  | 'super'
+  /** 黄金战机试驾：吃到后变身 GOLD_SECS 秒，火力加强。 */
+  | 'gold';
 export type Formation = 'line' | 'vee' | 'column' | 'snake' | 'arc' | 'diag' | 'scatter';
 
 export const EB_R: Record<EBulletKind, number> = { small: 7, round: 11, big: 17 };
@@ -68,7 +149,21 @@ export const KINDS: Record<MobKind, { r: number; hp: number; score: number; desc
   tank: { r: 52, hp: 4.5, score: 120, desc: '又大又慢，打扇形弹，必掉 p' },
   mine: { r: 28, hp: 0.6, score: 30, desc: '慢慢飘下来，被打爆时放一圈子弹' },
   carrier: { r: 60, hp: 6, score: 150, desc: '慢速母舰，悬停着不断放出 puff' },
+  rock: { r: 40, hp: 1.6, score: 60, desc: '斜着砸下来的陨石，打碎裂成三块碎片' },
+  shard: { r: 16, hp: 0.07, score: 5, desc: '陨石碎片：往外弹开再往下掉' },
+  warp: { r: 28, hp: 0.7, score: 50, desc: '外星探头：闪现、开一扇瞄准弹、再闪到别处，三次后离开' },
+  kite: { r: 26, hp: 0.5, score: 35, desc: '风筝机器人：从侧面横着荡过去，一路往下撒子弹' },
+  zapper: {
+    r: 30,
+    hp: 0.9,
+    score: 55,
+    desc: '激光探头：悬停、慢慢跟着玩家挪，停下预警后往下打一道激光，两次后离开',
+  },
 };
+/** 只在第二章出现的敌人。 */
+export const CH2_ONLY: ReadonlySet<MobKind> = new Set(['rock', 'shard', 'warp', 'zapper']);
+/** 只在第一章出现的敌人。 */
+export const CH1_ONLY: ReadonlySet<MobKind> = new Set(['kite']);
 
 export const BOSSES: Record<BossArche, { name: string; desc: string }> = {
   chimney: { name: 'Dhuan Dada', desc: '大烟囱：扇形弹 + 瞄准连发，后面加环形弹和光柱' },
@@ -76,11 +171,18 @@ export const BOSSES: Record<BossArche, { name: string; desc: string }> = {
   genset: { name: 'Genset Raja', desc: '柴油发电机：竖直光柱（先预警）+ 瞄准连发' },
   tanker: { name: 'Tanker Tau', desc: '油罐车：放小兵 + 大扇形弹墙' },
   kabaad: { name: 'Kabaad King', desc: '废铁机甲：慢速大环形弹 + 快速瞄准弹 + 地雷' },
+  raavan: { name: 'Dhuaan Samraat', desc: '第 50 关大 Boss：一排大烟囱的烟雾皇帝，4 个阶段' },
+  satellite: { name: 'Satellite Seth', desc: '坏掉的卫星：太阳能板光柱 + 环形弹' },
+  comet: { name: 'Pucchal Comet', desc: '彗星兽：左右猛冲，从天上下流星雨' },
+  ufo: { name: 'UFO Uncle', desc: '飞碟：放外星探头，螺旋弹' },
+  golem: { name: 'Pathar Golem', desc: '陨石巨人：放陨石、推子弹墙' },
+  grahan: { name: 'Eclipse King', desc: '第 100 关最终 Boss：月球上的日食机器，5 个阶段' },
 };
 export const BOSS_ORDER: BossArche[] = ['chimney', 'pankha', 'genset', 'tanker', 'kabaad'];
 export const SCORE = {
   miniBoss: 800,
   boss: 2000,
+  finalBoss: 5000,
   gem: 25,
   /** 满级后再吃 p。 */
   pMax: 50,
@@ -111,12 +213,20 @@ export interface WaveDef {
 export interface BossDef {
   arche: BossArche;
   mini: boolean;
+  /** 第 100 关的最终 Boss。 */
+  final?: boolean;
+  /** 几个阶段（默认小 Boss 2、大 Boss 3）。 */
+  phases?: number;
   /** 血量 = 参考秒伤打这么多秒。 */
   hpSec: number;
 }
 export interface StageDef {
   n: number;
   seed: number;
+  /** 0 = 第一章（城市上空，1–50 关），1 = 第二章（太空，51–100 关）。决定武器和画面。 */
+  chapter: 0 | 1;
+  /** 这一关的大道具是第几档（0–9）；-1 = 这一关不出。 */
+  superTier: number;
   /** 玩家伤害基数（敌人血量同步涨）。 */
   power: number;
   /** 敌人血量系数。 */
@@ -130,6 +240,10 @@ export interface StageDef {
   /** puff / zig 顺手打一发瞄准弹的概率。 */
   pester: number;
   waves: WaveDef[];
+  /** 小陷阱（按 t 排好序）。 */
+  traps: TrapDef[];
+  /** 第几秒从天上掉黄金战机试驾道具；null = 这关没有。 */
+  goldAt: number | null;
   boss: BossDef | null;
 }
 /** 无尽模式：第 i 段（一段 = 一串波次 + 一个 Boss），打完接下一段，玩家状态不重置。 */
@@ -164,7 +278,7 @@ export interface Enemy {
   shield: boolean;
   dead: boolean;
   // —— 以下是内部状态 ——
-  path: 'down' | 'sine' | 'arc' | 'hover' | 'dive';
+  path: 'down' | 'sine' | 'arc' | 'hover' | 'dive' | 'warp' | 'kite' | 'zap';
   /** 0 进场，1 悬停 / 停顿，2 离场 / 俯冲。 */
   mode: number;
   sp: number;
@@ -181,6 +295,7 @@ export interface Enemy {
 export interface Boss extends Enemy {
   arche: BossArche;
   mini: boolean;
+  final: boolean;
   /** 当前阶段，从 0 开始。 */
   phase: number;
   phases: number;
@@ -201,6 +316,14 @@ export interface Bullet {
   dmg: number;
   life: number;
   tg: Enemy | null;
+  /** 会自己找目标（rocket / orb / 火箭雨）。 */
+  home: boolean;
+  /** 穿透：已经打过的敌人 id（null = 打中就消失）。 */
+  pierce: number[] | null;
+  /** 范围伤害半径（巨型烟花炮），0 = 没有。 */
+  aoe: number;
+  /** 渲染用的图名（sx 子弹用）。 */
+  skin: string;
   dead: boolean;
 }
 export interface EBullet {
@@ -234,6 +357,49 @@ export interface Beam {
   life: number;
   on: boolean;
   dead: boolean;
+  /** 哪个敌人打的（zapper）：它被打掉时还没亮的光柱一起消失。 */
+  owner?: number;
+}
+
+/**
+ * 小陷阱：wire（第一章，高压电线，整条横着往下压，留一个缺口要钻过去）、
+ * gate（第二章，激光门，整条横着往下压，一闪一闪，灭的时候才能穿过去）。碰到掉一颗心；炸弹能清掉。
+ */
+export type TrapKind = 'wire' | 'gate';
+export interface TrapDef {
+  t: number;
+  kind: TrapKind;
+  /** 缺口中心 x（gate 不用）。 */
+  gx: number;
+  /** 缺口宽度（gate 不用）。 */
+  gw: number;
+}
+export interface Trap {
+  id: number;
+  kind: TrapKind;
+  y: number;
+  vy: number;
+  gx: number;
+  gw: number;
+  age: number;
+  /** gate：亮着（碰到会掉血）；warn = 快亮了。wire 恒为 true。 */
+  on: boolean;
+  warn: boolean;
+  dead: boolean;
+}
+/** 陷阱的半厚度（判定用）。 */
+export const TRAP_HALF = 9;
+export const WIRE_VY = 150;
+export const GATE_VY = 130;
+/** 激光门一轮：先灭 GATE_OFF 秒，再预警 GATE_WARN 秒，再亮 GATE_ON 秒。 */
+export const GATE_OFF = 1.4;
+export const GATE_WARN = 0.45;
+export const GATE_ON = 0.85;
+export const GATE_CYCLE = GATE_OFF + GATE_WARN + GATE_ON;
+/** 第 age 秒的激光门：0 = 灭，1 = 预警，2 = 亮。 */
+export function gatePhase(age: number) {
+  const t = age % GATE_CYCLE;
+  return t < GATE_OFF ? 0 : t < GATE_OFF + GATE_WARN ? 1 : 2;
 }
 
 export type Ev =
@@ -253,11 +419,27 @@ export type Ev =
   | { t: 'revive' }
   /** diver 停住瞄准，0.75 秒后俯冲。 */
   | { t: 'dash'; id: number }
-  | { t: 'bossIn'; id: number; arche: BossArche; mini: boolean }
+  | { t: 'bossIn'; id: number; arche: BossArche; mini: boolean; final: boolean }
   | { t: 'bossPhase'; id: number; phase: number }
   | { t: 'bossDown'; id: number; x: number; y: number; mini: boolean }
   | { t: 'beamWarn'; id: number; x: number; w: number; dur: number }
   | { t: 'beam'; id: number; x: number; w: number; dur: number }
+  /** 闪电：pts 是折线各点 [x0,y0,x1,y1,…]；big = 大道具的闪电风暴。 */
+  | { t: 'zap'; pts: number[]; big: boolean }
+  /** 巨型烟花炮的炮弹炸开。 */
+  | { t: 'blast'; x: number; y: number; r: number }
+  /** 吃到大道具 / 大道具用完。 */
+  | { t: 'superOn'; tier: number }
+  | { t: 'superOff' }
+  /** warp 敌人闪到新位置。 */
+  | { t: 'blink'; id: number; x: number; y: number }
+  /** 陷阱出现（给预警提示和音效用）。 */
+  | { t: 'trap'; id: number; kind: TrapKind }
+  /** 捡到大道具，攒着的变成 n 个。 */
+  | { t: 'superStock'; n: number }
+  /** 变身黄金战机 / 时间到变回来。 */
+  | { t: 'goldOn' }
+  | { t: 'goldOff' }
   /** 屏幕中间的大字：'warning'（Boss 要来了）、'segment'（无尽模式进入第 n 段）。 */
   | { t: 'waveText'; text: 'warning' | 'segment'; n: number }
   | { t: 'won' }
@@ -285,15 +467,74 @@ const ROCKET_TOTAL = 0.5;
 const ROCKET_SPEED = 760;
 const ROCKET_TURN = 6;
 
+// 第二章武器
+/** laser：穿透，一发能打一串，所以单发总量比 spark 低。 */
+const LASER_N = [1, 1, 2, 2, 3, 3, 3, 4];
+const LASER_EVERY = 4;
+const LASER_TOTAL = 0.78;
+/** bijli：自己找最近的敌人连锁，不会打空，所以总量低一点。 */
+const BIJLI_CHAIN = [2, 2, 3, 3, 4, 4, 5, 6];
+const BIJLI_EVERY = 9;
+const BIJLI_TOTAL = 0.95;
+const BIJLI_RANGE = 1000;
+const BIJLI_HOP = 280;
+/** drone：环绕飞机的小无人机发追踪光球 + 机头细直射。 */
+const DRONE_N = [1, 2, 2, 2, 3, 3, 4, 4];
+const ORB_EVERY = 20;
+const ORB_TOTAL = 0.55;
+const ORB_SPEED = 900;
+const DRONE_R = 74;
+
 /** 某武器某等级的理论秒伤（每 1 点 power，全部命中）。给调数值和结算界面用。 */
 export function weaponDps(type: WeaponType, level: number) {
   const base = (60 / SPARK_EVERY) * lv(level);
-  return type === 'spark'
-    ? base
-    : type === 'chakri'
-      ? base * CHAKRI_TOTAL
-      : base * (STREAM_TOTAL + ROCKET_TOTAL);
+  switch (type) {
+    case 'spark':
+      return base;
+    case 'chakri':
+      return base * CHAKRI_TOTAL;
+    case 'rocket':
+      return base * (STREAM_TOTAL + ROCKET_TOTAL);
+    case 'laser':
+      return base * LASER_TOTAL;
+    case 'bijli':
+      return base * BIJLI_TOTAL;
+    case 'drone':
+      return base * (STREAM_TOTAL + ORB_TOTAL);
+  }
 }
+
+// ———————————————————— 大道具 ————————————————————
+
+export const SUPER_SECS = 8;
+/**
+ * 道具冷却（用户 2026-12-28 定：道具可以攒着自己点，用一次冷却一会儿，威力越大冷却越长，最长 20 秒）。
+ * 炸弹 6 秒；大道具从开的那一刻算，第 0 档 11 秒、每档 +1 秒，第 9 档 20 秒（其中 8 秒是生效时间）。
+ */
+export const BOMB_CD = 6;
+export const superCd = (tier: number) => Math.min(20, 11 + clamp(tier, 0, 9));
+/** 大道具最多攒几个。 */
+export const MAX_SUPERS = 3;
+/**
+ * 10 档大道具：每 10 关升一档（第 1–10 关第 0 档……第 91–100 关第 9 档），样子和威力都变。
+ * dps = 每 1 点 power 的额外秒伤（主武器照常开火），越往后越猛。
+ */
+export const SUPERS = [
+  { id: 'twin', dps: 26, desc: '火花加倍：一排大火花齐射' },
+  { id: 'cyclone', dps: 30, desc: '风火轮旋风：六个风火轮绕着飞机转，挡子弹、绞敌人' },
+  { id: 'rain', dps: 34, desc: '窜天猴火箭雨：两侧不停飞出追踪火箭' },
+  { id: 'cannon', dps: 40, desc: '巨型烟花炮：大炮弹撞上就炸一大片' },
+  { id: 'peacock', dps: 46, desc: '孔雀开屏：大扇面羽毛弹，开屏时清掉全屏子弹' },
+  { id: 'megalaser', dps: 52, desc: '激光大炮：飞机正上方一道粗激光，一直烧' },
+  { id: 'storm', dps: 58, desc: '闪电风暴：天上不停劈闪电，全屏敌人都挨' },
+  { id: 'squad', dps: 64, desc: '无人机编队：六架僚机排成雁阵一起开火' },
+  { id: 'sunbeam', dps: 70, desc: '太阳光束：超宽光柱，光柱里的子弹全部烧掉' },
+  { id: 'blackhole', dps: 80, desc: '黑洞：往上飘的黑洞吸掉子弹、吞噬敌人' },
+] as const;
+export type SuperId = (typeof SUPERS)[number]['id'];
+export const SUPER_TIERS = SUPERS.length;
+/** 连续伤害（光柱、旋风、黑洞）每几步结算一次，免得每帧都冒“被打”事件。 */
+const SUPER_TICK = 6;
 
 // ———————————————————— Boss 招式 ————————————————————
 
@@ -316,14 +557,116 @@ type Atk =
   | { a: 'burst'; n: number; every: number; speed: number; kind: EBulletKind }
   /** 竖直光柱：lanes 道，第一道对准玩家当前位置，先预警 warn 秒。 */
   | { a: 'beam'; lanes: number; every: number }
-  | { a: 'minion'; kind: MobKind; n: number; every: number };
+  | { a: 'minion'; kind: MobKind; n: number; every: number }
+  /** 流星雨：从屏幕顶上一排 n 颗直直落下，留一个比较宽的缝。 */
+  | { a: 'rain'; n: number; every: number; speed: number; kind: EBulletKind }
+  /** 子弹墙：从 Boss 身边往下推一整排，中间开一个缝（缝的位置随机）。 */
+  | { a: 'wall'; n: number; every: number; speed: number; kind: EBulletKind };
 
 const BEAM_WARN = 0.95;
 const BEAM_LIFE = 0.7;
 const BEAM_W = 110;
 
-/** 每个原型 3 个阶段；小 Boss 只用前两个。 */
+/** 每个原型至少 3 个阶段；小 Boss 只用前两个，大 Boss 用 BossDef.phases 个（raavan 4、grahan 5）。 */
 const BOSS_PHASES: Record<BossArche, Atk[][]> = {
+  raavan: [
+    [
+      { a: 'fan', n: 9, gap: 0.2, every: 1.9, speed: 230, kind: 'round', aimed: false },
+      { a: 'burst', n: 3, every: 2.4, speed: 330, kind: 'small' },
+    ],
+    [
+      { a: 'spiral', arms: 3, turn: 1.4, every: 0.22, speed: 220, kind: 'small' },
+      { a: 'minion', kind: 'zig', n: 3, every: 6 },
+    ],
+    [
+      { a: 'beam', lanes: 2, every: 3.8 },
+      { a: 'ring', n: 14, every: 2.2, speed: 190, kind: 'big' },
+    ],
+    [
+      { a: 'spiral', arms: 4, turn: -1.8, every: 0.2, speed: 230, kind: 'small' },
+      { a: 'fan', n: 5, gap: 0.22, every: 1.7, speed: 280, kind: 'round', aimed: true },
+      { a: 'wall', n: 12, every: 4.2, speed: 170, kind: 'round' },
+    ],
+  ],
+  satellite: [
+    [
+      { a: 'beam', lanes: 1, every: 3.4 },
+      { a: 'ring', n: 10, every: 2.2, speed: 200, kind: 'small' },
+    ],
+    [
+      { a: 'beam', lanes: 2, every: 3.6 },
+      { a: 'burst', n: 4, every: 1.9, speed: 340, kind: 'small' },
+    ],
+    [
+      { a: 'spiral', arms: 3, turn: 1.6, every: 0.2, speed: 230, kind: 'small' },
+      { a: 'beam', lanes: 2, every: 4 },
+    ],
+  ],
+  comet: [
+    [
+      { a: 'fan', n: 3, gap: 0.22, every: 1.5, speed: 310, kind: 'small', aimed: true },
+      { a: 'rain', n: 7, every: 3, speed: 240, kind: 'round' },
+    ],
+    [
+      { a: 'rain', n: 8, every: 2.8, speed: 250, kind: 'round' },
+      { a: 'ring', n: 10, every: 2.6, speed: 190, kind: 'small' },
+    ],
+    [
+      { a: 'rain', n: 10, every: 2, speed: 290, kind: 'round' },
+      { a: 'burst', n: 4, every: 1.7, speed: 350, kind: 'small' },
+    ],
+  ],
+  ufo: [
+    [
+      { a: 'minion', kind: 'warp', n: 2, every: 5.5 },
+      { a: 'burst', n: 3, every: 1.8, speed: 330, kind: 'small' },
+    ],
+    [
+      { a: 'spiral', arms: 3, turn: -1.5, every: 0.22, speed: 220, kind: 'small' },
+      { a: 'minion', kind: 'warp', n: 1, every: 6 },
+    ],
+    [
+      { a: 'spiral', arms: 4, turn: 1.2, every: 0.26, speed: 220, kind: 'small' },
+      { a: 'fan', n: 5, gap: 0.24, every: 1.8, speed: 270, kind: 'round', aimed: true },
+    ],
+  ],
+  golem: [
+    [
+      { a: 'ring', n: 12, every: 2.4, speed: 160, kind: 'big' },
+      { a: 'minion', kind: 'rock', n: 1, every: 5 },
+    ],
+    [
+      { a: 'wall', n: 11, every: 3.4, speed: 180, kind: 'round' },
+      { a: 'fan', n: 5, gap: 0.22, every: 1.6, speed: 280, kind: 'round', aimed: true },
+    ],
+    [
+      { a: 'wall', n: 12, every: 3, speed: 190, kind: 'round' },
+      { a: 'ring', n: 12, every: 2.6, speed: 170, kind: 'big' },
+    ],
+  ],
+  grahan: [
+    [
+      { a: 'ring', n: 14, every: 2.1, speed: 200, kind: 'round' },
+      { a: 'burst', n: 4, every: 2, speed: 340, kind: 'small' },
+    ],
+    [
+      { a: 'spiral', arms: 2, turn: 2, every: 0.16, speed: 240, kind: 'small' },
+      { a: 'beam', lanes: 1, every: 3.8 },
+    ],
+    [
+      { a: 'wall', n: 12, every: 3.6, speed: 180, kind: 'round' },
+      { a: 'minion', kind: 'warp', n: 2, every: 6 },
+    ],
+    [
+      { a: 'rain', n: 8, every: 2.6, speed: 250, kind: 'round' },
+      { a: 'fan', n: 5, gap: 0.22, every: 2, speed: 260, kind: 'round', aimed: true },
+    ],
+    [
+      { a: 'spiral', arms: 4, turn: 1.3, every: 0.22, speed: 230, kind: 'small' },
+      { a: 'beam', lanes: 2, every: 4.2 },
+      { a: 'ring', n: 12, every: 2.8, speed: 170, kind: 'big' },
+    ],
+  ],
   chimney: [
     [
       { a: 'fan', n: 5, gap: 0.2, every: 1.6, speed: 250, kind: 'round', aimed: true },
@@ -398,6 +741,15 @@ export function bossAttacks(arche: BossArche, phase: number): string[] {
   return (BOSS_PHASES[arche][phase] ?? []).map((a) => a.a);
 }
 
+/** Boss 怎么移动：sway 左右慢晃（默认）、eight 画 8 字、sweep 左右猛冲。 */
+const BOSS_MOVE: Partial<Record<BossArche, 'eight' | 'sweep'>> = {
+  comet: 'sweep',
+  ufo: 'eight',
+  grahan: 'eight',
+};
+
+/** 激光探头打的光柱宽度。 */
+const ZAP_W = 34;
 const HOVER_TIME: Partial<Record<MobKind, number>> = { gunner: 5, spinner: 7, carrier: 13 };
 const DOWN = Math.PI / 2;
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
@@ -435,6 +787,12 @@ export class World {
   kills = 0;
   bombs = 1;
   player: Player = { x: W / 2, y: H - 240, hp: MAX_HP, invuln: 0 };
+  /** 选的飞机。 */
+  readonly ship: ShipId;
+  /** 这架飞机的判定点半径、血量上限。 */
+  readonly pr: number;
+  readonly maxHp: number;
+  private readonly dmgK: number;
   weapon: { type: WeaponType; level: number } = { type: 'spark', level: 2 };
   enemies: Enemy[] = [];
   /** 玩家子弹。 */
@@ -443,8 +801,30 @@ export class World {
   ebullets: EBullet[] = [];
   pickups: Pickup[] = [];
   beams: Beam[] = [];
+  traps: Trap[] = [];
   /** 场上的 Boss（它同时也在 enemies 里，kind = 'boss'）。 */
   boss: Boss | null = null;
+  /** 大道具还剩几秒（0 = 没开）和档位。 */
+  superT = 0;
+  /** 黄金战机试驾还剩几秒（0 = 没在试驾）。 */
+  goldT = 0;
+  private goldDone = false;
+  /** 攒着还没用的大道具（每个记着档位）。 */
+  supers: number[] = [];
+  /** 炸弹、大道具还要冷却几秒，和这次冷却一共几秒（画按钮上的进度圈用）。 */
+  bombCd = 0;
+  bombCdMax = BOMB_CD;
+  superCdT = 0;
+  superCdMax = 1;
+  superTier = -1;
+  /** 给渲染层画的：大道具的环绕物 / 僚机（风火轮旋风、无人机编队）的位置。 */
+  orbs: { x: number; y: number }[] = [];
+  /** drone 武器的小无人机位置（别的武器时是空的）。 */
+  drones: { x: number; y: number }[] = [];
+  /** 大道具光柱（激光大炮 / 太阳光束）：中心 x、宽度；null = 没有。 */
+  column: { x: number; w: number } | null = null;
+  /** 黑洞：null = 没有。 */
+  hole: { x: number; y: number; r: number } | null = null;
 
   private readonly endless: EndlessGen | null;
   private rng: Rng;
@@ -452,20 +832,35 @@ export class World {
   private tick = 0;
   private ev: Ev[] = [];
   private waveIdx = 0;
+  private trapIdx = 0;
   private spawns: Spawn[] = [];
   private bossState: 'none' | 'warn' | 'in' | 'done' = 'none';
   private bossWait = 0;
   private ending = -1;
   private lastShootEv = -99;
   private lastEbEv = -99;
+  private superTick = 0;
 
-  constructor(stage: StageDef | null, endless: EndlessGen | null = null) {
+  constructor(stage: StageDef | null, endless: EndlessGen | null = null, ship: ShipId = 'truck') {
     this.endless = endless;
+    const sd = SHIPS[ship] ?? SHIPS.truck;
+    this.ship = SHIPS[ship] ? ship : 'truck';
+    this.pr = sd.r;
+    this.maxHp = sd.hp;
+    this.dmgK = sd.dmg;
+    this.bombs = sd.bombs;
+    this.player.hp = sd.hp;
     const first = stage ?? endless?.(0);
     if (!first) throw new Error('World needs a stage or an endless generator');
     this.stage = first;
     this.rng = makeRng(first.seed);
     this.bossState = first.boss ? 'none' : 'done';
+    this.weapon.type = CH_WEAPONS[first.chapter]![0]!;
+  }
+
+  /** 这一章能用的三种武器。 */
+  get weapons() {
+    return CH_WEAPONS[this.stage.chapter]!;
   }
 
   get isEndless() {
@@ -494,12 +889,18 @@ export class World {
     return this.score + (this.state === 'won' ? this.clearBonus() : 0);
   }
 
+  /** 伤害倍率：飞机自己的 × 黄金战机试驾。 */
+  private get atk() {
+    return this.dmgK * (this.goldT > 0 ? GOLD_DMG : 1);
+  }
+
   // ———————————————————— 外部操作 ————————————————————
 
   /** 放炸弹（Mega Anaar）。事件会跟下一次 step 一起返回。 */
   useBomb(): boolean {
-    if (this.state !== 'play' || this.bombs <= 0) return false;
+    if (this.state !== 'play' || this.bombs <= 0 || this.bombCd > 0) return false;
     this.bombs--;
+    this.bombCd = this.bombCdMax = BOMB_CD;
     const p = this.player;
     this.ev.push({ t: 'bomb', x: p.x, y: p.y });
     this.clearThreats();
@@ -511,6 +912,22 @@ export class World {
     p.invuln = Math.max(p.invuln, INVULN_BOMB);
     return true;
   }
+  /** 现在能不能放大道具：有攒着的、不在冷却、上一个已经放完。 */
+  canSuper() {
+    return (
+      this.state === 'play' && this.supers.length > 0 && this.superCdT <= 0 && this.superT <= 0
+    );
+  }
+  /** 放一个攒着的大道具（先放档位最高的）。 */
+  useSuper(): boolean {
+    if (!this.canSuper()) return false;
+    let k = 0;
+    for (let i = 1; i < this.supers.length; i++) if (this.supers[i]! > this.supers[k]!) k = i;
+    const tier = this.supers.splice(k, 1)[0]!;
+    this.startSuper(tier);
+    this.superCdT = this.superCdMax = superCd(tier);
+    return true;
+  }
   addBombs(n: number) {
     this.bombs = clamp(this.bombs + n, 0, MAX_BOMBS);
   }
@@ -518,7 +935,7 @@ export class World {
   revive() {
     if (this.state !== 'lost') return false;
     this.state = 'play';
-    this.player.hp = MAX_HP;
+    this.player.hp = this.maxHp;
     this.player.invuln = INVULN_REVIVE;
     this.clearThreats();
     this.ev.push({ t: 'revive' });
@@ -535,6 +952,12 @@ export class World {
     this.stageT += DT;
     const p = this.player;
     if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - DT);
+    if (this.bombCd > 0) this.bombCd = Math.max(0, this.bombCd - DT);
+    if (this.superCdT > 0) this.superCdT = Math.max(0, this.superCdT - DT);
+    if (this.goldT > 0) {
+      this.goldT = Math.max(0, this.goldT - DT);
+      if (this.goldT === 0) this.ev.push({ t: 'goldOff' });
+    }
     if (target) {
       const dx = target.x - p.x;
       const dy = target.y - p.y;
@@ -545,17 +968,22 @@ export class World {
       p.y = clamp(p.y + dy * k, 60, H - 40);
     }
     this.runWaves();
-    if (this.ending < 0) this.fire();
+    if (this.ending < 0) {
+      this.fire();
+      if (this.superT > 0) this.runSuper();
+    }
     this.moveBullets();
     this.moveEnemies();
     this.moveEBullets();
     this.moveBeams();
+    this.moveTraps();
     this.movePickups();
     compact(this.enemies);
     compact(this.bullets);
     compact(this.ebullets);
     compact(this.pickups);
     compact(this.beams);
+    compact(this.traps);
     this.checkPlayerHit();
     this.checkClear();
     return this.flush();
@@ -581,6 +1009,29 @@ export class World {
       this.stageT = waves[this.waveIdx]!.t - 1.2;
     while (this.waveIdx < waves.length && waves[this.waveIdx]!.t <= this.stageT)
       this.launch(waves[this.waveIdx++]!);
+    const g = this.stage.goldAt;
+    if (g !== null && !this.goldDone && this.stageT >= g) {
+      this.goldDone = true;
+      this.drop('gold', W / 2, 40);
+    }
+    const traps = this.stage.traps;
+    while (this.trapIdx < traps.length && traps[this.trapIdx]!.t <= this.stageT) {
+      const d = traps[this.trapIdx++]!;
+      const tr: Trap = {
+        id: this.nextId++,
+        kind: d.kind,
+        y: -20,
+        vy: (d.kind === 'wire' ? WIRE_VY : GATE_VY) * Math.min(1.2, this.stage.bulletSpeed),
+        gx: d.gx,
+        gw: d.gw,
+        age: 0,
+        on: d.kind === 'wire',
+        warn: false,
+        dead: false,
+      };
+      this.traps.push(tr);
+      this.ev.push({ t: 'trap', id: tr.id, kind: tr.kind });
+    }
     if (this.spawns.length) {
       let j = 0;
       for (const s of this.spawns) {
@@ -746,6 +1197,40 @@ export class World {
         e.sp = 88;
         e.dx = this.rng.range(-28, 28);
         break;
+      case 'rock':
+        // 斜着砸下来：从哪边进就往另一边偏
+        e.sp = 150 + this.rng.range(0, 40);
+        e.dx = (x < W / 2 ? 1 : -1) * this.rng.range(30, 90);
+        e.cd = Infinity;
+        break;
+      case 'shard':
+        e.sp = 200;
+        e.cd = Infinity;
+        break;
+      case 'warp':
+        // 不从顶上飞进来：直接闪现在上半场
+        e.path = 'warp';
+        e.x = clamp(x, 70, W - 70);
+        e.y = (w?.y ?? 240) + this.rng.range(-40, 60);
+        e.tm = 1.6;
+        e.cd = 0.8;
+        break;
+      case 'kite': {
+        // 从一侧横着荡进来：side -1 从左边进
+        e.path = 'kite';
+        e.dir = (w?.side ?? 1) < 0 ? 1 : -1;
+        e.x = e.dir > 0 ? -40 : W + 40;
+        e.ay = (w?.y ?? 260) + this.rng.range(-30, 30);
+        e.y = e.ay;
+        e.sp = 175 + this.rng.range(0, 30);
+        e.cd = 0.9;
+        break;
+      }
+      case 'zapper':
+        e.path = 'zap';
+        e.ay = (w?.y ?? 220) + this.rng.range(-20, 30);
+        e.cd = 1.3;
+        break;
     }
     this.enemies.push(e);
     this.ev.push({ t: 'spawn', id: e.id, kind });
@@ -755,25 +1240,33 @@ export class World {
   private spawnBoss(def: BossDef) {
     const s = this.stage;
     const hp = Math.max(1, Math.round(REF_DPS * s.power * def.hpSec * s.hpK));
-    const base = this.makeEnemy('boss', W / 2, -140, def.mini ? BOSS_R.mini : BOSS_R.big, hp);
+    const r = def.final
+      ? BOSS_R.final
+      : def.mini
+        ? BOSS_R.mini
+        : def.phases && def.phases > 3
+          ? BOSS_R.huge
+          : BOSS_R.big;
+    const base = this.makeEnemy('boss', W / 2, -140, r, hp);
     const b: Boss = {
       ...base,
       arche: def.arche,
       mini: def.mini,
+      final: !!def.final,
       phase: 0,
-      phases: def.mini ? 2 : 3,
+      phases: Math.min(BOSS_PHASES[def.arche].length, def.phases ?? (def.mini ? 2 : 3)),
       cds: [],
       spin: 0,
       ring: 0,
       flip: 1,
     };
-    b.score = def.mini ? SCORE.miniBoss : SCORE.boss;
+    b.score = def.final ? SCORE.finalBoss : def.mini ? SCORE.miniBoss : SCORE.boss;
     b.shield = true;
     this.boss = b;
     this.bossState = 'in';
     this.enemies.push(b);
     this.ev.push({ t: 'spawn', id: b.id, kind: 'boss' });
-    this.ev.push({ t: 'bossIn', id: b.id, arche: b.arche, mini: b.mini });
+    this.ev.push({ t: 'bossIn', id: b.id, arche: b.arche, mini: b.mini, final: b.final });
   }
 
   // ———————————————————— 玩家开火 ————————————————————
@@ -799,17 +1292,28 @@ export class World {
       dmg: Math.max(1, Math.round(dmg)),
       life: 2.4,
       tg: null,
+      home: kind === 'rocket' || kind === 'orb',
+      pierce: kind === 'laser' ? [] : null,
+      aoe: 0,
+      skin: '',
       dead: false,
     });
+    return this.bullets[this.bullets.length - 1]!;
   }
 
   private fire() {
     const { type, level } = this.weapon;
     const p = this.player;
-    const pw = this.stage.power;
+    const pw = this.stage.power * this.atk;
     const L = level - 1;
     const total = lv(level);
     let fired = false;
+    // 试驾时翼下多两发金弹，拿什么武器都有
+    if (this.goldT > 0 && this.tick % SPARK_EVERY === 0) {
+      for (const s of [-1, 1])
+        this.shot('spark', p.x + s * 44, p.y - 10, -DOWN, 1500, 9, pw * total * GOLD_SIDE);
+      fired = true;
+    }
     if (type === 'spark') {
       if (this.tick % SPARK_EVERY === 0) {
         const n = SPARK_N[L]!;
@@ -843,6 +1347,35 @@ export class World {
           );
         fired = true;
       }
+    } else if (type === 'laser') {
+      if (this.tick % LASER_EVERY === 0) {
+        const n = LASER_N[L]!;
+        const dmg = (pw * total * LASER_TOTAL * LASER_EVERY) / SPARK_EVERY / n;
+        for (let i = 0; i < n; i++)
+          this.shot('laser', p.x + (i - (n - 1) / 2) * 26, p.y - 46, -DOWN, 2300, 6 + L * 0.6, dmg);
+        fired = true;
+      }
+    } else if (type === 'bijli') {
+      if (this.tick % BIJLI_EVERY === 0) {
+        const n = BIJLI_CHAIN[L]!;
+        const dmg = (pw * total * BIJLI_TOTAL * BIJLI_EVERY) / SPARK_EVERY;
+        if (!this.chain(p.x, p.y - 50, n, dmg, BIJLI_RANGE, false))
+          this.shot('stream', p.x, p.y - 40, -DOWN, 1500, 5, dmg / n);
+        fired = true;
+      }
+    } else if (type === 'drone') {
+      const n = DRONE_N[L]!;
+      this.orbitDrones(n);
+      if (this.tick % STREAM_EVERY === 0) {
+        const dmg = (pw * total * STREAM_TOTAL * STREAM_EVERY) / SPARK_EVERY;
+        this.shot('stream', p.x, p.y - 40, -DOWN, 1500, 5, dmg);
+        fired = true;
+      }
+      if (this.tick % ORB_EVERY === 0) {
+        const dmg = (pw * total * ORB_TOTAL * ORB_EVERY) / SPARK_EVERY / n;
+        for (const o of this.drones) this.shot('orb', o.x, o.y, -DOWN, ORB_SPEED, 8, dmg);
+        fired = true;
+      }
     } else {
       if (this.tick % STREAM_EVERY === 0) {
         const n = level >= 4 ? 2 : 1;
@@ -861,6 +1394,7 @@ export class World {
         fired = true;
       }
     }
+    if (type !== 'drone') this.drones.length = 0;
     if (fired && this.tick - this.lastShootEv >= 6) {
       this.lastShootEv = this.tick;
       this.ev.push({ t: 'shoot', weapon: type, level });
@@ -881,10 +1415,303 @@ export class World {
     return best;
   }
 
+  /** 连锁闪电：从 (x, y) 找 range 内最近的敌人，再一跳一跳连到 n 个。没有目标返回 false。 */
+  private chain(x: number, y: number, n: number, dmg: number, range: number, big: boolean) {
+    const pts = [x, y];
+    const hit: Enemy[] = [];
+    let cx = x;
+    let cy = y;
+    let lim = range;
+    for (let k = 0; k < n; k++) {
+      let best: Enemy | null = null;
+      let bd = lim * lim;
+      for (const e of this.enemies) {
+        if (e.dead || e.shield || e.y < 0 || e.y > H || hit.includes(e)) continue;
+        if (k === 0 && e.y > y) continue;
+        const d = (e.x - cx) * (e.x - cx) + (e.y - cy) * (e.y - cy);
+        if (d < bd) {
+          bd = d;
+          best = e;
+        }
+      }
+      if (!best) break;
+      hit.push(best);
+      pts.push(Math.round(best.x), Math.round(best.y));
+      cx = best.x;
+      cy = best.y;
+      lim = BIJLI_HOP;
+    }
+    if (!hit.length) return false;
+    this.ev.push({ t: 'zap', pts, big });
+    // dmg 是整条链的总量：连到的少，每个分得多（但最多分一半，链长还是有用）
+    const each = dmg / Math.max(hit.length, n * 0.5);
+    for (const e of hit) this.damage(e, Math.max(1, Math.round(each)), e.x, e.y, false);
+    return true;
+  }
+
+  /** drone 武器：n 架小无人机绕着飞机转。 */
+  private orbitDrones(n: number) {
+    const p = this.player;
+    const d = this.drones;
+    d.length = n;
+    for (let i = 0; i < n; i++) {
+      const a = this.time * 2.6 + (i / n) * Math.PI * 2;
+      d[i] = { x: p.x + Math.cos(a) * DRONE_R, y: p.y + Math.sin(a) * DRONE_R * 0.6 };
+    }
+  }
+
+  // ———————————————————— 大道具 ————————————————————
+
+  private startSuper(tier: number) {
+    this.superTier = clamp(tier, 0, SUPER_TIERS - 1);
+    this.superT = SUPER_SECS;
+    this.superTick = 0;
+    const p = this.player;
+    p.invuln = Math.max(p.invuln, 1);
+    // 孔雀开屏、太阳光束、黑洞：一开就清屏
+    if (this.superTier === 4 || this.superTier >= 8) this.clearThreats();
+    this.ev.push({ t: 'superOn', tier: this.superTier });
+  }
+
+  private endSuper() {
+    this.superT = 0;
+    this.orbs.length = 0;
+    this.column = null;
+    this.hole = null;
+    this.ev.push({ t: 'superOff' });
+  }
+
+  /** 每步跑一次：按档位放大道具的子弹 / 光柱 / 闪电 / 黑洞。 */
+  private runSuper() {
+    this.superT -= DT;
+    if (this.superT <= 0) {
+      this.endSuper();
+      return;
+    }
+    const tk = this.superTick++;
+    const p = this.player;
+    const sup = SUPERS[this.superTier]!;
+    /** 每 1 步的伤害量（按 dps 算）。 */
+    const per = this.stage.power * this.atk * sup.dps * DT;
+    const every = (n: number) => tk % n === 0;
+    const sx = (
+      x: number,
+      y: number,
+      ang: number,
+      sp: number,
+      r: number,
+      dmg: number,
+      skin: string,
+    ) => {
+      const b = this.shot('sx', x, y, ang, sp, r, dmg);
+      b.skin = skin;
+      return b;
+    };
+    switch (sup.id) {
+      case 'twin': {
+        if (every(5))
+          for (let i = 0; i < 6; i++)
+            sx(p.x + (i - 2.5) * 22, p.y - 50, -DOWN, 1600, 10, (per * 5) / 6, 'sx_twin');
+        break;
+      }
+      case 'cyclone': {
+        this.ring6(p.x, p.y, 112, 5.5, 6);
+        if (every(SUPER_TICK)) this.orbHits(36, per * SUPER_TICK * 0.5);
+        // 六个风火轮轮流往前甩出小风火轮
+        if (every(4)) {
+          const o = this.orbs[(tk / 4) % 6]!;
+          sx(o.x, o.y, -DOWN + (o.x - p.x) / 600, 1150, 10, per * 4 * 0.9, 'b_chakri');
+        }
+        break;
+      }
+      case 'rain': {
+        if (every(5)) {
+          const side = (tk / 5) % 2 ? 1 : -1;
+          const b = sx(
+            p.x + side * 60,
+            p.y,
+            -DOWN + side * 0.7,
+            ROCKET_SPEED,
+            10,
+            per * 5,
+            'sx_rocket',
+          );
+          b.home = true;
+        }
+        break;
+      }
+      case 'cannon': {
+        if (every(24)) {
+          const b = sx(p.x, p.y - 60, -DOWN, 950, 20, per * 24 * 0.35, 'sx_shell');
+          b.aoe = 170;
+          b.life = 0.75;
+        }
+        break;
+      }
+      case 'peacock': {
+        if (every(7)) {
+          const n = 11;
+          for (let i = 0; i < n; i++)
+            sx(
+              p.x,
+              p.y - 40,
+              -DOWN + (i / (n - 1) - 0.5) * 1.5,
+              1150,
+              11,
+              ((per * 7) / n) * 2.2,
+              'sx_feather',
+            );
+        }
+        if (every(60)) this.clearThreats();
+        break;
+      }
+      case 'megalaser':
+      case 'sunbeam': {
+        const wide = sup.id === 'sunbeam';
+        this.column = { x: p.x, w: wide ? 230 : 130 };
+        if (every(SUPER_TICK)) this.columnHits(per * SUPER_TICK, wide);
+        break;
+      }
+      case 'storm': {
+        if (every(18)) {
+          let n = 0;
+          for (const e of this.enemies) {
+            if (e.dead || e.shield || e.y < 0 || e.y > p.y || n >= 12) continue;
+            n++;
+            this.ev.push({
+              t: 'zap',
+              pts: [Math.round(e.x + this.rng.range(-80, 80)), 0, Math.round(e.x), Math.round(e.y)],
+              big: true,
+            });
+            this.damage(
+              e,
+              Math.max(1, Math.round((per * 18) / Math.max(1, Math.min(4, n)))),
+              e.x,
+              e.y,
+              false,
+            );
+          }
+          if (n === 0)
+            this.ev.push({
+              t: 'zap',
+              pts: [
+                Math.round(this.rng.range(80, W - 80)),
+                0,
+                Math.round(this.rng.range(80, W - 80)),
+                Math.round(p.y - 300),
+              ],
+              big: true,
+            });
+        }
+        break;
+      }
+      case 'squad': {
+        // 六架僚机排成雁阵跟在两侧
+        const o = this.orbs;
+        o.length = 6;
+        for (let i = 0; i < 6; i++) {
+          const side = i % 2 ? 1 : -1;
+          const k = Math.floor(i / 2) + 1;
+          o[i] = { x: clamp(p.x + side * k * 62, 20, W - 20), y: p.y + k * 34 };
+        }
+        if (every(6))
+          for (const q of o) {
+            const b = sx(q.x, q.y - 20, -DOWN, 1500, 8, (per * 6) / 6, 'sx_orb');
+            b.home = tk % 12 === 0;
+          }
+        break;
+      }
+      case 'blackhole': {
+        // 黑洞从飞机前方生成，往上飘，并慢慢被最近的敌人（或 Boss）吸过去
+        if (!this.hole || this.hole.y < -100 || every(132))
+          this.hole = { x: p.x, y: p.y - 380, r: 190 };
+        const h = this.hole;
+        const tg = this.boss && !this.boss.shield ? this.boss : this.nearest(h.x, h.y);
+        h.y -= (tg && Math.abs(tg.y - h.y) < 40 ? 0 : 170) * DT;
+        if (tg) h.x += (tg.x - h.x) * 0.04;
+        for (const b of this.ebullets) {
+          const dx = h.x - b.x;
+          const dy = h.y - b.y;
+          if (dx * dx + dy * dy < h.r * h.r * 1.3) b.dead = true;
+        }
+        if (every(SUPER_TICK)) {
+          const dmg = per * SUPER_TICK;
+          for (const e of [...this.enemies]) {
+            if (e.dead || e.shield) continue;
+            const dx = h.x - e.x;
+            const dy = h.y - e.y;
+            const d = Math.hypot(dx, dy);
+            if (d > h.r + e.r) continue;
+            // 小怪被吸过去
+            if (e.kind !== 'boss' && d > 1) {
+              e.x += (dx / d) * 16;
+              e.y += (dy / d) * 16;
+            }
+            this.damage(
+              e,
+              Math.max(1, Math.round(dmg * (e.kind === 'boss' ? 1 : 1.4))),
+              e.x,
+              e.y,
+              false,
+            );
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  /** 大道具的环绕物：n 个绕 (x, y) 转。 */
+  private ring6(x: number, y: number, r: number, spin: number, n: number) {
+    const o = this.orbs;
+    o.length = n;
+    for (let i = 0; i < n; i++) {
+      const a = this.time * spin + (i / n) * Math.PI * 2;
+      o[i] = { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r };
+    }
+  }
+
+  /** 环绕物碰到的敌弹消失，碰到的敌人挨打。 */
+  private orbHits(rad: number, dmg: number) {
+    for (const b of this.ebullets)
+      for (const o of this.orbs) {
+        const dx = o.x - b.x;
+        const dy = o.y - b.y;
+        if (dx * dx + dy * dy < (rad + b.r) * (rad + b.r)) {
+          b.dead = true;
+          break;
+        }
+      }
+    for (const e of [...this.enemies]) {
+      if (e.dead || e.shield) continue;
+      for (const o of this.orbs) {
+        const dx = o.x - e.x;
+        const dy = o.y - e.y;
+        if (dx * dx + dy * dy < (rad + e.r) * (rad + e.r)) {
+          this.damage(e, Math.max(1, Math.round(dmg)), e.x, e.y, false);
+          break;
+        }
+      }
+    }
+  }
+
+  /** 光柱里的敌人挨打；太阳光束还烧掉光柱里的子弹。 */
+  private columnHits(dmg: number, burn: boolean) {
+    const c = this.column!;
+    const p = this.player;
+    for (const e of [...this.enemies]) {
+      if (e.dead || e.shield || e.y > p.y || e.y < -e.r) continue;
+      if (Math.abs(e.x - c.x) < c.w / 2 + e.r * 0.6)
+        this.damage(e, Math.max(1, Math.round(dmg)), e.x, e.y, false);
+    }
+    if (burn)
+      for (const b of this.ebullets) if (b.y < p.y && Math.abs(b.x - c.x) < c.w / 2) b.dead = true;
+  }
+
   private moveBullets() {
     const enemies = this.enemies;
     for (const b of this.bullets) {
-      if (b.kind === 'rocket') {
+      if (b.home) {
         b.life -= DT;
         if (b.life <= 0) {
           b.dead = true;
@@ -895,9 +1722,16 @@ export class World {
           let d = Math.atan2(b.tg.y - b.y, b.tg.x - b.x) - b.angle;
           while (d > Math.PI) d -= Math.PI * 2;
           while (d < -Math.PI) d += Math.PI * 2;
+          const sp = Math.hypot(b.vx, b.vy);
           b.angle += clamp(d, -ROCKET_TURN * DT, ROCKET_TURN * DT);
-          b.vx = Math.cos(b.angle) * ROCKET_SPEED;
-          b.vy = Math.sin(b.angle) * ROCKET_SPEED;
+          b.vx = Math.cos(b.angle) * sp;
+          b.vy = Math.sin(b.angle) * sp;
+        }
+      } else if (b.aoe) {
+        b.life -= DT;
+        if (b.life <= 0) {
+          this.blast(b);
+          continue;
         }
       }
       b.x += b.vx * DT;
@@ -913,11 +1747,39 @@ export class World {
         const dy = e.y - b.y;
         const rr = e.r + b.r;
         if (dx * dx + dy * dy < rr * rr) {
+          if (b.aoe) {
+            this.blast(b);
+            break;
+          }
+          if (b.pierce) {
+            if (b.pierce.includes(e.id)) continue;
+            b.pierce.push(e.id);
+            this.damage(e, b.dmg, b.x, b.y, false);
+            continue;
+          }
           b.dead = true;
           this.damage(e, b.dmg, b.x, b.y, false);
           break;
         }
       }
+    }
+  }
+
+  /** 巨型烟花炮弹炸开：范围内的敌人都挨满额伤害，敌弹也清掉。 */
+  private blast(b: Bullet) {
+    b.dead = true;
+    this.ev.push({ t: 'blast', x: b.x, y: b.y, r: b.aoe });
+    for (const eb of this.ebullets) {
+      const dx = eb.x - b.x;
+      const dy = eb.y - b.y;
+      if (dx * dx + dy * dy < b.aoe * b.aoe) eb.dead = true;
+    }
+    for (const e of [...this.enemies]) {
+      if (e.dead || e.shield) continue;
+      const dx = e.x - b.x;
+      const dy = e.y - b.y;
+      const rr = b.aoe + e.r;
+      if (dx * dx + dy * dy < rr * rr) this.damage(e, b.dmg, e.x, e.y, false);
     }
   }
 
@@ -945,7 +1807,7 @@ export class World {
       this.ev.push({ t: 'bossDown', id: b.id, x: b.x, y: b.y, mini: b.mini });
       this.clearThreats();
       for (const m of this.enemies) if (m.minion && !m.dead) this.kill(m, true);
-      const gems = b.mini ? 4 : 8;
+      const gems = b.final ? 16 : b.mini ? 4 : 8;
       for (let i = 0; i < gems; i++) {
         const a = (i / gems) * Math.PI * 2;
         this.drop('gem', b.x + Math.cos(a) * 50, b.y + Math.sin(a) * 50);
@@ -953,11 +1815,23 @@ export class World {
       this.drop('p', b.x, b.y);
       return;
     }
+    if (e.kind === 'rock') {
+      // 陨石碎成三块往外弹
+      for (let k = 0; k < 3; k++) {
+        const m = this.spawnMob('shard', e.x, e.y, null, null, 0);
+        const a = DOWN + (k - 1) * 0.9;
+        m.dx = Math.cos(a) * 170;
+        m.sp = 150 + Math.sin(a) * 120;
+        m.minion = e.minion;
+      }
+    }
     if (e.kind === 'mine' && !byBomb) {
       const s = this.stage;
       const n = clamp(Math.round(8 * s.density), 6, 12);
       this.ring(e.x, e.y, n, this.rng.range(0, 6.28), 190, 'small');
     }
+    if (e.kind === 'zapper')
+      for (const b of this.beams) if (b.owner === e.id && !b.on) b.dead = true;
     if (e.carry) this.drop(e.carry, e.x, e.y);
     if (e.minion && this.bossState === 'in') return;
     const r = this.rng.next();
@@ -970,14 +1844,20 @@ export class World {
         break;
       case 'diver':
       case 'mine':
+      case 'warp':
+      case 'kite':
+      case 'zapper':
         if (r < 0.3) this.drop('gem', e.x, e.y);
         break;
+      case 'rock':
+        if (r < 0.5) this.drop('gem', e.x, e.y);
+        break;
       case 'gunner':
-        if (r < 0.05 && this.player.hp < MAX_HP) this.drop('heart', e.x, e.y);
+        if (r < 0.05 && this.player.hp < this.maxHp) this.drop('heart', e.x, e.y);
         else if (r < 0.5) this.drop('gem', e.x, e.y);
         break;
       case 'spinner':
-        if (r < 0.08 && this.player.hp < MAX_HP) this.drop('heart', e.x, e.y);
+        if (r < 0.08 && this.player.hp < this.maxHp) this.drop('heart', e.x, e.y);
         else this.drop('gem', e.x, e.y);
         break;
       case 'tank':
@@ -986,9 +1866,8 @@ export class World {
         break;
       case 'carrier':
         if (r < 0.15) this.drop('bomb', e.x, e.y);
-        else if (r < 0.3 && this.player.hp < MAX_HP) this.drop('heart', e.x, e.y);
-        else if (r < 0.65)
-          this.drop(this.rng.pick(['w_spark', 'w_chakri', 'w_rocket'] as const), e.x, e.y);
+        else if (r < 0.3 && this.player.hp < this.maxHp) this.drop('heart', e.x, e.y);
+        else if (r < 0.65) this.drop(`w_${this.rng.pick(this.weapons)}` as PickupKind, e.x, e.y);
         else this.drop('p', e.x, e.y);
         this.drop('gem', e.x + 30, e.y);
         this.drop('gem', e.x - 30, e.y);
@@ -1004,7 +1883,7 @@ export class World {
       y: Math.max(y, 40),
       vx: 0,
       vy: 115,
-      r: kind === 'gem' ? 16 : 24,
+      r: kind === 'gem' ? 16 : kind === 'super' || kind === 'gold' ? 30 : 24,
       dead: false,
     };
     this.pickups.push(p);
@@ -1015,8 +1894,10 @@ export class World {
   private clearThreats() {
     for (const b of this.ebullets) b.dead = true;
     for (const b of this.beams) b.dead = true;
+    for (const t of this.traps) t.dead = true;
     this.ebullets.length = 0;
     this.beams.length = 0;
+    this.traps.length = 0;
   }
 
   // ———————————————————— 敌弹 ————————————————————
@@ -1085,6 +1966,25 @@ export class World {
     }
   }
 
+  private moveTraps() {
+    for (const t of this.traps) {
+      t.age += DT;
+      t.y += t.vy * DT;
+      if (t.kind === 'gate') {
+        const ph = gatePhase(t.age);
+        t.on = ph === 2;
+        t.warn = ph === 1;
+      }
+      if (t.y > H + 40) t.dead = true;
+    }
+  }
+
+  /** (x, y) 这一刻碰不碰到陷阱 t。 */
+  trapHits(t: Trap, x: number, y: number, r = this.pr) {
+    if (!t.on || Math.abs(y - t.y) > TRAP_HALF + r) return false;
+    return t.kind === 'gate' || Math.abs(x - t.gx) > t.gw / 2 - r;
+  }
+
   // ———————————————————— 敌人 ————————————————————
 
   /** 离玩家太近、或已经飞到玩家身后的敌人不开火。 */
@@ -1110,6 +2010,10 @@ export class World {
           case 'down':
             // tank 磨蹭 13 秒还没被打掉就加速开走，免得越攒越多
             if (e.kind === 'tank' && e.age > 13 && e.sp < 170) e.sp += 60 * DT;
+            if (e.kind === 'shard') {
+              e.sp += 420 * DT;
+              e.dx *= 0.985;
+            }
             e.y += e.sp * DT;
             e.x += e.dx * DT;
             break;
@@ -1140,6 +2044,44 @@ export class World {
             } else {
               e.y -= 300 * DT;
             }
+            break;
+          case 'warp':
+            // tm：还要停多久；n：已经闪了几次。闪三次后往上飞走
+            e.tm -= DT;
+            if (e.mode === 2) e.y -= 380 * DT;
+            else if (e.tm <= 0) {
+              if (++e.n >= 3) e.mode = 2;
+              else {
+                e.x = this.rng.range(80, W - 80);
+                e.y = this.rng.range(150, Math.min(520, this.player.y - 320));
+                e.tm = 1.6;
+                e.cd = 0.7;
+                this.ev.push({ t: 'blink', id: e.id, x: e.x, y: e.y });
+              }
+            }
+            break;
+          case 'kite':
+            // 横着荡：上下起伏，略微往下沉
+            e.x += e.dir * e.sp * DT;
+            e.ay += 14 * DT;
+            e.y = e.ay + 56 * Math.sin(e.age * 2.6 + e.ph);
+            e.angle = e.dir * 0.35 * Math.cos(e.age * 2.6 + e.ph);
+            break;
+          case 'zap':
+            // mode 0 下来；1 跟着玩家慢慢挪（tm > 0 时在蓄力，不动）；2 往上走
+            if (e.mode === 0) {
+              e.y += 320 * DT;
+              if (e.y >= e.ay) {
+                e.y = e.ay;
+                e.mode = 1;
+              }
+            } else if (e.mode === 1) {
+              if (e.tm > 0) e.tm -= DT;
+              else {
+                const d = this.player.x - e.x;
+                e.x += clamp(d, -95 * DT, 95 * DT);
+              }
+            } else e.y -= 300 * DT;
             break;
           case 'dive':
             if (e.mode === 0) {
@@ -1179,7 +2121,50 @@ export class World {
       case 'zig':
         if (e.age >= e.cd) {
           e.cd = Infinity;
-          if (this.canFire(e)) this.eb(e.x, e.y, this.aim(e.x, e.y), 250, 'small');
+          // 太空里的扭扭机顺手开一小扇
+          if (this.canFire(e))
+            if (s.chapter === 1 && e.kind === 'zig')
+              this.fan(e.x, e.y, this.aim(e.x, e.y), 3, 0.26, 240, 'small');
+            else this.eb(e.x, e.y, this.aim(e.x, e.y), 250, 'small');
+        }
+        break;
+      case 'kite':
+        // 一路往下撒：只在场地里面、玩家上方才撒
+        e.cd -= DT;
+        if (e.cd <= 0) {
+          e.cd = 0.62 / s.rate;
+          if (this.canFire(e) && e.x > 40 && e.x < W - 40) {
+            this.eb(e.x, e.y + 18, DOWN, 210, 'small');
+            if (s.density >= 1.1) this.eb(e.x, e.y + 18, DOWN, 150, 'small');
+          }
+        }
+        break;
+      case 'zapper':
+        if (e.mode !== 1 || e.tm > 0) break;
+        e.cd -= DT;
+        if (e.cd <= 0) {
+          if (e.n >= 2) {
+            e.mode = 2;
+            break;
+          }
+          e.n++;
+          e.cd = 2.4 / Math.sqrt(s.rate);
+          const warn = 0.9;
+          const life = 0.65;
+          e.tm = warn + life;
+          const beam: Beam = {
+            id: this.nextId++,
+            x: e.x,
+            w: ZAP_W,
+            y: e.y + 20,
+            warn,
+            life,
+            on: false,
+            dead: false,
+            owner: e.id,
+          };
+          this.beams.push(beam);
+          this.ev.push({ t: 'beamWarn', id: beam.id, x: beam.x, w: ZAP_W, dur: warn });
         }
         break;
       case 'gunner':
@@ -1232,6 +2217,15 @@ export class World {
             );
         }
         break;
+      case 'warp':
+        if (e.mode === 2) break;
+        e.cd -= DT;
+        if (e.cd <= 0) {
+          e.cd = Infinity;
+          if (this.canFire(e))
+            this.fan(e.x, e.y, this.aim(e.x, e.y), s.density < 1 ? 3 : 5, 0.22, 240, 'small');
+        }
+        break;
       case 'carrier':
         if (e.mode !== 1) break;
         e.cd -= DT;
@@ -1270,8 +2264,21 @@ export class World {
       }
       return;
     }
-    b.x = W / 2 + Math.sin(b.age * 0.55) * (b.mini ? 170 : 200);
-    b.y = BOSS_Y + Math.sin(b.age * 0.9) * 24;
+    const move = BOSS_MOVE[b.arche];
+    const amp = W / 2 - b.r - 20;
+    if (move === 'sweep') {
+      // 慢慢挪到一边，再猛冲到另一边
+      const c = (b.age * 0.32) % 1;
+      const u = c < 0.7 ? c / 0.7 : 1 - (c - 0.7) / 0.3;
+      b.x = W / 2 + Math.cos(u * Math.PI) * -1 * amp * 0.95;
+      b.y = BOSS_Y + Math.sin(b.age * 1.3) * 20;
+    } else if (move === 'eight') {
+      b.x = W / 2 + Math.sin(b.age * 0.5) * Math.min(amp, 200);
+      b.y = BOSS_Y + 20 + Math.sin(b.age * 1.0) * 46;
+    } else {
+      b.x = W / 2 + Math.sin(b.age * 0.55) * Math.min(amp, b.mini ? 170 : 200);
+      b.y = BOSS_Y + Math.sin(b.age * 0.9) * 24;
+    }
     if (b.tm > 0) {
       b.tm -= DT;
       return;
@@ -1338,6 +2345,29 @@ export class World {
           }
           break;
         }
+        case 'rain': {
+          b.cds[i]! += a.every / s.rate;
+          const n = dn(a.n, 5, a.n + 3);
+          // 缝留在玩家附近一点点偏开的地方：要挪一下才躲得过
+          const gap = clamp(this.player.x + this.rng.range(-160, 160), 90, W - 90);
+          for (let k = 0; k < n; k++) {
+            const x = ((k + 0.5) / n) * W;
+            if (Math.abs(x - gap) < 95) continue;
+            this.eb(x, -10 - this.rng.range(0, 60), DOWN, a.speed, a.kind);
+          }
+          break;
+        }
+        case 'wall': {
+          b.cds[i]! += a.every / s.rate;
+          const n = a.n;
+          const gap = this.rng.range(110, W - 110);
+          for (let k = 0; k < n; k++) {
+            const x = ((k + 0.5) / n) * W;
+            if (Math.abs(x - gap) < 100) continue;
+            this.eb(x, y, DOWN, a.speed, a.kind);
+          }
+          break;
+        }
         case 'minion': {
           b.cds[i]! += a.every;
           let alive = 0;
@@ -1369,7 +2399,8 @@ export class World {
     b.tm = 1.1;
     this.resetAtk(b);
     this.clearThreats();
-    this.drop('p', b.x, b.y + 40);
+    // 打 Boss 也有大道具：进第 2 阶段时掉一个
+    this.drop(next === 1 && this.stage.superTier >= 0 ? 'super' : 'p', b.x, b.y + 40);
     this.ev.push({ t: 'bossPhase', id: b.id, phase: next });
   }
 
@@ -1387,13 +2418,13 @@ export class World {
         this.collect(k);
         continue;
       }
-      if (all || d < MAGNET_R) {
+      if (all || d < (k.kind === 'gold' ? GOLD_MAGNET : MAGNET_R)) {
         const v = all ? 1500 : 560;
         k.vx = (dx / d) * v;
         k.vy = (dy / d) * v;
       } else {
         k.vx = 0;
-        k.vy = 115;
+        k.vy = k.kind === 'gold' ? GOLD_VY : 115;
       }
       k.x += k.vx * DT;
       k.y += k.vy * DT;
@@ -1416,9 +2447,23 @@ export class World {
       case 'p':
         levelUp();
         break;
+      case 'gold':
+        this.goldT = GOLD_SECS;
+        this.ev.push({ t: 'goldOn' });
+        break;
+      case 'super':
+        // 攒起来自己点（满了就当宝石）
+        if (this.supers.length < MAX_SUPERS) {
+          this.supers.push(clamp(this.stage.superTier, 0, SUPER_TIERS - 1));
+          this.ev.push({ t: 'superStock', n: this.supers.length });
+        } else this.score += SCORE.gem;
+        break;
       case 'w_spark':
       case 'w_chakri':
-      case 'w_rocket': {
+      case 'w_rocket':
+      case 'w_laser':
+      case 'w_bijli':
+      case 'w_drone': {
         const type = k.kind.slice(2) as WeaponType;
         // 同类型的武器牌当 p 用
         if (type === w.type) levelUp();
@@ -1432,7 +2477,7 @@ export class World {
         this.score += SCORE.gem;
         break;
       case 'heart':
-        if (this.player.hp < MAX_HP) this.player.hp++;
+        if (this.player.hp < this.maxHp) this.player.hp++;
         else this.score += SCORE.gem;
         break;
       case 'bomb':
@@ -1451,7 +2496,7 @@ export class World {
     for (const b of this.ebullets) {
       const dx = b.x - p.x;
       const dy = b.y - p.y;
-      const rr = PLAYER_R + b.r * EB_HIT;
+      const rr = this.pr + b.r * EB_HIT;
       if (dx * dx + dy * dy < rr * rr) {
         hit = true;
         break;
@@ -1462,7 +2507,7 @@ export class World {
         if (e.dead) continue;
         const dx = e.x - p.x;
         const dy = e.y - p.y;
-        const rr = PLAYER_R + e.r * BODY_HIT;
+        const rr = this.pr + e.r * BODY_HIT;
         if (dx * dx + dy * dy < rr * rr) {
           hit = true;
           break;
@@ -1470,11 +2515,17 @@ export class World {
       }
     if (!hit)
       for (const b of this.beams) {
-        if (b.on && p.y > b.y && Math.abs(p.x - b.x) < b.w / 2 + PLAYER_R - 4) {
+        if (b.on && p.y > b.y && Math.abs(p.x - b.x) < b.w / 2 + this.pr - 4) {
           hit = true;
           break;
         }
       }
+    if (!hit)
+      for (const t of this.traps)
+        if (this.trapHits(t, p.x, p.y)) {
+          hit = true;
+          break;
+        }
     if (!hit) return;
     this.hits++;
     p.hp--;
@@ -1511,6 +2562,7 @@ export class World {
         this.stage = this.endless(this.segment);
         this.stageT = 0;
         this.waveIdx = 0;
+        this.trapIdx = 0;
         this.bossWait = 0;
         this.bossState = this.stage.boss ? 'none' : 'done';
         this.addBombs(1);

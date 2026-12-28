@@ -99,7 +99,8 @@ describe('content/economy/prices.json', () => {
   });
 
   it('has a global default for every item', () => {
-    for (const item of SUN_ITEMS)
+    // unlock 只能看广告（item-ads 的 UNLOCK_GAMES），不卖、不配价格
+    for (const item of SUN_ITEMS.filter((i) => i !== 'unlock'))
       expect(findPrice(prices.global.items as PriceItem[], item)).toBeGreaterThan(0);
   });
 

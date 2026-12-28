@@ -36,7 +36,12 @@ import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import { iconButton, itemTag, label, sunPill } from '../../../_kit/src/ui';
 import { Sfx } from '../../../_kit/src/audio';
 import { COMBO_WINDOW, TRAY_CAP, Bazaar, type BazaarSave, type Ev } from '../logic/board';
+import { COOLDOWN_S } from '../logic/cooldown';
+import { CH2_FROM, MAX_STAGE, chapterOf } from '../logic/foes';
+import type { BagLoot, BossSkill, Loot } from '../logic/geo';
 import { makeStage, refill, stageSeed, startEndless } from '../logic/stage';
+import { need, packsFor, prefetch } from './extra';
+import { BossView, FoeLayer, foeArt } from './foeview';
 import {
   FREE_UNDOS,
   PER_RUN,
@@ -49,15 +54,25 @@ import {
   type Stockable,
   type Tool,
 } from './items';
-import { PANEL_DEPTH, showEnd, showGift, showRevive, showTeach, type TeachKind } from './panels';
+import {
+  PANEL_DEPTH,
+  showBossIntro,
+  showEnd,
+  showGift,
+  showRevive,
+  showTeach,
+  type TeachKind,
+} from './panels';
 import {
   ATLAS,
+  FOES_ATLAS,
   HALF,
   LIFT,
   TileView,
   addAmbience,
   addBazaarBg,
   bgIndex,
+  setSkin,
   sfx,
   tapSfx,
 } from './view';
@@ -92,6 +107,8 @@ interface RunSave {
   revives: number;
   cart: boolean;
   game: BazaarSave;
+  /** 各道具还要冷却几毫秒。 */
+  cool?: Partial<Record<AnyTool, number>>;
 }
 const RUN_KEY = 'bazaar:run';
 const TEACH_KEY = 'bazaar:teach';
@@ -101,15 +118,19 @@ const FLY_MS = 300;
 /** 三消“预备”一拍（发光聚拢）。 */
 const PREP_MS = 110;
 
-const TOOL_FRAME: Record<Tool, string> = {
-  magnet: 'b_magnet',
-  shuffle: 'b_shuffle',
-  out: 'b_out',
-  undo: 'b_undo',
+/** 道具栏上的全部道具：四种老道具 + 打怪掉的灯笼、笼子（只能靠掉落）。 */
+type AnyTool = Tool | 'lantern' | 'cage';
+const TOOL_FRAME: Record<AnyTool, [string, string]> = {
+  magnet: [ATLAS, 'b_magnet'],
+  shuffle: [ATLAS, 'b_shuffle'],
+  out: [ATLAS, 'b_out'],
+  undo: [ATLAS, 'b_undo'],
+  lantern: [FOES_ATLAS, 'b_lantern'],
+  cage: [FOES_ATLAS, 'b_cage'],
 };
 
 interface ToolButton {
-  tool: Tool | 'revive';
+  tool: AnyTool | 'revive';
   c: Phaser.GameObjects.Container;
   icon: Phaser.GameObjects.Image;
   off: Phaser.GameObjects.Image;
@@ -118,6 +139,9 @@ interface ToolButton {
   price: Phaser.GameObjects.Container;
   priceTx: Phaser.GameObjects.Text;
   enabled: boolean;
+  /** 冷却：扇形遮罩 + 秒数 */
+  cool: Phaser.GameObjects.Graphics;
+  coolTx: Phaser.GameObjects.Text;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -131,7 +155,7 @@ export class GameScene extends Phaser.Scene {
   private restored = false;
 
   readonly views = new Map<number, TileView>();
-  private oy = 0;
+  oy = 0;
   private bs = 0.6;
   private bx = 0;
   private by = 0;
@@ -148,7 +172,7 @@ export class GameScene extends Phaser.Scene {
   private ended = false;
   /** 弹窗开着、开局动画中：不接受点牌 */
   private locked = true;
-  private queued: Tool | null = null;
+  private queued: AnyTool | null = null;
 
   private uses: Record<Stockable, number> = { magnet: 0, shuffle: 0, out: 0, revive: 0 };
   private undos = FREE_UNDOS;
@@ -176,6 +200,20 @@ export class GameScene extends Phaser.Scene {
   private cartImg: Phaser.GameObjects.Image | null = null;
   private magnetIcon: Phaser.GameObjects.Image | null = null;
   private tutorial: (() => void) | null = null;
+
+  // 小怪、Boss、陷阱
+  private foes: FoeLayer | null = null;
+  private bossView: BossView | null = null;
+  /** 被鞭炮熏黑的牌（叶子图换成煤灰图）。 */
+  private soot = new Set<number>();
+  /** 天黑时盖在牌堆后面的夜色。 */
+  private night: Phaser.GameObjects.Rectangle | null = null;
+  /** 铁链：a-b → 链环图片。 */
+  private chains = new Map<string, Phaser.GameObjects.Image[]>();
+  /** 各道具冷却到什么时候（场景时间，暂停时不走）。 */
+  private coolUntil: Partial<Record<AnyTool, number>> = {};
+  private bossStage = false;
+  private built = false;
 
   constructor() {
     super('Game');
@@ -212,19 +250,48 @@ export class GameScene extends Phaser.Scene {
     this.tutorial = null;
     this.bestTx = null;
     this.warnOn = false;
+    this.foes = null;
+    this.bossView = null;
+    this.soot = new Set();
+    this.night = null;
+    this.chains = new Map();
+    this.coolUntil = {};
+    this.built = false;
   }
 
   create() {
     if (!this.party) payEntry(this, { level: this.stageN });
-    const { width: W, height: H } = this.scale;
     fadeIn(this);
     if (this.party) this.race = startRace(this, { onStop: () => this.stopForRace() });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => setSkin(false, this));
+    if (!this.endless) prefetch(this.game, this.stageN - 1);
+    // 小怪 / 第二章的图还没下完：先等一下（下不到就用替身顶上）
+    let gone = false;
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => (gone = true));
+    const wait = label(this, this.scale.width / 2, this.scale.height / 2, t('bazaar.loading'), {
+      size: 34,
+      color: '#FFF4DC',
+    });
+    need(this.game, packsFor(this.stageN, this.endless), () => {
+      if (gone) return;
+      wait.destroy();
+      this.build();
+    });
+  }
+
+  private build() {
+    const { width: W, height: H } = this.scale;
     this.g = this.makeGame();
+    this.built = true;
 
     const st = this.g.stage;
+    const ch2 = !this.endless && chapterOf(this.stageN) === 2 && this.textures.exists('bg_mela_0');
+    setSkin(ch2, this);
+    this.bossStage = !this.endless && !!this.g.boss;
     const bg = this.endless ? bgIndex(st.theme, false) : bgIndex(st.theme, st.boss);
-    this.oy = addBazaarBg(this, `bg_bazaar_${bg}`).oy;
-    addAmbience(this, bg, this.oy);
+    const bgKey = ch2 ? `bg_mela_${st.boss ? 1 : 0}` : `bg_bazaar_${bg}`;
+    this.oy = addBazaarBg(this, bgKey).oy;
+    addAmbience(this, ch2 ? 2 : bg, this.oy);
     vignette(this, { strength: 0.2 });
     this.edge = comboEdge(this, 0);
 
@@ -242,6 +309,7 @@ export class GameScene extends Phaser.Scene {
     this.layoutBoard();
     this.buildBand();
     for (const tile of this.g.tiles) if (tile.where !== 'gone') this.makeView(tile.id);
+    this.buildFoes();
     this.dealIn(
       this.g.tiles.filter((x) => x.where !== 'gone').map((x) => x.id),
       () => {
@@ -255,6 +323,13 @@ export class GameScene extends Phaser.Scene {
     this.updateWarn(true);
     (window as unknown as { __bazaar?: GameScene }).__bazaar = this;
     void W;
+  }
+
+  override update(time: number, dt: number) {
+    if (!this.built) return;
+    this.foes?.update(time, dt);
+    this.updateChains();
+    this.updateCool();
   }
 
   // ───────────────────────── 开局
@@ -281,6 +356,8 @@ export class GameScene extends Phaser.Scene {
         this.undos = run.undos;
         this.aids = run.aids;
         this.revives = run.revives;
+        for (const [k, ms] of Object.entries(run.cool ?? {}))
+          if (ms && ms > 0) this.coolUntil[k as AnyTool] = this.time.now + ms;
         this.cart = run.cart || g.thelaTiles().length > 0;
         this.restored = true;
         return g;
@@ -314,6 +391,20 @@ export class GameScene extends Phaser.Scene {
           },
         ),
       );
+    const b = this.g.boss;
+    if (b && !this.restored && !this.race)
+      steps.push((next) =>
+        showBossIntro(this, {
+          id: b.def.id,
+          tier: this.stageN >= MAX_STAGE ? 'final' : this.stageN % 50 === 0 ? 'big' : 'mini',
+          done: next,
+        }),
+      );
+    else if (!this.endless && this.stageN === CH2_FROM && !this.restored)
+      steps.push((next) => {
+        this.banner(t('bazaar.chapter2'), '#FFC8F0');
+        this.time.delayedCall(900, next);
+      });
     for (const kind of this.teachKinds())
       steps.push((next) => showTeach(this, kind, this.sampleKind(), next));
     const run = (i: number) => {
@@ -334,16 +425,44 @@ export class GameScene extends Phaser.Scene {
   private teachKinds(): TeachKind[] {
     if (this.race) return [];
     const seen = loadJSON<Record<string, boolean>>(TEACH_KEY, {});
-    const has: Record<TeachKind, boolean> = {
+    const has: Partial<Record<TeachKind, boolean>> = {
       hidden: this.g.tiles.some((x) => x.hidden && x.where === 'board'),
       gold: this.g.tiles.some((x) => x.gold && x.where !== 'gone'),
       tokri: this.g.tiles.some((x) => x.where === 'tokri'),
       ice: this.g.tiles.some((x) => x.ice && x.where === 'board'),
       lock: this.g.tiles.some((x) => x.lock > 0 && x.where === 'board'),
     };
-    const out = (['hidden', 'gold', 'tokri', 'ice', 'lock'] as TeachKind[]).filter(
-      (k) => has[k] && !seen[k],
-    );
+    const foeKinds = new Set(this.g.foes.map((f) => f.kind));
+    const more: Partial<Record<TeachKind, boolean>> = {
+      billi: foeKinds.has('billi'),
+      kauwa: foeKinds.has('kauwa'),
+      chuha: foeKinds.has('chuha'),
+      bakri: foeKinds.has('bakri'),
+      nakli: this.g.tiles.some((x) => x.fake >= 0 && x.where === 'board'),
+      chain: this.g.tiles.some((x) => x.chain >= 0 && x.where === 'board'),
+      fuse: this.g.tiles.some((x) => x.fuse > 0 && x.where === 'board'),
+      boss: !!this.g.boss,
+      loot: !!this.g.boss || this.g.foes.some((f) => f.drop),
+    };
+    Object.assign(has, more);
+    const out = (
+      [
+        'hidden',
+        'gold',
+        'tokri',
+        'ice',
+        'lock',
+        'billi',
+        'kauwa',
+        'chuha',
+        'bakri',
+        'nakli',
+        'chain',
+        'fuse',
+        'boss',
+        'loot',
+      ] as TeachKind[]
+    ).filter((k) => has[k] && !seen[k]);
     for (const k of out) seen[k] = true;
     if (out.length) saveJSON(TEACH_KEY, seen);
     return out;
@@ -400,6 +519,225 @@ export class GameScene extends Phaser.Scene {
     };
   }
 
+  // ───────────────────────── 小怪、Boss、陷阱
+
+  private buildFoes() {
+    const W = this.scale.width;
+    if (this.g.boss) {
+      const sc = 0.56;
+      this.bossView = new BossView(this, this.g, W - 160, this.oy + 286, sc);
+    }
+    this.foes = new FoeLayer({
+      scene: this,
+      g: this.g,
+      views: this.views,
+      oy: this.oy,
+      trayPos: (i) => this.traySpot(i),
+      trayLen: () => this.trayOrder().length,
+      tapFoe: (uid) => this.tapFoe(uid),
+      crowSide: this.g.boss ? -1 : 1,
+    });
+    this.foes.sync();
+    for (const tile of this.g.tiles)
+      if (tile.chain >= 0 && tile.id < tile.chain) this.addChain(tile.id, tile.chain, false);
+    if (this.g.dark > 0) this.setNight(true, false);
+  }
+
+  /** 点小怪：赶走（山羊赶不走，告诉你还差几组）。 */
+  private tapFoe(uid: number) {
+    if (this.ended || this.locked) return;
+    const f = this.g.foes[uid];
+    if (!f) return;
+    if (f.kind === 'bakri') {
+      this.say(t('bazaar.foe.bakriTip', { n: num(f.life) }));
+      return;
+    }
+    if (!this.g.canShoo(uid)) return;
+    if (!this.settled()) return;
+    this.play(this.g.shoo(uid));
+  }
+
+  private chainKey(a: number, b: number) {
+    return a < b ? `${a}-${b}` : `${b}-${a}`;
+  }
+
+  /** 两块牌之间拉一条铁链（每帧跟着牌的位置摆）。 */
+  private addChain(a: number, b: number, animate: boolean) {
+    const key = this.chainKey(a, b);
+    if (this.chains.has(key) || !foeArt(this)) return;
+    const links: Phaser.GameObjects.Image[] = [];
+    for (let i = 0; i < 5; i++)
+      links.push(this.add.image(0, 0, FOES_ATLAS, i === 0 || i === 4 ? 'chain_pin' : 'chain_link'));
+    this.chains.set(key, links);
+    if (animate) {
+      links.forEach((l, i) => {
+        l.setScale(0);
+        this.tweens.add({ targets: l, scale: 1, delay: i * 50, duration: 200, ease: 'Back.Out' });
+      });
+      sfx('unlock', { semi: -8, volume: 0.6 });
+    }
+  }
+
+  private updateChains() {
+    for (const [key, links] of this.chains) {
+      const [a, b] = key.split('-').map(Number) as [number, number];
+      const va = this.views.get(a);
+      const vb = this.views.get(b);
+      const ta = this.g.tile(a);
+      const tb = this.g.tile(b);
+      const alive = va && vb && ta.chain === b && ta.where !== 'gone' && tb.where !== 'gone';
+      if (!alive) {
+        for (const l of links) {
+          this.tweens.add({
+            targets: l,
+            alpha: 0,
+            y: l.y + 40,
+            duration: 300,
+            onComplete: () => l.destroy(),
+          });
+        }
+        this.chains.delete(key);
+        continue;
+      }
+      const d = Math.max(va.depth, vb.depth) + 3;
+      const sc = (va.scaleX + vb.scaleX) / 2;
+      links.forEach((l, i) => {
+        const k = 0.15 + (i / (links.length - 1)) * 0.7;
+        const x = va.x + (vb.x - va.x) * k;
+        const y = va.y + (vb.y - va.y) * k + Math.sin(k * Math.PI) * 10 * sc;
+        if (l.alpha === 1 || !this.tweens.isTweening(l)) l.setPosition(x, y);
+        l.setRotation(Math.atan2(vb.y - va.y, vb.x - va.x)).setDepth(d);
+        if (!this.tweens.isTweening(l)) l.setScale(sc * 1.4);
+      });
+    }
+  }
+
+  /** 天黑 / 天亮：牌堆后面压一层夜色。 */
+  private setNight(on: boolean, animate = true) {
+    const { width: W, height: H } = this.scale;
+    if (on && !this.night) {
+      this.night = this.add.rectangle(0, 0, W, H, 0x0a0830, 0.55).setOrigin(0).setDepth(95);
+      if (animate) {
+        this.night.setAlpha(0);
+        this.tweens.add({ targets: this.night, alpha: 1, duration: 500 });
+      }
+    } else if (!on && this.night) {
+      const n = this.night;
+      this.night = null;
+      this.tweens.add({ targets: n, alpha: 0, duration: 500, onComplete: () => n.destroy() });
+    }
+    for (const tile of this.g.tiles) if (tile.where === 'board') this.paint(tile.id);
+  }
+
+  /** 屏幕中间一条大字（换章、Boss 换阶段）。 */
+  private banner(text: string, color = '#FFE14D') {
+    const { width: W } = this.scale;
+    const y = this.oy + 560;
+    const tx = label(this, W / 2, y, text, {
+      size: 64,
+      color,
+      strokeThickness: 12,
+      maxWidth: W - 60,
+    })
+      .setDepth(3200)
+      .setScale(0);
+    this.tweens.add({ targets: tx, scale: 1, duration: 300, ease: 'Back.Out' });
+    this.tweens.add({
+      targets: tx,
+      alpha: 0,
+      delay: 1100,
+      duration: 300,
+      onComplete: () => tx.destroy(),
+    });
+    impact(this, W / 2, y, { color: 0xffe14d, power: 1.2, depth: 3190, noShake: true });
+  }
+
+  /** 东西从 from 飞到某块牌上（叶子、价签、黑雾）。 */
+  private throwAt(
+    from: { x: number; y: number },
+    id: number,
+    frame: string,
+    delay: number,
+    onHit: () => void,
+  ) {
+    const v = this.views.get(id);
+    if (!v || !foeArt(this)) {
+      this.time.delayedCall(delay, onHit);
+      return;
+    }
+    const img = this.add
+      .image(from.x, from.y, FOES_ATLAS, frame)
+      .setScale(0.4)
+      .setDepth(3060)
+      .setAlpha(0);
+    this.tweens.add({
+      targets: img,
+      x: v.x,
+      y: v.y,
+      scale: v.scaleX,
+      alpha: 1,
+      angle: 360,
+      delay,
+      duration: 380,
+      ease: 'Cubic.In',
+      onComplete: () => {
+        img.destroy();
+        onHit();
+        punch(v, 0.1, 160);
+      },
+    });
+  }
+
+  /** 掉落：道具图标从小怪 / Boss 飞到道具栏对应的按钮上。 */
+  private lootFx(items: Loot[], uid: number) {
+    const from =
+      uid >= 0
+        ? (this.foes?.pos(uid) ?? { x: this.scale.width / 2, y: this.oy + 500 })
+        : (this.bossView?.top ?? { x: this.scale.width / 2, y: this.oy + 300 });
+    items.forEach((k, i) => {
+      const b = this.buttons.find((x) => x.tool === k);
+      const [atlas, frame] = TOOL_FRAME[k];
+      if (!this.textures.exists(atlas)) return;
+      const glow = foeArt(this)
+        ? this.add
+            .image(from.x, from.y, FOES_ATLAS, 'loot_glow')
+            .setDepth(3149)
+            .setScale(0.6)
+            .setBlendMode(Phaser.BlendModes.ADD)
+        : null;
+      const img = this.add.image(from.x, from.y, atlas, frame).setDepth(3150).setScale(0);
+      this.tweens.add({
+        targets: [img],
+        scale: 0.75,
+        duration: 240,
+        ease: 'Back.Out',
+        delay: i * 180,
+      });
+      if (glow) this.tweens.add({ targets: glow, angle: 180, duration: 900, delay: i * 180 });
+      const tx = b ? b.c.x : this.scale.width / 2;
+      const ty = b ? b.c.y : this.barY;
+      this.tweens.add({
+        targets: glow ? [img, glow] : [img],
+        x: tx,
+        y: ty,
+        scale: 0.4,
+        delay: 520 + i * 180,
+        duration: 480,
+        ease: 'Cubic.In',
+        onComplete: () => {
+          img.destroy();
+          glow?.destroy();
+          if (b) {
+            punch(b.c, 0.25, 200);
+            ring(this, b.c.x, b.c.y, { color: 0x9af07a, from: 30, to: 90, ms: 360, depth: 1960 });
+          }
+          sfx('gold', { volume: 0.5, semi: 4 + i * 2 });
+          this.refreshItems();
+        },
+      });
+    });
+  }
+
   // ───────────────────────── 布局
 
   /** 按棋盘上实际的牌算缩放和原点（开局、补波、复活放回、推车第一次出现时）。 */
@@ -409,7 +747,7 @@ export class GameScene extends Phaser.Scene {
       this.g.tiles.some((x) => x.where === 'tokri') || this.cart || this.g.stage.baskets > 0;
     const x0 = 62;
     const x1 = this.scale.width - 62;
-    const y0 = this.oy + 270;
+    const y0 = this.oy + (this.bossStage ? 310 : 270);
     const y1 = this.bandOn && this.bandIn ? this.bandBottom - 170 : this.oy + 972;
     if (!ts.length) return;
     let minX = 99;
@@ -539,10 +877,13 @@ export class GameScene extends Phaser.Scene {
     const v = this.views.get(id);
     if (!v) return;
     const p = this.g.tile(id);
-    v.setFace(this.g.faceUp(id) ? this.g.kindId(id) : null);
+    v.setFace(this.g.faceUp(id) ? this.g.faceKindId(id) : null);
     v.setIce(p.ice ? 'ice' : v.iced && p.where === 'board' ? 'crack' : 'none');
     v.setLock(p.where === 'board' ? p.lock : 0);
     const onBoard = p.where === 'board';
+    v.setLeaf(onBoard && p.leaf > 0 ? (this.soot.has(id) ? 'soot' : 'leaf') : null);
+    v.setFake(onBoard && p.fake >= 0);
+    v.setFuse(onBoard ? p.fuse : 0, onBoard && this.g.coverOf(id) === 0);
     v.setCovered(onBoard && this.g.coverOf(id) > 0);
     v.shadow.setAlpha(onBoard ? Math.min(0.95, 0.5 + p.z * 0.07) : 0.55);
     v.shadow.setScale(onBoard ? 1 + Math.min(0.12, p.z * 0.015) : 1);
@@ -551,6 +892,12 @@ export class GameScene extends Phaser.Scene {
       const stack = this.g.basketTiles(p.basket);
       v.setAlpha(stack.indexOf(id) >= stack.length - 4 ? 1 : 0);
     } else v.setAlpha(1);
+  }
+
+  /** 离开棋盘的牌：叶子、假价签、鞭炮都没了，露出真身。 */
+  private bare(v: TileView) {
+    this.soot.delete(v.id);
+    v.setLeaf(null).setFake(false).setFuse(0).setFace(this.g.kindId(v.id));
   }
 
   /** 能拿的牌挂上 pressFx，其余的摘掉。 */
@@ -818,10 +1165,13 @@ export class GameScene extends Phaser.Scene {
       }
       // 剩余牌数
       this.add
-        .image(W - 200, 110, ATLAS, 'tile')
+        .image(W - (this.bossStage ? 330 : 200), 110, ATLAS, 'tile')
         .setScale(0.24)
         .setDepth(D);
-      this.leftTx = label(this, W - 180, 108, '', { size: 26, color: '#FFF4DC' })
+      this.leftTx = label(this, W - (this.bossStage ? 310 : 180), 108, '', {
+        size: 26,
+        color: '#FFF4DC',
+      })
         .setOrigin(0, 0.5)
         .setDepth(D);
     } else {
@@ -832,14 +1182,16 @@ export class GameScene extends Phaser.Scene {
     // 关卡挂牌（大关用 boss_sign）
     const boss = !this.endless && this.g.stage.boss;
     const sy = this.oy + (boss ? 172 : 190);
+    // Boss 关：Boss 站右上，挂牌挪到左边一点
+    const sx = this.bossStage ? W / 2 - 110 : W / 2;
     const sign = this.add
-      .image(W / 2, sy, ATLAS, boss ? 'boss_sign' : 'sign')
+      .image(sx, sy, ATLAS, boss ? 'boss_sign' : 'sign')
       .setScale(boss ? 0.64 : 0.76)
       .setDepth(D - 1);
     const text = this.endless
       ? t('bazaar.waveN', { n: num(this.g.wave + 1) })
       : t('td.stage', { n: num(this.stageN) });
-    this.signTx = label(this, W / 2, sy + (boss ? 21 : 0), text, {
+    this.signTx = label(this, sx, sy + (boss ? 21 : 0), text, {
       size: boss ? 44 : 40,
       color: '#FFF4DC',
       maxWidth: boss ? 280 : 280,
@@ -921,7 +1273,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateWarn(silent = false) {
-    const on = this.g.tray.length >= TRAY_CAP - 1 && this.g.state === 'play';
+    const on = this.g.trayUsed >= TRAY_CAP - 1 && this.g.state === 'play';
     if (on === this.warnOn) return;
     this.warnOn = on;
     this.tweens.killTweensOf([this.warn, this.warnSlot]);
@@ -958,13 +1310,22 @@ export class GameScene extends Phaser.Scene {
       }).setDepth(950);
       return;
     }
-    const tools: (Tool | 'revive')[] = ['magnet', 'shuffle', 'out', 'undo', 'revive'];
+    // 有小怪 / Boss 的关多两个掉落道具：灯笼、笼子（只能打怪拿）
+    const st = this.g.stage;
+    const loot = !this.endless && (!!st.villain || (st.foes?.length ?? 0) > 0) && foeArt(this);
+    const tools: (AnyTool | 'revive')[] = loot
+      ? ['magnet', 'shuffle', 'out', 'undo', 'lantern', 'cage', 'revive']
+      : ['magnet', 'shuffle', 'out', 'undo', 'revive'];
+    const gap = loot ? 100 : 138;
+    const sc = loot ? 0.7 : 0.86;
     tools.forEach((tool, i) => {
-      const x = W / 2 + (i - 2) * 138;
+      const x = W / 2 + (i - (tools.length - 1) / 2) * gap;
       const c = this.add.container(x, this.barY).setDepth(1950);
-      const frame = tool === 'revive' ? 'b_revive' : TOOL_FRAME[tool];
+      const [atlas, frame] = tool === 'revive' ? [ATLAS, 'b_revive'] : TOOL_FRAME[tool];
       const off = this.add.image(0, 0, ATLAS, 'b_disabled').setVisible(false);
-      const icon = this.add.image(0, 0, ATLAS, frame);
+      const icon = this.add.image(0, 0, atlas, frame);
+      const cool = this.add.graphics();
+      const coolTx = label(this, 0, -2, '', { size: 40, color: '#FFF4DC' }).setVisible(false);
       const badge = this.add.image(38, 36, ATLAS, 'b_lock_badge').setScale(0.95);
       const badgeTx = label(this, 38, 34, '', { size: 24, color: '#5B2A0E', stroke: false });
       const price = this.add.container(0, 58);
@@ -978,9 +1339,21 @@ export class GameScene extends Phaser.Scene {
         stroke: false,
       }).setOrigin(0, 0.5);
       price.add([pg, sun, priceTx]);
-      c.add([off, icon, badge, badgeTx, price]);
-      c.setScale(0.86).setSize(120, 120);
-      const b: ToolButton = { tool, c, icon, off, badge, badgeTx, price, priceTx, enabled: true };
+      c.add([off, icon, cool, coolTx, badge, badgeTx, price]);
+      c.setScale(sc).setSize(120, 120);
+      const b: ToolButton = {
+        tool,
+        c,
+        icon,
+        off,
+        badge,
+        badgeTx,
+        price,
+        priceTx,
+        enabled: true,
+        cool,
+        coolTx,
+      };
       this.buttons.push(b);
       // 闲置时轻轻呼吸，错开相位
       if (!isReducedMotion())
@@ -997,20 +1370,64 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** 每个道具按钮：能不能用、角标（免费次数 / 剩余撤回）、价格。 */
+  /** 这个道具还要冷却几毫秒（0 = 好了）。 */
+  private coolLeft(tool: AnyTool) {
+    return Math.max(0, (this.coolUntil[tool] ?? 0) - this.time.now);
+  }
+
+  /** 每帧画冷却：按钮上一块逐渐缩小的扇形 + 剩余秒数。 */
+  private updateCool() {
+    for (const b of this.buttons) {
+      if (b.tool === 'revive') continue;
+      const left = this.coolLeft(b.tool);
+      const total = (COOLDOWN_S[b.tool] ?? 0) * 1000;
+      b.cool.clear();
+      if (left <= 0 || total <= 0) {
+        if (b.coolTx.visible) {
+          b.coolTx.setVisible(false);
+          punch(b.c, 0.18, 200);
+          this.refreshItems();
+        }
+        continue;
+      }
+      const f = Math.min(1, left / total);
+      b.cool.fillStyle(0x140e3a, 0.62);
+      b.cool.slice(0, -2, 52, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f, false).fillPath();
+      b.coolTx.setText(String(Math.ceil(left / 1000))).setVisible(true);
+    }
+  }
+
+  /** 掉落袋里这种道具有几个。 */
+  private bagOf(tool: AnyTool) {
+    return this.g.bag[tool as BagLoot] ?? 0;
+  }
+
+  /** 每个道具按钮：能不能用、角标（掉落的 / 免费次数 / 剩余撤回）、价格、冷却。 */
   private refreshItems() {
     for (const b of this.buttons) {
       let enabled = !this.ended;
       let badge: string | null = null;
       let plus = false;
       let price: string | null = null;
+      let bag = false;
       if (b.tool === 'undo') {
-        enabled &&= this.undos > 0 && this.g.canUndo();
-        badge = String(this.undos);
+        const n = this.undos + this.bagOf('undo');
+        enabled &&= n > 0 && this.g.canUndo();
+        badge = String(n);
+        bag = this.undos <= 0 && n > 0;
+      } else if (b.tool === 'lantern' || b.tool === 'cage') {
+        const n = this.bagOf(b.tool);
+        badge = String(n);
+        bag = n > 0;
+        enabled &&= n > 0 && this.blockReason(b.tool) === null;
       } else {
         const k = b.tool as Stockable;
         const free = freeCount(k);
-        if (free > 0) badge = String(free);
+        const got = b.tool !== 'revive' ? this.bagOf(b.tool) : 0;
+        if (got > 0) {
+          badge = String(got);
+          bag = true;
+        } else if (free > 0) badge = String(free);
         else if (itemTag(SUN_ITEM[k])?.kind === 'ad') price = `▶ ${t('spend.ad')}`;
         else if (sdkReady()) {
           const p = priceOf(SUN_ITEM[k], k === 'revive' ? this.revives + 1 : undefined);
@@ -1019,10 +1436,13 @@ export class GameScene extends Phaser.Scene {
         } else plus = true;
         if (b.tool !== 'revive') {
           enabled &&= this.blockReason(b.tool) === null;
-          enabled &&= this.uses[k] < PER_RUN[k];
-          enabled &&= free > 0 || !sdkReady() || canGet(SUN_ITEM[k]);
+          if (got <= 0) {
+            enabled &&= this.uses[k] < PER_RUN[k];
+            enabled &&= free > 0 || !sdkReady() || canGet(SUN_ITEM[k]);
+          }
         }
       }
+      if (b.tool !== 'revive' && this.coolLeft(b.tool) > 0) enabled = false;
       b.enabled = enabled || b.tool === 'revive';
       const grey = !enabled && b.tool !== 'revive';
       b.off.setVisible(grey);
@@ -1030,6 +1450,9 @@ export class GameScene extends Phaser.Scene {
       if (grey) b.icon.setTint(0xb8bdd2);
       else b.icon.clearTint();
       b.badge.setFrame(plus ? 'b_plus_badge' : 'b_lock_badge').setVisible(badge !== null || plus);
+      // 掉落来的：绿色角标（用掉不掉星）
+      if (bag) b.badge.setTint(0x9af07a);
+      else b.badge.clearTint();
       b.badgeTx.setText(badge ?? '').setVisible(badge !== null);
       b.price.setVisible(price !== null && badge === null);
       if (price) b.priceTx.setText(price);
@@ -1037,12 +1460,19 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 道具现在为什么用不了（null = 能用）。 */
-  private blockReason(tool: Tool): string | null {
+  private blockReason(tool: AnyTool): string | null {
     const g = this.g;
     if (g.state !== 'play') return t('bazaar.why.over');
+    const cool = this.coolLeft(tool);
+    if (cool > 0) return t('bazaar.why.cool', { n: num(Math.ceil(cool / 1000)) });
     if (tool === 'undo') {
-      if (this.undos <= 0) return t('bazaar.why.noUndos');
+      if (this.undos <= 0 && this.bagOf('undo') <= 0) return t('bazaar.why.noUndos');
       return g.canUndo() ? null : t('bazaar.why.undo');
+    }
+    if (tool === 'lantern' || tool === 'cage') {
+      if (this.bagOf(tool) <= 0) return t('bazaar.why.emptyBag');
+      if (tool === 'lantern') return g.canLantern() ? null : t('bazaar.why.lantern');
+      return g.canCage() ? null : t('bazaar.why.cage');
     }
     if (tool === 'magnet') return g.canMagnet() ? null : t('bazaar.why.magnet');
     if (tool === 'shuffle') return g.canShuffle() ? null : t('bazaar.why.shuffle');
@@ -1079,7 +1509,7 @@ export class GameScene extends Phaser.Scene {
     return this.settled() && !this.locked;
   }
 
-  private shakeButton(tool: Tool) {
+  private shakeButton(tool: AnyTool) {
     const b = this.buttons.find((x) => x.tool === tool);
     if (!b) return;
     const x0 = b.c.x;
@@ -1093,7 +1523,13 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private useTool(tool: Tool) {
+  /** 开始冷却（掉落的、免费的、花 Sun 买的共用）。 */
+  private startCool(tool: AnyTool) {
+    const s = COOLDOWN_S[tool] ?? 0;
+    if (s > 0) this.coolUntil[tool] = this.time.now + s * 1000;
+  }
+
+  private useTool(tool: AnyTool) {
     if (this.ended || this.locked) return;
     const why = this.blockReason(tool);
     if (why) {
@@ -1103,18 +1539,29 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     if (tool === 'undo') {
-      this.undos--;
+      if (this.undos > 0) this.undos--;
+      else this.g.useBag('undo');
       this.play(this.g.undo());
       return;
     }
+    if (tool === 'lantern' || tool === 'cage') {
+      this.g.useBag(tool);
+      this.applyTool(tool, 'bag');
+      return;
+    }
     const k = tool as PaidTool;
+    // 掉落的先用：不算次数、不掉星
+    if (this.g.useBag(k)) {
+      this.applyTool(k, 'bag');
+      return;
+    }
     if (this.uses[k] >= PER_RUN[k]) {
       this.shakeButton(tool);
       this.say(t('bazaar.why.limit'));
       return;
     }
     if (takeFree(k)) {
-      this.applyTool(k);
+      this.applyTool(k, 'stock');
       return;
     }
     if (!sdkReady()) {
@@ -1129,23 +1576,34 @@ export class GameScene extends Phaser.Scene {
       if (r === 'ok') {
         Sfx.play('sun_spend');
         // 等确认弹窗的时候局面不会变，但保险起见再查一次
-        if (this.blockReason(tool) === null) this.applyTool(k);
+        if (this.blockReason(tool) === null) this.applyTool(k, 'stock');
       } else if (r === 'error') this.say(spendError());
       this.syncInteract();
       this.refreshItems();
     });
   }
 
-  private applyTool(k: PaidTool) {
-    this.uses[k]++;
-    this.aids++;
+  private applyTool(k: PaidTool | 'lantern' | 'cage', from: 'bag' | 'stock') {
+    if (from === 'stock' && k !== 'lantern' && k !== 'cage') {
+      this.uses[k]++;
+      this.aids++;
+    }
+    this.startCool(k);
     const b = this.buttons.find((x) => x.tool === k);
     if (b) {
-      ring(this, b.c.x, b.c.y, { color: 0xffe14d, from: 40, to: 90, ms: 380, depth: 1960 });
+      ring(this, b.c.x, b.c.y, {
+        color: from === 'bag' ? 0x9af07a : 0xffe14d,
+        from: 40,
+        to: 90,
+        ms: 380,
+        depth: 1960,
+      });
       punch(b.c, 0.15);
     }
     if (k === 'magnet') this.play(this.g.magnet());
     else if (k === 'shuffle') this.play(this.g.shuffle());
+    else if (k === 'lantern') this.play(this.g.lantern());
+    else if (k === 'cage') this.play(this.g.cage());
     else this.play(this.g.moveOut());
   }
 
@@ -1178,6 +1636,7 @@ export class GameScene extends Phaser.Scene {
           v?.setLock(0);
           v?.setCovered(false);
           v?.setAlpha(1);
+          if (v) this.bare(v);
           v?.shadow.setAlpha(0.55);
           this.send(e.id, FLY_MS, 90 + Math.random() * 30, 'Cubic.InOut', () =>
             sfx('slot', { volume: 0.55, semi: Math.random() * 2 }),
@@ -1267,8 +1726,171 @@ export class GameScene extends Phaser.Scene {
           );
           endAt = Math.max(endAt, clearAt + 1400);
           break;
+        // ── 小怪与 Boss
+        case 'foeIn': {
+          const from = e.by === 'boss' ? this.bossView?.top : undefined;
+          this.foes?.enter(e.uid, e.by, from);
+          if (e.by === 'boss') sfx('magnet', { semi: -6, volume: 0.5 });
+          break;
+        }
+        case 'hop':
+          this.foes?.hop(e.uid);
+          this.paint(e.from);
+          this.paint(e.to);
+          break;
+        case 'foeOut':
+          this.foes?.leave(e.uid, e.why);
+          break;
+        case 'away':
+          this.foes?.leave(e.uid, 'away');
+          break;
+        case 'leaf': {
+          const from =
+            e.by === 'kauwa'
+              ? (this.foes?.pos(e.uid) ?? { x: 90, y: this.oy + 260 })
+              : (this.bossView?.top ?? { x: this.scale.width / 2, y: this.oy + 200 });
+          for (const id of e.ids) this.soot.delete(id);
+          e.ids.forEach((id, i) => this.throwAt(from, id, 'ov_leaf', i * 70, () => this.paint(id)));
+          sfx('shuffle', { semi: 6, volume: 0.4 });
+          break;
+        }
+        case 'unleaf':
+          for (const id of e.ids) {
+            const v = this.views.get(id);
+            const leaf = v?.leaf;
+            if (v && leaf) {
+              const m = v.getWorldTransformMatrix();
+              const fly = this.add
+                .image(m.tx, m.ty, FOES_ATLAS, leaf.frame.name)
+                .setScale(v.scaleX)
+                .setDepth(3050);
+              this.tweens.add({
+                targets: fly,
+                x: fly.x + 60,
+                y: fly.y - 50,
+                angle: 90,
+                alpha: 0,
+                duration: 500,
+                onComplete: () => fly.destroy(),
+              });
+            }
+            this.soot.delete(id);
+            this.paint(id);
+          }
+          break;
+        case 'nakli': {
+          const from = this.bossView?.top ?? { x: this.scale.width / 2, y: this.oy + 200 };
+          e.ids.forEach((id, i) => {
+            this.time.delayedCall(i * 60, () => {
+              ring(this, from.x, from.y, {
+                color: 0xc39bff,
+                from: 10,
+                to: 50,
+                ms: 260,
+                depth: 3100,
+              });
+              this.flipTo(id, '', 0);
+            });
+          });
+          break;
+        }
+        case 'unfake': {
+          const v = this.views.get(e.id);
+          if (v && v.faceUp) this.flipTo(e.id, '', 0);
+          else this.paint(e.id);
+          break;
+        }
+        case 'tagLock': {
+          const from = this.bossView?.top ?? { x: this.scale.width / 2, y: this.oy + 200 };
+          e.ids.forEach((id, i) => this.throwAt(from, id, 'ov_sold', i * 90, () => this.paint(id)));
+          sfx('unlock', { semi: -6 });
+          break;
+        }
+        case 'chainOn':
+          this.addChain(e.a, e.b, true);
+          break;
+        case 'fuseOn':
+          for (const id of e.ids) {
+            this.paint(id);
+            const v = this.views.get(id);
+            if (v) punch(v, 0.12, 200);
+          }
+          sfx('tap_2', { semi: -3 });
+          break;
+        case 'boom': {
+          const v = this.views.get(e.id);
+          for (const id of e.ids) this.soot.add(id);
+          if (v) {
+            const img = foeArt(this)
+              ? this.add.image(v.x, v.y, FOES_ATLAS, 'fx_boom').setDepth(3100).setScale(0.3)
+              : null;
+            if (img)
+              this.tweens.add({
+                targets: img,
+                scale: 1.4,
+                alpha: 0,
+                duration: 480,
+                ease: 'Cubic.Out',
+                onComplete: () => img.destroy(),
+              });
+            impact(this, v.x, v.y, { color: 0xff7a3a, power: 1.3, depth: 3100 });
+          }
+          shake(this, { intensity: 6, ms: 220 });
+          sfx('lose', { volume: 0.4, semi: 7 });
+          for (const id of [e.id, ...e.ids]) this.paint(id);
+          break;
+        }
+        case 'dark':
+          this.setNight(e.on);
+          break;
+        case 'skill':
+          this.bossView?.cast(t(`bazaar.skill.${e.skill as BossSkill}`));
+          break;
+        case 'hit':
+          this.time.delayedCall(Math.max(0, clearAt - now - 120), () =>
+            this.bossView?.hit(e.hp, e.max),
+          );
+          break;
+        case 'phase':
+          this.time.delayedCall(Math.max(0, clearAt - now) + 200, () => {
+            this.bossView?.phase();
+            this.banner(t('bazaar.boss.phase', { n: num(e.phase + 1) }), '#FF9AF8');
+            sfx('combo', { semi: -5 });
+          });
+          break;
+        case 'loot':
+          this.time.delayedCall(Math.max(0, clearAt - now) + (e.uid < 0 ? 500 : 100), () =>
+            this.lootFx(e.items, e.uid),
+          );
+          break;
+        case 'lantern':
+          flash(this, { color: 0xffe58a, alpha: 0.45, ms: 380 });
+          sfx('reveal', { volume: 0.8 });
+          e.ids.forEach((id, i) => this.flipTo(id, '', 40 + i * 25));
+          for (const tile of this.g.tiles) if (tile.where === 'board') this.paint(tile.id);
+          endAt = Math.max(endAt, now + 500);
+          break;
+        case 'cage':
+          for (const uid of e.uids) this.foes?.leave(uid, 'cage');
+          if (e.stun) {
+            this.bossView?.stun();
+            this.bossView?.bubble(t('bazaar.boss.stun'), 1200);
+          }
+          endAt = Math.max(endAt, now + 600);
+          break;
         case 'win':
           this.ended = true;
+          if (this.bossView) {
+            const bv = this.bossView;
+            this.time.delayedCall(Math.max(0, endAt - now), () => {
+              bv.defeat();
+              this.banner(
+                t('bazaar.boss.down', { name: t(`bazaar.boss.${bv.id}.name`) }),
+                '#FFE14D',
+              );
+            });
+            endAt += 1300;
+          }
           this.time.delayedCall(Math.max(0, endAt - now) + 250, () => this.onWin());
           break;
         case 'lose':
@@ -1284,6 +1906,12 @@ export class GameScene extends Phaser.Scene {
     this.refreshHud();
     this.refreshItems();
     this.updateWarn();
+    this.foes?.refresh();
+    this.bossView?.refresh();
+    // 鞭炮倒数、假货、叶子：状态每步都可能变，统一重画棋盘上的牌
+    if (this.g.foes.length || this.g.boss || this.g.tiles.some((x) => x.fuse > 0 || x.fake >= 0))
+      for (const tile of this.g.tiles)
+        if (tile.where === 'board' && !this.views.get(tile.id)?.moving) this.paint(tile.id);
     this.saveRun();
   }
 
@@ -1365,7 +1993,9 @@ export class GameScene extends Phaser.Scene {
       duration: 120,
       ease: 'Cubic.In',
       onComplete: () => {
-        v.setFace(this.g.faceUp(id) ? kind : null);
+        void kind;
+        v.setFace(this.g.faceUp(id) ? this.g.faceKindId(id) : null);
+        this.paint(id);
         this.tweens.add({ targets: v, scaleX: s, duration: 200, ease: 'Back.Out' });
         if (v.faceUp && !isReducedMotion())
           burst(
@@ -1556,7 +2186,7 @@ export class GameScene extends Phaser.Scene {
       const v = this.views.get(id);
       if (!v) return;
       v.setLock(0).setCovered(false).setIce('none');
-      v.setFace(this.g.kindId(id));
+      this.bare(v);
       v.unpress?.();
       v.unpress = null;
       const stop = sparkleTrail(v, { color: 0xffe14d, depth: 3040 });
@@ -1693,7 +2323,7 @@ export class GameScene extends Phaser.Scene {
     this.saveRun();
     sfx('lose', { volume: 0.7 });
     const fx = loseFx(this, { ms: 800 });
-    const stuck = this.g.tray.length < TRAY_CAP;
+    const stuck = this.g.trayUsed < TRAY_CAP;
     this.time.delayedCall(1000, () => {
       fx.restore(260);
       const free = freeCount('revive') > 0;
@@ -1760,6 +2390,11 @@ export class GameScene extends Phaser.Scene {
       revives: this.revives,
       cart: this.cart,
       game: this.g.serialize(),
+      cool: Object.fromEntries(
+        (Object.keys(this.coolUntil) as AnyTool[])
+          .map((k) => [k, Math.round(this.coolLeft(k))] as const)
+          .filter(([, ms]) => ms > 0),
+      ),
     };
     saveJSON(RUN_KEY, run);
   }

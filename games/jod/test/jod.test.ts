@@ -1492,7 +1492,7 @@ describe('whole games', () => {
         for (const d of r.mobDeaths) expect(ids.has(d.id), where).toBe(true);
       }
     }
-  });
+  }, 30_000); // 逐关断言量大，慢的 CI 机器上会超过默认 5 秒
   it('the par table matches what the bot measures now (re-run tools/calibrate.ts if this fails)', () => {
     expect(Object.keys(PAR)).toHaveLength(MAX_STAGE);
     for (let n = 4; n <= MAX_STAGE; n += 8)
