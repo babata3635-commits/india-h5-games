@@ -38,7 +38,7 @@ const ITEM_NAME: Record<string, string> = {
   hint: '提示',
   reroll: '重摇 / 换一批',
   shield: '开局护盾',
-  unlock: '看广告解锁（喷气飞机 Garuda）',
+  unlock: '看广告解锁（喷气飞机黄金战机）',
 };
 
 const day = (ms: number) =>

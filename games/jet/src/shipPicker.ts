@@ -262,6 +262,7 @@ export function unlockPrompt(scene: Phaser.Scene, id: ShipId, done: () => void) 
     { width: 460, height: 104, fontSize: 32 },
   );
   box.add(btn);
-  box.add(iconButton(scene, 270, -290, 'btn_close', close, 64));
+  // 关闭放左上角：从结算面板打开时，右上角挂着大厅的活动金蛋，会盖住按钮
+  box.add(iconButton(scene, -270, -290, 'btn_close', close, 64));
   popIn(scene, box);
 }

@@ -171,12 +171,12 @@ export const BOSSES: Record<BossArche, { name: string; desc: string }> = {
   genset: { name: 'Genset Raja', desc: '柴油发电机：竖直光柱（先预警）+ 瞄准连发' },
   tanker: { name: 'Tanker Tau', desc: '油罐车：放小兵 + 大扇形弹墙' },
   kabaad: { name: 'Kabaad King', desc: '废铁机甲：慢速大环形弹 + 快速瞄准弹 + 地雷' },
-  raavan: { name: 'Dhuaan Raavan', desc: '第 50 关大 Boss：十个烟囱头的雾霾魔王，4 个阶段' },
+  raavan: { name: 'Dhuaan Samraat', desc: '第 50 关大 Boss：一排大烟囱的烟雾皇帝，4 个阶段' },
   satellite: { name: 'Satellite Seth', desc: '坏掉的卫星：太阳能板光柱 + 环形弹' },
   comet: { name: 'Pucchal Comet', desc: '彗星兽：左右猛冲，从天上下流星雨' },
   ufo: { name: 'UFO Uncle', desc: '飞碟：放外星探头，螺旋弹' },
   golem: { name: 'Pathar Golem', desc: '陨石巨人：放陨石、推子弹墙' },
-  grahan: { name: 'Grahan Raja', desc: '第 100 关最终 Boss：月球上的日食机器，5 个阶段' },
+  grahan: { name: 'Eclipse King', desc: '第 100 关最终 Boss：月球上的日食机器，5 个阶段' },
 };
 export const BOSS_ORDER: BossArche[] = ['chimney', 'pankha', 'genset', 'tanker', 'kabaad'];
 export const SCORE = {

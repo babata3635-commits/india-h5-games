@@ -1,7 +1,7 @@
 """Jugaad Jet 100 关改版新增的美术（被 art.py 末尾 exec，共用它的 save/eye/smoke/hi 等函数）。
 
 - 第一章（jet 图集，首次加载）：第 50 关大 Boss「Dhuaan Raavan」、前 5 档大道具宝箱 + 它们的子弹。
-- 第二章（jet2 图集，打到后半段才下载）：太空敌人 s_*、4 个太空小 Boss + 第 100 关最终 Boss「Grahan Raja」、
+- 第二章（jet2 图集，打到后半段才下载）：太空敌人 s_*、4 个太空小 Boss + 第 100 关最终 Boss「Eclipse King」、
   激光 / 闪电 / 无人机三种武器、星星炸弹、后 5 档大道具、两张太空背景 + 两层可平铺的星空。
 风格不变：深蓝描边、扁平、左上高光；太空敌人换成青灰铁皮 + 品红独眼，和第一章的绿眼雾霾机器人区分开。
 """
@@ -293,7 +293,7 @@ def b_golem():  # 陨石巨人：岩石块拼成的大块头，裂缝里是岩�
     return s + hi(96, 56, 26, 8, .3)
 
 
-def b_grahan():  # 最终 Boss Grahan Raja：日食机器——黑色圆盘 + 一圈日冕火焰 + 月岩身体 + 王冠
+def b_grahan():  # 最终 Boss Eclipse King：日食机器——黑色圆盘 + 一圈日冕火焰 + 月岩身体 + 王冠
     s = glow(170, 160, 168, '#ffb43c', .22) + glow(170, 160, 140, '#ff9f1c', .3)
     for k in range(18):
         a = k * math.pi * 2 / 18

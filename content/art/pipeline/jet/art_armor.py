@@ -531,7 +531,7 @@ def ab2_golem():  # 260×260 陨石巨人披甲：岩块身体 + 钢肩甲 + 黄
     return s + hi(96, 56, 26, 8, .3) + shield_arc(70, 190, 230, 10, False)
 
 
-def ab2_grahan():  # 340×340 日食王披甲：日冕火焰 + 分段钢环 + 黄铜冠 + 日食脸 + 四门炮 + 护盾
+def ab2_grahan():  # 340×340 日食机器披甲：日冕火焰 + 分段钢环 + 黄铜冠 + 日食脸 + 四门炮 + 护盾
     s = glow(170, 160, 168, '#ffb43c', .22) + glow(170, 160, 140, '#ff9f1c', .3)
     for k in range(18):
         a = k * math.pi * 2 / 18
@@ -552,21 +552,12 @@ def ab2_grahan():  # 340×340 日食王披甲：日冕火焰 + 分段钢环 + �
     return s + hi(118, 92, 26, 10, .25) + shield_arc(80, 260, 300, 16)
 
 
-def ab_raavan():  # 340×300 第 50 关雾霾魔王披甲：八个戴盔小头 + 砖烟囱 + 金甲身体 + 王冠 + 三门炮 + 护盾
+def ab_raavan():  # 340×300 第 50 关烟雾皇帝披甲：一排扇形砖烟囱（不画多头，避开神话形象）+ 金甲身体 + 王冠 + 三门炮 + 护盾
     s = ''
-    heads = []
-    for i in range(10):
-        if i in (4, 5):
-            continue
-        a = math.radians(200 + i * 15.5)
-        heads.append((170 + math.cos(a) * 140, 168 + math.sin(a) * 120, 26 if i in (3, 6) else 22))
-    for x, y, r in heads:
-        s += ar_smoke(x, y - r - 16, r * .6, .5)
-        s += f'<rect x="{x - r * .4:.0f}" y="{y - r - 10:.0f}" width="{r * .8:.0f}" height="{r:.0f}" fill="url(#abk)" stroke="{INK}" stroke-width="3"/>'
-        s += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{r}" fill="url(#ast)" stroke="{INK}" stroke-width="4"/>'
-        s += plate(f'M{x - r:.1f} {y:.1f} Q{x - r:.1f} {y - r:.1f} {x:.1f} {y - r:.1f} Q{x + r:.1f} {y - r:.1f} {x + r:.1f} {y:.1f} L{x + r * .6:.1f} {y - r * .1:.1f} Q{x:.1f} {y - r * .5:.1f} {x - r * .6:.1f} {y - r * .1:.1f}Z', 'url(#ad)', 2.5)
-        s += f'<path d="M{x - r:.1f} {y:.1f} Q{x:.1f} {y - r * .55:.1f} {x + r:.1f} {y:.1f}" stroke="url(#abr)" stroke-width="3" fill="none"/>'
-        s += ar_eye(x - r * .36, y + r * .22, r * .2, False) + ar_eye(x + r * .36, y + r * .22, r * .2, False)
+    for x, y, rot, h in [(58, 132, -34, 74), (282, 132, 34, 74), (90, 104, -20, 78), (250, 104, 20, 78), (124, 86, -9, 72), (216, 86, 9, 72)]:
+        a = math.radians(rot)
+        s += ar_smoke(x + math.sin(a) * (h * .5 + 16), y - math.cos(a) * (h * .5 + 16), 16, .55)
+        s += f'<g transform="rotate({rot} {x} {y})">' + plate(f'M{x - 14} {y - h / 2} L{x + 14} {y - h / 2} L{x + 18} {y + h / 2} L{x - 18} {y + h / 2}Z', 'url(#abk)', 4) + band(x - 18, y - h / 2, 36, 7) + band(x - 18, y - h / 2 + 24, 36, 6) + '</g>'
     s += ar_smoke(170, 24, 28, .6)
     s += plate('M150 40 L190 40 L196 92 L144 92Z', 'url(#abk)', 5) + band(146, 52, 48, 7) + band(144, 74, 52, 7)
     for dx in (-60, 0, 60):
