@@ -1,0 +1,73 @@
+{
+  "qila": {
+    "enemy": {
+      "grunt": "Sand Grunt",
+      "runner": "Dasher",
+      "swarm": "Dust Imps",
+      "brute": "Rock Brute",
+      "shield": "Shield Guard",
+      "splitter": "Pot Gremlin",
+      "healer": "Lantern Healer",
+      "digger": "Digger",
+      "kite": "Kite Rider",
+      "bomber": "Cracker Imp",
+      "thief": "Coin Thief",
+      "fogger": "Fog Maker",
+      "dholak": "War Drummer"
+    },
+    "foe": {
+      "grunt": "Seedha gate ki taraf aata hai.",
+      "runner": "Har kuch second mein tez daudta hai.",
+      "swarm": "Akele kamzor, par jhund mein aate hain.",
+      "brute": "Bahut health. Slow aur freeze aadha hi kaam karta hai.",
+      "shield": "Shield arrows rokti hai. Cannon, Tesla, Venom ya Dhol lagao.",
+      "splitter": "Tootne par 3 Dust Imps nikalte hain.",
+      "healer": "Paas walon ko heal karta hai. Pehle isko giraao!",
+      "digger": "Zameen ke neeche ispe koi hamla nahi lagta.",
+      "kite": "Ye udta hai! Cannon aur Venom miss. Archer zyada maarta hai.",
+      "bomber": "Girte hi phat-ta hai aur ek weapon stun karta hai.",
+      "thief": "Gate tak pahuncha to tumhare 30% coins le jaayega.",
+      "fogger": "Saathiyon ko fog mein chhupata hai. Tesla, Venom aur Dhol phir bhi lagte hain.",
+      "dholak": "Iski beat se paas wale tez chalte hain."
+    },
+    "boss": {
+      "ret": "Ret Raja",
+      "pathar": "Pathar Dhol",
+      "aandhi": "Aandhi Rider",
+      "kohra": "Kohra Jaadugar",
+      "garaj": "Garaj Golem",
+      "ghanghor": "Ghanghor"
+    },
+    "item": {
+      "pouch": "Coin Pouch",
+      "josh": "Josh Lamp",
+      "chill": "Ice Jar",
+      "patakha": "Patakha",
+      "bijli": "Bijli Bottle",
+      "dawa": "Dawa",
+      "bori": "Sandbags",
+      "magnet": "Coin Magnet",
+      "scroll": "Upgrade Scroll"
+    },
+    "itemDo": {
+      "pouch": "Turant coins.",
+      "josh": "6s tak saare weapons tez.",
+      "chill": "Road ke sab enemies freeze. Enemies hone chahiye.",
+      "patakha": "Sabse aage wale group ko udaata hai. Enemies hone chahiye.",
+      "bijli": "8 enemies par bijli. Enemies hone chahiye.",
+      "dawa": "1 heart wapas deti hai. Abhi hearts full hain.",
+      "bori": "4s road block. Enemies hone chahiye.",
+      "magnet": "10s tak double coins.",
+      "scroll": "Ek weapon ka level badhata hai. Max se neeche wala weapon chahiye."
+    },
+    "trap": {
+      "net": "Jaal! Weapon chhudane ke liye 2 baar tap karo.",
+      "rock": "Rock gira! Slot khaali karne ke liye 3 baar tap karo.",
+      "storm": "Sandstorm! Marked row se weapons hatao.",
+      "bolt": "Bijli! Red mark se weapon hatao.",
+      "fog": "Fog! Archer, Cannon aur Frost iske andar nahi dekh sakte.",
+      "mud": "Fislan! Enemies yahan tez fisalte hain."
+    },
+    "itemHint": "Naya item! Use karne ke liye uska button tap karo. Strong item ko ready hone mein zyada time lagta hai."
+  }
+}
