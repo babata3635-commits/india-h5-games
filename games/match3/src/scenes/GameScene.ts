@@ -1053,7 +1053,7 @@ export class GameScene extends Phaser.Scene {
       ),
     );
     panel.add(
-      cornerButton(this, 'right', 600, -320, 'btn_retry', () =>
+      cornerButton(this, 'left2', 600, -320, 'btn_retry', () =>
         goto(this, 'Game', { level: this.levelId }),
       ),
     );

@@ -19,6 +19,7 @@ import {
   type SpendOkResult,
   type SpendPayload,
   type StepPayload,
+  type PanelCornerPayload,
 } from './protocol';
 import {
   SUN_ITEMS,
@@ -68,6 +69,8 @@ export interface HostUI {
   openRedeem?(): void;
   /** 玩家点了游戏主页上的「更多游戏」。可选。 */
   openGames?(): void;
+  /** 游戏的结算面板右上角在哪（null = 面板关了），大厅把活动金蛋挂在那儿。可选。 */
+  panelCorner?(p: PanelCornerPayload | null): void;
   /**
    * 开局费不够（阳光桶和钱包加起来都不够）：大厅显示「阳光不够」面板（桶多久恢复够、去任务、兑换 Key）。
    * 返回 true 表示玩家补上了（SunHost 会再试一次），false 表示放弃。不实现 = 直接告诉游戏 insufficient。
@@ -254,6 +257,9 @@ export class SunHost {
           break;
         case 'openGames':
           this.opts.ui.openGames?.();
+          break;
+        case 'corner':
+          this.opts.ui.panelCorner?.(validCorner(msg.payload));
           break;
         case 'party':
           if (msg.id) await this.onParty(msg.id);
@@ -621,4 +627,15 @@ export class SunHost {
     // 下一局开新的 session
     await this.startSession();
   }
+}
+
+/** 游戏报来的面板角位置：数字都要在合理范围里，不对就当没有（null）。 */
+function validCorner(p: unknown): PanelCornerPayload | null {
+  if (!p || typeof p !== 'object') return null;
+  const { x, y, size } = p as Record<string, unknown>;
+  const ok = (v: unknown, lo: number, hi: number) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+  return ok(x, 0, 1) && ok(y, 0, 1) && ok(size, 0.01, 0.5)
+    ? { x: x as number, y: y as number, size: size as number }
+    : null;
 }
