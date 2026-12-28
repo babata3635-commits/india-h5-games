@@ -1,0 +1,110 @@
+{
+  "mon": {
+    "bossTag": "BOSS!",
+    "newTag": "NEW!",
+    "tapGo": "Tap to continue",
+    "loading": "Loading monsters…",
+    "netRetry": "No network. Tap to try again",
+    "angry": "It is angry now!",
+    "blocked": "Blocked!",
+    "champion": "All 100 stages cleared! You are the champion!"
+  },
+  "lad": {
+    "m": {
+      "star": "Tap a sweet to grow it one level",
+      "bomb": "Tap where the bomb should land",
+      "noBomb": "Nothing to blow up there",
+      "maxed": "This one cannot grow",
+      "useItem": "Stuck? Use an item from your bar!",
+      "useClock": "Out of moves? Use your clock!",
+      "bossHint": "Merge next to the boss to hit it"
+    },
+    "intro": {
+      "chuha": {
+        "n": "Chuha",
+        "d": "This mouse eats a sweet next to it every 3 moves. Merge beside it to chase it off."
+      },
+      "clock": {
+        "n": "Clock",
+        "d": "Goes to your item bar. Use it any time for extra moves."
+      },
+      "stone": {
+        "n": "Stone Mortar",
+        "d": "It never moves. Slide your sweets around it."
+      },
+      "makkhi": {
+        "n": "Makkhi",
+        "d": "The fly buzzes to a new square after every move. Hit it when it lands beside a merge."
+      },
+      "ice": {
+        "n": "Ice Block",
+        "d": "Merge next to it to crack it."
+      },
+      "honey": {
+        "n": "Honey",
+        "d": "Sticky! Any sweet that slides onto it stops right there."
+      },
+      "chipkali": {
+        "n": "Chipkali",
+        "d": "The gecko glues every sweet beside it. They can be merged into, but not moved."
+      },
+      "star": {
+        "n": "Star",
+        "d": "Goes to your item bar. Pick a sweet and it grows one level."
+      },
+      "wild": {
+        "n": "Golden Star Sweet",
+        "d": "Merges with any sweet."
+      },
+      "kawwa": {
+        "n": "Kawwa",
+        "d": "The crow pecks the best sweet beside it down one level every 4 moves."
+      },
+      "chilli": {
+        "n": "Angry Mirchi",
+        "d": "A trap! Merge beside it before the count ends, or it burns the sweets around it."
+      },
+      "cheenti": {
+        "n": "Cheenti",
+        "d": "The ant slides with your sweets and gets in the way."
+      },
+      "bomb": {
+        "n": "Laddu Bomb",
+        "d": "Goes to your item bar. Hits monsters and breaks ice and stone in 3 by 3 squares."
+      },
+      "pit": {
+        "n": "Pit",
+        "d": "A trap! A sweet that stops here drops one level. It closes after 3."
+      },
+      "makdi": {
+        "n": "Makdi",
+        "d": "The spider webs a sweet every 4 moves. Merge beside it to break the web."
+      },
+      "b_billi": {
+        "n": "Moti Billi",
+        "d": "The fat cat eats sweets that sit next to her."
+      },
+      "b_chuharaja": {
+        "n": "Chuha Raja",
+        "d": "The rat king keeps calling more mice."
+      },
+      "b_makdirani": {
+        "n": "Makdi Rani",
+        "d": "The spider queen wraps your sweets in webs."
+      },
+      "b_kawwakaptaan": {
+        "n": "Kawwa Kaptaan",
+        "d": "The crow captain drops blocks on your board."
+      },
+      "b_daku": {
+        "n": "Bhukkad Daku",
+        "d": "The greedy bandit eats sweets, calls his gang and blocks your way."
+      },
+      "b_toofan": {
+        "n": "Toofan Raja",
+        "d": "The final boss! Rain, wind and lightning all at once."
+      }
+    },
+    "evo": "Super {name}"
+  }
+}

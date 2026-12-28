@@ -1,12 +1,24 @@
 import Phaser from 'phaser';
-import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, goto } from '../../../_kit/src/fx';
 import { t } from '../../../_kit/src/i18n';
-import { label, makeButton, audioButtons, moreGamesPill } from '../../../_kit/src/ui';
-import { LEVELS, loadProgress } from '../levels';
+import {
+  PER_PAGE,
+  chapterPager,
+  levelHit,
+  levelPlate,
+  levelStars,
+  levelState,
+  titleLogo,
+  type LevelState,
+} from '../../../_kit/src/levelmap';
+import { makeButton, audioButtons, moreGamesPill } from '../../../_kit/src/ui';
+import { LEVELS, loadProgress, type Progress } from '../levels';
 import { roomFromUrl } from '../../../_kit/src/party';
 import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import { addBackground } from './art';
+
+/** 一章 10 瓶各装什么颜色（rang 图集的颜色编号）。 */
+const SHADES = [1, 3, 6, 4, 8, 2, 5, 7, 9, 10];
 
 /** 主页 = 标题 + 关卡选择。 */
 export class MenuScene extends Phaser.Scene {
@@ -22,85 +34,8 @@ export class MenuScene extends Phaser.Scene {
     addBackground(this, 'bg_holi');
     const prog = loadProgress();
 
-    const titleY = 190;
-    const title = this.add.container(W / 2, titleY);
-    title.add(label(this, 0, -50, 'Rang', { size: 120, color: '#E84A7F', strokeThickness: 16 }));
-    title.add(label(this, 0, 60, 'Sort', { size: 120, color: '#FFC93C', strokeThickness: 16 }));
-    title.setScale(0).setAngle(-3);
-    this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
-    // 两边的彩色瓶子
-    [-1, 1].forEach((side, i) => {
-      const x = W / 2 + side * 250;
-      const c = this.add
-        .container(x, titleY + 10)
-        .setScale(0.5)
-        .setAngle(side * 10);
-      c.add(this.add.image(0, 0, 'rang', 'tube_back'));
-      for (let k = 0; k < 4; k++) {
-        const color = ((i * 4 + k * 3) % 10) + 1;
-        c.add(this.add.image(0, 109 - 60 * k, 'rang', `${k ? 'layer' : 'layerb'}_${color}`));
-      }
-      c.add(this.add.image(0, 0, 'rang', 'tube_front'));
-      this.tweens.add({
-        targets: c,
-        y: c.y - 12,
-        duration: 1300 + i * 200,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.InOut',
-      });
-    });
-    label(this, W / 2, titleY + 150, t('games.rang.short'), {
-      size: 30,
-      color: '#1D2B53',
-      stroke: '#FFF4DC',
-      maxWidth: W - 100,
-    });
-
-    const cols = 5;
-    const rows = Math.ceil(LEVELS.length / cols);
-    const top = 430;
-    const stepY = Math.min(128, (H - top - 190) / (rows - 1));
-    LEVELS.forEach((lv, i) => {
-      const x = W / 2 + ((i % cols) - (cols - 1) / 2) * 128;
-      const y = top + Math.floor(i / cols) * stepY;
-      const unlocked = lv.id <= prog.unlocked;
-      const stars = prog.stars[lv.id] ?? 0;
-      const c = this.add.container(x, y);
-      const pot = this.add.image(0, 0, 'rang', 'pot').setScale(0.95);
-      c.add(pot);
-      if (unlocked) {
-        c.add(label(this, 0, 18, String(lv.id), { size: 40, color: '#FFFFFF' }));
-        for (let s = 0; s < 3; s++) {
-          c.add(
-            this.add
-              .image((s - 1) * 24, 58, 'ui', s < stars ? 'star' : 'star_empty')
-              .setScale(0.24)
-              .setAlpha(s < stars ? 1 : 0.6),
-          );
-        }
-        c.setSize(108, 108).setInteractive({ useHandCursor: true });
-        c.on('pointerdown', () => this.tweens.add({ targets: c, scale: 0.9, duration: 60 }));
-        c.on('pointerout', () => this.tweens.add({ targets: c, scale: 1, duration: 150 }));
-        c.on('pointerup', () => {
-          Sfx.play('ui_click');
-          goto(this, 'Game', { level: lv.id });
-        });
-        if (lv.id === prog.unlocked && stars === 0) {
-          this.tweens.add({
-            targets: c,
-            scale: 1.1,
-            duration: 600,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.InOut',
-          });
-        }
-      } else {
-        pot.setTint(0x9a96a8);
-        c.add(this.add.image(0, 10, 'ui', 'lock').setScale(0.45));
-      }
-    });
+    titleLogo(this);
+    this.cabinet(H, prog);
 
     const next = Math.min(prog.unlocked, LEVELS.length);
     makeButton(
@@ -123,5 +58,102 @@ export class MenuScene extends Phaser.Scene {
     });
     moreGamesPill(this, 20, 62);
     audioButtons(this, W - 62, 62, 76);
+  }
+  /** 选关：颜料铺的柜子，一章两层 10 瓶，过一关装满一瓶。矮屏把柜子压矮一点。 */
+  private cabinet(H: number, prog: Progress) {
+    const W = this.scale.width;
+    const top = 456;
+    const ky = Math.min(1, (H - 156 - top) / 854);
+    const kx = Math.min(1, ky * 1.12);
+    this.add
+      .image(W / 2, top, 'cabinet')
+      .setOrigin(0.5, 0)
+      .setScale(kx, ky);
+    for (const side of [-1, 1])
+      this.add.image(W / 2 + side * 304 * kx, top + 844 * ky, 'rang', 'pot').setScale(0.9 * ky);
+
+    chapterPager(this, {
+      y: 420,
+      total: LEVELS.length,
+      progress: prog,
+      names: ['a', 'b', 'c'].map((c) => t(`rang.chapters.${c}`)),
+      build: (page, layer) => {
+        for (let i = 0; i < PER_PAGE; i++) {
+          const level = page * PER_PAGE + i + 1;
+          if (level > LEVELS.length) break;
+          const x = W / 2 + ((i % 5) - 2) * 124 * kx;
+          const y = top + (i < 5 ? 269 : 616) * ky;
+          this.bottle(layer, x, y, ky, level, levelState(level, prog), prog.stars[level] ?? 0);
+        }
+      },
+    });
+  }
+
+  private bottle(
+    layer: Phaser.GameObjects.Container,
+    x: number,
+    y: number,
+    k: number,
+    level: number,
+    state: LevelState,
+    stars: number,
+  ) {
+    const now = state === 'now';
+    const node = this.add.container(x, y).setScale(k);
+    if (now) {
+      const glow = this.add
+        .image(0, -6, 'fx-glow')
+        .setTint(0xffc35a)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      glow.setScale(320 / glow.width);
+      node.add(glow);
+      this.tweens.add({ targets: glow, alpha: 0.55, duration: 900, yoyo: true, repeat: -1 });
+    }
+    const tube = this.add.container(0, now ? -12 : 0).setScale(now ? 0.8 : 0.72);
+    const back = this.add.image(0, 0, 'rang', 'tube_back');
+    const front = this.add.image(0, 0, 'rang', 'tube_front');
+    tube.add(back);
+    if (state !== 'lock') {
+      // 打过的一瓶一个颜色；当前关还是混着的
+      const mixed = [3, 1, 6, 4];
+      const color = SHADES[(level - 1) % SHADES.length]!;
+      for (let i = 0; i < 4; i++)
+        tube.add(
+          this.add.image(
+            0,
+            109 - 60 * i,
+            'rang',
+            `${i ? 'layer' : 'layerb'}_${now ? mixed[i] : color}`,
+          ),
+        );
+    }
+    tube.add(front);
+    if (state === 'done') tube.add(this.add.image(0, 0, 'rang', 'tube_done'));
+    if (state === 'lock') tube.setAlpha(0.45);
+    node.add(tube);
+    if (state === 'done') node.add(levelStars(this, 0, -124, stars));
+    if (now) {
+      this.tweens.add({
+        targets: tube,
+        angle: { from: -2.5, to: 2.5 },
+        duration: 700,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
+    }
+    const plate = levelPlate(this, 0, 162, level, state);
+    node.add(plate);
+    if (now)
+      this.tweens.add({
+        targets: plate,
+        scale: 1.12,
+        duration: 600,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
+    layer.add(node);
+    levelHit(this, node, 118, 320, state === 'lock', () => goto(this, 'Game', { level }));
   }
 }
