@@ -332,6 +332,11 @@
     "wicketsLeft": "Wickets baaki"
   },
   "diya": {
+    "chapters": {
+      "a": "Nadi Ghat",
+      "b": "Chandni Ghat",
+      "c": "Shahi Ghat"
+    },
     "taps": "Taps",
     "lit": "Jale",
     "goal": "Saare {count} diye jalao",
@@ -529,6 +534,11 @@
     }
   },
   "rang": {
+    "chapters": {
+      "a": "Rang Dukaan",
+      "b": "Gulal Gali",
+      "c": "Holi Mela"
+    },
     "moves": "Moves",
     "undo": "Undo",
     "extraTube": "+1 bottle",

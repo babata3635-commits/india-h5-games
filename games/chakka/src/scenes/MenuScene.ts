@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, goto } from '../../../_kit/src/fx';
+import { titleLogo } from '../../../_kit/src/levelmap';
 import { num, t } from '../../../_kit/src/i18n';
 import {
   label,
@@ -55,23 +56,14 @@ export class MenuScene extends Phaser.Scene {
     shade.fillGradientStyle(0x0b1b33, 0x0b1b33, 0x0b1b33, 0x0b1b33, 0.25, 0.25, 0.75, 0.75);
     shade.fillRect(0, 0, W, H);
 
-    // 标题 logo
-    const logo = this.add.image(W / 2, 160, 'chakka', 'logo').setScale(0.82);
-    this.tweens.add({
-      targets: logo,
-      scale: 0.87,
-      yoyo: true,
-      repeat: -1,
-      duration: 1400,
-      ease: 'Sine.InOut',
-    });
-    moreGamesPill(this, 20, 56);
-    audioButtons(this, W - 56, 56, 72, 'down');
+    titleLogo(this, { y: 192, scale: 0.74 });
+    moreGamesPill(this, 20, 62);
+    audioButtons(this, W - 62, 62, 76);
     // 金币（局内货币，不是 Sun）
     const coinG = this.add.graphics();
-    coinG.fillStyle(0x0b1b33, 0.75).fillRoundedRect(W - 300, 30, 170, 52, 26);
-    this.add.image(W - 274, 55, 'chakka', 'coin').setScale(0.62);
-    label(this, W - 200, 56, num(save.coins), { size: 30, maxWidth: 104 });
+    coinG.fillStyle(0x0b1b33, 0.75).fillRoundedRect(W - 366, 36, 170, 52, 26);
+    this.add.image(W - 340, 61, 'chakka', 'coin').setScale(0.62);
+    label(this, W - 266, 62, num(save.coins), { size: 30, maxWidth: 104 });
 
     // ── 击球手卡片 ──
     const def = BATTERS[bIdx]!;
