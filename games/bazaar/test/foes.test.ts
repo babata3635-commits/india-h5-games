@@ -111,7 +111,8 @@ describe('小怪', () => {
       const f = g.freeTiles()[0];
       if (f === undefined) break;
       const ev = g.take(f);
-      if (find(ev, 'foeIn') && g.state === 'play') expect(g.trayUsed).toBeLessThanOrEqual(TRAY_CAP - 2);
+      if (find(ev, 'foeIn') && g.state === 'play')
+        expect(g.trayUsed).toBeLessThanOrEqual(TRAY_CAP - 2);
     }
   });
 
@@ -144,7 +145,12 @@ describe('陷阱', () => {
     const ev = g.take(0);
     expect(find(ev, 'unfake')).toEqual({ t: 'unfake', id: 0, kind: 0 });
     const h = new Bazaar(
-      stage([{ kind: 0, fake: 1 }, { kind: 0 }, { kind: 0 }, ...Array.from({ length: 12 }, (_, i) => ({ kind: 1 + Math.floor(i / 3) }))]),
+      stage([
+        { kind: 0, fake: 1 },
+        { kind: 0 },
+        { kind: 0 },
+        ...Array.from({ length: 12 }, (_, i) => ({ kind: 1 + Math.floor(i / 3) })),
+      ]),
     );
     let seen = false;
     for (let i = 3; i <= 14 && !seen && h.state === 'play'; i++) seen = !!find(h.take(i), 'unfake');
@@ -152,7 +158,16 @@ describe('陷阱', () => {
   });
 
   it('铁链：拿一块另一块跟着进货槽', () => {
-    const g = new Bazaar(stage([{ kind: 0, chain: 3 }, { kind: 0 }, { kind: 0 }, { kind: 1, chain: 0 }, { kind: 1 }, { kind: 1 }]));
+    const g = new Bazaar(
+      stage([
+        { kind: 0, chain: 3 },
+        { kind: 0 },
+        { kind: 0 },
+        { kind: 1, chain: 0 },
+        { kind: 1 },
+        { kind: 1 },
+      ]),
+    );
     const ev = g.take(0);
     const moves = ev.filter((e) => e.t === 'move');
     expect(moves.map((e) => (e as { id: number }).id)).toEqual([0, 3]);
@@ -280,7 +295,8 @@ describe('100 关剧本', () => {
       expect(s.chapter).toBe(n >= 51 ? 2 : 1);
       if (n > 6 && n % 10)
         expect(
-          !!s.foes?.length || s.tiles.some((t) => t.fake !== undefined || t.chain !== undefined || t.fuse),
+          !!s.foes?.length ||
+            s.tiles.some((t) => t.fake !== undefined || t.chain !== undefined || t.fuse),
           `stage ${n} has something`,
         ).toBe(true);
     }

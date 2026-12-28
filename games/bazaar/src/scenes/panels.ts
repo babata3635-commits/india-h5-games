@@ -8,7 +8,8 @@ import { INK, goto } from '../../../_kit/src/fx';
 import { bigWin, punch } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
 import { SunSDK, sdkReady, spend, spendError, canSkip } from '../../../_kit/src/sdk';
-import { STAGE_MAX, loadProgress, recordStage, storeProgress } from '../../../_kit/src/stageui';
+import { loadProgress, recordStage, storeProgress } from '../../../_kit/src/stageui';
+import { MAX_STAGE } from '../logic/stage';
 import { fmtBig } from '../../../_kit/src/td';
 import {
   dim,
@@ -20,7 +21,9 @@ import {
   spendButton,
   toast,
 } from '../../../_kit/src/ui';
-import { ATLAS, TileView, sfx } from './view';
+import { ATLAS, FOES_ATLAS, TileView, sfx } from './view';
+import type { BossId, FoeKind } from '../logic/geo';
+import { CH2_BOSSES } from '../logic/foes';
 import { grantStarGifts, type PaidTool, type Stockable } from './items';
 
 export const PANEL_DEPTH = 1200;
@@ -49,14 +52,210 @@ function shade(scene: Phaser.Scene, a = 0.55) {
   return dim(scene, a).setDepth(PANEL_DEPTH);
 }
 
-export type TeachKind = 'hidden' | 'gold' | 'tokri' | 'ice' | 'lock';
+export type TeachKind =
+  | 'hidden'
+  | 'gold'
+  | 'tokri'
+  | 'ice'
+  | 'lock'
+  | FoeKind
+  | 'nakli'
+  | 'chain'
+  | 'fuse'
+  | 'boss'
+  | 'loot';
+
+/** 小怪 / 陷阱 / Boss / 掉落的教学示意图：两块牌上摆着它，轻轻动。 */
+function foeDemo(
+  scene: Phaser.Scene,
+  demo: Phaser.GameObjects.Container,
+  kind: TeachKind,
+  sample: string,
+  still: (k: string | null) => TileView,
+) {
+  const art = scene.textures.exists(FOES_ATLAS);
+  const img = (frame: string, x: number, y: number, s = 1) => {
+    const o = scene.add.image(x, y, art ? FOES_ATLAS : ATLAS, art ? frame : 'fx_star').setScale(s);
+    scene.children.remove(o);
+    demo.add(o);
+    return o;
+  };
+  const a = still(sample).setPosition(-66, 24);
+  const b = still(sample).setPosition(66, 24);
+  if (kind === 'loot') {
+    const x = [-90, 0, 90];
+    ['b_lantern', 'b_cage'].forEach((f, i) => img(f, x[i * 2]!, 10, 0.95));
+    const star = scene.add.image(0, 10, ATLAS, 'star').setScale(0.7);
+    scene.children.remove(star);
+    demo.add(star);
+    if (art) {
+      const glow = scene.add
+        .image(0, 10, FOES_ATLAS, 'loot_glow')
+        .setScale(1.2)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      scene.children.remove(glow);
+      demo.addAt(glow, 0);
+      scene.tweens.add({ targets: glow, angle: 360, duration: 6000, repeat: -1 });
+    }
+    return;
+  }
+  if (kind === 'boss') {
+    img('timer_badge', -110, 0, 1.3);
+    const n = label(scene, -110, -2, '4', { size: 38, color: '#FFF4DC' });
+    scene.children.remove(n);
+    demo.add(n);
+    const hp = img('hp_frame', 40, 20, 0.62);
+    const g = scene.add.graphics();
+    scene.children.remove(g);
+    g.fillStyle(0xe0222e, 1).fillRoundedRect(40 - 110, 12, 150, 16, 8);
+    demo.add(g);
+    void hp;
+    return;
+  }
+  demo.add([a, b]);
+  if (kind === 'chain') {
+    for (let i = 0; i < 4; i++)
+      img(i === 0 || i === 3 ? 'chain_pin' : 'chain_link', -48 + i * 32, 24, 1.3);
+  } else if (kind === 'nakli') {
+    b.setFake(true);
+    b.setPosition(0, 6).setScale(1.2);
+    a.setVisible(false);
+  } else if (kind === 'fuse') {
+    b.setPosition(0, 6).setScale(1.2).setFuse(4, true);
+    a.setVisible(false);
+  } else {
+    const look: Record<FoeKind, [number, number, number]> = {
+      bandar: [66, -10, 0.85],
+      kauwa: [0, -60, 0.9],
+      chuha: [0, 10, 0.95],
+      bakri: [0, 0, 0.85],
+    };
+    const [x, y, s] = look[kind as FoeKind];
+    const foe = img(`${kind}_0`, x, y, s).setOrigin(0.5, 0.75);
+    if (kind === 'chuha') {
+      a.setVisible(false);
+      b.setVisible(false);
+      const slot = scene.add.image(0, 34, ATLAS, 'tray_slot').setScale(1.3);
+      scene.children.remove(slot);
+      demo.addAt(slot, 0);
+    }
+    if (kind === 'kauwa') a.setLeaf('leaf');
+    let f = 0;
+    const flip = scene.time.addEvent({
+      delay: 700,
+      loop: true,
+      callback: () => {
+        if (!foe.active) return flip.remove();
+        if (art) foe.setFrame(`${kind}_${++f % 2}`);
+      },
+    });
+    demo.once(Phaser.GameObjects.Events.DESTROY, () => flip.remove());
+  }
+}
+
+/** Boss 开场：大图从右边滑进来，名字挂牌 + 一句狠话，点一下继续。 */
+export function showBossIntro(
+  scene: Phaser.Scene,
+  o: { id: BossId; tier: 'mini' | 'big' | 'final'; done: () => void },
+) {
+  const { width: W, height: H } = scene.scale;
+  const sh = shade(scene, 0.68);
+  const c = scene.add.container(0, 0).setDepth(PANEL_DEPTH + 1);
+  const ch2 = CH2_BOSSES.has(o.id);
+  const atlas = ch2 && scene.textures.exists('mela') ? 'mela' : FOES_ATLAS;
+  const frame = scene.textures.exists(atlas)
+    ? ch2 && atlas === FOES_ATLAS
+      ? 'boss_thug_1'
+      : `boss_${o.id}_1`
+    : null;
+  // 放射光
+  const rays = scene.add.graphics({ x: W / 2, y: H * 0.42 });
+  const tint = o.tier === 'final' ? 0xc39bff : o.tier === 'big' ? 0xff7a3a : 0xffc93c;
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    rays
+      .fillStyle(tint, 0.18)
+      .fillTriangle(
+        0,
+        0,
+        Math.cos(a - 0.1) * 700,
+        Math.sin(a - 0.1) * 700,
+        Math.cos(a + 0.1) * 700,
+        Math.sin(a + 0.1) * 700,
+      );
+  }
+  scene.tweens.add({ targets: rays, angle: 360, duration: 24000, repeat: -1 });
+  c.add(rays);
+  const size = o.tier === 'mini' ? 1.35 : 1.6;
+  if (frame) {
+    const boss = scene.add
+      .image(W + 260, H * 0.42 + 40, atlas, frame)
+      .setOrigin(0.5, 0.6)
+      .setScale(size);
+    c.add(boss);
+    scene.tweens.add({ targets: boss, x: W / 2, duration: 420, ease: 'Back.Out' });
+    scene.tweens.add({
+      targets: boss,
+      scaleY: size * 1.03,
+      duration: 900,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+      delay: 500,
+    });
+  }
+  const tier = label(scene, W / 2, H * 0.42 - 270, t(`bazaar.boss.${o.tier}`), {
+    size: o.tier === 'final' ? 72 : 56,
+    color: o.tier === 'final' ? '#E8C8FF' : '#FFE14D',
+    strokeThickness: 12,
+  }).setScale(0);
+  scene.tweens.add({ targets: tier, scale: 1, duration: 300, ease: 'Back.Out', delay: 260 });
+  const sign = scene.add.image(W / 2, H * 0.42 + 250, ATLAS, 'sign').setScale(1.15);
+  const name = label(scene, W / 2, sign.y + 6, t(`bazaar.boss.${o.id}.name`), {
+    size: 44,
+    color: '#FFF4DC',
+    maxWidth: 420,
+  });
+  const line = label(scene, W / 2, sign.y + 96, `“${t(`bazaar.boss.${o.id}.line`)}”`, {
+    size: 32,
+    color: '#FFF4DC',
+    wrap: W - 120,
+  }).setOrigin(0.5, 0);
+  c.add([tier, sign, name, line]);
+  sfx('lose', { semi: -7, volume: 0.6 });
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    scene.tweens.add({
+      targets: c,
+      alpha: 0,
+      duration: 200,
+      onComplete: () => {
+        c.destroy();
+        sh.destroy();
+        o.done();
+      },
+    });
+  };
+  scene.time.delayedCall(500, () => sh.once(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, close));
+  scene.time.delayedCall(3200, close);
+}
 
 /** 第一次遇到特殊牌：一张小卡片，图 + 一句话。 */
 export function showTeach(scene: Phaser.Scene, kind: TeachKind, sample: string, done: () => void) {
   const sh = shade(scene, 0.5);
-  const c = card(scene, 560, 520, t('bazaar.teach.title'), -20);
+  // 字多的语言把卡片撑高
+  const text = label(scene, 0, 0, t(`bazaar.teach.${kind}`), {
+    size: 30,
+    color: INK,
+    stroke: false,
+    wrap: 480,
+  }).setOrigin(0.5, 0);
+  const h = Math.max(520, 400 + text.height);
+  const c = card(scene, 560, h, t('bazaar.teach.title'), -20);
   // 示意图：一块会动的牌
-  const demo = scene.add.container(0, -40);
+  const demo = scene.add.container(0, -h / 2 + 200);
   c.add(demo);
   // 示意图的循环动画：关面板时要一起停掉，不然定时器会去动已经销毁的牌，整个游戏卡死
   const loops: Phaser.Time.TimerEvent[] = [];
@@ -77,6 +276,8 @@ export function showTeach(scene: Phaser.Scene, kind: TeachKind, sample: string, 
     demo.add(scene.add.image(0, 10, ATLAS, 'tokri').setScale(1.1));
     demo.add(scene.add.image(55, 25, ATLAS, 'tokri_badge').setScale(0.9));
     demo.add(label(scene, 55, 23, '3', { size: 28, color: '#FFF4DC' }));
+  } else if (!['hidden', 'gold', 'ice', 'lock'].includes(kind)) {
+    foeDemo(scene, demo, kind, sample, still);
   } else {
     const v = still(kind === 'hidden' ? null : sample).setScale(1.25);
     demo.add(v);
@@ -129,14 +330,7 @@ export function showTeach(scene: Phaser.Scene, kind: TeachKind, sample: string, 
       );
     }
   }
-  c.add(
-    label(scene, 0, 120, t(`bazaar.teach.${kind}`), {
-      size: 30,
-      color: INK,
-      stroke: false,
-      wrap: 480,
-    }),
-  );
+  c.add(text.setY(-h / 2 + 300));
   const close = () => {
     for (const ev of loops) ev.remove();
     flip?.stop();
@@ -145,7 +339,7 @@ export function showTeach(scene: Phaser.Scene, kind: TeachKind, sample: string, 
     c.destroy();
     done();
   };
-  c.add(makeButton(scene, 0, 205, t('bazaar.gotIt'), close, { width: 300, height: 92 }));
+  c.add(makeButton(scene, 0, h / 2 - 58, t('bazaar.gotIt'), close, { width: 300, height: 92 }));
   sfx('reveal', { volume: 0.6 });
 }
 
@@ -295,7 +489,7 @@ export interface EndOpts {
 export function showEnd(scene: Phaser.Scene, o: EndOpts) {
   const { width: W, height: H } = scene.scale;
   const gameId = 'bazaar';
-  const save = loadProgress(gameId);
+  const save = loadProgress(gameId, MAX_STAGE);
   let newBest = false;
   if (o.endless) {
     newBest = o.score > save.best;
@@ -310,7 +504,13 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
   shade(scene, 0.55);
   const canBuySkip = !o.won && !o.endless && sdkReady();
   const ph = canBuySkip ? 700 : 640;
-  const title = o.endless ? t('bazaar.rushOver') : o.won ? t('td.stageClear') : t('td.failed');
+  const title = o.endless
+    ? t('bazaar.rushOver')
+    : !o.won
+      ? t('td.failed')
+      : o.stage >= MAX_STAGE
+        ? t('bazaar.allClear')
+        : t('td.stageClear');
   const c = card(scene, 600, ph, title, 30);
   // 胜利时这一行会被 bigWin 的光芒盖住，只在没赢时显示
   if (!o.won)
@@ -392,9 +592,9 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
     );
   }
 
-  const next = Math.min(STAGE_MAX, o.stage + 1);
+  const next = Math.min(MAX_STAGE, o.stage + 1);
   const by = ph / 2 - (canBuySkip ? 200 : 150);
-  if (o.won && !o.endless && o.stage < STAGE_MAX) {
+  if (o.won && !o.endless && o.stage < MAX_STAGE) {
     c.add(
       makeButton(scene, 0, by, t('common.next_level'), () => goto(scene, 'Game', { stage: next }), {
         width: 440,
@@ -436,7 +636,7 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
           void spend('skip_level', o.stage).then((r) => {
             if (r === 'ok') {
               Sfx.play('sun_spend');
-              const s = loadProgress(gameId);
+              const s = loadProgress(gameId, MAX_STAGE);
               recordStage(s, o.stage, 0); // 跳过的关没有星，下一关就不能再跳
               storeProgress(gameId, s);
               goto(scene, 'Game', { stage: next });

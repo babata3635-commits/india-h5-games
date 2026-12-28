@@ -705,7 +705,8 @@ export function decorate(base: StageDef, rng: Rng, salt = 0, lite = false): Stag
     const at = rng.int(Math.max(1, order.length - 1));
     const a = tiles[order[at]!]!;
     const b = tiles[order[at + 1] ?? -1];
-    if (!b || a.basket >= 0 || b.basket >= 0 || !plain(a) || !plain(b) || a.kind === b.kind) continue;
+    if (!b || a.basket >= 0 || b.basket >= 0 || !plain(a) || !plain(b) || a.kind === b.kind)
+      continue;
     a.chain = b.id;
     b.chain = a.id;
     i++;

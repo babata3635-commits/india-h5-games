@@ -28,7 +28,6 @@
 import { makeRng, mixSeed } from '../../../_kit/src/td';
 import { deal, type DealTile } from './deal';
 import {
-  BAG_LOOT,
   BOARD_H,
   BOARD_W,
   THELA_CAP,
@@ -850,7 +849,8 @@ export class Bazaar {
       t.where = 'gone';
       t.chain = -1;
     }
-    for (const t of this.tiles) if (t.chain >= 0 && this.tiles[t.chain]!.where === 'gone') t.chain = -1;
+    for (const t of this.tiles)
+      if (t.chain >= 0 && this.tiles[t.chain]!.where === 'gone') t.chain = -1;
     this.clearGroup([...trayIds, ...ids], ev, true);
     this.fixFoes(ev);
     this.checkEnd(ev);
@@ -961,7 +961,8 @@ export class Bazaar {
         t.lock = 0;
         ev.push({ t: 'unlock', id: t.id, left: 0 });
       }
-      for (const f of this.foes) if (f.kind === 'bakri' && f.state === 'here') this.foeLeave(f, 'free', ev);
+      for (const f of this.foes)
+        if (f.kind === 'bakri' && f.state === 'here') this.foeLeave(f, 'free', ev);
     }
     if (this.boss) this.boss.timer = Math.max(this.boss.timer, this.boss.def.every);
     ev.push({ t: 'revive' });
@@ -1121,9 +1122,7 @@ export class Bazaar {
       f.timer = f.every + 1;
       const loot = f.drop;
       f.drop = null;
-      ev.push(
-        f.state === 'gone' ? { t: 'foeOut', uid, why: 'shoo', loot } : { t: 'away', uid },
-      );
+      ev.push(f.state === 'gone' ? { t: 'foeOut', uid, why: 'shoo', loot } : { t: 'away', uid });
       if (loot) this.giveLoot([loot], uid, ev);
     } else this.foeLeave(f, 'shoo', ev);
     this.tick(ev);
@@ -1257,7 +1256,8 @@ export class Bazaar {
       }
       case 'nakli': {
         const alive = new Set<number>();
-        for (const t of this.tiles) if (t.where === 'board' || t.where === 'tokri') alive.add(t.kind);
+        for (const t of this.tiles)
+          if (t.where === 'board' || t.where === 'tokri') alive.add(t.kind);
         if (alive.size < 2) return false;
         const rng = this.frng(0x93);
         const tk = this.trayKinds();

@@ -118,7 +118,8 @@ export function scriptOf(n: number, rng: Rng): Script {
   if (!open.length) return sc;
   // 刚解锁的那样东西连着主打 3 关（第一关就是教学关），之后随机挑 1–3 样
   const fresh = open.filter((f) => n - UNLOCK[f] < 3);
-  const want = n >= 51 ? 2 + (rng.next() < 0.45 ? 1 : 0) : n >= 30 ? 1 + (rng.next() < 0.5 ? 1 : 0) : 1;
+  const want =
+    n >= 51 ? 2 + (rng.next() < 0.45 ? 1 : 0) : n >= 30 ? 1 + (rng.next() < 0.5 ? 1 : 0) : 1;
   const picks = new Set<Feature>(fresh.slice(0, want));
   const rest = open.filter((f) => !picks.has(f));
   while (picks.size < Math.min(want, open.length) && rest.length) {
@@ -126,7 +127,8 @@ export function scriptOf(n: number, rng: Rng): Script {
   }
   const late = n >= 51 ? 1 : 0;
   for (const f of picks) {
-    if (f === 'bandar') sc.foes.push({ kind: 'bandar', count: 1 + (n >= 40 ? rng.int(2) : 0) + late });
+    if (f === 'bandar')
+      sc.foes.push({ kind: 'bandar', count: 1 + (n >= 40 ? rng.int(2) : 0) + late });
     else if (f === 'kauwa') sc.foes.push({ kind: 'kauwa', count: 1 });
     else if (f === 'chuha') sc.foes.push({ kind: 'chuha', count: 1 + (n >= 75 ? rng.int(2) : 0) });
     else if (f === 'bakri') sc.foes.push({ kind: 'bakri', count: 1 });

@@ -189,7 +189,8 @@ export function botPlay(stage: StageDef, seed = 1, skill: BotSkill = SKILL): Baz
     const before = { ...g.bag };
     const ev = botAct(g, rng, skill, ready);
     if (!ev) break;
-    for (const k of Object.keys(before) as BagLoot[]) if (g.bag[k] < before[k]) lastUse[k] = g.steps;
+    for (const k of Object.keys(before) as BagLoot[])
+      if (g.bag[k] < before[k]) lastUse[k] = g.steps;
   }
   return g;
 }

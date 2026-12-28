@@ -132,6 +132,7 @@ export const HOWTO: Record<string, HowTo> = {
       { gesture: "tap", icon: "🛍️", en: "Tap any item that isn't covered. It drops into the tray at the bottom.", hi: "जो चीज़ ढकी न हो उस पर टैप करें। वह नीचे की ट्रे में आ जाएगी।", hl: "Jo item dhaka na ho use tap karo. Wo neeche tray mein aa jayega." },
       { gesture: "watch", icon: "✨", en: "Three of the same in the tray pack away. Quick matches build a combo for more points.", hi: "ट्रे में तीन एक जैसी होते ही हट जाती हैं। जल्दी-जल्दी जोड़ी बनाओ, कॉम्बो से ज़्यादा पॉइंट मिलेंगे।", hl: "Tray mein teen same hote hi pack ho jaate hain. Jaldi match karo, combo se zyada points milenge." },
       { gesture: "watch", icon: "🧺", en: "Clear every item to win. If all 7 slots fill up without a match, the round is over.", hi: "सारी चीज़ें हटाकर जीतें। सातों खाने बिना जोड़ी के भर गए तो राउंड ख़त्म।", hl: "Jeetne ke liye saare items hatao. Bina match ke 7 slots bhar gaye to round khatam." },
+      { gesture: "tap", icon: "🐒", en: "Tap monkeys, crows and mice to shoo them. A boss waits every 10 stages, and beaten foes drop free helpers.", hi: "बंदर, कौवे और चूहे पर टैप करके भगाएँ। हर 10 स्टेज पर बॉस है, और हारे दुश्मन मुफ़्त मदद गिराते हैं।", hl: "Bandar, kauwe aur chuhe ko tap karke bhagao. Har 10 stage pe boss hai, aur haare dushman free helpers girate hain." },
       sunTip("Undo is free. Stuck? Use Sun for a Magnet, Shuffle, the Cart or a revive.", "अनडू मुफ़्त है। अटक गए? Sun से चुंबक, फेरबदल, ठेला या रिवाइव लें।", "Undo free hai. Atak gaye? Sun se Magnet, Shuffle, Cart ya revive lo."),
     ],
   },

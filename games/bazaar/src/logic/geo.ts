@@ -63,16 +63,7 @@ export interface FoeDef {
 
 /** Boss 的招式：前四个是叫小怪来，其余直接作用在牌上。 */
 export type BossSkill =
-  | 'bandar'
-  | 'kauwa'
-  | 'chuha'
-  | 'bakri'
-  | 'leaves'
-  | 'nakli'
-  | 'lock'
-  | 'chain'
-  | 'fuse'
-  | 'dark';
+  'bandar' | 'kauwa' | 'chuha' | 'bakri' | 'leaves' | 'nakli' | 'lock' | 'chain' | 'fuse' | 'dark';
 
 export type BossId =
   | 'sardar'
