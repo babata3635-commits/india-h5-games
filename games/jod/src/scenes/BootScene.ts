@@ -1,8 +1,10 @@
 import bg from '../../assets/bg/bg_jod.webp';
 import atlas from '../../assets/jod.json';
 import image from '../../assets/jod.webp';
+import logo from '../../assets/logo.webp';
 import { GAME_CONFIG } from '../../game.config';
 import { queueAudio } from '../../../_kit/src/audio';
+import { LOGO } from '../../../_kit/src/levelmap';
 import { makeBootScene } from '../../../_kit/src/scenes';
 
 const audio = import.meta.glob<string>('../../assets/audio/*.{ogg,mp3}', {
@@ -19,6 +21,7 @@ export const BootScene = makeBootScene({
   preload(scene) {
     scene.load.atlas('jod', image, atlas as object);
     scene.load.image('bg_jod', bg);
+    scene.load.image(LOGO, logo);
     queueAudio(scene, audio);
   },
 });
