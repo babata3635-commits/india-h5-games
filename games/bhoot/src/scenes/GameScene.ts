@@ -1967,7 +1967,7 @@ export class GameScene extends Phaser.Scene {
         goto(this, 'Menu', { stage: Math.min(MAX_STAGE, save.cleared + 1) }),
       ),
     );
-    if (won) panel.add(cornerButton(this, 'right', 640, -ph / 2, 'btn_retry', again));
+    if (won) panel.add(cornerButton(this, 'left2', 640, -ph / 2, 'btn_retry', again));
     if (canBuySkip)
       panel.add(
         spendButton(

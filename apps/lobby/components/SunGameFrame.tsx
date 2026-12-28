@@ -4,7 +4,7 @@
 // 游戏只报"要买什么道具"，价格由钱包后端决定，确认弹窗和余额不足引导都在大厅完成。
 // 它取代了原来的 GameBridge.tsx + khelo-bridge.js（那一版由游戏自己报 Sun 数额）。
 import { useEffect, useRef } from "react";
-import { SunHost, iframeChannel, isEnvelope, type Channel, type PlayStep, type ProgressPayload, type SpendPrompt } from "@khelo/sun-sdk";
+import { SunHost, iframeChannel, isEnvelope, type Channel, type PanelCornerPayload, type PlayStep, type ProgressPayload, type SpendPrompt } from "@khelo/sun-sdk";
 import { earlyFrameScript, gameFrameUrl, takeEarlyFrame } from "@/lib/game-frame";
 import { useI18n } from "@/lib/i18n";
 import { getBalance, useStore } from "@/lib/store";
@@ -30,6 +30,8 @@ type Props = {
   onBeforeSpend?: (prompt: SpendPrompt) => Promise<boolean> | null;
   /** 玩家点了游戏主页上的「更多游戏」 */
   onOpenGames?: () => void;
+  /** 游戏的结算面板右上角在哪（null = 面板关了），金蛋挂在那儿 */
+  onPanelCorner?: (p: PanelCornerPayload | null) => void;
   /** 新的一局开始了 */
   onPlayStart?: () => void;
   /** 大厅要求暂停（例如游客试玩额度用完、弹窗广告） */ paused?: boolean;
@@ -44,7 +46,7 @@ function scopeWithToken(): string {
   return (/^v\d+\.[^.]+\./.test(tok) ? "t:" : "n:") + saveScope();
 }
 
-export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, onGameOver, onStep, onOutOfSun, onBeforeSpend, onOpenGames, onPlayStart, paused = false }: Props) {
+export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, onGameOver, onStep, onOutOfSun, onBeforeSpend, onOpenGames, onPanelCorner, onPlayStart, paused = false }: Props) {
   const ui = useUI();
   const { lang } = useI18n();
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -63,6 +65,8 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   onGameOverRef.current = onGameOver;
   const onOpenGamesRef = useRef(onOpenGames);
   onOpenGamesRef.current = onOpenGames;
+  const onPanelCornerRef = useRef(onPanelCorner);
+  onPanelCornerRef.current = onPanelCorner;
   const onPlayStartRef = useRef(onPlayStart);
   onPlayStartRef.current = onPlayStart;
   const onStepRef = useRef(onStep);
@@ -130,6 +134,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
         promptRedeem: (p) => onOutOfSunRef.current?.(p) ?? uiRef.current.promptRedeem(p),
         openRedeem: () => { if (!onOutOfSunRef.current?.(null)) uiRef.current.openRedeem(); },
         openGames: () => onOpenGamesRef.current?.(),
+        panelCorner: (p) => onPanelCornerRef.current?.(p),
         share: (req) => uiRef.current.share(req),
         outOfSun: (info) => uiRef.current.outOfSun(info),
         watchItemAd: (req) => uiRef.current.watchItemAd(req),
