@@ -198,12 +198,12 @@
     "jod": {
       "name": "Laddu Jod",
       "short": "Swipe karo, match karo, royal sweet box banao!",
-      "store": "Board swipe karo aur saari mithai ek saath slide hogi. Do ek jaisi mithai milkar agli, badi mithai banti hai: mishri se peda, peda se laddu, aur aise hi jewelled Royal Box tak, total 12 mithai. 999 stages, har ek ka apna goal aur move limit, raste mein patthar, todne ko ice aur rainbow star candy jo kisi bhi mithai ko ek level upar karti hai. Stage 10 paar karke Endless unlock karo aur high score banao. Sun se +5 moves wala sweet box, revive ya stage skip lo."
+      "store": "Board swipe karo aur saari mithai ek saath slide hogi. Do ek jaisi mithai milkar agli, badi mithai banti hai: mishri se peda, peda se laddu, aur aise hi jewelled Royal Box tak, total 12 mithai. 100 stages mein patthar, ice aur rainbow candy ke saath shararti keede milenge jo mithai churate, chipkate aur jaale mein lapetate hain. Har 10 stage pe boss aur stage 100 pe Toofan Raja. Clock, star aur laddu bomb jama karo aur mushkil time mein use karo. Stage 10 paar karke Endless unlock karo aur high score banao. Sun se +5 moves wala sweet box, revive ya stage skip lo."
     },
     "kancha": {
       "name": "Kancha Blast",
       "short": "Aim karo, kanche barsao aur number wali deewar todo!",
-      "store": "Drag karke gulel se aim karo aur kanchon ki line chhodo. Kanche deewar se bounce karte hain aur har brick ka number ghatate hain. Har shot ke baad deewar ek row neeche aati hai: line tak pahunchne se pehle clear karo. Zyada kanchon ke liye +1 rings lo, cracker crates phodo aur poori row pe bijli girao. 999 stages jinme kanche, power aur bricks badhte rehte hain, aur high score ke liye Endless mode. Sun se +5 kanchon ka jar, revive ya stage skip lo."
+      "store": "Drag karke gulel se aim karo aur kanchon ki line chhodo. Kanche deewar se bounce karte hain aur har brick ka number ghatate hain. Har shot ke baad deewar ek row neeche aati hai: line tak pahunchne se pehle clear karo. Zyada kanchon ke liye +1 rings lo, cracker crates phodo aur poori row pe bijli girao. 100 stages mein chalne, koodne, chhupne aur tootne wale chhote monsters, har 10 stage pe boss aur stage 100 pe Mela Jaadugar, aur high score ke liye Endless mode. Fire, pierce, freeze aur blast kanche jama karo aur sahi time pe chalao. Sun se +5 kanchon ka jar, revive ya stage skip lo."
     },
     "goti": {
       "name": "Goti Raja",
@@ -213,7 +213,7 @@
     "jet": {
       "name": "Jugaad Jet",
       "short": "Truck-art jet udao, fireworks chalao, smog-bots ko maaro!",
-      "store": "Smog-bots ne city ka aasman bhar diya hai, aur sirf tumhara haath se bana truck-art jet ise saaf kar sakta hai. Kahin bhi drag karke udo, jet khud fire karta hai. P orbs lekar 8 levels tak power badhao aur 3 firework weapons badlo: Phuljhadi sparks, chauda Chakri spread aur homing rockets. Drones, divers, turrets aur flying factories se bacho, phir 5 giant bosses se lado, sabke alag attack hain. Mushkil time mein screen saaf karne ke liye Mega Anaar bachao. 999 stages aur Endless mode. Sun se +2 Anaar, revive ya stage skip lo."
+      "store": "Smog-bots ne city ka aasman bhar diya hai, aur sirf tumhara haath se bana truck-art jet ise saaf kar sakta hai. Kahin bhi drag karke udo, jet khud fire karta hai. P orbs lekar 8 levels tak power badhao aur 3 firework weapons badlo: Phuljhadi sparks, chauda Chakri spread aur homing rockets. Drones, divers, turrets aur flying factories se bacho, phir har 10 stages pe naye boss se lado, sabke alag attack hain. Mushkil time mein screen saaf karne ke liye Mega Anaar bachao. 100 stages aur Endless mode. Sun se +2 Anaar, revive ya stage skip lo."
     },
     "sadak": {
       "name": "Sadak Rush",
@@ -332,6 +332,11 @@
     "wicketsLeft": "Wickets baaki"
   },
   "diya": {
+    "chapters": {
+      "a": "Nadi Ghat",
+      "b": "Chandni Ghat",
+      "c": "Shahi Ghat"
+    },
     "taps": "Taps",
     "lit": "Jale",
     "goal": "Saare {count} diye jalao",
@@ -529,6 +534,11 @@
     }
   },
   "rang": {
+    "chapters": {
+      "a": "Rang Dukaan",
+      "b": "Gulal Gali",
+      "c": "Holi Mela"
+    },
     "moves": "Moves",
     "undo": "Undo",
     "extraTube": "+1 bottle",
@@ -891,8 +901,65 @@
     "w": {
       "spark": "Phuljhadi",
       "chakri": "Chakri",
-      "rocket": "Rocket"
-    }
+      "rocket": "Rocket",
+      "laser": "Laser",
+      "bijli": "Bijli",
+      "drone": "Drones"
+    },
+    "noBombs2": "Tara Bomb khatam",
+    "superOff": "Power-up khatam",
+    "ch2": "Chapter 2: Space mein chalo!",
+    "ch2Tip": "Yahan naye weapons: Laser aar-paar jaata hai, Bijli ek se doosre pe koodti hai, Drones jet ke chaaron taraf ghoomte hain.",
+    "finalStage": "Final stage!",
+    "finalBoss": "FINAL BOSS!",
+    "super": {
+      "0": "Twin Sparks",
+      "1": "Chakri Cyclone",
+      "2": "Rocket Rain",
+      "3": "Mega Cannon",
+      "4": "Peacock Fan",
+      "5": "Mega Laser",
+      "6": "Thunder Storm",
+      "7": "Drone Squad",
+      "8": "Sun Beam",
+      "9": "Black Hole"
+    },
+    "superTip": {
+      "0": "Chamakta sandook pakdo! 8 second tak bade sparks ki line chalegi.",
+      "1": "Chhe Chakri jet ke chaaron taraf ghoomti hain, dushman ko peeste aur goliyan rokti hain.",
+      "2": "Dono pankhon se homing rockets lagatar udte hain.",
+      "3": "Bade firework shells jahan girte hain, aas-paas sab uda dete hain.",
+      "4": "Mor pankh ka chauda fan, aur screen ki goliyan bhi saaf.",
+      "5": "Mota laser jet ke seedha upar sab jala deta hai.",
+      "6": "Screen ke har dushman pe baar-baar bijli girti hai.",
+      "7": "Chhe wingmen V mein aakar saath fire karte hain.",
+      "8": "Bada sunbeam, andar aane wali goliyan bhi jal jaati hain.",
+      "9": "Black hole upar jaata hai, goliyan aur dushman nigal leta hai."
+    },
+    "superTap": "Super weapon jama ho gaya! Chalane ke liye ★ button dabao.",
+    "trapWire": "⚡ Bijli ka taar! Gap se niklo",
+    "trapGate": "⚠ Laser gate! Band ho tab cross karo",
+    "ship": {
+      "truck": "Rangeela Truck Jet",
+      "titli": "Titli Flyer",
+      "garuda": "Golden Fighter"
+    },
+    "shipTip": {
+      "truck": "All-rounder. Na koi khaas power, na kamzori.",
+      "titli": "Chhota target, bachna easy. 10% kam firepower.",
+      "garuda": "+1 dil, start mein +1 bomb. Bada body aur 12% kam firepower."
+    },
+    "shipAd": "▶ Ad dekho, unlock karo",
+    "shipStage": "Unlock ke liye stage {n} clear karo",
+    "unlockTitle": "Naya fighter jet!",
+    "unlockBtn": "▶ Ad dekho aur unlock karo",
+    "adNone": "Abhi koi ad nahi hai. Thodi der baad try karo.",
+    "unlocked": "{name} unlock ho gaya!",
+    "shipAdTag": "▶ Ad",
+    "shipStageTag": "Stage {n}",
+    "goldOn": "Golden Fighter!",
+    "goldOff": "Test flight khatam",
+    "goldKeep": "▶ Golden Fighter hamesha ke liye lo"
   },
   "sadak": {
     "tutorial": "Mudne ke liye left ya right dabaye rakho. Speed ke liye NITRO tap karo. Top 3 mein aao!",

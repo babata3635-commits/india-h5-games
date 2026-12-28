@@ -21,6 +21,7 @@ interface Creative {
   link: string;
   weight: number;
   enabled: boolean;
+  advertiser?: string;
 }
 interface Ads {
   enabled: boolean;
@@ -228,6 +229,9 @@ export function Settings({ conn }: PageProps) {
                       <th>预览</th>
                       <th>图片地址（https）</th>
                       <th>点击跳转（https，可空）</th>
+                      <th title="投放这条广告的商家，用来在「商家广告」页按商家汇总展示和点击、生成报数链接">
+                        商家（可空）
+                      </th>
                       <th>权重 1–100</th>
                       <th>启用</th>
                       <th />
@@ -255,6 +259,14 @@ export function Settings({ conn }: PageProps) {
                           <input
                             value={c.link}
                             onChange={(e) => setCreative(i, { link: e.target.value.trim() })}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            style={{ width: 110 }}
+                            placeholder="自家广告"
+                            value={c.advertiser ?? ''}
+                            onChange={(e) => setCreative(i, { advertiser: e.target.value })}
                           />
                         </td>
                         <td>

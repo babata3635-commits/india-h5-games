@@ -198,12 +198,12 @@
     "jod": {
       "name": "Laddu Jod",
       "short": "Swipe, match and cook up the royal sweet box!",
-      "store": "Swipe the board and every sweet slides together. Two of the same merge into the next, bigger treat: sugar crystals become peda, peda becomes laddu, all the way up to a jewelled Royal Box, 12 sweets in all. Each of the 999 stages has its own goal and move limit, with mortar stones in the way, ice to crack and rainbow star candy that lifts anything one level. Clear stage 10 to unlock Endless for a high score. Use Sun for a sweet box of +5 moves, a revive or to skip a stage."
+      "store": "Swipe the board and every sweet slides together. Two of the same merge into the next, bigger treat: sugar crystals become peda, peda becomes laddu, all the way up to a jewelled Royal Box, 12 sweets in all. Play 100 stages with mortar stones, ice and rainbow candy, plus cheeky pests that steal, glue and web your sweets. A boss waits every 10 stages, and the storm king guards stage 100. Collect clocks, stars and laddu bombs and use them when it gets tight. Clear stage 10 to unlock Endless for a high score. Use Sun for a sweet box of +5 moves, a revive or to skip a stage."
     },
     "kancha": {
       "name": "Kancha Blast",
       "short": "Aim, fire a stream of marbles and smash the number wall!",
-      "store": "Drag to aim your slingshot and let a stream of glass marbles fly. They bounce off the walls and knock numbers off every brick they hit. After each shot the wall moves down a row: clear it before it reaches your line. Grab +1 rings for more marbles, set off cracker crates and fire lightning across whole rows. 999 stages where marbles, power and bricks keep growing, plus an Endless mode for high scores. Use Sun for a jar of +5 marbles, a revive or to skip a stage."
+      "store": "Drag to aim your slingshot and let a stream of glass marbles fly. They bounce off the walls and knock numbers off every brick they hit. After each shot the wall moves down a row: clear it before it reaches your line. Grab +1 rings for more marbles, set off cracker crates and fire lightning across whole rows. Play 100 stages full of little monsters that walk, hop, hide and split, with a boss every 10 stages and the fairground magician at stage 100, plus an Endless mode for high scores. Save up fire, piercing, freeze and blast marbles and fire them at the right moment. Use Sun for a jar of +5 marbles, a revive or to skip a stage."
     },
     "goti": {
       "name": "Goti Raja",
@@ -213,7 +213,7 @@
     "jet": {
       "name": "Jugaad Jet",
       "short": "Fly your truck-art jet, fire fireworks and blast the smog-bots!",
-      "store": "Smog-bots are choking the city sky, and only your hand-built, truck-art painted jet can clear it. Drag anywhere to fly, your jet fires on its own. Grab P orbs to power up through 8 levels and swap between three firework weapons: Phuljhadi sparks, a wide Chakri spread and homing rockets. Dodge drones, divers, turrets and flying factories, then take on five giant bosses with their own attack patterns. Save your Mega Anaar firework to wipe the screen when things get tight. 999 stages and an Endless mode. Use Sun for +2 Anaar, a revive or to skip a stage."
+      "store": "Smog-bots are choking the city sky, and only your hand-built, truck-art painted jet can clear it. Drag anywhere to fly, your jet fires on its own. Grab P orbs to power up through 8 levels and swap between three firework weapons: Phuljhadi sparks, a wide Chakri spread and homing rockets. Dodge drones, divers, turrets and flying factories, then take on a new boss every 10 stages, each with its own attack patterns. Save your Mega Anaar firework to wipe the screen when things get tight. 100 stages and an Endless mode. Use Sun for +2 Anaar, a revive or to skip a stage."
     },
     "sadak": {
       "name": "Sadak Rush",
@@ -332,6 +332,11 @@
     "wicketsLeft": "Wickets left"
   },
   "diya": {
+    "chapters": {
+      "a": "River Ghat",
+      "b": "Moonlit Ghat",
+      "c": "Royal Ghat"
+    },
     "taps": "Taps",
     "lit": "Lit",
     "goal": "Light all {count} diyas",
@@ -529,6 +534,11 @@
     }
   },
   "rang": {
+    "chapters": {
+      "a": "Colour Shop",
+      "b": "Gulal Gali",
+      "c": "Holi Mela"
+    },
     "moves": "Moves",
     "undo": "Undo",
     "extraTube": "+1 bottle",
@@ -891,8 +901,65 @@
     "w": {
       "spark": "Phuljhadi",
       "chakri": "Chakri",
-      "rocket": "Rocket"
-    }
+      "rocket": "Rocket",
+      "laser": "Laser",
+      "bijli": "Bijli",
+      "drone": "Drones"
+    },
+    "noBombs2": "No Tara Bomb left",
+    "superOff": "Power-up over",
+    "ch2": "Chapter 2: Into Space!",
+    "ch2Tip": "New weapons up here: Laser pierces, Bijli chains, Drones circle your jet.",
+    "finalStage": "Final stage!",
+    "finalBoss": "FINAL BOSS!",
+    "super": {
+      "0": "Twin Sparks",
+      "1": "Chakri Cyclone",
+      "2": "Rocket Rain",
+      "3": "Mega Cannon",
+      "4": "Peacock Fan",
+      "5": "Mega Laser",
+      "6": "Thunder Storm",
+      "7": "Drone Squad",
+      "8": "Sun Beam",
+      "9": "Black Hole"
+    },
+    "superTip": {
+      "0": "Grab the glowing chest! A row of giant sparks fires for 8 seconds.",
+      "1": "Six Chakris spin around your jet, grinding enemies and blocking bullets.",
+      "2": "Homing rockets fly out from both wings non-stop.",
+      "3": "Huge firework shells blow up everything around where they hit.",
+      "4": "A wide fan of peacock feathers, and it wipes the bullets off the screen.",
+      "5": "A thick laser burns everything straight above your jet.",
+      "6": "Lightning strikes every enemy on the screen again and again.",
+      "7": "Six wingmen join in a V and fire with you.",
+      "8": "A huge sunbeam that also burns away bullets inside it.",
+      "9": "A black hole drifts up, swallowing bullets and enemies."
+    },
+    "superTap": "Super weapon saved! Tap the ★ button to fire it.",
+    "trapWire": "⚡ Live wire! Fly through the gap",
+    "trapGate": "⚠ Laser gate! Cross when it's off",
+    "ship": {
+      "truck": "Rangeela Truck Jet",
+      "titli": "Titli Flyer",
+      "garuda": "Golden Fighter"
+    },
+    "shipTip": {
+      "truck": "All-rounder. Nothing special, nothing weak.",
+      "titli": "Tiny hitbox, easy to dodge. 10% less firepower.",
+      "garuda": "+1 heart, +1 bomb at start. Bigger body and 12% less firepower."
+    },
+    "shipAd": "▶ Watch an ad to unlock",
+    "shipStage": "Clear stage {n} to unlock",
+    "unlockTitle": "New fighter jet!",
+    "unlockBtn": "▶ Watch ad & unlock",
+    "adNone": "No ad available right now. Try again in a bit.",
+    "unlocked": "{name} unlocked!",
+    "shipAdTag": "▶ Ad",
+    "shipStageTag": "Stage {n}",
+    "goldOn": "Golden Fighter!",
+    "goldOff": "Test flight over",
+    "goldKeep": "▶ Keep the Golden Fighter"
   },
   "sadak": {
     "tutorial": "Hold left or right to steer. Tap NITRO for a burst of speed. Finish in the top 3!",

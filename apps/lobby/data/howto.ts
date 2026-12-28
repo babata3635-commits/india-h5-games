@@ -105,6 +105,7 @@ export const HOWTO: Record<string, HowTo> = {
     steps: [
       { gesture: "drag", icon: "✈️", en: "Drag anywhere to fly. Your jet fires fireworks by itself.", hi: "उड़ने के लिए कहीं भी खींचें। जेट अपने-आप आतिशबाज़ी चलाता है।", hl: "Udne ke liye kahin bhi drag karo. Jet apne aap fireworks chalata hai." },
       { gesture: "watch", icon: "🎆", en: "Dodge the pink smog bullets. Grab P orbs to power up and tap Anaar to clear the screen.", hi: "गुलाबी स्मॉग गोलियों से बचें। ताक़त के लिए P गोले पकड़ें, स्क्रीन साफ़ करने के लिए अनार दबाएँ।", hl: "Pink smog bullets se bacho. Power ke liye P orbs pakdo, screen saaf karne ke liye Anaar tap karo." },
+      { gesture: "watch", icon: "🎁", en: "Catch the glowing chest for an 8-second super weapon. Every 10 stages it gets stronger.", hi: "चमकता संदूक पकड़ो, 8 सेकंड का सुपर हथियार मिलेगा। हर 10 स्टेज पर और ताक़तवर।", hl: "Chamakta sandook pakdo, 8 second ka super weapon milega. Har 10 stage pe aur powerful." },
       sunTip("Shot down? Use Sun to revive, get +2 Anaar or skip a stage.", "जेट गिर गया? Sun से रिवाइव करें, +2 अनार लें या स्टेज स्किप करें।", "Jet gir gaya? Sun se revive karo, +2 Anaar lo ya stage skip karo."),
     ],
   },
@@ -119,6 +120,7 @@ export const HOWTO: Record<string, HowTo> = {
     steps: [
       { gesture: "swipe", icon: "🍬", en: "Swipe any way and every sweet slides together.", hi: "किसी भी दिशा में स्वाइप करें, सारी मिठाइयाँ एक साथ खिसकेंगी।", hl: "Kisi bhi taraf swipe karo, saari mithai saath khiskegi." },
       { gesture: "watch", icon: "🎁", en: "Two of the same merge into a bigger sweet. Reach the stage goal before moves run out.", hi: "दो एक जैसी मिठाइयाँ मिलकर बड़ी बनती हैं। चालें ख़त्म होने से पहले स्टेज का लक्ष्य पूरा करें।", hl: "Do same mithai merge hokar badi banti hain. Moves khatam hone se pehle stage goal poora karo." },
+      { gesture: "tap", icon: "💣", en: "Merge next to pests and bosses to hit them. Save clocks, stars and bombs, then tap to use one. Each needs a few seconds to recharge.", hi: "कीड़ों और बॉस के बगल में मर्ज करके उन्हें मारें। घड़ी, तारा और बम जमा करें, फिर टैप करके चलाएँ। हर एक कुछ सेकंड में दोबारा तैयार होता है।", hl: "Keedon aur boss ke bagal mein merge karke unhe maaro. Clock, star aur bomb jama karo, phir tap karke chalao. Har ek kuch second mein recharge hota hai." },
       sunTip("Stuck? Sun gives +5 moves, a revive or a skip.", "अटक गए? Sun से +5 चालें, रिवाइव या स्टेज स्किप लें।", "Atak gaye? Sun se +5 moves, revive ya skip lo."),
     ],
   },
@@ -126,6 +128,7 @@ export const HOWTO: Record<string, HowTo> = {
     steps: [
       { gesture: "drag", icon: "🎯", en: "Drag to aim the slingshot, then let go to fire a stream of marbles.", hi: "खींचकर गुलेल से निशाना लगाएँ, छोड़ते ही कंचों की लड़ी निकलेगी।", hl: "Drag karke gulel se aim karo, phir chhodo. Kanchon ki line niklegi." },
       { gesture: "watch", icon: "🧱", en: "Each hit takes 1 off a brick's number. The wall moves down after every shot, so don't let it reach you!", hi: "हर टक्कर से ईंट का नंबर 1 घटता है। हर शॉट के बाद दीवार नीचे आती है, उसे अपने पास मत पहुँचने दें!", hl: "Har hit se brick ka number 1 kam hota hai. Har shot ke baad deewar neeche aati hai, apne paas mat aane do!" },
+      { gesture: "tap", icon: "🔥", en: "Collect fire, pierce, freeze and blast marbles. They stack up: tap one when you need it, then wait a few seconds for the next.", hi: "आग, भेदने, जमाने और धमाके वाले कंचे इकट्ठा करें। ये जमा होते रहते हैं: ज़रूरत पर टैप करें, फिर अगले के लिए कुछ सेकंड रुकें।", hl: "Fire, pierce, freeze aur blast kanche collect karo. Ye jama hote rehte hain: zaroorat pe tap karo, phir agle ke liye kuch second ruko." },
       sunTip("Grab +1 rings for more marbles. Use Sun for +5 marbles, a revive or a skip.", "ज़्यादा कंचों के लिए +1 रिंग पकड़ें। Sun से +5 कंचे, रिवाइव या स्टेज स्किप लें।", "Zyada kanchon ke liye +1 rings pakdo. Sun se +5 kanche, revive ya skip lo."),
     ],
   },
@@ -134,6 +137,7 @@ export const HOWTO: Record<string, HowTo> = {
       { gesture: "tap", icon: "🛍️", en: "Tap any item that isn't covered. It drops into the tray at the bottom.", hi: "जो चीज़ ढकी न हो उस पर टैप करें। वह नीचे की ट्रे में आ जाएगी।", hl: "Jo item dhaka na ho use tap karo. Wo neeche tray mein aa jayega." },
       { gesture: "watch", icon: "✨", en: "Three of the same in the tray pack away. Quick matches build a combo for more points.", hi: "ट्रे में तीन एक जैसी होते ही हट जाती हैं। जल्दी-जल्दी जोड़ी बनाओ, कॉम्बो से ज़्यादा पॉइंट मिलेंगे।", hl: "Tray mein teen same hote hi pack ho jaate hain. Jaldi match karo, combo se zyada points milenge." },
       { gesture: "watch", icon: "🧺", en: "Clear every item to win. If all 7 slots fill up without a match, the round is over.", hi: "सारी चीज़ें हटाकर जीतें। सातों खाने बिना जोड़ी के भर गए तो राउंड ख़त्म।", hl: "Jeetne ke liye saare items hatao. Bina match ke 7 slots bhar gaye to round khatam." },
+      { gesture: "tap", icon: "🐱", en: "Tap cats, crows and mice to shoo them. A boss waits every 10 stages, and beaten foes drop free helpers.", hi: "बिल्ली, कौवे और चूहे पर टैप करके भगाएँ। हर 10 स्टेज पर बॉस है, और हारे दुश्मन मुफ़्त मदद गिराते हैं।", hl: "Billi, kauwe aur chuhe ko tap karke bhagao. Har 10 stage pe boss hai, aur haare dushman free helpers girate hain." },
       sunTip("Undo is free. Stuck? Use Sun for a Magnet, Shuffle, the Cart or a revive.", "अनडू मुफ़्त है। अटक गए? Sun से चुंबक, फेरबदल, ठेला या रिवाइव लें।", "Undo free hai. Atak gaye? Sun se Magnet, Shuffle, Cart ya revive lo."),
     ],
   },

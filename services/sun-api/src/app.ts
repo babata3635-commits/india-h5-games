@@ -1,4 +1,4 @@
-import { accessExempt, accessSettings, clearAccessCache, judge } from './access';
+import { accessExempt, accessSettings, clearAccessCache, isCrawler, judge } from './access';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import {
@@ -135,9 +135,21 @@ import {
   saveAttribution,
   sendConversions,
   serverEvent,
+  istDay,
   trackingReport,
   type TrackEvent,
 } from './tracking';
+import {
+  advertisers,
+  checkReportSig,
+  promoDaily,
+  promoStats,
+  recordClick,
+  recordViews,
+  reportSig,
+  siteTraffic,
+} from './promo-stats';
+import { reportPage } from './promo-report';
 import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
 import { enforce, hit, peek } from './ratelimit';
 import {
@@ -552,6 +564,63 @@ export function createApp() {
       publicNotice(c.env.DB, 'siteNotice'),
     ]);
     return c.json({ home, site });
+  });
+
+  // ---------- 商家广告统计（见 src/promo-stats.ts）。路径不带 ad 字样，免得被广告拦截插件挡掉 ----------
+
+  /** 大厅报广告展示：{ v: 本机统计 ID, items: [{ p: popup|bar|side, c: 广告 id }] }。不用登录。 */
+  app.post('/v1/promo/seen', async (c) => {
+    const now = Date.now();
+    await enforce(c.env.DB, `promo-seen:ip:${ip(c)}`, 300, 600, now);
+    const b = await body(c);
+    return c.json({ ok: true, counted: await recordViews(c.env.DB, b.items, b.v, now) });
+  });
+
+  /** 点广告：计点击，302 跳到商家链接（自动带 utm 和点击 ID sqclid）。?p=位置&c=广告 id&v=本机统计 ID */
+  app.get('/v1/go', async (c) => {
+    const now = Date.now();
+    const ua = c.req.header('user-agent');
+    // 限频超了也照样跳，只是不计数
+    const ok = await enforce(c.env.DB, `promo-go:ip:${ip(c)}`, 120, 600, now).then(
+      () => true,
+      () => false,
+    );
+    const to = await recordClick(c.env.DB, {
+      placement: c.req.query('p'),
+      id: c.req.query('c'),
+      viewer: c.req.query('v'),
+      country: country(c) ?? '',
+      isBot:
+        !ok ||
+        isCrawler(ua) ||
+        c.req.header('purpose') === 'prefetch' ||
+        c.req.header('sec-purpose')?.includes('prefetch') === true,
+      now,
+    });
+    c.header('cache-control', 'no-store');
+    c.header('referrer-policy', 'no-referrer');
+    return c.redirect(to ?? 'https://sunqq.app/', 302);
+  });
+
+  /** 商家报数页（HTML）：链接里的签名就是密码，后台「商家广告统计」生成。?a=商家名&k=签名&days=天数 */
+  app.get('/v1/report', async (c) => {
+    const a = c.req.query('a') ?? '';
+    const k = c.req.query('k') ?? '';
+    await enforce(c.env.DB, `promo-report:ip:${ip(c)}`, 60, 600, Date.now());
+    if (!a || !(await checkReportSig(c.env.TOKEN_SECRET, a, k)))
+      return c.html('<!doctype html><meta charset="utf-8"><p>Link is invalid or expired.</p>', 403);
+    const days = Math.min(90, Math.max(1, Number(c.req.query('days')) || 30));
+    const now = Date.now();
+    const to = istDay(now);
+    const from = istDay(now - (days - 1) * 86_400_000);
+    const [rows, daily, traffic] = await Promise.all([
+      promoStats(c.env.DB, from, to, a),
+      promoDaily(c.env.DB, from, to, a),
+      siteTraffic(c.env.DB, from, to),
+    ]);
+    c.header('cache-control', 'private, no-store');
+    c.header('x-robots-tag', 'noindex');
+    return c.html(reportPage({ advertiser: a, k, from, to, days, rows, daily, traffic }));
   });
 
   // ---------- 埋点与归因（见 src/tracking.ts） ----------
@@ -1467,6 +1536,25 @@ export function createApp() {
   app.get('/v1/admin/item-ads/stats', async (c) => {
     const days = Math.min(60, Math.max(1, Number(c.req.query('days')) || 7));
     return c.json(await itemAdStats(c.env, days, Date.now()));
+  });
+
+  /** 商家广告统计：每条广告的展示/点击/看完、全站每天新访客，以及每个商家的报数链接 */
+  app.get('/v1/admin/promo-stats', async (c) => {
+    const from = c.req.query('from') ?? '';
+    const to = c.req.query('to') ?? '';
+    const [rows, traffic, names] = await Promise.all([
+      promoStats(c.env.DB, from, to),
+      siteTraffic(c.env.DB, from, to),
+      advertisers(c.env.DB),
+    ]);
+    const base = new URL(c.req.url).origin;
+    const links = await Promise.all(
+      names.map(async (n) => ({
+        advertiser: n,
+        reportUrl: `${base}/v1/report?a=${encodeURIComponent(n)}&k=${await reportSig(c.env.TOKEN_SECRET, n)}`,
+      })),
+    );
+    return c.json({ rows, traffic, advertisers: links });
   });
 
   app.get('/v1/admin/festival/stats', async (c) => c.json(await festivalStats(c.env, Date.now())));

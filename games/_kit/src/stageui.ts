@@ -39,11 +39,15 @@ export interface StageSave {
 
 const key = (id: string) => `${id}:prog`;
 
-export function loadProgress(id: string): StageSave {
+/**
+ * 读存档。max = 这款游戏一共几关（默认 999）：关卡数改少以后，老存档里超出的部分不算，
+ * 打得比 max 还远的老玩家就是全部通关。
+ */
+export function loadProgress(id: string, max = STAGE_MAX): StageSave {
   const s = loadJSON<Partial<StageSave>>(key(id), {});
   return {
-    cleared: Math.max(0, Math.min(STAGE_MAX, Math.floor(s.cleared ?? 0))),
-    stars: Array.isArray(s.stars) ? s.stars.slice(0, STAGE_MAX) : [],
+    cleared: Math.max(0, Math.min(max, Math.floor(s.cleared ?? 0))),
+    stars: Array.isArray(s.stars) ? s.stars.slice(0, max) : [],
     best: Number.isFinite(s.best) ? Math.max(0, s.best!) : 0,
   };
 }
@@ -78,6 +82,10 @@ export interface StageGameDef {
   party?: boolean;
   /** 用图集里的标志图代替两行文字标题（新一批精品游戏用；width 是显示宽度） */
   logo?: { atlas: string; frame: string; width: number };
+  /** 一共几关（默认 STAGE_MAX = 999）。 */
+  maxStage?: number;
+  /** 点「开始」/「无尽」之前问一句：返回 false 就不开局（比如主页上选中的角色还没解锁，游戏自己弹解锁提示）。 */
+  canPlay?: (scene: Phaser.Scene) => boolean;
 }
 
 export function makeStageMenu(def: StageGameDef) {
@@ -106,8 +114,9 @@ export function makeStageMenu(def: StageGameDef) {
       fadeIn(this);
       addBackground(this, def.menuBg ?? def.bg);
       this.add.rectangle(0, 0, W, H, def.tint ?? 0x101a36, def.menuBg ? 0.1 : 0.4).setOrigin(0);
-      const save = loadProgress(def.gameId);
-      this.pick = Math.min(STAGE_MAX, save.cleared + 1);
+      const MAX = def.maxStage ?? STAGE_MAX;
+      const save = loadProgress(def.gameId, MAX);
+      this.pick = Math.min(MAX, save.cleared + 1);
 
       const title = this.add.container(W / 2, 220);
       if (def.logo) {
@@ -153,7 +162,7 @@ export function makeStageMenu(def: StageGameDef) {
       panel.add(back);
       panel.add(iconButton(this, 220, -40, 'btn_play', () => this.move(1, save), 70));
       panel.add(
-        label(this, 0, 64, `${t('td.cleared')}: ${num(save.cleared)} / ${num(STAGE_MAX)}`, {
+        label(this, 0, 64, `${t('td.cleared')}: ${num(save.cleared)} / ${num(MAX)}`, {
           size: 26,
           color: '#5a6690',
           stroke: false,
@@ -166,7 +175,10 @@ export function makeStageMenu(def: StageGameDef) {
         W / 2,
         H - 310,
         t('common.play'),
-        () => goto(this, 'Game', { stage: this.pick }),
+        () => {
+          if (def.canPlay && !def.canPlay(this)) return;
+          goto(this, 'Game', { stage: this.pick });
+        },
         {
           width: 420,
           height: 118,
@@ -192,7 +204,7 @@ export function makeStageMenu(def: StageGameDef) {
         t('td.endless'),
         () => {
           if (locked) toast(this, t('td.endlessLocked', { n: def.endlessFrom }));
-          else goto(this, 'Game', { endless: true });
+          else if (!def.canPlay || def.canPlay(this)) goto(this, 'Game', { endless: true });
         },
         {
           width: def.party ? 260 : 360,
@@ -212,7 +224,7 @@ export function makeStageMenu(def: StageGameDef) {
     }
 
     private move(d: number, save: StageSave) {
-      const max = Math.min(STAGE_MAX, save.cleared + 1);
+      const max = Math.min(def.maxStage ?? STAGE_MAX, save.cleared + 1);
       this.pick = Phaser.Math.Wrap(this.pick - 1 + d, 0, max) + 1;
       this.refresh(save);
     }
@@ -320,12 +332,17 @@ export interface ResultOpts {
   timeMs?: number;
   /** 失败原因一行字（可选）。 */
   reason?: string;
+  /** 一共几关（默认 STAGE_MAX = 999）。 */
+  maxStage?: number;
+  /** 面板最下面多一个按钮（可选），按下后做什么由游戏定；done() 把按钮收掉。 */
+  extra?: { label: string; onClick: (done: () => void) => void };
 }
 
 /** 结算：记星星和最高分、上报进度、给出下一步。 */
 export function showResult(scene: Phaser.Scene, o: ResultOpts) {
   const { width: W, height: H } = scene.scale;
-  const save = loadProgress(o.gameId);
+  const MAX = o.maxStage ?? STAGE_MAX;
+  const save = loadProgress(o.gameId, MAX);
   let newBest = false;
   if (o.endless) {
     newBest = o.score > save.best;
@@ -350,7 +367,7 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
   dim(scene, 0.55).setDepth(800);
   const panel = scene.add.container(W / 2, H / 2).setDepth(801);
   const canBuySkip = !o.won && !o.endless && sdkReady();
-  const ph = canBuySkip ? 700 : 600;
+  const ph = 600 + (canBuySkip ? 100 : 0) + (o.extra ? 110 : 0);
   const top = -300; // 面板上沿；有跳关按钮时面板往下加长
   panel.setY(H / 2 - (ph - 600) / 2);
   panel.add(makePanel(scene, 600, ph).setY(top + ph / 2));
@@ -380,8 +397,8 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
     }),
   );
 
-  const next = Math.min(STAGE_MAX, o.stage + 1);
-  if (o.won && !o.endless && o.stage < STAGE_MAX) {
+  const next = Math.min(MAX, o.stage + 1);
+  if (o.won && !o.endless && o.stage < MAX) {
     panel.add(
       makeButton(
         scene,
@@ -425,7 +442,7 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
           void spend('skip_level', o.stage).then((r) => {
             if (r === 'ok') {
               Sfx.play('sun_spend');
-              const s = loadProgress(o.gameId);
+              const s = loadProgress(o.gameId, MAX);
               recordStage(s, o.stage, 0); // 跳过的关没有星，下一关就不能再跳
               storeProgress(o.gameId, s);
               goto(scene, 'Game', { stage: next });
@@ -435,6 +452,18 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
         { width: 440, height: 92, fontSize: 30, style: 'secondary' },
       ),
     );
+  }
+  if (o.extra) {
+    const ex = o.extra;
+    const btn = makeButton(
+      scene,
+      0,
+      canBuySkip ? 392 : 280,
+      ex.label,
+      () => ex.onClick(() => btn.destroy()),
+      { width: 480, height: 92, fontSize: 28, style: 'secondary' },
+    );
+    panel.add(btn);
   }
   popIn(scene, panel);
 }

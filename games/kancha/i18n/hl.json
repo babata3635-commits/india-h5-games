@@ -1,0 +1,121 @@
+{
+  "mon": {
+    "bossTag": "BOSS!",
+    "newTag": "NAYA!",
+    "tapGo": "Aage badhne ke liye tap karo",
+    "loading": "Monsters aa rahe hain…",
+    "netRetry": "Network nahi hai. Phir try karne ke liye tap karo",
+    "angry": "Ab ye gusse mein hai!",
+    "blocked": "Block!",
+    "champion": "Sab 100 stage paar! Tum champion ho!"
+  },
+  "kan": {
+    "m": {
+      "pickSpot": "Jahan bomb girana hai wahan tap karo",
+      "boss": "Boss ko harao!",
+      "rage": "{n} mein gussa",
+      "raging": "GUSSA! Wall double speed se giregi",
+      "alarm": "Alarm! Wall ek row aur neeche",
+      "frozen": "Freeze! Wall nahi hilegi"
+    },
+    "intro": {
+      "plus": {
+        "n": "Extra Marble",
+        "d": "Ise maaro, is stage ke liye ek marble zyada milega."
+      },
+      "rowz": {
+        "n": "Lightning",
+        "d": "Jo marble isme se guzre, poori line pe bijli girata hai."
+      },
+      "walker": {
+        "n": "Chabi Keeda",
+        "d": "Chabi wala keeda. Har turn ek kadam side mein chalta hai."
+      },
+      "steel": {
+        "n": "Steel Plate",
+        "d": "Ye tootti nahi. Marbles iske side se bounce karao."
+      },
+      "cross": {
+        "n": "Cross Lightning",
+        "d": "Row aur column, dono pe ek saath bijli."
+      },
+      "bomb": {
+        "n": "Barood Box",
+        "d": "Ise todo, aas paas sab udd jayega."
+      },
+      "shield": {
+        "n": "Dhakkan",
+        "d": "Dhakkan ke peeche chhupta hai. Neeche se maarna bekaar, side ya upar se maaro."
+      },
+      "well": {
+        "n": "Marble Pit",
+        "d": "Trap! Jab tak bhar na jaye, marbles nigalta hai."
+      },
+      "splitter": {
+        "n": "Jelly Jodi",
+        "d": "Ise todo toh do chhote nikalte hain."
+      },
+      "fire": {
+        "n": "Fireball",
+        "d": "Item bar mein jama hota hai. Agle shot mein double damage."
+      },
+      "alarm": {
+        "n": "Alarm Clock",
+        "d": "Trap! Count khatam hone se pehle todo, warna wall ek row aur giregi."
+      },
+      "healer": {
+        "n": "Chai Doctor",
+        "d": "Har turn aas paas sabko heal karta hai. Pehle ise todo!"
+      },
+      "freeze": {
+        "n": "Freeze",
+        "d": "Item bar mein jama hota hai. Use karo, turn ke end mein kuch nahi hilega."
+      },
+      "hopper": {
+        "n": "Mendhak",
+        "d": "Count khatam hote hi ek row aur paas koodta hai."
+      },
+      "spawner": {
+        "n": "Eent Murgi",
+        "d": "Ye murgi eentein deti hai! Har 2 turn mein ek nayi."
+      },
+      "blast": {
+        "n": "Big Bomb",
+        "d": "Item bar mein jama hota hai. Jagah chuno aur 3×3 uda do."
+      },
+      "pierce": {
+        "n": "Pierce Shot",
+        "d": "Item bar mein jama hota hai. Agla shot bricks ke aar-paar jayega."
+      },
+      "ghost": {
+        "n": "Patang Bhoot",
+        "d": "Ek turn chhod ke gayab rehta hai. Tab marbles aar-paar nikal jaate hain."
+      },
+      "b_lattu": {
+        "n": "Lattu Raja",
+        "d": "Ghoomta rehta hai aur neeche bricks phenkta hai."
+      },
+      "b_matka": {
+        "n": "Matka Dada",
+        "d": "Har turn iske matke se naye monsters nikalte hain."
+      },
+      "b_dhaal": {
+        "n": "Dhaal Pehalwan",
+        "d": "Dhaal ek side rokti hai. Dekho kidhar ghoomti hai, khuli side maaro."
+      },
+      "b_chuha": {
+        "n": "Chuha Seth",
+        "d": "Chalaak chuha jagah badalta hai aur peeche gaddhe chhod jata hai."
+      },
+      "b_raddi": {
+        "n": "Raddi Rakshas",
+        "d": "Kabaad ka giant! Loha phenkta hai aur gusse mein monsters bulata hai."
+      },
+      "b_jaadugar": {
+        "n": "Mela Jaadugar",
+        "d": "Final boss! Monsters bulata hai, gayab hota hai, shield lagata hai aur gaddhe banata hai."
+      }
+    },
+    "evo": "Super {name}"
+  }
+}

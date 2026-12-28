@@ -1,17 +1,17 @@
 import Phaser from 'phaser';
 import { fadeIn, goto, INK } from '../../../_kit/src/fx';
+import { titleLogo } from '../../../_kit/src/levelmap';
 import { ambient, glowPulse, vignette } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
 import { roomFromUrl } from '../../../_kit/src/party';
 import { autoJoin, openFriendsBattle, registerParty } from '../../../_kit/src/partyui';
 import { coinPill } from '../../../_kit/src/tdui';
 import {
-  fitWidth,
   iconButton,
   label,
   makeButton,
   makePanel,
-  soundButton,
+  audioButtons,
   starRow,
   moreGamesPill,
   toast,
@@ -75,49 +75,17 @@ export class MenuScene extends Phaser.Scene {
     vignette(this, { depth: 5 });
 
     // 顶栏
-    moreGamesPill(this, 20, 56);
-    const coins = coinPill(this, 268, 56, ['fx-coin', '__BASE'], save.gold);
+    moreGamesPill(this, 20, 62);
+    const coins = coinPill(this, 268, 62, ['fx-coin', '__BASE'], save.gold);
     coins.icon.setScale(0.72);
-    soundButton(this, W - 58, 56, 76).setDepth(20);
+    audioButtons(this, W - 62, 62, 76).setDepth(20);
 
-    // 标题：两行挂牌字，一只小鬼从字后面探头
-    const ty = 176 + (H - 1280) * 0.18;
-    const title = this.add.container(W / 2, ty).setDepth(20);
-    const peek = this.add.image(150, -96, A, 'g_chhota').setScale(0.8).setAngle(14);
-    title.add(peek);
-    title.add(
-      fitWidth(
-        label(this, 0, -34, t('bhoot.title1'), {
-          size: 104,
-          color: '#F4F0FF',
-          strokeThickness: 18,
-        }),
-        W - 80,
-      ),
-    );
-    title.add(
-      fitWidth(
-        label(this, 0, 58, t('bhoot.title2'), {
-          size: 104,
-          color: '#FFC93C',
-          strokeThickness: 18,
-        }),
-        W - 80,
-      ),
-    );
-    title.setScale(0).setAngle(-3);
-    this.tweens.add({ targets: title, scale: 0.94, duration: 520, ease: 'Back.Out' });
-    this.tweens.add({
-      targets: peek,
-      y: -116,
-      angle: 6,
-      duration: 1300,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.InOut',
-    });
+    // 标题牌：矮屏小一点，给下面的 Boss 让地方
+    const ts = H < 1360 ? 0.78 : 0.9;
+    const ty = 104 + 135 * ts;
+    titleLogo(this, { y: ty, scale: ts }).setDepth(20);
 
-    this.parade(first, save.cleared, ty + 104, H - 770 - 34);
+    this.parade(first, save.cleared, ty + 125 * ts, H - 770 - 34);
     this.map(first, next, locked, save.stars, H - 770);
 
     // 本关说明
