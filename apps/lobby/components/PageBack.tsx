@@ -37,7 +37,7 @@ export function PageBack({ title }: { title?: string }) {
         type="button"
         onClick={home}
         data-testid="page-close"
-        aria-label={hi ? 'बंद करें' : 'Close'}
+        aria-label={{ en: 'Close', hi: 'बंद करें', hl: 'Band karo' }[lang]}
         className="grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-white/15 text-xl font-black leading-none text-white shadow-lg active:scale-95"
       >
         ×

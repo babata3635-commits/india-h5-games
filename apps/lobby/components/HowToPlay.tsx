@@ -42,9 +42,8 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
   useBackClose(true, onClose);
   const { lang } = useI18n();
   const howto = HOWTO[game.slug];
-  const L = lang === "hi" ? "hi" : "en";
-  const tx = HOWTO_TEXT[L];
-  const title = L === "hi" ? game.hindiTitle : game.title;
+  const tx = HOWTO_TEXT[lang];
+  const title = lang === "hi" ? game.hindiTitle : game.title;
   // 打开时定下来：这次要不要顺带做 18+ 确认（确认过的账号、从 "?" 再打开的都不用）
   const [gate] = useState(() => Boolean(howto?.wager) && needWagerGate());
   const confirm = () => {
@@ -93,7 +92,7 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
               <GestureIcon gesture={s.gesture} icon={s.icon} accent={game.accent} />
               <div className="min-w-0">
                 <div className="text-[10px] font-black uppercase tracking-widest" style={{ color: game.accent }}>{tx.step} {i + 1}</div>
-                <p className="text-[13px] font-bold leading-snug text-white">{s[L]}</p>
+                <p className="text-[13px] font-bold leading-snug text-white">{s[lang]}</p>
               </div>
             </li>
           ))}
@@ -116,8 +115,8 @@ export default function HowToPlay({ game, onClose }: { game: GameDefinition; onC
 export function HowToButton({ onClick }: { onClick: () => void }) {
   const { lang } = useI18n();
   return (
-    <button onClick={onClick} className="shrink-0 whitespace-nowrap rounded-full bg-[#1e3160] px-3.5 py-2 text-xs font-black text-[#ffc93c] transition-colors hover:bg-[#243a6e]" aria-label={HOWTO_TEXT[lang === "hi" ? "hi" : "en"].reopen}>
-      ?<span className="ml-1 hidden sm:inline">{HOWTO_TEXT[lang === "hi" ? "hi" : "en"].reopen}</span>
+    <button onClick={onClick} className="shrink-0 whitespace-nowrap rounded-full bg-[#1e3160] px-3.5 py-2 text-xs font-black text-[#ffc93c] transition-colors hover:bg-[#243a6e]" aria-label={HOWTO_TEXT[lang].reopen}>
+      ?<span className="ml-1 hidden sm:inline">{HOWTO_TEXT[lang].reopen}</span>
     </button>
   );
 }

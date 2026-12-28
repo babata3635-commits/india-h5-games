@@ -1,7 +1,7 @@
 "use client";
 import { rankOf } from "@khelo/sun-vip";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { I18nProvider, useI18n } from "@/lib/i18n";
+import { I18nProvider, useI18n, type Lang } from "@/lib/i18n";
 import { UICtx, type AuthOpen } from "@/lib/ui";
 import { serverMe, startAccountSync } from "@/lib/account";
 import { useStore } from "@/lib/store";
@@ -93,7 +93,7 @@ export default function Providers({ children }: { children: ReactNode }) {
   const outOfSun = useCallback((info: OutOfSunInfo) => new Promise<boolean>((resolve) => setNoSun((prev) => { prev?.resolve(false); return { info, resolve }; })), []);
   const watchItemAd = useCallback((req: ItemAdRequest) => new Promise<ItemAdOutcome>((resolve) => setItemAd((prev) => { prev?.resolve("cancelled"); return { req, resolve }; })), []);
   // 升了军衔才提示（每局都弹经验会很吵）
-  const playEnded = useCallback((r: EndPlayResult) => { if (r.xp.leveledUp) { const k = rankOf(r.xp.level); toast(`Rank up! ${k.en} · रैंक बढ़ी! ${k.hi}`); }; }, [toast]);
+  const playEnded = useCallback((r: EndPlayResult, lang: Lang) => { if (r.xp.leveledUp) { const k = rankOf(r.xp.level); toast({ en: `Rank up! ${k.en}`, hi: `रैंक बढ़ी! ${k.hi}`, hl: `Rank badh gayi! ${k.en}` }[lang]); }; }, [toast]);
   const share = useCallback((req: ShareOpen) => setShareOpen(req), []);
   // 分享面板不暂停游戏：好友对战里时间照走，暂停也没用
   const modalOpen = !!auth || !!redeem || !!spend || !!noSun || !!itemAd || guide || tasks || festival;

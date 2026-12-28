@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { useI18n, type Lang } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { LEGAL_DRAFT, LEGAL_VALUES, fillLegal } from "@/data/legal/config";
 import type { LegalBlock, LegalDoc } from "@/data/legal/types";
 
@@ -20,9 +20,10 @@ function Block({ block }: { block: LegalBlock }) {
   );
 }
 
-export default function LegalPage({ docs, kind }: { docs: Record<Lang, LegalDoc>; kind: "terms" | "privacy" }) {
+/** 条款和隐私只有英文、印地语两份；Hinglish 显示英文版 */
+export default function LegalPage({ docs, kind }: { docs: Record<"en" | "hi", LegalDoc>; kind: "terms" | "privacy" }) {
   const { t, lang } = useI18n();
-  const doc = docs[lang] ?? docs.en;
+  const doc = lang === "hi" ? docs.hi : docs.en;
   const other = kind === "terms" ? { href: "/privacy", label: t("privacyPolicy") } : { href: "/terms", label: t("termsOfService") };
 
   return (

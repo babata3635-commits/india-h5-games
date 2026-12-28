@@ -43,10 +43,24 @@ const TEXT = {
     test: "टेस्ट मोड: सिर्फ़ टेस्ट अकाउंट को दिखता है",
     mine: "मेरे इनाम", addAddress: "डिलीवरी की जानकारी भरें", addAccount: "अकाउंट की जानकारी भरें", later: "बाद में", itemHint: "हम इसे आपके पास भेजेंगे। बताएँ कहाँ।", digitalHint: "बताएँ कि किस नंबर पर रिचार्ज करना है।", autoHint: "कुछ भरना नहीं है। इनाम “मेरे इनाम” में मिलेगा।",
   },
+  hl: {
+    close: "Band karo", tap: "Koi bhi egg chuno aur phodo!", hammers: (n: number) => `${n} hammer${n === 1 ? "" : "s"}`,
+    playMore: (n: number, v: number, sh: boolean) => `Hammer paane ke liye ${[n > 0 ? `${n} game${n === 1 ? "" : "s"} aur khelo` : "", v > 0 ? `${v} video${v === 1 ? "" : "s"} aur dekho` : "", sh ? "share karo" : ""].filter(Boolean).join(" ya ")}`, play: "Game khelo", watch: "Video dekho", today: (a: number, b: number) => `Aaj ${a}/${b}`,
+    tomorrow: "Aaj ka ho gaya. Kal phir aao!", signup: "Egg phodne ke liye Sign up karo", signupBtn: "Sign up",
+    won: "Tumne jeeta:", congrats: "Badhaai Ho!", inWallet: "Tumhare Sun wallet mein add ho gaya", claim: "Claim karo", details: "Meri details bharo", again: (n: number) => `Phir se phodo (${n} baaki)`, more: "Aur hammers lo", ok: "Theek hai", ends: (t: string) => `${t} mein khatam`,
+    rPlay: (n: number, sec: number, cap: number, first = false) => `${first && n > 1 ? `Pehla game, phir har ${n} games` : n === 1 ? "1 game poora karo" : `${n} games poore karo`}${sec > 0 ? ` (har game ${sec}s+)` : ""}: 1 hammer${cap > 0 ? `, ek din mein max ${cap}` : ""}`,
+    rVideo: (v: number, cap: number) => `Tasks mein ${v} video${v === 1 ? "" : "s"} dekho: 1 hammer${cap > 0 ? `, ek din mein max ${cap}` : ""}`,
+    howTitle: "Hammers kaise milenge",
+    rShare: (k: number) => `WhatsApp par share karo: ${k} hammer${k === 1 ? "" : "s"}, din mein ek baar`,
+    share: (k: number) => `WhatsApp par share +${k}`, shareText: "SunQQ par Golden Egg phodo aur prizes jeeto! 🥚🔨", shared: (k: number) => `Share karne ke liye thanks! +${k} hammer${k === 1 ? "" : "s"}`,
+    device: "Is phone par aaj doosra account khel chuka hai.", busy: "Phir try karo.", error: "Kuch gadbad ho gayi. Phir try karo.", retry: "Phir try karo",
+    test: "Test mode: sirf test accounts ko dikhta hai",
+    mine: "Mere prizes", addAddress: "Delivery details bharo", addAccount: "Account details bharo", later: "Baad mein", itemHint: "Hum ise tumhe bhejenge. Batao kahan.", digitalHint: "Batao kis number par recharge karna hai.", autoHint: "Kuch bharna nahi hai. Prize “Mere prizes” mein milega.",
+  },
 };
 function useTx() {
   const { lang } = useI18n();
-  return { tx: lang === "hi" ? TEXT.hi : TEXT.en, hi: lang === "hi" };
+  return { tx: TEXT[lang], hi: lang === "hi" };
 }
 function left(ms: number) {
   const m = Math.max(0, Math.floor(ms / 60000));
@@ -154,9 +168,9 @@ function Hammer({ className = "" }: { className?: string }) {
 export function FestivalEntry({ className = "" }: { className?: string }) {
   const e = useFestivalEntry();
   const ui = useUI();
-  const { hi } = useTx();
+  const { tx, hi } = useTx();
   if (!e.show) return null;
-  const title = (hi ? e.titleHi : e.titleEn) || e.titleEn || "Golden Egg";
+  const title = e.onlyClaims ? tx.mine : (hi ? e.titleHi : e.titleEn) || e.titleEn || "Golden Egg";
   return (
     <button type="button" onClick={() => ui.openFestival()} aria-label={title} title={title} data-testid="festival-entry"
       className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_40%,rgba(255,201,60,.38),rgba(255,201,60,0)_70%)] transition-transform active:scale-90 ${className}`}>

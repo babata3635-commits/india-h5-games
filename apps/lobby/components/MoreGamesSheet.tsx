@@ -7,12 +7,12 @@ import { useI18n } from "@/lib/i18n";
 export default function MoreGamesSheet({ games, onClose }: { games: GameDefinition[]; onClose: () => void }) {
   const { lang, href } = useI18n();
   const hi = lang === "hi";
-  const title = hi ? "और गेम" : "More games";
+  const title = { en: "More games", hi: "और गेम", hl: "Aur games" }[lang];
   return (
     <div role="dialog" aria-modal="true" aria-label={title} data-testid="more-games-sheet" className="absolute inset-0 z-30 flex touch-auto flex-col bg-[#0c1530]">
       <div className="flex shrink-0 items-center justify-between px-4 pb-2 pt-3">
         <h2 className="font-display text-xl font-black text-[#ffc93c]">{title}</h2>
-        <button type="button" autoFocus onClick={onClose} aria-label={hi ? "बंद करें" : "Close"} data-testid="more-games-close" className="k24-round-btn text-lg font-black">×</button>
+        <button type="button" autoFocus onClick={onClose} aria-label={{ en: "Close", hi: "बंद करें", hl: "Band karo" }[lang]} data-testid="more-games-close" className="k24-round-btn text-lg font-black">×</button>
       </div>
       <ul className="mx-auto grid min-h-0 w-full max-w-3xl flex-1 auto-rows-max grid-cols-3 gap-2.5 overflow-y-auto overscroll-contain px-3 pb-3 sm:grid-cols-4">
         {games.map((g) => (

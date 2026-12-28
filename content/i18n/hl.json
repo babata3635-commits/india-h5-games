@@ -1,0 +1,1021 @@
+{
+  "common": {
+    "sun": "Sun",
+    "sunAmount": "{amount} Sun",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Band karo",
+    "back": "Back",
+    "retry": "Phir try karo",
+    "continue": "Jaari rakho",
+    "play": "Khelo",
+    "playAgain": "Phir se khelo",
+    "home": "Home",
+    "moreGames": "Aur games",
+    "loading": "Loading…",
+    "level": "Level {level}",
+    "score": "Score",
+    "best": "Best",
+    "paused": "Paused",
+    "resume": "Resume",
+    "settings": "Settings",
+    "sound": "Sound",
+    "music": "Music",
+    "language": "Language",
+    "on": "On",
+    "off": "Off",
+    "free": "Free",
+    "new": "New",
+    "comingSoon": "Jaldi aayega"
+  },
+  "lobby": {
+    "title": "SunQQ Games",
+    "tagline": "Free khelo. Drama dekhkar Sun kamao. Games mein use karo.",
+    "balance": "Tumhara Sun",
+    "stars": "Stars",
+    "redeemCta": "Redeem Key",
+    "allGames": "Sab games",
+    "continuePlaying": "Khelna jaari rakho",
+    "newGames": "Naye games",
+    "carousel": {
+      "s1": {
+        "title": "Drama dekho, Sun kamao",
+        "body": "Dramapx ka har episode Sun deta hai. Game Key lo aur yahan redeem karo.",
+        "cta": "Kaise hota hai"
+      },
+      "s2": {
+        "title": "Ek aur try? Sun use karo!",
+        "body": "Revive karo, mushkil level skip karo ya extra moves lo — tumhara Sun har SunQQ game mein chalta hai.",
+        "cta": "Abhi khelo"
+      },
+      "s3": {
+        "title": "Gully Sixes aa gaya",
+        "body": "Sahi time pe shot maaro, ball gully ke paar bhejo aur target chase karo!",
+        "cta": "Gully Sixes khelo"
+      }
+    }
+  },
+  "redeem": {
+    "title": "Redeem Game Key",
+    "subtitle": "Dramapx pe drama dekhkar mili Key yahan daalo.",
+    "inputLabel": "Game Key",
+    "inputPlaceholder": "jaise SUN-ABCD-1234",
+    "submit": "Redeem",
+    "success": "Ho gaya! {amount} Sun tumhare balance mein aa gaye.",
+    "newBalance": "Naya balance: {balance} Sun",
+    "howTitle": "Game Key kaise milegi",
+    "how1": "Dramapx kholo aur drama dekhkar Sun kamao.",
+    "how2": "\"Get Game Key\" pe tap karke apne Sun ko Key mein badlo (50,000 Sun ya 1,00,000 Sun wali Key).",
+    "how3": "Key copy karo, yahan wapas aao aur redeem karo.",
+    "how4": "Kisi bhi game mein Sun se revive karo, level skip karo aur bahut kuch.",
+    "note": "Har Key sirf ek baar use hoti hai. Key cash nahi hai aur paise mein nahi badli ja sakti.",
+    "errors": {
+      "KEY_INVALID": "Ye Key sahi nahi lag rahi. Check karke phir try karo.",
+      "KEY_USED": "Ye Key pehle hi use ho chuki hai.",
+      "RATE_LIMITED": "Bahut zyada tries. Ek minute ruko, phir try karo.",
+      "network": "Connection nahi hai. Internet check karke phir try karo.",
+      "empty": "Pehle Key daalo."
+    }
+  },
+  "spend": {
+    "confirmTitle": "Sun lagaoge?",
+    "confirmBody": "{item} ke {price} Sun lagenge. Tumhara balance: {balance} Sun.",
+    "confirmCta": "{price} Sun lagao",
+    "dontAskAgain": "Is session mein phir mat pucho",
+    "insufficientTitle": "Sun kam hai",
+    "insufficientBody": "{price} Sun chahiye, tumhare paas {balance} Sun hain. Aur Sun ke liye Game Key redeem karo.",
+    "insufficientCta": "Redeem Key",
+    "insufficientLater": "Baad mein",
+    "success": "{item} ho gaya!",
+    "error": "Kuch gadbad ho gayi. Tumhara Sun nahi kata.",
+    "cancelled": "Sun use nahi hua.",
+    "items": {
+      "revive": "Revive",
+      "skip_level": "Level skip",
+      "extra_moves": "+5 moves",
+      "hint": "Hint",
+      "reroll": "Re-bowl",
+      "shield": "Start shield"
+    },
+    "itemDesc": {
+      "revive": "Jahan ruke the, wahin se khelo.",
+      "skip_level": "Agla level abhi unlock karo.",
+      "extra_moves": "Is level ke liye 5 aur moves lo.",
+      "hint": "Ek accha move dekho.",
+      "reroll": "Ball phir se khelo.",
+      "shield": "Shield ke saath run shuru karo, ek takkar rokegi."
+    },
+    "free": "Free",
+    "ad": "Ad",
+    "skipNeedStar": "Skip karne ke liye pichhle level mein kam se kam 1 star lao.",
+    "adLimit": "Is round mein aur ads nahi.",
+    "adError": "Ad poora nahi hua, isliye kuch nahi mila."
+  },
+  "gameover": {
+    "title": "Game over",
+    "reviveTitle": "Aage khelein?",
+    "reviveBody": "Revive karo aur yahin se khelo.",
+    "reviveCountdown": "{seconds}",
+    "noThanks": "Nahi, thanks",
+    "newBest": "Naya best!",
+    "levelComplete": "Level paar!",
+    "levelFailed": "Moves khatam",
+    "starsEarned": "Tumhe {count} stars mile"
+  },
+  "onboarding": {
+    "welcomeTitle": "SunQQ mein welcome!",
+    "welcomeBody": "Tumhare liye free games. Bina paise diye koi bhi game khelo.",
+    "sunTitle": "Ye hai Sun ☀",
+    "sunBody": "Sun tumhari game power hai. Isse revive karo, level skip karo ya extra moves lo.",
+    "keyTitle": "Drama se Sun pao",
+    "keyBody": "Dramapx pe drama dekho, Game Key lo aur yahan redeem karo.",
+    "start": "Chalo khelein",
+    "skip": "Skip"
+  },
+  "games": {
+    "runner": {
+      "name": "Tiffin Dash",
+      "short": "Galiyon mein daudo, time pe lunch pahunchao!",
+      "store": "Tinku ko garam tiffin pahunchana hai aur galiyan full busy hain! Thelon aur puddles ke upar se kudo, banners ke neeche slide karo aur masti karte street dogs se bacho. Sun coins lo, magnet aur shield uthao, aur dekho kitna door daud sakte ho. Sun se revive karke apna best run jaari rakho."
+    },
+    "match3": {
+      "name": "Masala Match",
+      "short": "Masale swap karo, board clear karo, level jeeto!",
+      "store": "Mirchi, genda, aam aur bahut kuch se bhara rangeen puzzle. Teen ya zyada match karke jelly saaf karo, crates todo aur moves khatam hone se pehle goal poora karo. Sainkdon combos, seekhna aasan, khelna mazedaar. Atak gaye? Sun se +5 moves ya hint lo."
+    },
+    "cricket": {
+      "name": "Gully Sixes",
+      "short": "Shot time karo. Target chase karo. Ball gully ke paar!",
+      "store": "Apne gully match mein crease pe aao. Bowler ko padho, sahi time pe tap karo aur chauke-chhakke maarkar target chase karo. Chhat, beach aur maidan pe swing, spin, bouncer aur yorker khelo. Out ho gaye? Sun se ek baar revive karo aur chase poora karo."
+    },
+    "hilo": {
+      "name": "Patang Hi-Lo",
+      "tagline": "Higher ya lower? Udate raho, ya collect karo!"
+    },
+    "rally": {
+      "name": "Rickshaw Rally",
+      "tagline": "Apna auto chuno. Race dekho!"
+    },
+    "diya": {
+      "name": "Diya Glow",
+      "short": "Tiles ghumao, har diya jalao!",
+      "store": "Diwali ki raat hai aur aangan mein andhera hai. Tiles ghumakar bade brass lamp se har chhote diye tak lights ki ladi jodo. Fixed tiles, linked tiles aur tricky shapes se saare 30 levels fresh lagte hain. Sochkar ghumao: kam taps, zyada stars. Atak gaye? Sun se hint, +5 taps ya level skip lo."
+    },
+    "mines": {
+      "name": "Mithai Box",
+      "tagline": "Mithai dhoondo, mirchi se bacho!"
+    },
+    "drop": {
+      "name": "Gulal Drop",
+      "tagline": "Rang ki ball girao, bade matke mein daalo!"
+    },
+    "blocks": {
+      "name": "Rangoli Blocks",
+      "short": "Blocks rakho, lines bharo, rangoli khilao!",
+      "store": "Rangeen rangoli blocks ko board pe drag karo. Poori row ya column bharke clear karo, ek saath kai clear karke bade points lo aur lagataar clear karke combo banao. Board ko kab tak khula rakh sakte ho? Jagah khatam ho jaye to Sun se blocks badlo ya revive karo."
+    },
+    "rang": {
+      "name": "Rang Sort",
+      "short": "Rang daalo jab tak har bottle ek rang ki na ho!",
+      "store": "Holi aa gayi aur rang mix ho gaye! Ek bottle pe tap karo, phir doosri pe, aur upar ka rang usmein chala jayega. Har bottle ek rang ki karo aur level paar. 30 levels, aasan warm-up se mystery bottles tak jo sirf upar ka rang dikhati hain. Undo hamesha free hai. Atak gaye? Sun se hint, extra bottle ya skip lo."
+    },
+    "qila": {
+      "name": "Qila Guard",
+      "short": "Summon karo, merge karo, qile ka gate bachao!",
+      "store": "Monsters tumhare qile ki taraf aa rahe hain. Deewar pe weapons summon karo aur ek jaise do ko drag karke merge karo: har merge se weapon ka look aur attack badalta hai aur damage double se zyada hota hai. 6 weapons, har ek ke 7 forms, 999 stages jo tough hote jaate hain, har 10 stage pe boss aur high score ke liye Endless mode. Jeeta hua gold Workshop mein permanent upgrades pe lagao. Sun se supply crate, revive ya stage skip lo."
+    },
+    "bagh": {
+      "name": "Bagh Bachao",
+      "short": "Ugao, merge karo aur garden ko keedon se bachao!",
+      "store": "Beetles, tiddi aur snails row by row tumhare garden mein ghus rahe hain. Mirchi, pudina, kaddu aur bahut kuch lagao, phir ek jaise do paudhe merge karke naye attack wala strong paudha banao: fire mirchi, poori lane mein pudina hawa, phatne wale kaddu. 999 stages, har 10 stage pe boss beetle aur high score ke liye Endless mode. Workshop mein paudhe hamesha ke liye upgrade karo. Sun se water bucket, revive ya stage skip lo."
+    },
+    "chakka": {
+      "name": "Chakka Champs",
+      "short": "Ball padho, gap dhoondo, park ke paar maaro!",
+      "store": "Stumps ke peeche se champ ki tarah batting karo. Jidhar maarna hai udhar swipe karo aur ring band hote hi time karo. Bowlers swing, spin aur bounce karte hain, aur ek hi taraf maaroge to field badal dete hain. Gully se night stadium tak 60 levels mein target chase karo, ya endless Super Over mein tike raho. Sun se ball padho, rebowl karo ya revive karo."
+    },
+    "jod": {
+      "name": "Laddu Jod",
+      "short": "Swipe karo, match karo, royal sweet box banao!",
+      "store": "Board swipe karo aur saari mithai ek saath slide hogi. Do ek jaisi mithai milkar agli, badi mithai banti hai: mishri se peda, peda se laddu, aur aise hi jewelled Royal Box tak, total 12 mithai. 999 stages, har ek ka apna goal aur move limit, raste mein patthar, todne ko ice aur rainbow star candy jo kisi bhi mithai ko ek level upar karti hai. Stage 10 paar karke Endless unlock karo aur high score banao. Sun se +5 moves wala sweet box, revive ya stage skip lo."
+    },
+    "kancha": {
+      "name": "Kancha Blast",
+      "short": "Aim karo, kanche barsao aur number wali deewar todo!",
+      "store": "Drag karke gulel se aim karo aur kanchon ki line chhodo. Kanche deewar se bounce karte hain aur har brick ka number ghatate hain. Har shot ke baad deewar ek row neeche aati hai: line tak pahunchne se pehle clear karo. Zyada kanchon ke liye +1 rings lo, cracker crates phodo aur poori row pe bijli girao. 999 stages jinme kanche, power aur bricks badhte rehte hain, aur high score ke liye Endless mode. Sun se +5 kanchon ka jar, revive ya stage skip lo."
+    },
+    "goti": {
+      "name": "Goti Raja",
+      "short": "Dice roll karo, gotiyan ghar pahunchao aur board ke Raja bano!",
+      "store": "2 se 4 players ka rangeen race board game. 6 laao to goti yard se bahar aayegi, phir board ka chakkar lagakar home lane mein pahunchao. Rival pe utro to wo wapas yard mein, do gotiyan saath rakho to wall ban jaati hai, aur genda wale squares pe koi tumhe chhu nahi sakta. Smart hote rivals ke saamne Naya Khiladi se Goti Raja tak 12 ranks chadho. Classic mein 4 gotiyan ya Quick mein 2. Sun se dice re-roll karo, goti ko shield do ya kati hui goti wapas laao."
+    },
+    "jet": {
+      "name": "Jugaad Jet",
+      "short": "Truck-art jet udao, fireworks chalao, smog-bots ko maaro!",
+      "store": "Smog-bots ne city ka aasman bhar diya hai, aur sirf tumhara haath se bana truck-art jet ise saaf kar sakta hai. Kahin bhi drag karke udo, jet khud fire karta hai. P orbs lekar 8 levels tak power badhao aur 3 firework weapons badlo: Phuljhadi sparks, chauda Chakri spread aur homing rockets. Drones, divers, turrets aur flying factories se bacho, phir 5 giant bosses se lado, sabke alag attack hain. Mushkil time mein screen saaf karne ke liye Mega Anaar bachao. 999 stages aur Endless mode. Sun se +2 Anaar, revive ya stage skip lo."
+    },
+    "sadak": {
+      "name": "Sadak Rush",
+      "short": "Highway traffic mein bike nikalo aur race mein first aao!",
+      "store": "Throttle ghumao aur busy Indian highways pe 5 rival riders se race karo. Auto, tempo, bus, tractor aur truck se bacho, paas se nikalkar near-miss bonus lo aur rival ke slipstream mein nitro bharo. 6 roads: hare khet, city streets, coast road, dhundh wale ghat, desert highway aur neon nights. Stage paar karne ke liye top 3 mein aao aur har 10th stage pe champion rider ko harao. 999 stages aur Endless checkpoint run. Sun se crash shield, full nitro tank, Endless mein zyada time ya stage skip lo."
+    },
+    "carrom": {
+      "name": "Carrom Adda",
+      "short": "Striker maaro, coins pocket karo aur Queen cover karo!",
+      "store": "Striker peeche kheecho, aim karo aur flick karke apne white coins ko asli wooden carrom board ke corner pockets mein daalo. Har coin pe phir se shot milta hai. Red Queen lo aur agle coin se cover karke bada bonus pao, lekin dhyan se: striker pocket mein gaya to foul. Naya Khiladi se Carrom Ustad tak 12 ranks mein mohalle ke rivals aur tez hote jaate hain. Classic mein 9-9 coins ya Quick mein 5. Sun se pro aim hint lo, kharab shot phir se lo ya haarne pe ek aur chance pao."
+    }
+  },
+  "runner": {
+    "distance": "{meters} m",
+    "coins": "Coins",
+    "tapToStart": "Tap karke shuru",
+    "tut": {
+      "jump": "JUMP: upar swipe ya upar wale half pe tap",
+      "slide": "SLIDE: neeche swipe ya neeche wale half pe tap",
+      "coins": "Zyada score ke liye Sun coins lo!"
+    },
+    "pickup": {
+      "shield": "Shield!",
+      "magnet": "Magnet!",
+      "tiffin": "Bonus tiffin! +500"
+    },
+    "result": {
+      "distance": "Distance",
+      "coins": "Coins",
+      "total": "Total",
+      "bonus": "Bonus"
+    },
+    "faster": "Aur tez!",
+    "delivery": "Delivery #{n}! +{bonus}",
+    "close": "Bal-bal bache!"
+  },
+  "match3": {
+    "combo": "Combo",
+    "movesLeft": "Moves",
+    "goal": "Goal",
+    "goals": {
+      "score": "{target} points banao",
+      "collect": "{count} {tile} lo",
+      "jelly": "Sab jelly hatao",
+      "crate": "Sab crates todo"
+    },
+    "tiles": {
+      "chili": "mirchi",
+      "marigold": "genda",
+      "mango": "aam",
+      "leaf": "paan",
+      "drop": "blue pots",
+      "brinjal": "baingan"
+    },
+    "tut": {
+      "swap": "Paas ke do tiles swap karke 3 ya zyada ki line banao.",
+      "collect": "Goal mein dikhe tiles match karke collect karo.",
+      "jelly": "Jelly ke upar match karke use saaf karo.",
+      "crate": "Crates ke bagal mein match karke unhe todo."
+    },
+    "praise": {
+      "good": "Accha!",
+      "great": "Badhiya!",
+      "amazing": "Kamaal!",
+      "masala": "Full Masala!"
+    },
+    "noMoves": "Moves nahi bache — shuffle!",
+    "outOfMoves": "Moves khatam! +5 moves lein?"
+  },
+  "cricket": {
+    "target": "Target {runs}",
+    "need": "{balls} balls mein {runs} chahiye",
+    "runs": "Runs",
+    "balls": "Balls",
+    "wickets": "Wickets",
+    "tut": {
+      "timing": "Ball chamakte ring tak pahunche, tab tap karo.",
+      "swing": "Swing ball hawa mein mudti hai. Ring par nazar rakho!",
+      "bouncer": "Bouncer upar aur tez aati hai. Thoda pehle tap karo.",
+      "yorker": "Yorker pair ke paas girti hai. Ruko zara!"
+    },
+    "shot": {
+      "perfect": "Perfect!",
+      "good": "Good shot",
+      "early": "Jaldi kar di",
+      "late": "Der ho gayi",
+      "four": "FOUR!",
+      "six": "SIX!",
+      "out": "OUT!",
+      "caught": "Caught!",
+      "bowled": "Bowled!",
+      "dot": "Dot ball"
+    },
+    "result": {
+      "won": "Chase jeet gaye!",
+      "lost": "{runs} runs se reh gaye",
+      "wonBy": "{balls} balls baaki rehte jeet gaye"
+    },
+    "bowler": {
+      "raju": "Raju",
+      "meena": "Meena",
+      "vikram": "Vikram",
+      "salma": "Salma",
+      "kabir": "Kabir"
+    },
+    "venue": {
+      "gully": "Home Gully",
+      "rooftop": "Rooftop Nets",
+      "beach": "Beach Cup",
+      "maidan": "Big Maidan"
+    },
+    "kmh": "{speed} km/h",
+    "tap": "TAP!",
+    "replayed": "Ball phir se!",
+    "allOut": "All out!",
+    "wicketsLeft": "Wickets baaki"
+  },
+  "diya": {
+    "taps": "Taps",
+    "lit": "Jale",
+    "goal": "Saare {count} diye jalao",
+    "tut": {
+      "turn": "Tile tap karke ghumao. Bade lamp ki light har diye tak jodo!",
+      "all": "Har tile chamakni chahiye. Koi dark na rahe!",
+      "taps": "Ek baar ghumana = 1 tap. Kam taps = zyada stars.",
+      "locked": "Brass nails wale tiles fixed hain. Inhe clue samjho!",
+      "linked": "Same gem wale tiles saath ghumte hain."
+    },
+    "praise": {
+      "a": "Shubh Deepavali!",
+      "b": "Chamak gaya!",
+      "c": "Zabardast!",
+      "d": "Jagmag!"
+    },
+    "locked": "Ye tile fixed hai",
+    "hintUsed": "Ye tile ab set hai",
+    "noHint": "Sab pehle se sahi jagah hai",
+    "outOfTaps": "Taps khatam",
+    "darkLeft": "{count} tiles abhi dark",
+    "levelsTitle": "Level chuno",
+    "extraTaps": "+5 taps"
+  },
+  "errors": {
+    "generic": "Kuch gadbad ho gayi. Phir try karo.",
+    "offline": "Tum offline ho.",
+    "sessionExpired": "Game phir se kholo.",
+    "INSUFFICIENT": "Sun kam hai."
+  },
+  "common.loading": "Loading…",
+  "common.play": "Khelo",
+  "common.retry": "Phir se khelo",
+  "common.home": "Home",
+  "common.next_level": "Agla level",
+  "common.level": "Level {n}",
+  "common.score": "Score",
+  "common.best": "Best",
+  "common.paused": "Paused",
+  "common.resume": "Resume",
+  "common.game_over": "Game over",
+  "common.level_complete": "Level paar!",
+  "common.new_best": "Naya best!",
+  "common.revive_title": "Aage khelein?",
+  "common.revive": "Revive",
+  "common.give_up": "Nahi, thanks",
+  "common.revived": "Wapas aa gaye!",
+  "common.not_enough_sun": "Sun kam hai",
+  "common.tap_to_jump": "Tap = jump · phir se tap = double jump",
+  "wager": {
+    "gateTitle": "Maze ke liye",
+    "gate18": "Sirf 18+. Khelne ke liye age {age}+ honi chahiye.",
+    "gateNoCash": "Sun in-game currency hai. Ise withdraw, paise se exchange ya kisi ko bhi transfer nahi kar sakte.",
+    "gateLimit": "Daily limit: ek din mein max {cap} Sun haar sakte ho.",
+    "gateBreak": "Beech mein break lo. Maza na aaye to ruk jao.",
+    "gateOk": "Main {age}+ hoon — Khelo",
+    "rules": "Kaise khelein",
+    "stake": "Tumhari bet",
+    "insufficient": "Is bet ke liye Sun kam hai.",
+    "getSun": "Sun lo",
+    "limit": "Aaj ki limit poori ho gayi. Kal phir aana!",
+    "closed": "Ye game abhi band hai.",
+    "offline": "Sun se khelne ke liye ye game SunQQ se kholo.",
+    "error": "Kuch gadbad ho gayi. Phir try karo.",
+    "conflict": "Game update hua. Round load ho raha hai…",
+    "limitLine": "Aaj: {used} / {cap} Sun",
+    "resumed": "Welcome back! Tumhara round abhi chalu hai.",
+    "youWon": "Tum {amount} Sun jeete!",
+    "noWin": "Is baar jeet nahi",
+    "playAgain": "Phir se khelo",
+    "footer": "18+ · Sun ki koi cash value nahi · Withdraw nahi hota",
+    "paidOnly": "Kharida hua Sun sirf items ke liye hai. Yahan Game Keys se mila Sun use karo.",
+    "gatePaid": "Kharida hua Sun prediction games mein use nahi hota.",
+    "region": "Prediction games tumhare region mein available nahi hain.",
+    "maxBusy": "Pehle ye round poora karo",
+    "maxOn": "MAX ×2 bets!",
+    "maxOff": "Normal bets"
+  },
+  "hilo": {
+    "title1": "Patang",
+    "title2": "Hi-Lo",
+    "tagline": "Higher ya lower? Udate raho, ya collect karo!",
+    "fly": "Udao!",
+    "higher": "Higher",
+    "lower": "Lower",
+    "chance": "{pct}% chance",
+    "pot": "Pot",
+    "streak": "Streak {n}",
+    "collect": "Collect",
+    "swap": "Patang badlo ({n})",
+    "kaiPoChe": "Kai Po Che!",
+    "tie": "Same number! Pot safe hai",
+    "cut": "Patang kati!",
+    "lost": "Tumhari patang kat gayi. Pot gaya.",
+    "collected": "Tumne {amount} Sun collect kiye!",
+    "maxPot": "Sabse bada pot!",
+    "firstGuess": "Collect ke liye pehle ek sahi guess karo",
+    "rules1": "Patang par 1 se 13 tak ka number hota hai.",
+    "rules2": "Guess karo agli patang Higher hogi ya Lower. Sahi hua to pot dikhaye gaye multiplier se badhega.",
+    "rules3": "Same number = tie, pot wahi rahega. Galat guess = patang kati, pot gaya.",
+    "rules4": "Ek sahi guess ke baad kabhi bhi collect karo. Har round mein ek baar patang free mein badlo.",
+    "rules5": "Rare guess ka multiplier zyada. Result server tay karta hai.",
+    "lucky": "LUCKY PATANG ×{x}!",
+    "mega": "MEGA WIN!",
+    "luckyHint": "✨ Golden lucky patang par ×{max} tak",
+    "rules6": "Kuch patang golden Lucky Patang hoti hain. Sahi guess par Lucky Patang aayi to poora pot ×2 se ×{max} tak multiply hota hai. Udne se pehle koi nahi jaanta kaun si lucky hai."
+  },
+  "rally": {
+    "title1": "Rickshaw",
+    "title2": "Rally",
+    "tagline": "Apne auto par bet lagao. Race dekho!",
+    "names": {
+      "0": "Chhotu",
+      "1": "Bijli",
+      "2": "Toofan",
+      "3": "Rani"
+    },
+    "win": "Winner",
+    "place": "Top 2",
+    "exacta": "Forecast",
+    "pickFirst": "1st kaun aayega, chuno",
+    "pickSecond": "Ab 2nd place chuno",
+    "form": "Form",
+    "race": "Race!",
+    "noBets": "Bet ke liye odds tap karo",
+    "slip": "{n} bets · {stake} Sun",
+    "maxWin": "Max win {amount}",
+    "tooMany": "Ek race mein max {n} bets",
+    "overLimit": "Total bet {max} Sun se zyada nahi",
+    "go": "Chalo!",
+    "results": "Results",
+    "nextRace": "Agli race",
+    "betWin": "Win #{a}",
+    "betPlace": "Top 2 #{a}",
+    "betExacta": "#{a} phir #{b}",
+    "won": "Jeeta",
+    "lost": "Haara",
+    "total": "Total jeet",
+    "rules1": "4 autos ki race. Har ek ki form rating hai; acchi form = kam odds.",
+    "rules2": "Winner: 1st place chuno. Top 2: tumhara auto 1st ya 2nd aaye. Forecast: 1st aur 2nd sahi order mein chuno.",
+    "rules3": "Ek race mein {n} bets tak. Pehle bet size chuno, phir odds par tap karo.",
+    "rules4": "Race! dabate hi server finishing order tay karta hai.",
+    "festival": "FESTIVAL RACE!",
+    "festivalX": "Saari jeet ×{x}",
+    "festivalHint": "🎉 Festival race mein ×{max} tak",
+    "photo": "PHOTO FINISH!",
+    "rules5": "Bets band hone ke baad kuch races Festival Race ban jaati hain: har jeeti hui bet ×2 se ×{max} tak multiply hoti hai.",
+    "unavailable": "—"
+  },
+  "mines": {
+    "title": "Mithai Box",
+    "pot": "Prize",
+    "next": "Agli mithai {x} → {pot}",
+    "left": "{chili} mirch · {safe} mithai baaki",
+    "chilies": "Kitni mirch chhupi hain?",
+    "start": "Dabba kholo!",
+    "luckyHint": "✨ Golden laddoo par ×{max} tak",
+    "collect": "Collect",
+    "boom": "Bahut teekha!",
+    "golden": "GOLDEN LADDOO ×{x}!",
+    "lost": "Mirch nikli! Prize gaya.",
+    "opened": "Tumne {n} mithai kholi",
+    "rules1": "25 dabbon mein mithai aur mirch chhupi hain. Shuru karne se pehle chuno kitni mirch (3, 5, 8 ya 12).",
+    "rules2": "Dabbe par tap karo. Mithai se prize badhta hai; mirch nikli to round khatam aur prize gaya.",
+    "rules3": "Zyada mirch = bade jumps. Pehli mithai ke baad kabhi bhi collect karo.",
+    "rules4": "Mirch ki jagah round shuru hote hi server tay karta hai, aur round khatam hone par dikhti hai.",
+    "rules5": "Kuch mithai Golden Laddoo hoti hain: poora prize ×2 se ×{max} tak multiply hota hai."
+  },
+  "drop": {
+    "title": "Gulal Drop",
+    "luckyHint": "✨ Golden ball par ×{max} tak",
+    "risk": "Risk",
+    "low": "Low",
+    "mid": "Medium",
+    "high": "High",
+    "balls": "Balls",
+    "drop": "Girao!",
+    "golden": "GOLDEN BALL ×{x}!",
+    "last": "Bet {stake} · Jeete {won}",
+    "rules1": "Har rangeen ball pegs ki 10 rows se takrakar ek matke mein girti hai. Matke ka number tumhara multiplier hai.",
+    "rules2": "Zyada risk = beech ke matke chhote, kinare ke bahut bade.",
+    "rules3": "Ek saath 1, 3 ya 5 balls girao; har ball par tumhari bet lagti hai. Raasta server tay karta hai.",
+    "rules4": "Kuch balls golden hoti hain: us ball ki jeet ×2 se ×{max} tak multiply hoti hai."
+  },
+  "blocks": {
+    "perfect": "Board clear!",
+    "combo": "Combo ×{n}",
+    "noSpace": "Jagah khatam!",
+    "reviveBody": "Board ka beech clear karo aur naye blocks lo.",
+    "lines": "{n} lines clear",
+    "praise": {
+      "b": "Double!",
+      "c": "Triple!",
+      "d": "Rangoli Magic!"
+    }
+  },
+  "rang": {
+    "moves": "Moves",
+    "undo": "Undo",
+    "extraTube": "+1 bottle",
+    "noMoves": "Moves nahi bache — undo ya hint lo",
+    "sorted": "Sort ho gaya!",
+    "noHint": "Pehle kuch moves undo karo — yahan se rasta nahi hai",
+    "tut": {
+      "pour": "Ek bottle tap karo, phir doosri, upar ka rang chala jayega.",
+      "same": "Rang sirf same rang pe ya khaali bottle mein daal sakte ho.",
+      "undo": "Galti ho gayi? Undo free hai!",
+      "hidden": "Mystery bottles! Upar ka rang hatao, neeche ka dikhega."
+    },
+    "praise": {
+      "a": "Rang Barse!",
+      "b": "Rangeen!",
+      "c": "Holi Hai!",
+      "d": "Super Sort!"
+    }
+  },
+  "td": {
+    "stage": "Stage {n}",
+    "cleared": "Paar",
+    "workshop": "Workshop",
+    "endless": "Endless",
+    "endlessLocked": "Endless ke liye stage {n} paar karo",
+    "bestWave": "Best wave",
+    "mergeHint": "Ek jaise do drag karke merge karo: naya look, naya attack, zyada damage!",
+    "workshopHint": "Upgrades permanent hain. Battle mein jeeta gold lagao.",
+    "lv": "Lv {n}",
+    "power": "Power",
+    "unlockAt": "Stage {n} pe unlock",
+    "needGold": "Gold kam hai. Stage jeeto aur gold kamao.",
+    "waveOf": "Wave {n}/{m}",
+    "waveN": "Wave {n}",
+    "bossComing": "Boss aa raha hai!",
+    "breached": "Defence toot gaya!",
+    "reviveBody": "Full hearts ke saath revive karo aur chhote enemies hatao.",
+    "stageClear": "Stage paar!",
+    "failed": "Stage fail",
+    "endlessOver": "Endless khatam",
+    "wavesSurvived": "Tumne {n} waves roki",
+    "goldHint": "Workshop mein gold lagao, power hamesha ke liye badhao.",
+    "trait": {
+      "shots": "{n} shots!",
+      "storm": "Blizzard!",
+      "pierce": "Aar-paar!",
+      "burn": "Aag!",
+      "freeze": "Freeze!",
+      "nofalloff": "Full power chain!",
+      "chain": "{n} ki chain!",
+      "spread": "Failta hai!",
+      "vuln": "Enemy kamzor!",
+      "aura": "Badi beat!",
+      "lane": "Poori lane!",
+      "side": "Splash rows!",
+      "stun": "Stun!",
+      "regen": "Self-heal!",
+      "boom": "Dhamaka!",
+      "heal": "Doston ko paani!",
+      "rows": "3 rows!",
+      "thorns": "Kaante!"
+    }
+  },
+  "qila": {
+    "summon": "Summon",
+    "full": "Jagah nahi hai. Merge ya drag karke jagah banao.",
+    "needCoins": "Abhi coins kam hain.",
+    "tutorial": "Weapon ke liye Summon dabao. Same type aur level ke do drag karke merge karo!",
+    "unit": {
+      "archer": "Archer",
+      "cannon": "Cannon",
+      "frost": "Frost",
+      "bolt": "Tesla",
+      "venom": "Venom",
+      "drum": "Dhol"
+    },
+    "how": {
+      "archer": "{dmg} per arrow",
+      "cannon": "{dmg} splash",
+      "frost": "{dmg} + slow",
+      "bolt": "{dmg} chain",
+      "venom": "{dmg}/s poison",
+      "drum": "{dmg} sabko + paas wale fast"
+    }
+  },
+  "bagh": {
+    "water": "Paani",
+    "reroll": "Naye beej",
+    "shovel": "Khodo",
+    "needWater": "Abhi paani kam hai.",
+    "tutorial": "Beej ko mitti pe drag karo. Merge ke liye beej ko same level 1 paudhe pe daalo, ya do same paudhe saath laao!",
+    "cantPlant": "Khaali mitti pe ya same type ke level 1 pe lagao.",
+    "digHint": "Tap karke paudha hatao.",
+    "unit": {
+      "mirchi": "Mirchi",
+      "matka": "Matka",
+      "kaddu": "Kaddu",
+      "pudina": "Pudina",
+      "nariyal": "Nariyal",
+      "haldi": "Haldi"
+    },
+    "how": {
+      "mirchi": "{dmg} per beej",
+      "matka": "paani banaye",
+      "kaddu": "keede roke, kaante",
+      "pudina": "{dmg} + slow",
+      "nariyal": "{dmg} smash",
+      "haldi": "{dmg} aas-paas burst"
+    }
+  },
+  "chakka": {
+    "title": "Chakka Champs",
+    "hud": {
+      "need": "{balls} balls mein {runs} chahiye",
+      "superOver": "Super Over · Over {n}",
+      "wickets": "Wickets baaki: {n}",
+      "momentum": "Momentum",
+      "hotBalls": "ON FIRE · {n} balls"
+    },
+    "shot": {
+      "perfect": "Perfect!",
+      "good": "Good shot",
+      "early": "Jaldi kar di",
+      "late": "Der ho gayi",
+      "miss": "Miss ho gaya!",
+      "leave": "Chhod di",
+      "edge": "Edge laga!"
+    },
+    "out": {
+      "bowled": "BOWLED!",
+      "lbw": "LBW!",
+      "caught": "CAUGHT!",
+      "run_out": "RUN OUT!"
+    },
+    "four": "FOUR!",
+    "six": "CHAKKA!",
+    "dot": "Dot ball",
+    "dropped": "Catch chhoota!",
+    "hot": "ON FIRE!",
+    "fieldChange": "Field badli!",
+    "kmh": "{speed} km/h",
+    "run": {
+      "stay": "Ruko",
+      "take": "{n} run lo",
+      "push": "{n} run bhaago · {risk}% risk"
+    },
+    "kind": {
+      "good_length": "Good length",
+      "full": "Full ball",
+      "yorker": "Yorker",
+      "bouncer": "Bouncer",
+      "slower": "Slower ball",
+      "outswing": "Outswinger",
+      "inswing": "Inswinger",
+      "offbreak": "Off break",
+      "legbreak": "Leg break",
+      "googly": "Googly"
+    },
+    "bowlerType": {
+      "pace": "Fast",
+      "swing": "Swing",
+      "seam": "Seam",
+      "offspin": "Off spin",
+      "legspin": "Leg spin",
+      "mystery": "Mystery spin"
+    },
+    "tut": {
+      "swipe": "Ring ball par band ho, tab swipe karo. Jidhar maarna hai, udhar swipe karo!",
+      "loft": "Chhota swipe = zameeni shot. Lamba swipe = hawa mein Chakka!",
+      "match": "Short ball? Side mein swipe karke pull ya cut. Full ball? Upar swipe karke drive.",
+      "run": "Himmat hai to extra run bhaago. Pehle risk dekh lo!",
+      "hot": "Acche shots se Momentum bar bharta hai. Poora bharo, ON FIRE ho jao!",
+      "swing": "Swing ball hawa mein mudti hai. Dekho kahan girti hai.",
+      "spin": "Spin girne ke baad ghoomti hai. Ruko, phir maaro."
+    },
+    "item": {
+      "hintOn": "Agli {n} balls pehle se dikhengi",
+      "rebowled": "Ball phir se!",
+      "reviveBody": "Ek aur wicket lo aur batting jaari rakho.",
+      "rebowlBody": "Last ball phir se khelo aur try karo."
+    },
+    "result": {
+      "won": "Target poora!",
+      "wonBy": "{balls} balls baaki",
+      "lost": "{runs} runs se reh gaye",
+      "allOut": "All out!",
+      "score": "{runs} runs banaye · Target {target}",
+      "superOver": "Super Over: {runs} runs",
+      "coins": "+{n} coins"
+    },
+    "menu": {
+      "superOver": "Super Over",
+      "superDesc": "Non-stop batting. 3 wickets. Har over bowlers aur tough hote hain.",
+      "best": "Best {n}",
+      "lv": "Lv {n}/{max}",
+      "locked": "Locked",
+      "unlock": "Unlock",
+      "upgrade": "Upgrade",
+      "select": "Select",
+      "selected": "Selected",
+      "maxed": "Max level",
+      "needCoins": "{n} coins aur chahiye"
+    },
+    "stat": {
+      "power": "Power",
+      "timing": "Timing",
+      "running": "Running"
+    },
+    "venue": {
+      "gully": "Gully Lane",
+      "maidan": "Town Maidan",
+      "rooftop": "Sunset Terrace",
+      "coastal": "Coastal Ground",
+      "hill": "Hill Station",
+      "stadium": "Night Stadium"
+    },
+    "batter": {
+      "veer": {
+        "name": "Veer Solanki",
+        "tag": "Gully ka all-rounder"
+      },
+      "chhotu": {
+        "name": "Chhotu Pathak",
+        "tag": "Gali mein sabse tez"
+      },
+      "tara": {
+        "name": "Tara Deshmukh",
+        "tag": "Har baar makkhan timing"
+      },
+      "bheem": {
+        "name": "Bheem Rathore",
+        "tag": "Ek swing, ground ke paar"
+      },
+      "kabir": {
+        "name": "Kabir Fernandes",
+        "tag": "Beach boy, bade hits"
+      },
+      "zoya": {
+        "name": "Zoya Qureshi",
+        "tag": "Asli all-round champion"
+      }
+    },
+    "bowler": {
+      "toofan": "Toofan Tiwari",
+      "bijli": "Bijli Bose",
+      "lehar": "Lehar Lobo",
+      "hawa": "Hawa Hussain",
+      "seedha": "Seedha Singh",
+      "patthar": "Patthar Pillai",
+      "chakri": "Chakri Chacha",
+      "lattoo": "Lattoo Lal",
+      "firki": "Firki Fatima",
+      "jalebi": "Jalebi Joshi",
+      "jadoo": "Jadoo Jamal",
+      "paheli": "Paheli Paul",
+      "boss_gully": "Gully Don",
+      "boss_maidan": "Maidan Master",
+      "boss_rooftop": "Terrace Tiger",
+      "boss_coastal": "Sea Storm",
+      "boss_hill": "Mountain Express",
+      "boss_stadium": "King of the Night"
+    }
+  },
+  "jod": {
+    "tutorial": "Swipe karke saari mithai slide karo. Do same milkar badi mithai banti hai!",
+    "iceHint": "Ice todne ke liye uske paas merge karo.",
+    "moves": "Moves",
+    "endlessGoal": "Sabse badi mithai banao!",
+    "swipe": "Swipe ↔ ↕",
+    "newBest": "Nayi mithai: {name}!",
+    "outOfMoves": "Moves khatam!",
+    "outBody": "Sweet box kholo, {n} aur moves lo aur khelte raho.",
+    "stuck": "Moves nahi bache!",
+    "reviveBody": "Sabse chhoti mithai hatao aur badi wali rakho.",
+    "sweet": {
+      "1": "Mishri",
+      "2": "Peda",
+      "3": "Laddu",
+      "4": "Jalebi",
+      "5": "Barfi",
+      "6": "Gulab Jamun",
+      "7": "Rasgulla",
+      "8": "Kaju Katli",
+      "9": "Ghevar",
+      "10": "Kulfi",
+      "11": "Mithai Thali",
+      "12": "Royal Box"
+    }
+  },
+  "kancha": {
+    "tutorial": "Upar drag karke aim karo, chhodo to fire. Deewar line tak aane se pehle sab bricks todo!",
+    "recall": "Recall",
+    "turn": "Turn",
+    "rowsLeft": "Rows baaki: {n}",
+    "lost": "Deewar line paar kar gayi!",
+    "reviveBody": "Neeche ki rows udao aur khelte raho."
+  },
+  "goti": {
+    "classic": "Classic",
+    "quick": "Quick",
+    "classicSub": "Sabki 4 goti",
+    "quickSub": "2 goti · jaldi",
+    "continue": "Match jaari rakho",
+    "rank": "Rank",
+    "trophies": "Trophies",
+    "wins": "Wins",
+    "streak": "Best streak",
+    "vs": "{n} players",
+    "you": "Tum",
+    "yourTurn": "Tumhari baari!",
+    "tapDice": "Dice tap karo",
+    "pickGoti": "Goti tap karke chalo",
+    "needSix": "Goti nikalne ke liye 6 chahiye",
+    "noMove": "Is baar chaal nahi",
+    "tripleSix": "Teen baar 6! Baari gayi",
+    "extraSix": "6 aaya: phir roll karo!",
+    "extraCapture": "Goti kaati! Phir roll karo",
+    "extraHome": "Home! Phir roll karo",
+    "captured": "{name} ne tumhari goti kaat di!",
+    "safe": "Safe khana",
+    "jodi": "Wall ban gayi! Rival yahan nahi aa sakta",
+    "blocked": "Raaste mein wall hai",
+    "reroll": "Re-roll",
+    "shield": "Shield",
+    "shieldPick": "Shield dene ke liye board par apni goti tap karo",
+    "shieldNone": "Shield ke liye board par goti nahi",
+    "shielded": "3 baari tak Shield",
+    "limit": "Is match ki limit poori ho gayi",
+    "reviveTitle": "Goti kat gayi!",
+    "reviveBody": "Use wapas usi jagah rakho aur race jaari rakho.",
+    "win": "Tum ho Raja!",
+    "place": "{n} place",
+    "wonBy": "{name} match jeet gaya",
+    "trophyUp": "+{n} trophies",
+    "trophyDown": "{n} trophies",
+    "promoted": "{rank} ban gaye!",
+    "quit": "Match chhodna hai? Is match ki progress save hai.",
+    "tutorial": "Dice tap karo. 6 aaye to goti nikalo, phir saari goti beech ke crown tak pahunchao!",
+    "p1": "1st",
+    "p2": "2nd",
+    "p3": "3rd",
+    "p4": "4th"
+  },
+  "jet": {
+    "tutorial": "Kahin bhi drag karke udo. Jet khud fire karta hai. Pink smog bullets se bacho!",
+    "lost": "Tumhara jet gir gaya!",
+    "reviveBody": "Jet theek karo, bullets hatao aur udte raho.",
+    "warning": "WARNING!",
+    "wave": "Wave {n}",
+    "powerUp": "Power up!",
+    "bossDown": "Boss khatam!",
+    "noBombs": "Anaar khatam",
+    "w": {
+      "spark": "Phuljhadi",
+      "chakri": "Chakri",
+      "rocket": "Rocket"
+    }
+  },
+  "sadak": {
+    "tutorial": "Mudne ke liye left ya right dabaye rakho. Speed ke liye NITRO tap karo. Top 3 mein aao!",
+    "go": "GO!",
+    "crash": "Crash!",
+    "saved": "Shield ne bachaya!",
+    "close": "Bal-bal bache",
+    "shieldOn": "Shield on!",
+    "nitroFull": "Nitro full!",
+    "place": "#{n} place!",
+    "finish": "Finish!",
+    "timeUp": "Time khatam!",
+    "reviveBody": "{n} second aur lo aur bike chalate raho.",
+    "lost": "Tum #{n} pe aaye. Top 3 se stage paar hota hai."
+  },
+  "carrom": {
+    "classic": "Classic",
+    "quick": "Quick",
+    "classicSub": "Sabke 9 coins",
+    "quickSub": "5 coins · jaldi",
+    "continue": "Match jaari rakho",
+    "rank": "Rank {n}",
+    "wins": "Wins",
+    "queens": "Queens",
+    "rulesBtn": "Rules",
+    "rulesTitle": "Kaise khelein",
+    "rules": {
+      "goal": "Rival se pehle apne saare coins pocket karo. Tumhare coins white hain.",
+      "own": "Apna coin pocket kiya: tumhara gina jayega aur phir se shot milega.",
+      "opp": "Rival ka coin pocket kiya: rival ka gina jayega aur tumhari baari khatam.",
+      "queen": "Ek coin pocket karne ke baad red Queen le sakte ho. Usi ya theek agle shot mein apna ek coin pocket karke use cover karo, warna Queen wapas centre mein jayegi.",
+      "foul": "Striker pocket mein gaya to foul: us shot ke coins wapas, ek aur coin lautana hoga aur baari jayegi.",
+      "last": "Queen cover hone se pehle apna last coin pocket mat karo: wo ek penalty coin ke saath wapas aayega.",
+      "win": "Winner ko board par bache rival ke har coin ka 1 point, Queen cover karne par +3."
+    },
+    "you": "Tum",
+    "ai": {
+      "easy": "Beginner",
+      "normal": "Regular",
+      "hard": "Sharp shooter",
+      "ustad": "Ustad"
+    },
+    "tutorial": "Striker ko rail par slide karo, phir peeche kheencho aur chhod do!",
+    "yourTurn": "Tumhari baari: kheencho aur chhodo",
+    "aiTurn": "{name} ka nishana...",
+    "queenCover": "Queen! Ab cover karo",
+    "queenAi": "Rival ne Queen le li!",
+    "covered": "Queen covered!",
+    "queenBack": "Queen wapas centre mein",
+    "foul": {
+      "striker": "Foul! Striker pocket mein",
+      "lastCoin": "Foul! Pehle Queen cover karo"
+    },
+    "due": "{n} coin dena baaki",
+    "again": "Phir se shot!",
+    "hintOn": "Pro aim: gold line dekho",
+    "undone": "Shot wapas!",
+    "reviveTitle": "Bas thoda sa!",
+    "reviveBody": "Rival ka last coin wapas board par rakho aur apna shot lo.",
+    "win": "Tum match jeet gaye!",
+    "wonBy": "{name} match jeet gaya",
+    "points": "+{n} board points",
+    "trophyUp": "+{n} trophies",
+    "trophyDown": "{n} trophies",
+    "promoted": "{rank} ban gaye!",
+    "diff": {
+      "title": "Rival",
+      "low": "Easy",
+      "mid": "Medium",
+      "high": "Hard"
+    },
+    "demoPull": "Kheencho",
+    "demoRelease": "Chhodo!",
+    "demoSlide": "Slide karke striker hilao"
+  },
+  "party": {
+    "battle": "Friends Battle",
+    "title": "Friends Battle",
+    "connecting": "Connecting…",
+    "reconnecting": "Reconnecting…",
+    "code": "ROOM CODE",
+    "invite": "Dost bulao",
+    "time": "Battle time",
+    "mode": "Mode",
+    "quick": "Quick · 2 gotis",
+    "classic": "Classic · 4 gotis",
+    "min": "{n} min",
+    "players": "Players {n}/{max}",
+    "waitingSeat": "Dost ka wait hai…",
+    "you": "Tum",
+    "host": "Host",
+    "away": "Away",
+    "start": "Battle shuru",
+    "rematch": "Phir se khelo",
+    "needMore": "Shuru karne ke liye 1 dost bulao",
+    "waitHost": "Host ke shuru karne ka wait hai…",
+    "hostOnly": "Ise sirf host badal sakta hai",
+    "go": "GO!",
+    "timeUp": "Time khatam!",
+    "waitOthers": "Baaki players ke khatam hone ka wait…",
+    "youWin": "Jeet gaye! 🏆",
+    "place": "Tum #{n} pe aaye",
+    "waitRematch": "Wait karo, host agla round shuru karega…",
+    "share": "Share",
+    "shareDetail": "Friends battle mein {n} mein se #{place}",
+    "leave": "Leave",
+    "leaveAsk": "Battle chhodna hai? Ab tak ka score count hoga.",
+    "leaveAskLudo": "Game chhodna hai? Tumhari gotiyan bot khelega.",
+    "leaveAskTurns": "Game chhodna hai? Tumhare shots bot lega.",
+    "room": "Room mein jao",
+    "auto": "Auto",
+    "yourTurn": "Tumhari turn!",
+    "theirTurn": "{name} ki turn",
+    "create": "Room banao",
+    "or": "— ya —",
+    "joinTitle": "Dost se room code mila?",
+    "codeHint": "ABC234",
+    "join": "Room join karo",
+    "autoMe": "Auto-play on hai. Khud khelne ke liye kahin bhi tap karo.",
+    "yourScore": "Tumhara score: {n}",
+    "err": {
+      "unsupported": "Friends Battle online version mein chalta hai. Game sunqq.app pe kholo.",
+      "notFound": "Ye room band ho gaya. Dost se naya link maango.",
+      "full": "Ye room full hai.",
+      "inProgress": "Ye battle shuru ho chuki hai. Dost se bolo agle round mein bulaye.",
+      "unavailable": "Friends Battle abhi on nahi hai. Baad mein try karo.",
+      "replaced": "Tumne ye room doosri window mein khola hai.",
+      "network": "Connect nahi ho raha. Internet check karke phir try karo.",
+      "badCode": "6-character room code daalo.",
+      "otherGame": "Ye room code doosre game ka hai."
+    }
+  }
+}

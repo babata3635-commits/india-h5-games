@@ -8,7 +8,7 @@ export type IdentityKind = 'phone' | 'email' | 'google';
 
 /** 头像只能从这组里选（大厅里的头像选择器用同一组）。 */
 export const AVATARS = ['🏏', '🎮', '🦁', '🐯', '🚀', '👑', '⚡', '🎯', '🏎️', '🥷', '🦚', '🐘'];
-export const LANGS = ['en', 'hi'];
+export const LANGS = ['en', 'hi', 'hl'];
 const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const MAX_FAVORITES = 200;
 
@@ -373,7 +373,7 @@ export async function updateProfile(
     set.avatar = b.avatar;
   }
   if (b.lang !== undefined) {
-    if (typeof b.lang !== 'string' || !LANGS.includes(b.lang)) throw bad('lang must be en or hi');
+    if (typeof b.lang !== 'string' || !LANGS.includes(b.lang)) throw bad('lang must be en, hi or hl');
     set.lang = b.lang;
   }
   if (!Object.keys(set).length) throw bad('nothing to update');

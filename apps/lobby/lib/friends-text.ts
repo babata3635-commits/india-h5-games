@@ -1,4 +1,4 @@
-// 好友页的文案（英语 / 印地语）。单独放一个文件，免得和其他功能改 lib/i18n.tsx 时冲突。
+// 好友页的文案（英语 / 印地语 / Hinglish）。单独放一个文件，免得和其他功能改 lib/i18n.tsx 时冲突。
 import type { Lang } from "./i18n";
 
 const en = {
@@ -149,6 +149,79 @@ const hi: Text = {
   },
 };
 
+const hl: Text = {
+  menu: "Friends",
+  title: "Friends",
+  sub: "Dost add karo aur unhe Sun gift karo.",
+  myCode: "Meri player ID",
+  copy: "Copy",
+  copied: "Copy ho gaya!",
+  share: "WhatsApp par share karo",
+  shareText: (code, url) => `SunQQ par mujhe add karo! Meri player ID ${code} hai. ${url}`,
+  addTitle: "Dost add karo",
+  addPh: "Dost ki player ID, jaise 1234 5678",
+  add: "Add",
+  search: "Find",
+  cardId: "ID",
+  cardSun: "Sun",
+  cardNoBio: "Abhi koi bio nahi.",
+  cardGuest: "Guest player",
+  cardAdd: "Dost banao",
+  cardRequested: "Request bhej di",
+  cardAccept: "Accept karo",
+  cardFriend: "Friends",
+  cardYou: "Ye tum ho",
+  cardClosed: "Friend requests abhi band hain",
+  cardGift: "Gift",
+  addInvalid: "Player ID mein 8 digits hote hain.",
+  addSent: "Request bhej di. Accept hote hi tum dost ban jaoge.",
+  addFriends: "Ab tum dost ho!",
+  incoming: "Friend requests",
+  accept: "Accept",
+  decline: "Decline",
+  outgoing: "Reply ka wait hai",
+  cancel: "Cancel",
+  list: "Mere dost",
+  empty: "Abhi koi dost nahi. Apni ID share karo ya upar dost ki ID add karo.",
+  player: "Player",
+  send: "Sun gift karo",
+  waitUntil: (h) => `${h} baad gift kar sakte ho`,
+  remove: "Remove",
+  removeConfirm: "Remove?",
+  giftTitle: (name) => `${name} ko Sun gift karo`,
+  amount: "Amount",
+  canGift: "Gift kar sakte ho",
+  leftToday: "Aaj baaki",
+  giftsLeft: (n) => `Aaj ${n} gift${n === 1 ? "" : "s"} baaki`,
+  confirm: (amt) => `☀ ${amt} gift karo`,
+  giftNote: "Gifts free hain aur wapas nahi ho sakte. Sun ki koi cash value nahi hai. Sun bechna ya kharidna allowed nahi hai, aisa karne par account suspend ho sakta hai.",
+  paidNote: "Sirf Game Keys aur rewards se mila Sun gift ho sakta hai. Kharida hua Sun nahi.",
+  giftOk: (amt, name) => `☀ ${amt} ${name} ko bhej diya!`,
+  disabled: "Sun gifting abhi ruki hui hai. Dost add kar sakte ho.",
+  recent: "Recent gifts",
+  to: "To",
+  from: "From",
+  rules: (min, max, day) => `Har gift ☀ ${min}–${max}. Daily limit ☀ ${day}.`,
+  newAccount: (h) => `Naye accounts ${h} baad Sun gift kar sakte hain.`,
+  needPlays: (n) => `Sun gifting unlock karne ke liye ${n} round${n === 1 ? "" : "s"} aur khelo.`,
+  needServer: "Friends ke liye online wallet chahiye. Baad mein try karo.",
+  errors: {
+    NOT_FOUND: "Is ID ka koi player nahi mila.",
+    BAD_REQUEST: "ID ya amount check karo.",
+    FRIEND_LIMIT: "Friend list full hai.",
+    RATE_LIMITED: "Bahut zyada tries. Thoda ruko.",
+    NOT_FRIENDS: "Sun sirf doston ko gift kar sakte ho.",
+    TRANSFER_TOO_SOON: "Naye doston aur naye accounts ko gift karne se pehle thoda rukna hoga.",
+    TRANSFER_DISABLED: "Sun gifting abhi ruki hui hai.",
+    TRANSFER_FUNDS: "Kharida hua Sun gift nahi ho sakta.",
+    INSUFFICIENT: "Sun kam hai.",
+    DAILY_LIMIT: "Aaj ki gift limit poori ho gayi. Kal phir try karo.",
+    RECEIVER_FULL: "Tumhara dost aaj aur Sun nahi le sakta.",
+    NETWORK: "Network problem. Phir try karo.",
+    other: "Kuch gadbad ho gayi. Phir try karo.",
+  },
+};
+
 export function friendsText(lang: Lang): Text {
-  return lang === "hi" ? hi : en;
+  return { en, hi, hl }[lang] ?? en;
 }

@@ -98,7 +98,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe || !reloadKey) return; // 账号还没读出来：等一下再加载，免得游戏加载两次
-    const url = gameFrameUrl(DEV && devUrl ? devUrl : iframeUrl, window.location.origin, langRef.current === "hi" ? "hi" : "en", window.location.search);
+    const url = gameFrameUrl(DEV && devUrl ? devUrl : iframeUrl, window.location.origin, langRef.current, window.location.search);
     // 页面 HTML 里的抢跑脚本可能已经让这个 iframe 开始加载了（见 lib/game-frame.ts）：地址一样就接着用
     const early = takeEarlyFrame(iframe, url.toString());
     const direct = iframeChannel(iframe, url.origin);
@@ -136,7 +136,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
       },
       onPlayStart: () => onPlayStartRef.current?.(),
       onPlayEnd: (r) => {
-        uiRef.current.playEnded(r);
+        uiRef.current.playEnded(r, langRef.current);
         // 记录榜（RecordBoard）据此刷新、提示破纪录
         if (r.ok) window.dispatchEvent(new CustomEvent<PlayEndDetail>(PLAY_END_EVENT, { detail: { gameId, best: r.best, leveledUp: r.xp.leveledUp } }));
       },
@@ -162,7 +162,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
 
   // 切换语言时通知游戏
   useEffect(() => {
-    if (loadedRef.current) hostRef.current?.pushLang(lang === "hi" ? "hi" : "en");
+    if (loadedRef.current) hostRef.current?.pushLang(lang);
   }, [lang]);
 
   // 大厅有弹窗（登录、兑换、确认）或要求暂停（游客额度用完）时暂停游戏
