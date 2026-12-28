@@ -632,10 +632,15 @@ export class SunHost {
 /** 游戏报来的面板角位置：数字都要在合理范围里，不对就当没有（null）。 */
 function validCorner(p: unknown): PanelCornerPayload | null {
   if (!p || typeof p !== 'object') return null;
-  const { x, y, size } = p as Record<string, unknown>;
+  const { x, y, size, under } = p as Record<string, unknown>;
   const ok = (v: unknown, lo: number, hi: number) =>
     typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-  return ok(x, 0, 1) && ok(y, 0, 1) && ok(size, 0.01, 0.5)
-    ? { x: x as number, y: y as number, size: size as number }
-    : null;
+  if (!ok(x, 0, 1) || !ok(y, 0, 1) || !ok(size, 0.01, 0.5)) return null;
+  const u = (under ?? {}) as Record<string, unknown>;
+  return {
+    x: x as number,
+    y: y as number,
+    size: size as number,
+    ...(ok(u.x, 0, 1) && ok(u.y, 0, 1) ? { under: { x: u.x as number, y: u.y as number } } : {}),
+  };
 }

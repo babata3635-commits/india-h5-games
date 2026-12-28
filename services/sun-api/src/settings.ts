@@ -398,6 +398,23 @@ export interface ItemAdSettings {
   fallbackFree: number;
 }
 
+/**
+ * 过关面板上的「注册好礼」按钮（docs/contracts/promo.md）：只给游客看，每过 every 关在「下一关」下方出现一次。
+ * 按钮上的金额不在这里填，大厅直接用 bonus.register（真正会发的数）。
+ */
+export const SIGNUP_BADGE_LOOKS = ['gift', 'neon', 'ticket', 'rotate'] as const;
+export interface SignupBadgeSettings {
+  enabled: boolean;
+  /** 每过几关出现一次 */
+  every: number;
+  /** 样式：红色礼盒 / 霓虹跑灯 / 礼券；rotate = 三种轮着出 */
+  look: (typeof SIGNUP_BADGE_LOOKS)[number];
+  /** 按钮上的字，三种语言各一句 */
+  textHl: string;
+  textEn: string;
+  textHi: string;
+}
+
 export const DEFAULTS = {
   access: {
     enabled: true,
@@ -485,6 +502,14 @@ export const DEFAULTS = {
     creatives: [],
     code: '',
   } as AdSettings,
+  signupBadge: {
+    enabled: false,
+    every: 2,
+    look: 'gift',
+    textHl: 'Sign up karo, gift pao!',
+    textEn: 'Sign up & get a gift!',
+    textHi: 'साइन अप करें, गिफ्ट पाएं!',
+  } as SignupBadgeSettings,
   hype: {
     enabled: false,
     onlineMin: 800,
@@ -967,6 +992,24 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       showcase: parseShowcase(o.showcase ?? []),
     };
   }
+  if (key === 'signupBadge') {
+    const text = (name: 'textHl' | 'textEn' | 'textHi') => {
+      const v = o[name];
+      if (typeof v !== 'string' || [...v.trim()].length > 32)
+        throw bad(`${name} must be text up to 32 characters`);
+      return v.trim() || DEFAULTS.signupBadge[name]; // 清空 = 用默认的
+    };
+    const look = SIGNUP_BADGE_LOOKS.find((x) => x === o.look);
+    if (!look) throw bad(`look must be one of ${SIGNUP_BADGE_LOOKS.join(', ')}`);
+    return {
+      enabled: boolOf(o.enabled, 'enabled'),
+      every: intIn(o.every, 'every', 1, 50),
+      look,
+      textHl: text('textHl'),
+      textEn: text('textEn'),
+      textHi: text('textHi'),
+    };
+  }
   if (key === 'hype') {
     const onlineMin = intIn(o.onlineMin, 'onlineMin', 0, 10_000_000);
     const onlineMax = intIn(o.onlineMax, 'onlineMax', 0, 10_000_000);
@@ -1088,6 +1131,12 @@ export async function publicAds(db: D1Database) {
     creatives: a.source === 'images' ? a.creatives.filter((c) => c.enabled) : [],
     code: a.source === 'code' ? a.code : '',
   };
+}
+
+/** 给大厅的注册好礼按钮：关掉时只回 enabled:false。 */
+export async function publicSignupBadge(db: D1Database) {
+  const s = await getSetting(db, 'signupBadge');
+  return s.enabled ? s : { enabled: false };
 }
 
 /** 给大厅的人气展示配置：关掉时只回 enabled:false。 */

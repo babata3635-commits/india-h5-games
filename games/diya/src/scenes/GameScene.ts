@@ -591,7 +591,7 @@ export class GameScene extends Phaser.Scene {
     if (this.party) return this.nextRaceLevel(score);
     recordWin(this.levelId, stars);
     SunSDK.reportProgress({ level: this.levelId, score, cleared: clearedCount() });
-    SunSDK.gameOver({ level: this.levelId, score, cleared: clearedCount() });
+    SunSDK.gameOver({ level: this.levelId, score, cleared: clearedCount(), won: true });
     await this.wait(1500);
 
     dim(this, 0.55).setDepth(300);
@@ -689,7 +689,7 @@ export class GameScene extends Phaser.Scene {
     };
     // 真正放弃这一局时才上报结束（买了 +5 步还会继续玩）
     const leave = (k: string) => {
-      SunSDK.gameOver({ level: this.levelId, score: 0, cleared: clearedCount() });
+      SunSDK.gameOver({ level: this.levelId, score: 0, cleared: clearedCount(), won: false });
       goto(this, k, { level: this.levelId });
     };
     if (canSpend && this.tapsBought < MAX_EXTRA_TAPS) {
