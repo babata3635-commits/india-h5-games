@@ -56,16 +56,17 @@ function useTheater() {
 
 // 顶部横幅小广告：用户 2026-12-28 定先不放。电脑端左侧竖幅不受影响
 const TOP_BANNER = false;
-// 主页标题特别宽的游戏：金蛋往下挪，不压字
-const EGG_TOP: Record<string, string> = { carrom: "25%", diya: "21%" };
 
 // 全屏时最顶上的窄条：返回主页、金蛋入口、退出全屏。单独占一条、不盖在游戏上：
 // 放在画面里（原来的悬浮球）玩的时候容易误按（12-22 用户反馈）
-function ExitBar({ onExit, label, home, homeLabel, egg }: { onExit: () => void; label: string; home: string; homeLabel: string; /** 玩的时候金蛋放这里，不挡游戏 */ egg: boolean }) {
+// 金蛋（12-28 美术调整）：进游戏、玩的时候、结束时都在这条里，不再盖在游戏画面上（原来的大金蛋会压住各款游戏的标题）。
+// 不在玩的时候是"金蛋 + 活动名"的金色小胶囊，玩的时候缩成一个小蛋，少分心。
+function ExitBar({ onExit, label, home, homeLabel, playing }: { onExit: () => void; label: string; home: string; homeLabel: string; playing: boolean }) {
   return (
     <div className="flex h-7 shrink-0 items-center justify-end gap-2 px-1.5">
       <Link href={home} aria-label={homeLabel} data-testid="bar-home" className="grid h-7 w-10 shrink-0 place-items-center rounded-full text-base font-black text-[#ffc93c]">←</Link>
-      {egg && <FestivalEntry className="relative !h-7 !w-9 [&_.fz-entry-egg]:!h-[22px] [&_.fz-entry-egg]:!mt-1 [&_.fz-entry-egg]:!w-[19px] [&_[data-testid=festival-dot]]:!right-[-8px] [&_[data-testid=festival-dot]]:!top-[5px]" />}
+      {!playing && <FestivalEntry pill />}
+      {playing && <FestivalEntry className="relative !h-7 !w-9 [&_.fz-entry-egg]:!h-[22px] [&_.fz-entry-egg]:!mt-1 [&_.fz-entry-egg]:!w-[19px] [&_[data-testid=festival-dot]]:!right-[-8px] [&_[data-testid=festival-dot]]:!top-[5px]" />}
       <SiteNotice place="bar" />
       <button type="button" onClick={onExit} data-testid="exit-fullscreen" className="ml-auto flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[#c2cce2]">
         <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
@@ -315,7 +316,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
         {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
         <div id="k24-stage" className={`k24-stage-box mt-1 rounded-3xl border border-[#253a68] bg-[#0f1a38] p-2 sm:mt-3 sm:p-4 ${full ? "flex h-[100dvh] flex-col max-md:!m-0 max-md:!rounded-none max-md:!border-0 max-md:!p-0 max-md:!pt-[env(safe-area-inset-top)]" : ""} ${immersive ? "fixed inset-0 z-[55] !m-0 !rounded-none !border-0 !p-0 !pt-[env(safe-area-inset-top)]" : ""}`}>
-          {full && <ExitBar onExit={exitFull} label={t("exitFullScreen")} home={href("/")} homeLabel={t("backHome")} egg={playing} />}
+          {full && <ExitBar onExit={exitFull} label={t("exitFullScreen")} home={href("/")} homeLabel={t("backHome")} playing={playing} />}
           <div className={`mb-2 items-center justify-between gap-2 sm:mb-3 ${full ? "hidden" : "flex"}`}>
             {/* 全屏时这一行整行收起，换成一条窄的退出条，把高度让给游戏（否则 iPhone 上游戏左右留缝） */}
             {/* 返回主页；手机端这一行是：返回 · 挂屏广告 · 玩法说明（搜索、Theater、全屏只在电脑端） */}
@@ -360,12 +361,6 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
             {gated && <GuestGate mode={hit} onSkip={skipGate} onRedeem={hit === "sun" ? gateRedeem : undefined} />}
             <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} onOpenGames={openGames} onPlayStart={onPlayStart} paused={gated || ad || gamesOpen} />
-            {full && loaded && !playing && !howto && !gated && !gamesOpen && (
-              // 声音按钮下面。电脑、平板上游戏在正中间，按游戏画面（9:16）的右边算位置
-              <div className="absolute z-20" style={{ top: (phase === "menu" && EGG_TOP[game.slug]) || "12.5%", left: "min(100% - 64px, 50% + (100dvh - 28px) * 9 / 32 - 64px)" }}>
-                <FestivalEntry className="relative !h-14 !w-14 [&_.fz-entry-egg]:!h-[50px] [&_.fz-entry-egg]:!w-10 [@media(max-height:480px)]:!h-8 [@media(max-height:480px)]:!w-8 [@media(max-height:480px)]:[&_.fz-entry-egg]:!h-7 [@media(max-height:480px)]:[&_.fz-entry-egg]:!w-[22px]" />
-              </div>
-            )}
             {gamesOpen && !gated && <MoreGamesSheet games={otherGames} onClose={closeGames} />}
           </div>
           {panelOn && <MoreGamesPanel games={moreGames} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}

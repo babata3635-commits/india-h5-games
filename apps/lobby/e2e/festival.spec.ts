@@ -625,7 +625,7 @@ test('手机游戏页：游戏下面什么都没有，一屏放下；电脑端�
   expect(doc).toBeLessThanOrEqual(view + 1);
 });
 
-test('游戏页的金蛋：进游戏和结束时在画面右边，玩的时候在顶上窄条里；退出全屏也有', async ({
+test('游戏页的金蛋：进游戏、玩的时候、结束时都在顶上窄条里，不盖在游戏画面上；退出全屏也有', async ({
   page,
 }) => {
   await open(page, {
@@ -634,14 +634,17 @@ test('游戏页的金蛋：进游戏和结束时在画面右边，玩的时候�
   });
   await dismissHowTo(page);
   const entry = page.getByTestId('festival-entry').locator('visible=true');
-  // 游戏主页：大金蛋在画面上（游戏加载好才出现）
+  // 游戏主页：窄条里是"金蛋 + 活动名"的金色胶囊
   await expect(entry).toHaveCount(1, { timeout: 60_000 });
+  await expect(entry).toContainText('Golden Egg');
   await expect(entry.getByTestId('festival-dot')).toHaveText('2');
   const frame = (await page.getByTestId('game-frame').boundingBox())!;
-  const menu = (await entry.boundingBox())!;
-  expect(menu.y).toBeGreaterThan(frame.y);
-  expect(menu.x + menu.width).toBeLessThanOrEqual(frame.x + frame.width);
-  // 开始一局：收进顶上的窄条，不盖在游戏上
+  const above = async () => {
+    const b = await entry.boundingBox();
+    return b ? b.y + b.height : 9999;
+  };
+  expect(await above()).toBeLessThanOrEqual(frame.y + 1);
+  // 开始一局：还在窄条里，缩成小蛋（不带字）
   const f = page.frames().find((x) => x.url().includes('/games/'))!;
   const send = (type: string, payload: object, id?: string) =>
     f.evaluate((m) => window.parent.postMessage(m, '*'), {
@@ -651,16 +654,13 @@ test('游戏页的金蛋：进游戏和结束时在画面右边，玩的时候�
       id,
     });
   await send('play', { op: 'start', level: 1, clientPlayId: `e2e-egg-${Date.now()}` }, 'egg-1');
-  await expect
-    .poll(async () => {
-      const b = await entry.boundingBox();
-      return b ? b.y + b.height : 9999;
-    })
-    .toBeLessThanOrEqual(frame.y + 1);
+  await expect(entry).not.toContainText('Golden Egg');
+  expect(await above()).toBeLessThanOrEqual(frame.y + 1);
   await expect(entry).toHaveCount(1);
-  // 一局结束：又变回大金蛋
+  // 一局结束：又变回带字的胶囊，仍在窄条里
   await send('gameOver', { level: 1, score: 10, cleared: 0 });
-  await expect.poll(async () => (await entry.boundingBox())?.y ?? 0).toBeGreaterThan(frame.y);
+  await expect(entry).toContainText('Golden Egg');
+  expect(await above()).toBeLessThanOrEqual(frame.y + 1);
   await entry.click();
   await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('5,000');
