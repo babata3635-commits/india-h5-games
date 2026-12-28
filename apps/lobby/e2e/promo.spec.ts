@@ -149,7 +149,8 @@ test('弹窗广告：进游戏弹出，几秒后才能关，关掉后按间隔�
   await dismissHowTo(page);
   const ad = page.getByTestId('popup-ad');
   await expect(ad).toBeVisible({ timeout: 30_000 });
-  await expect(ad.locator('a[href="https://ads.example.com/go"] img')).toBeVisible();
+  // 点击先经过 sun-api 计数再跳商家链接（商家广告统计，见 lib/promo-stats.ts）
+  await expect(ad.locator('a[href*="/v1/go?p=popup&c=a&"] img')).toBeVisible();
   await expect(page.getByTestId('popup-ad-close')).toBeDisabled();
   await expect(page.getByTestId('popup-ad-close')).toBeEnabled({ timeout: 5_000 });
   await page.goBack(); // 能关了以后，手机返回键等于点关闭
@@ -251,11 +252,12 @@ test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和
   const slot = page.getByTestId(mobile ? 'ad-banner' : 'ad-side-left');
   await expect(slot).toBeVisible();
   const first = mobile ? 'b1' : 's1';
-  await expect(slot.locator(`a[href^="https://ads.example.com/"]`).first()).toBeAttached();
+  const place = mobile ? 'bar' : 'side';
+  await expect(slot.locator(`a[href*="/v1/go?p=${place}&c="]`).first()).toBeAttached();
   await expect(slot).toHaveAttribute('data-index', /[01]/);
   const before = await slot.getAttribute('data-index');
   await expect(slot).not.toHaveAttribute('data-index', before!, { timeout: 6_000 }); // 2 秒换一张
-  await expect(slot.locator(`a[href="https://ads.example.com/${first}"]`)).toHaveCount(1);
+  await expect(slot.locator(`a[href*="/v1/go?p=${place}&c=${first}&"]`)).toHaveCount(1);
   await expect(page.getByLabel('Search games').locator('visible=true')).toHaveCount(mobile ? 0 : 1);
   await expect(page.getByRole('button', { name: /Theater/ })).toBeVisible({ visible: !mobile });
   // 全屏：电脑端是文字按钮；手机端右上角是图标按钮（改版第 12 条，取代原来的 ? 玩法说明）
