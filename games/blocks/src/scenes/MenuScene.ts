@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { fadeIn, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
-import { label, makeButton, audioButtons, sunPill } from '../../../_kit/src/ui';
+import { label, makeButton, audioButtons, moreGamesPill } from '../../../_kit/src/ui';
 import { roomFromUrl } from '../../../_kit/src/party';
 import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import { SHAPE_BY_ID } from '../logic/blocks';
@@ -86,7 +86,7 @@ export class MenuScene extends Phaser.Scene {
       style: 'secondary',
       fontSize: 38,
     });
-    sunPill(this, 20, 62);
+    moreGamesPill(this, 20, 62);
     audioButtons(this, W - 62, 62, 76);
   }
 }

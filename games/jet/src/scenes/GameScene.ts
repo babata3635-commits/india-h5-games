@@ -95,6 +95,9 @@ class SpritePool {
 }
 
 /** Jugaad Jet 对局：拖动飞行、自动射击、Boss 战、Sun 道具。 */
+/** 四个时段天空最底下的颜色（长屏手机底部的雾用） */
+const HAZE = [0xf0caab, 0xa9d0e7, 0xd0745e, 0x283a7a];
+
 export class GameScene extends Phaser.Scene {
   private w!: World;
   private stageN = 1;
@@ -185,14 +188,22 @@ export class GameScene extends Phaser.Scene {
       : new World(makeStage(this.stageN));
 
     // 天空：每关换一个时段；两层云往下滚，营造往前飞的感觉
+    const SH = this.scale.height;
     const sky = this.endless ? 3 : (this.stageN - 1) % 4;
     this.add
       .image(W / 2, 0, `bg_jet_${sky}`)
       .setOrigin(0.5, 0)
-      .setDisplaySize(W, H);
+      .setDisplaySize(W, SH);
+    // 长屏手机：对局场地还是 1280 高，天空铺到底。敌机和子弹飞出场地时被一层雾盖住，不会突然消失
+    if (SH > H) {
+      const haze = HAZE[sky]!;
+      const g = this.add.graphics().setDepth(31);
+      g.fillGradientStyle(haze, haze, haze, haze, 0, 0, 0.95, 0.95).fillRect(0, H - 60, W, 90);
+      g.fillStyle(haze, 0.95).fillRect(0, H + 30, W, SH - H - 30);
+    }
     for (let i = 0; i < 2; i++) {
       const c = this.add
-        .tileSprite(0, 0, W, H, `clouds_${i}`)
+        .tileSprite(0, 0, W, SH, `clouds_${i}`)
         .setOrigin(0)
         .setTileScale(2)
         .setDepth(1 + i * 0.5);
@@ -299,7 +310,7 @@ export class GameScene extends Phaser.Scene {
     const icon = this.add.image(0, -4, A, 'anaar').setScale(1.2);
     this.bombCount = label(this, 34, 34, '', { size: 30, color: '#FFC93C' });
     this.bombBtn = this.add
-      .container(78, H - 92, [g, icon, this.bombCount])
+      .container(78, this.scale.height - 92, [g, icon, this.bombCount])
       .setSize(116, 116)
       .setDepth(600);
     this.bombBtn.setInteractive({ useHandCursor: true });
@@ -309,7 +320,7 @@ export class GameScene extends Phaser.Scene {
       this.crateChip = itemChip(
         this,
         W - 78,
-        H - 100,
+        this.scale.height - 100,
         'extra_moves',
         undefined,
         () => void this.buyCrate(),
@@ -341,7 +352,9 @@ export class GameScene extends Phaser.Scene {
       .rectangle(-190, 0, BOSS_BAR_W, 14, mini ? 0xff9f1c : 0xff4e6a)
       .setOrigin(0, 0.5);
     const name = label(this, 0, -30, BOSSES[arche].name, { size: 26, color: '#FFFFFF' });
-    this.bossBar = this.add.container(W / 2, H - 52, [bg, this.bossFill, name]).setDepth(600);
+    this.bossBar = this.add
+      .container(W / 2, this.scale.height - 52, [bg, this.bossFill, name])
+      .setDepth(600);
     this.bossBar.setScale(0);
     this.tweens.add({ targets: this.bossBar, scale: 1, duration: 320, ease: 'Back.Out' });
   }
@@ -504,7 +517,7 @@ export class GameScene extends Phaser.Scene {
       im.setFrame(b.on ? 'beam' : 'warn');
       im.setOrigin(0.5, 0)
         .setPosition(b.x, b.y)
-        .setDisplaySize(b.w * (b.on ? 1.15 : 1), H - b.y);
+        .setDisplaySize(b.w * (b.on ? 1.15 : 1), this.scale.height - b.y);
       im.setAlpha(b.on ? 0.85 + Math.sin(now / 30) * 0.15 : 0.5 + Math.sin(now / 70) * 0.35);
     }
     this.beams.end();

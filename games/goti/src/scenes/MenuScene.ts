@@ -4,7 +4,7 @@ import { fadeIn, goto, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { loadJSON } from '../../../_kit/src/storage';
 import { addBackground } from '../../../_kit/src/tdui';
-import { audioButtons, label, makeButton, makePanel, sunPill } from '../../../_kit/src/ui';
+import { audioButtons, label, makeButton, makePanel, moreGamesPill } from '../../../_kit/src/ui';
 import { roomFromUrl } from '../../../_kit/src/party';
 import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import { rankProgress, newSave, type GotiSave } from '../logic/career';
@@ -206,7 +206,7 @@ export class MenuScene extends Phaser.Scene {
       fontSize: 36,
     });
 
-    sunPill(this, 20, 62);
+    moreGamesPill(this, 20, 62);
     audioButtons(this, W - 56, 62, 72);
   }
 }

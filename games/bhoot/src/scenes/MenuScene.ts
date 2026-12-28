@@ -13,7 +13,7 @@ import {
   makePanel,
   soundButton,
   starRow,
-  sunPill,
+  moreGamesPill,
   toast,
 } from '../../../_kit/src/ui';
 import { canBuy, LINES } from '../logic/karkhana';
@@ -75,7 +75,7 @@ export class MenuScene extends Phaser.Scene {
     vignette(this, { depth: 5 });
 
     // 顶栏
-    sunPill(this, 20, 56);
+    moreGamesPill(this, 20, 56);
     const coins = coinPill(this, 268, 56, ['fx-coin', '__BASE'], save.gold);
     coins.icon.setScale(0.72);
     soundButton(this, W - 58, 56, 76).setDepth(20);

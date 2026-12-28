@@ -13,7 +13,7 @@ import {
   makeButton,
   makePanel,
   popIn,
-  sunPill,
+  moreGamesPill,
 } from '../../../_kit/src/ui';
 import {
   DIFFICULTIES,
@@ -254,7 +254,7 @@ export class MenuScene extends Phaser.Scene {
       mode('quick', t('carrom.quick'), t('carrom.quickSub'), 'secondary', y + 112);
     }
 
-    sunPill(this, 20, 62);
+    moreGamesPill(this, 20, 62);
     audioButtons(this, W - 56, 62, 72);
     makeButton(this, W / 2 - 145, H - 62, t('carrom.rulesBtn'), () => showRules(this), {
       width: 250,

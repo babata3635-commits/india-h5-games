@@ -552,6 +552,11 @@ export class SunSDKClient {
     this.channel?.send(makeEnvelope('openRedeem'));
   }
 
+  /** 请大厅打开「更多游戏」列表（模拟模式下没有效果）。 */
+  openGames() {
+    this.channel?.send(makeEnvelope('openGames'));
+  }
+
   reportProgress(p: { level: number; score: number; cleared?: number }) {
     this.channel?.send(makeEnvelope('progress', p));
   }

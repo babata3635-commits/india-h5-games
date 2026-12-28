@@ -35,6 +35,7 @@ import {
   makePanel,
   popIn,
   spendButton,
+  cornerButton,
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
@@ -1048,20 +1049,15 @@ export class GameScene extends Phaser.Scene {
         206,
         last ? t('common.home') : t('common.next_level'),
         () => goto(this, last ? 'Menu' : 'Game', { level: this.levelId + 1 }),
-        { width: 330, height: 110, icon: last ? 'btn_home' : 'btn_play' },
+        { width: 440, height: 110, icon: last ? 'btn_home' : 'btn_play' },
       ),
     );
     panel.add(
-      iconButton(
-        this,
-        -230,
-        206,
-        'btn_retry',
-        () => goto(this, 'Game', { level: this.levelId }),
-        84,
+      cornerButton(this, 'right', 600, -320, 'btn_retry', () =>
+        goto(this, 'Game', { level: this.levelId }),
       ),
     );
-    panel.add(iconButton(this, 230, 206, 'btn_home', () => goto(this, 'Menu'), 84));
+    panel.add(cornerButton(this, 'left', 600, -320, 'btn_home', () => goto(this, 'Menu')));
     popIn(this, panel);
     this.time.delayedCall(260, () =>
       bigWin(this, {
@@ -1161,14 +1157,14 @@ export class GameScene extends Phaser.Scene {
       y += 124;
     }
     panel.add(
-      makeButton(this, -50, y, t('common.retry'), () => leave('Game'), {
-        width: 360,
+      makeButton(this, 0, y, t('common.retry'), () => leave('Game'), {
+        width: 480,
         height: 92,
         style: canSpend ? 'plain' : 'primary',
         icon: 'btn_retry',
       }),
     );
-    panel.add(iconButton(this, 200, y - 2, 'btn_home', () => leave('Menu'), 84));
+    panel.add(cornerButton(this, 'left', 600, -ph / 2, 'btn_home', () => leave('Menu')));
     popIn(this, panel);
   }
 }

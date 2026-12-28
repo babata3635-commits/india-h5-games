@@ -11,14 +11,14 @@ const SuperOverPredictor = dynamic(() => import("@/components/games/SuperOverPre
 // 直接打包、服务端也渲染：iframe 标签和抢跑脚本要在页面 HTML 里（见 lib/game-frame.ts），不能等这块代码另外下载
 import SunGameFrame from "@/components/SunGameFrame";
 
-type Props = { component?: string; iframeUrl?: string; devUrl?: string; sdkGameId?: string; title: string; onLoad?: () => void; onProgress?: (p: ProgressPayload) => void; onGameOver?: (p: ProgressPayload) => void; onStep?: (step: PlayStep) => void; onOutOfSun?: (prompt: SpendPrompt | null) => Promise<boolean> | null; onBeforeSpend?: (prompt: SpendPrompt) => Promise<boolean> | null; paused?: boolean };
+type Props = { component?: string; iframeUrl?: string; devUrl?: string; sdkGameId?: string; title: string; onLoad?: () => void; onProgress?: (p: ProgressPayload) => void; onGameOver?: (p: ProgressPayload) => void; onStep?: (step: PlayStep) => void; onOutOfSun?: (prompt: SpendPrompt | null) => Promise<boolean> | null; onBeforeSpend?: (prompt: SpendPrompt) => Promise<boolean> | null; onOpenGames?: () => void; onPlayStart?: () => void; paused?: boolean };
 
-export default function GameRenderer({ component, iframeUrl, devUrl, sdkGameId, title, onLoad, onProgress, onGameOver, onStep, onOutOfSun, onBeforeSpend, paused }: Props) {
+export default function GameRenderer({ component, iframeUrl, devUrl, sdkGameId, title, onLoad, onProgress, onGameOver, onStep, onOutOfSun, onBeforeSpend, onOpenGames, onPlayStart, paused }: Props) {
   if (component === "super-six-cricket") return <SuperSixCricket />;
   if (component === "super-over-predictor") return <SuperOverPredictor />;
   if (component === "2048") return <Game2048 />;
   // 自研游戏：通过阳光 SDK 和大厅通信
-  if (sdkGameId && iframeUrl) return <SunGameFrame gameId={sdkGameId} iframeUrl={iframeUrl} devUrl={devUrl} title={title} onLoad={onLoad} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} paused={paused} />;
+  if (sdkGameId && iframeUrl) return <SunGameFrame gameId={sdkGameId} iframeUrl={iframeUrl} devUrl={devUrl} title={title} onLoad={onLoad} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} onOpenGames={onOpenGames} onPlayStart={onPlayStart} paused={paused} />;
   return <ExternalFrame title={title} src={iframeUrl} onLoad={onLoad} />;
 }
 

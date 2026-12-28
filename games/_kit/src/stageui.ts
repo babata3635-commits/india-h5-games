@@ -9,16 +9,17 @@ import { loadJSON, saveJSON } from './storage';
 import { fmtBig } from './td';
 import { addBackground } from './tdui';
 import {
+  cornerButton,
   dim,
   iconButton,
   label,
   makeButton,
   makePanel,
+  moreGamesPill,
   popIn,
   soundButton,
   spendButton,
   starRow,
-  sunPill,
   toast,
 } from './ui';
 
@@ -69,6 +70,8 @@ export interface StageGameDef {
   showcase: (scene: Phaser.Scene, y: number) => void;
   /** 主页底色上再盖一层的颜色。 */
   tint?: number;
+  /** 一句话介绍放哪里：默认在标题下面；展示区很高、会压到字的游戏放屏幕最下面 */
+  tagline?: 'top' | 'bottom';
   /** 能开好友比分房间（主页多一个 Friends Battle 按钮；场景表里要有 PartyScene、RaceScene） */
   party?: boolean;
   /** 用图集里的标志图代替两行文字标题（新一批精品游戏用；width 是显示宽度） */
@@ -130,7 +133,7 @@ export function makeStageMenu(def: StageGameDef) {
           repeat: -1,
           ease: 'Sine.InOut',
         });
-      label(this, W / 2, 350, t(`games.${def.gameId}.short`), {
+      label(this, W / 2, def.tagline === 'bottom' ? H - 48 : 350, t(`games.${def.gameId}.short`), {
         size: 30,
         color: '#FFF4DC',
         maxWidth: W - 90,
@@ -202,7 +205,7 @@ export function makeStageMenu(def: StageGameDef) {
           size: 26,
           color: '#FFC93C',
         });
-      sunPill(this, 20, 62);
+      moreGamesPill(this, 20, 62);
       soundButton(this, W - 62, 62, 76);
     }
 
@@ -344,7 +347,11 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
 
   dim(scene, 0.55).setDepth(800);
   const panel = scene.add.container(W / 2, H / 2).setDepth(801);
-  panel.add(makePanel(scene, 600, 600));
+  const canBuySkip = !o.won && !o.endless && sdkReady();
+  const ph = canBuySkip ? 700 : 600;
+  const top = -300; // 面板上沿；有跳关按钮时面板往下加长
+  panel.setY(H / 2 - (ph - 600) / 2);
+  panel.add(makePanel(scene, 600, ph).setY(top + ph / 2));
   const title = o.endless ? t('td.endlessOver') : o.won ? t('td.stageClear') : t('td.failed');
   panel.add(label(scene, 0, -230, title, { size: 54, color: INK, stroke: false, maxWidth: 520 }));
   panel.add(
@@ -376,13 +383,13 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
     panel.add(
       makeButton(
         scene,
-        -60,
-        140,
+        0,
+        150,
         t('common.next_level'),
         () => goto(scene, 'Game', { stage: next }),
         {
-          width: 380,
-          height: 104,
+          width: 440,
+          height: 108,
           icon: 'btn_play',
         },
       ),
@@ -391,21 +398,21 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
     panel.add(
       makeButton(
         scene,
-        -60,
-        140,
+        0,
+        150,
         t('common.retry'),
         () => goto(scene, 'Game', o.endless ? { endless: true } : { stage: o.stage }),
-        { width: 380, height: 104, icon: 'btn_retry' },
+        { width: 440, height: 108, icon: 'btn_retry' },
       ),
     );
   }
-  panel.add(iconButton(scene, 210, 140, 'btn_home', () => goto(scene, 'Menu'), 84));
-  if (!o.won && !o.endless && sdkReady()) {
+  panel.add(cornerButton(scene, 'left', 600, top, 'btn_home', () => goto(scene, 'Menu')));
+  if (canBuySkip) {
     panel.add(
       spendButton(
         scene,
         0,
-        250,
+        290,
         'skip_level',
         o.stage,
         () => {
@@ -423,7 +430,7 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
             } else if (r === 'error') toast(scene, spendError());
           });
         },
-        { width: 420, height: 84, fontSize: 28 },
+        { width: 440, height: 92, fontSize: 30, style: 'secondary' },
       ),
     );
   }

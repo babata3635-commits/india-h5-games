@@ -9,6 +9,7 @@ export const DEF: StageGameDef = {
   title: ['Jugaad', 'Jet'],
   party: true,
   endlessFrom: ENDLESS_FROM,
+  tagline: 'bottom',
   tint: 0x0e2a5a,
   showcase(scene: Phaser.Scene, y: number) {
     // 主角从下面飞上来开火，几个雾霾机器人在上面晃，被打中冒烟

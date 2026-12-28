@@ -132,6 +132,7 @@ export type GameToHostType =
   | 'round'
   | 'reveal'
   | 'openRedeem'
+  | 'openGames'
   | 'party'
   | 'share'
   | 'play';

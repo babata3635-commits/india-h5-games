@@ -34,6 +34,18 @@ describe('SunSDK <-> SunHost', () => {
     expect(sdk.getPrice('revive')).toBe(5_000);
   });
 
+  it('openGames asks the lobby to show the game list; hosts without it ignore the message', async () => {
+    const openGames = vi.fn();
+    const { sdk } = setup({ ui: { openGames } });
+    await sdk.init({ gameId: 'demo' });
+    sdk.openGames();
+    await vi.waitFor(() => expect(openGames).toHaveBeenCalledTimes(1));
+
+    const old = setup();
+    await old.sdk.init({ gameId: 'demo' });
+    expect(() => old.sdk.openGames()).not.toThrow();
+  });
+
   it('init fails on gameId mismatch', async () => {
     const { sdk } = setup();
     await expect(sdk.init({ gameId: 'other' })).rejects.toThrow(/game_id_mismatch/);

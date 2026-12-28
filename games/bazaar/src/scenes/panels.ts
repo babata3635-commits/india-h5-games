@@ -12,7 +12,7 @@ import { STAGE_MAX, loadProgress, recordStage, storeProgress } from '../../../_k
 import { fmtBig } from '../../../_kit/src/td';
 import {
   dim,
-  iconButton,
+  cornerButton,
   label,
   makeButton,
   makePanel,
@@ -308,7 +308,8 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
   const total = save.stars.reduce((s: number, v) => s + (v ?? 0), 0);
 
   shade(scene, 0.55);
-  const ph = 640;
+  const canBuySkip = !o.won && !o.endless && sdkReady();
+  const ph = canBuySkip ? 700 : 640;
   const title = o.endless ? t('bazaar.rushOver') : o.won ? t('td.stageClear') : t('td.failed');
   const c = card(scene, 600, ph, title, 30);
   // 胜利时这一行会被 bigWin 的光芒盖住，只在没赢时显示
@@ -392,27 +393,20 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
   }
 
   const next = Math.min(STAGE_MAX, o.stage + 1);
-  const by = ph / 2 - 160;
+  const by = ph / 2 - (canBuySkip ? 200 : 150);
   if (o.won && !o.endless && o.stage < STAGE_MAX) {
     c.add(
-      makeButton(
-        scene,
-        -60,
-        by,
-        t('common.next_level'),
-        () => goto(scene, 'Game', { stage: next }),
-        {
-          width: 380,
-          height: 104,
-          icon: 'btn_play',
-        },
-      ),
+      makeButton(scene, 0, by, t('common.next_level'), () => goto(scene, 'Game', { stage: next }), {
+        width: 440,
+        height: 104,
+        icon: 'btn_play',
+      }),
     );
   } else {
     c.add(
       makeButton(
         scene,
-        -60,
+        0,
         by,
         t('common.retry'),
         () =>
@@ -421,12 +415,12 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
             'Game',
             o.endless ? { endless: true, fresh: true } : { stage: o.stage, fresh: true },
           ),
-        { width: 380, height: 104, icon: 'btn_retry' },
+        { width: 440, height: 104, icon: 'btn_retry' },
       ),
     );
   }
-  c.add(iconButton(scene, 210, by, 'btn_home', () => goto(scene, 'Menu'), 84));
-  if (!o.won && !o.endless && sdkReady()) {
+  c.add(cornerButton(scene, 'left', 600, -ph / 2, 'btn_home', () => goto(scene, 'Menu')));
+  if (canBuySkip) {
     c.add(
       spendButton(
         scene,
@@ -449,7 +443,7 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
             } else if (r === 'error') toast(scene, spendError());
           });
         },
-        { width: 420, height: 84, fontSize: 28 },
+        { width: 440, height: 92, fontSize: 30, style: 'secondary' },
       ),
     );
   }
