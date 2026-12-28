@@ -255,7 +255,7 @@ def boss_base(s, x=160, y=304, rx=110):
 
 def sardar(frame):
     """猴子头领 Bandar Sardar：大块头猴子，红头巾插孔雀毛、金耳环、肩披黄布，手拿一根香蕉当权杖。出招：举香蕉吹口哨叫小弟。"""
-    s = Svg(320, 320)
+    s = Svg(320, 360, 0, -40)
     fur, face, cloth = '#8A4E26', '#F2C79A', '#1FA398'
     cast = frame == 1
     boss_base(s)
@@ -309,7 +309,7 @@ def sardar(frame):
 
 def rani(frame):
     """乌鸦女王 Kauwa Rani：高个子乌鸦，金冠镶红宝石、紫色披肩、珍珠项链，翅膀叉腰；出招：双翅大张，羽毛四散。"""
-    s = Svg(320, 320)
+    s = Svg(320, 360, 0, -40)
     blk, grey, purple = '#232A48', '#6E7AA0', '#7B4FC9'
     cast = frame == 1
     boss_base(s, rx=96)
@@ -351,7 +351,7 @@ def rani(frame):
 
 def jadugar(frame):
     """街头魔术师 Jadugar Jhumru：瘦高，紫金高头巾，卷翘大胡子，缀星星的披风，拿一根带星的魔杖；出招：魔杖高举，四周冒星光。"""
-    s = Svg(320, 320)
+    s = Svg(320, 360, 0, -40)
     skin, cape, gold = '#D9905A', '#5A2E9C', '#F2B92E'
     cast = frame == 1
     boss_base(s, rx=88)
@@ -395,7 +395,7 @@ def jadugar(frame):
 
 def seth(frame):
     """贪心财主 Moti Seth：圆滚滚的大肚子，白长衫外罩金背心，橙色头巾，八字胡，一手账本一手钱袋；出招：拍下一张“SOLD”价签。"""
-    s = Svg(320, 320)
+    s = Svg(320, 360, 0, -40)
     skin, kurta, vest = '#E0A070', '#FFF6E2', '#E8A23A'
     cast = frame == 1
     boss_base(s, rx=120)
@@ -493,7 +493,7 @@ def thug(frame):
 # ── 第二章（夜晚庙会）的 Boss
 def chakri(frame):
     """鞭炮大叔 Chakri Chacha：头发被炸得根根竖起还冒烟，护目镜推在额头，围裙上插满鞭炮，手里点着一只花筒；出招：把花筒扔出去。"""
-    s = Svg(320, 320)
+    s = Svg(320, 360, 0, -40)
     skin, apron = '#D99A6A', '#E0222E'
     cast = frame == 1
     boss_base(s, rx=96)
@@ -544,7 +544,7 @@ def chakri(frame):
 def kathputli(frame):
     """木偶王 Kathputli Maharaja：拉贾斯坦木偶，大白脸、粗黑眉、大眼、尖胡子，红金长袍和头巾；
     头顶一根木十字架，丝线连着两手；出招：双手被线提起来，线发光。"""
-    s = Svg(320, 320)
+    s = Svg(320, 360, 0, -40)
     face, robe, gold = '#FFF0DA', '#C8102E', '#F2B92E'
     cast = frame == 1
     boss_base(s, rx=84)
@@ -589,7 +589,7 @@ def kathputli(frame):
 
 def ullu(frame):
     """猫头鹰巫师 Ullu Baba：圆滚滚的大猫头鹰，金黄大眼睛，戴星星尖帽，紫色长袍，手里一颗月亮珠；出招：张开翅膀，月亮珠放出黑雾。"""
-    s = Svg(320, 320)
+    s = Svg(320, 360, 0, -40)
     feather, belly, robe = '#8A6A4A', '#E8D2A8', '#3A2E7A'
     cast = frame == 1
     boss_base(s, rx=100)
@@ -632,7 +632,7 @@ def ullu(frame):
 
 def mushak(frame):
     """鼠王 Mushak Maharaj：胖胖的灰老鼠站着，戴歪金冠，披红斗篷镶白毛边，长尾巴卷着一根奶酪权杖；出招：吹口哨，尾巴甩出一串小老鼠脚印。"""
-    s = Svg(320, 320)
+    s = Svg(320, 360, 0, -40)
     fur, pink = '#8A90A8', '#FF9FB0'
     cast = frame == 1
     boss_base(s, rx=100)
