@@ -151,6 +151,8 @@ export class PauseScene extends Phaser.Scene {
 export function bindPause(scene: Phaser.Scene, data: Omit<PauseData, 'from'>, autoOverlay = true) {
   const key = scene.scene.key;
   let hostPaused = false;
+  // 恢复已经排队、下一帧才生效。大厅从一个弹窗换到另一个（选了看视频）时，恢复和暂停会在同一帧里到
+  let resuming = false;
   const open = () => {
     if (!scene.scene.isActive(key)) return;
     scene.scene.pause();
@@ -158,22 +160,28 @@ export function bindPause(scene: Phaser.Scene, data: Omit<PauseData, 'from'>, au
   };
   const offs = [
     SunSDK.onPause(() => {
-      if (!scene.scene.isActive(key)) return;
+      if (!scene.scene.isActive(key) && !resuming) return;
+      resuming = false;
       hostPaused = true;
       scene.scene.pause();
     }),
     SunSDK.onResume(() => {
       if (!hostPaused) return;
       hostPaused = false;
-      if (!scene.scene.isActive('Pause')) scene.scene.resume(key);
+      if (scene.scene.isActive('Pause')) return;
+      resuming = !scene.scene.isActive(key);
+      scene.scene.resume(key);
     }),
   ];
   const onVis = () => {
     if (document.hidden && autoOverlay) open();
   };
   document.addEventListener('visibilitychange', onVis);
+  const resumed = () => (resuming = false);
+  scene.events.on(Phaser.Scenes.Events.RESUME, resumed);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
     offs.forEach((off) => off());
+    scene.events.off(Phaser.Scenes.Events.RESUME, resumed);
     document.removeEventListener('visibilitychange', onVis);
   });
   return open;

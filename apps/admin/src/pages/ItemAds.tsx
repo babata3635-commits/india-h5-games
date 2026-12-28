@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { api, fmt } from '../api';
 import { Status, useLoad, type PageProps } from './common';
 
-// 看广告换道具：游戏每局先送几个道具，用完后看一条任务大厅的视频拿一个；阳光只用来跳关。
+// 看广告换道具：游戏每局先送几个道具，用完后每种可以花阳光买 sunPerRun 次，再要就看一条任务大厅的视频拿一个；跳关只能看视频。
 // 存在 sun-api 的 app_settings 表（key = itemAds），保存后新开的游戏页生效。约定见 docs/contracts/item-ads.md。
 
 interface ItemAds {
   enabled: boolean;
   games: string[];
+  sunPerRun: number;
   perRun: number;
   perDay: number;
   maxSec: number;
@@ -77,7 +78,11 @@ export function ItemAdSettings({ conn }: PageProps) {
   const ready = (id: string) => !!s?.games.includes(id);
   const toggle = (id: string, on: boolean) =>
     s && setS({ ...s, games: on ? [...s.games, id] : s.games.filter((g) => g !== id) });
-  const num = (k: 'perRun' | 'perDay' | 'maxSec' | 'fallbackFree', label: string, hint: string) =>
+  const num = (
+    k: 'sunPerRun' | 'perRun' | 'perDay' | 'maxSec' | 'fallbackFree',
+    label: string,
+    hint: string,
+  ) =>
     s && (
       <label>
         {label}
@@ -125,7 +130,8 @@ export function ItemAdSettings({ conn }: PageProps) {
           <section className="card">
             <h2>看广告换道具</h2>
             <p className="muted small">
-              开了的游戏：每局先送几个道具，送的用完后要看一条视频才能再拿一个；阳光只用来跳关（开局费不变）。
+              开了的游戏：每局先送几个道具，送的用完后每种道具可以花阳光买一次（次数下面可改），再要就得看一条视频。
+              跳关只能看视频，而且前一关至少要有一颗星（开局费不变）。
               视频用「任务大厅」里启用的那些
               {videos > 0
                 ? `，现在启用 ${videos} 条。`
@@ -161,15 +167,16 @@ export function ItemAdSettings({ conn }: PageProps) {
               <input
                 value={others}
                 onChange={(e) => setOthers(e.target.value)}
-                placeholder="还没改好的游戏先不要填"
+                placeholder="例如 match3, kancha"
               />
               <span className="muted small">
-                没改过的游戏开了以后没有赠送道具，一上来就要看视频，难度也没配套调过。
+                这些游戏没有每局赠送的道具，第一次就要花阳光或看视频，难度也没配套调过。
               </span>
             </label>
             <h3>次数和时长</h3>
             <div className="tiles">
-              {num('perRun', '每局最多看几次', '1–20，复活也算在里面')}
+              {num('sunPerRun', '每局每种道具能花阳光买几次', '0–20；0 = 只能看视频，跳关不受影响')}
+              {num('perRun', '每局最多看几次', '1–20，复活也算，跳关不算')}
               {num('perDay', '每人每天最多看几次', '1–1000，按印度时间 0 点重置')}
               {num('maxSec', '每条最多看多少秒', '5–120；视频比这短就看完整条')}
               {num('fallbackFree', '视频放不出来时每局白送几个', '0–5；0 = 放不出来就拿不到道具')}

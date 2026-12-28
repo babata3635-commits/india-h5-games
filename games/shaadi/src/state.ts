@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { Sfx } from '../../_kit/src/audio';
 import { t } from '../../_kit/src/i18n';
-import { SunSDK, sdkReady, spend } from '../../_kit/src/sdk';
+import { SunSDK, sdkReady, spend, spendError } from '../../_kit/src/sdk';
 import { loadJSON, saveJSON } from '../../_kit/src/storage';
 import { toast } from '../../_kit/src/ui';
 import { SAVE_KEY, ShaadiGame, type GameEvent, type GameResult, type SunItem } from './logic/game';
@@ -122,7 +122,7 @@ export async function buySun(
   try {
     const r = await spend(item);
     if (r !== 'ok') {
-      if (r === 'error') toast(scene, t('spend.error'));
+      if (r === 'error') toast(scene, spendError());
       return null;
     }
     const s = store();

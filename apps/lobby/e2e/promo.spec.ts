@@ -190,23 +190,28 @@ test('第三方广告代码放在沙箱 iframe 里', async ({ page }) => {
   );
 });
 
-test('挂屏广告：没配图时放自家游戏；手机端进游戏不用滑动、有返回主页键', async ({ page }, info) => {
+test('挂屏广告：退出全屏后电脑端左侧放自家游戏；顶部小横幅先不放；手机端不用滑动、有返回主页键', async ({
+  page,
+}, info) => {
   await mockPromo(page, { enabled: false }); // 不带 banner = 默认（开着、没配图）
   await page.goto('/game/sun-runner');
   await dismissHowTo(page);
-  await page.evaluate(() => window.scrollTo(0, 0));
   const mobile = info.project.name === 'mobile';
-  const slot = page.getByTestId(mobile ? 'ad-banner' : 'ad-side-left');
-  await expect(slot).toBeVisible();
-  await expect(slot.locator('a[data-game]').first()).toHaveAttribute('href', /^\/game\//);
-  await expect(slot.locator('a[data-game="sun-runner"]')).toHaveCount(0); // 不推当前这款
+  const slot = page.getByTestId('ad-side-left');
+  await expect(slot).toHaveCount(0); // 默认全屏：没有广告
+  await page.getByTestId('exit-fullscreen').click();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.getByTestId('stage-home')).toBeVisible();
+  await expect(page.getByTestId('ad-banner')).toHaveCount(0);
   if (mobile) {
     // 游戏框整个在第一屏里
     const box = (await page.getByTestId('game-frame').boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
-    await expect(page.getByTestId('ad-side-left')).toBeHidden();
+    await expect(slot).toBeHidden();
   } else {
+    await expect(slot).toBeVisible();
+    await expect(slot.locator('a[data-game]').first()).toHaveAttribute('href', /^\/game\//);
+    await expect(slot.locator('a[data-game="sun-runner"]')).toHaveCount(0); // 不推当前这款
     // 右边是 6 个其他游戏卡片
     const more = page.getByTestId('more-games-panel');
     await expect(more).toBeVisible();
@@ -218,7 +223,6 @@ test('挂屏广告：没配图时放自家游戏；手机端进游戏不用滑�
     await expect(slot).toBeHidden();
     await page.evaluate(() => document.exitFullscreen());
     await expect(more).toBeVisible();
-    await expect(page.getByTestId('ad-banner')).toBeHidden(); // 竖屏游戏电脑端用两侧，不用横幅
   }
 });
 
@@ -249,15 +253,18 @@ test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和
   await page.goto('/game/sun-runner');
   await dismissHowTo(page);
   const mobile = info.project.name === 'mobile';
-  const slot = page.getByTestId(mobile ? 'ad-banner' : 'ad-side-left');
-  await expect(slot).toBeVisible();
-  const first = mobile ? 'b1' : 's1';
-  const place = mobile ? 'bar' : 'side';
-  await expect(slot.locator(`a[href*="/v1/go?p=${place}&c="]`).first()).toBeAttached();
-  await expect(slot).toHaveAttribute('data-index', /[01]/);
-  const before = await slot.getAttribute('data-index');
-  await expect(slot).not.toHaveAttribute('data-index', before!, { timeout: 6_000 }); // 2 秒换一张
-  await expect(slot.locator(`a[href*="/v1/go?p=${place}&c=${first}&"]`)).toHaveCount(1);
+  await page.getByTestId('exit-fullscreen').click();
+  const slot = page.getByTestId('ad-side-left');
+  await expect(page.getByTestId('ad-banner')).toHaveCount(0); // 顶部横幅先不放，后台配了图也不放
+  if (!mobile) {
+    await expect(slot).toBeVisible();
+    // 点击先经过 sun-api 计数再跳商家链接（商家广告统计，见 lib/promo-stats.ts）
+    await expect(slot.locator('a[href*="/v1/go?p=side&c="]').first()).toBeAttached();
+    await expect(slot).toHaveAttribute('data-index', /[01]/);
+    const before = await slot.getAttribute('data-index');
+    await expect(slot).not.toHaveAttribute('data-index', before!, { timeout: 6_000 }); // 2 秒换一张
+    await expect(slot.locator('a[href*="/v1/go?p=side&c=s1&"]')).toHaveCount(1);
+  }
   await expect(page.getByLabel('Search games').locator('visible=true')).toHaveCount(mobile ? 0 : 1);
   await expect(page.getByRole('button', { name: /Theater/ })).toBeVisible({ visible: !mobile });
   // 全屏：电脑端是文字按钮；手机端右上角是图标按钮（改版第 12 条，取代原来的 ? 玩法说明）
@@ -268,14 +275,16 @@ test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和
   // 竞猜游戏页也放（用户 12-21 定：所有游戏页统一显示）
   await page.goto('/game/hilo');
   await expect(page.locator('#k24-stage')).toBeVisible();
+  await dismissHowTo(page);
+  await page.getByTestId('exit-fullscreen').click();
   await expect(page.getByTestId('stage-home')).toBeVisible();
-  await expect(page.getByTestId(mobile ? 'ad-banner' : 'ad-side-left')).toBeVisible();
+  await expect(slot).toBeVisible({ visible: !mobile });
   if (!mobile)
     await expect(page.getByTestId('more-games-panel').locator('a[data-game]')).toHaveCount(6);
 });
 
 for (const ios of [false, true]) {
-  test(`挂屏广告：点 X 关掉后游戏占满屏幕，不重载游戏、不重复记开局${ios ? '（模拟 iPhone Safari：没有元素全屏）' : ''}`, async ({
+  test(`退出全屏再进（电脑端点广告的 X、手机端点全屏按钮）：游戏占满屏幕，不重载游戏、不重复记开局${ios ? '（模拟 iPhone Safari：没有元素全屏）' : ''}`, async ({
     page,
   }, info) => {
     if (ios)
@@ -288,8 +297,8 @@ for (const ios of [false, true]) {
     await page.goto('/game/sun-runner');
     await dismissHowTo(page);
     const mobile = info.project.name === 'mobile';
-    const slot = page.getByTestId(mobile ? 'ad-banner' : 'ad-side-left');
-    await expect(slot).toBeVisible();
+    const slot = page.getByTestId('ad-side-left');
+    await expect(page.locator('#k24-stage')).toHaveCSS('position', 'fixed'); // 进来就是全屏
     const frame = page.frameLocator('[data-testid=game-frame]');
     await expect(frame.locator('canvas').first()).toBeAttached({ timeout: 30_000 });
     await expect
@@ -301,7 +310,9 @@ for (const ios of [false, true]) {
       (f.contentWindow as unknown as { __mark: number }).__mark = 42;
     });
 
-    await page.getByTestId(`${mobile ? 'ad-banner' : 'ad-side-left'}-close`).click();
+    await page.getByTestId('exit-fullscreen').click();
+    if (!mobile) await expect(slot).toBeVisible();
+    await page.getByTestId(mobile ? 'stage-fullscreen' : 'ad-side-left-close').click();
     await expect(slot).toHaveCount(0);
     const stage = page.locator('#k24-stage');
     if (ios) {
@@ -330,7 +341,7 @@ for (const ios of [false, true]) {
     }
     await expect(stage).not.toHaveCSS('position', 'fixed');
     await expect(page.getByTestId('ad-banner')).toHaveCount(0);
-    await expect(page.getByTestId('ad-side-left')).toHaveCount(0);
+    await expect(page.getByTestId('ad-side-left').locator('visible=true')).toHaveCount(0);
     expect(
       await iframe.evaluate(
         (f: HTMLIFrameElement) => (f.contentWindow as unknown as { __mark?: number }).__mark,

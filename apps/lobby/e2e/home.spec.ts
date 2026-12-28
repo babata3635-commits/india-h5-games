@@ -110,41 +110,69 @@ test('竞猜游戏第一次进：18+ 确认并在玩法说明里，点一次就�
   await expect(page.getByTestId('howto-gate')).toHaveCount(0);
 });
 
-test('手机游戏页顶部广告条：关闭键够大，不压在 Play 上', async ({ page }, info) => {
-  test.skip(info.project.name !== 'mobile', '横条只在手机端');
-  await page.goto('/game/bazaar');
-  await dismissHowTo(page);
-  const close = (await page.getByTestId('ad-banner-close').boundingBox())!;
-  expect(close.width).toBeGreaterThanOrEqual(32);
-  const play = (await page
-    .locator('[data-testid=ad-banner] a[aria-hidden=false] span', { hasText: '▶' })
-    .last()
-    .boundingBox())!;
-  expect(play.x + play.width).toBeLessThanOrEqual(close.x);
-});
-
-test('mobile game page: top-right button goes full screen and covers the ad bar', async ({
+test('game page opens full screen on every device; leaving and coming back works', async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== 'mobile', '只有手机端有这个按钮');
   await page.goto('/game/bazaar');
   await dismissHowTo(page);
+  const exit = page.getByTestId('exit-fullscreen');
+  const filled = async () => {
+    // 顶上一条窄的退出条，下面全是游戏，退出按钮不盖在游戏上
+    const box = (await page.getByTestId('game-frame').boundingBox())!;
+    const view = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
+    expect(Math.abs(box.width - view.w)).toBeLessThan(2);
+    expect(Math.abs(box.y + box.height - view.h)).toBeLessThan(2);
+    const e = (await exit.boundingBox())!;
+    expect(e.y + e.height).toBeLessThanOrEqual(box.y + 1);
+    expect(box.y).toBeLessThan(40);
+  };
+  await expect(exit).toBeVisible();
+  await expect(page.getByTestId('fullscreen-tip')).toHaveCount(0);
+  await filled();
+  await exit.click();
+  await expect(exit).toHaveCount(0);
+  await expect(page.getByTestId('ad-banner')).toHaveCount(0); // 顶部小广告先不放
+  if (info.project.name !== 'mobile') return;
   await expect(page.getByTestId('fullscreen-tip')).toBeVisible();
   await page.getByTestId('stage-fullscreen').click();
   await expect(page.getByTestId('fullscreen-tip')).toHaveCount(0);
-  await expect(page.getByTestId('ad-banner')).toHaveCount(0);
-  // 全屏时顶栏换成一条窄的退出条，下面全是游戏，退出按钮不盖在游戏上
-  await expect(page.getByTestId('stage-fullscreen')).toBeHidden();
+  await expect(exit).toBeVisible();
+  await filled();
+  // 换一款游戏又是默认全屏
+  await exit.click();
+  await page.goto('/game/jet');
+  await expect(exit).toBeVisible();
+});
+
+test('"More games" in the game menu: opens the list, close goes back, a cover opens that game', async ({
+  page,
+}) => {
+  await page.goto('/game/jet');
+  const sheet = page.getByTestId('more-games-sheet');
+  const f = await (await page.getByTestId('game-frame').elementHandle())!.contentFrame();
+  await f!.waitForFunction(
+    () =>
+      (
+        window as unknown as { __game?: { scene: { isActive(k: string): boolean } } }
+      ).__game?.scene.isActive('Menu'),
+    undefined,
+    { timeout: 60_000 },
+  );
+  // 真的点左上角那颗按钮：中心在 720 宽设计稿的 (130, 58) 附近
   const box = (await page.getByTestId('game-frame').boundingBox())!;
-  const view = await page.evaluate(() => ({ w: innerWidth, h: innerHeight }));
-  expect(Math.abs(box.width - view.w)).toBeLessThan(2);
-  expect(Math.abs(box.y + box.height - view.h)).toBeLessThan(2);
-  const exit = (await page.getByTestId('exit-fullscreen').boundingBox())!;
-  expect(exit.y + exit.height).toBeLessThanOrEqual(box.y + 1);
-  expect(box.y).toBeLessThan(40);
-  // 退出全屏后广告横幅回来
-  await page.getByTestId('exit-fullscreen').click();
-  await expect(page.getByTestId('ad-banner')).toBeVisible();
+  const w = Math.min(box.width, (box.height * 9) / 16);
+  const k = w / 720;
+  await page.waitForTimeout(600);
+  await page.mouse.click(box.x + (box.width - w) / 2 + 130 * k, box.y + 58 * k);
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('a[data-game="jet"]')).toHaveCount(0);
+  expect(await sheet.locator('a[data-game]').count()).toBeGreaterThan(8);
+  await page.getByTestId('more-games-close').click();
+  await expect(sheet).toHaveCount(0);
+  await page.mouse.click(box.x + (box.width - w) / 2 + 130 * k, box.y + 58 * k);
+  await sheet.locator('a[data-game="bazaar"]').click();
+  await expect(page).toHaveURL(/\/game\/bazaar$/);
+  await expect(sheet).toHaveCount(0);
 });
 
 test('mobile home: install cloud tucks on scroll, opens steps, stays closed after dismissal', async ({

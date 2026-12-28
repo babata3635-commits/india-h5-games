@@ -42,6 +42,11 @@ export interface SpendPrompt {
   level?: number;
   price: number;
   balance: number;
+  /**
+   * 这个道具也能看视频拿（看广告换道具）：弹窗左边放「看视频」。没有这一项 = 只能花 Sun。
+   * sunUsed：这一局的 Sun 购买次数用完了，只能看视频；adUsed：这一局的视频次数用完了，只能花 Sun。
+   */
+  ad?: { sunUsed: boolean; adUsed: boolean };
 }
 
 export interface OutOfSunInfo {
@@ -55,12 +60,14 @@ export interface OutOfSunInfo {
 
 /** 大厅提供的界面：SunHost 需要弹窗时调用。 */
 export interface HostUI {
-  /** 显示统一扣费确认弹窗。返回 true 表示玩家确认。 */
-  confirmSpend(prompt: SpendPrompt): Promise<boolean>;
+  /** 显示统一扣费确认弹窗。返回 true 表示玩家确认花 Sun；'ad' 表示改看视频（prompt.ad 有值时才会有）。 */
+  confirmSpend(prompt: SpendPrompt): Promise<boolean | 'ad'>;
   /** 余额不足：打开 Key 兑换窗口。返回 true 表示玩家兑换成功（余额已增加）。 */
   promptRedeem(prompt: SpendPrompt): Promise<boolean>;
   /** 游戏要求打开兑换窗口（竞猜游戏余额不足时）。可选。 */
   openRedeem?(): void;
+  /** 玩家点了游戏主页上的「更多游戏」。可选。 */
+  openGames?(): void;
   /**
    * 开局费不够（阳光桶和钱包加起来都不够）：大厅显示「阳光不够」面板（桶多久恢复够、去任务、兑换 Key）。
    * 返回 true 表示玩家补上了（SunHost 会再试一次），false 表示放弃。不实现 = 直接告诉游戏 insufficient。
@@ -245,6 +252,9 @@ export class SunHost {
         case 'openRedeem':
           this.opts.ui.openRedeem?.();
           break;
+        case 'openGames':
+          this.opts.ui.openGames?.();
+          break;
         case 'party':
           if (msg.id) await this.onParty(msg.id);
           break;
@@ -311,8 +321,11 @@ export class SunHost {
       this.fail(id, 'error', 'busy');
       return;
     }
-    if (this.ads?.items.includes(p.item)) return this.onAdSpend(id, p);
+    const ads = this.ads?.items.includes(p.item) ? this.ads : undefined;
     const price = findPrice(this.prices, p.item, p.level);
+    // 跳关这类只能看视频的、或后台没给 Sun 购买次数的：直接放视频
+    if (ads && (ads.adOnly?.includes(p.item) || !ads.sunPerRun || price === undefined))
+      return this.onAdSpend(id, p);
     if (price === undefined) {
       this.fail(id, 'error', 'no_price');
       return;
@@ -322,6 +335,8 @@ export class SunHost {
     this.pause();
     try {
       const { wallet, ui, gameId } = this.opts;
+      let sunUsed = p.sunUsed === true;
+      const adUsed = p.adUsed === true;
       for (let round = 0; round <= MAX_TOPUP_ROUNDS; round++) {
         // 已知余额够付时直接弹确认，不再先问一次服务器（少一次往返，点了道具马上有反应）。
         // 余额以服务器扣费结果为准：万一其实不够，spend 会返回 INSUFFICIENT，下一轮重新查。
@@ -331,15 +346,29 @@ export class SunHost {
           this.balance = balance;
           this.opts.onBalance?.(balance);
         }
-        const prompt: SpendPrompt = { gameId, item: p.item, level: p.level, price, balance };
+        const prompt: SpendPrompt = {
+          gameId,
+          item: p.item,
+          level: p.level,
+          price,
+          balance,
+          ...(ads ? { ad: { sunUsed, adUsed } } : {}),
+        };
 
+        // 能看视频的道具：Sun 不够也先弹出来，让玩家选看视频；选了花 Sun 再去兑换
+        if (ads) {
+          const choice = await ui.confirmSpend(prompt);
+          if (!choice) return this.fail(id, 'cancelled');
+          if (choice === 'ad') return await this.playItemAd(id, p);
+          if (sunUsed) return this.fail(id, 'error', 'sun_limit');
+        }
         if (balance < price) {
           const redeemed = await ui.promptRedeem(prompt);
           if (!redeemed) return this.fail(id, 'insufficient');
           continue;
         }
 
-        if (!(await ui.confirmSpend(prompt))) return this.fail(id, 'cancelled');
+        if (!ads && !(await ui.confirmSpend(prompt))) return this.fail(id, 'cancelled');
 
         try {
           const r = await wallet.spend({
@@ -360,6 +389,11 @@ export class SunHost {
         } catch (e) {
           this.balance = undefined;
           if (e instanceof WalletError && e.code === 'INSUFFICIENT') continue;
+          // 服务端说这一局已经花 Sun 买过了：重新弹出来，只留看视频
+          if (ads && e instanceof WalletError && e.details?.scope === 'sun') {
+            sunUsed = true;
+            continue;
+          }
           throw e;
         }
       }
@@ -420,8 +454,18 @@ export class SunHost {
 
   /** 看广告换道具：大厅放一条视频，看完才告诉游戏成功。不动余额。 */
   private async onAdSpend(id: string, p: SpendPayload) {
-    const { ui, gameId } = this.opts;
     this.spending = true;
+    try {
+      await this.playItemAd(id, p);
+    } finally {
+      this.spending = false;
+      this.resume();
+    }
+  }
+
+  /** 放视频并回复游戏。spending 标记和恢复游戏由调用的一方收尾。 */
+  private async playItemAd(id: string, p: SpendPayload) {
+    const { ui, gameId } = this.opts;
     this.pause({ quiet: true });
     try {
       // 刚开局就点了道具：等开局费收完，服务端才能把这次广告算进这一局的次数
@@ -446,9 +490,6 @@ export class SunHost {
     } catch (e) {
       this.opts.onError?.(e);
       this.fail(id, 'error', 'ad_error');
-    } finally {
-      this.spending = false;
-      this.resume();
     }
   }
 

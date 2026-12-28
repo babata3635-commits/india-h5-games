@@ -98,10 +98,12 @@ test('lobby music starts after first tap, follows mute, stops on game page', asy
   await expect.poll(playing).toBe(false);
 });
 
-test('first-party game page lists Sun items with prices', async ({ page }) => {
+test('first-party game page lists Sun items with prices', async ({ page }, info) => {
   await page.goto('/game/sun-runner');
   const strip = page.getByTestId('sun-items');
-  await expect(strip).toBeVisible();
+  // 手机上游戏下面的内容不显示，但仍在页面里
+  if (info.project.name === 'mobile') await expect(strip).toBeHidden();
+  else await expect(strip).toBeVisible();
   await expect(strip).toContainText('Revive');
   await expect(strip).toContainText('5,000');
 });

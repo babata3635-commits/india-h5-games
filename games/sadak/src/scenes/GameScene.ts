@@ -3,7 +3,7 @@ import { Sfx, sfxReady, vibrate } from '../../../_kit/src/audio';
 import { burst, fadeIn, floatText, FONT, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
 import { loadProgress, showResult, showRevive } from '../../../_kit/src/stageui';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import { iconButton, itemChip, label, sunPill, toast } from '../../../_kit/src/ui';
@@ -197,7 +197,7 @@ export class GameScene extends Phaser.Scene {
     const seed = this.race ? this.race.seed & 0xffffff : Date.now() & 0xffffff;
     this.r = new Race(this.endless ? makeEndless(mixSeed(seed, 23)) : makeStage(this.stageN));
     this.skyZone = this.r.track.segmentAt(this.r.player.z).zone;
-    this.add.rectangle(0, 0, W, H, PAL[this.skyZone].fog).setOrigin(0).setDepth(-3);
+    this.add.rectangle(0, 0, W, this.scale.height, PAL[this.skyZone].fog).setOrigin(0).setDepth(-3);
     this.sky = this.add
       .tileSprite(0, HORIZON + 30, W, 560, `bg_${this.skyZone}`)
       .setOrigin(0, 1)
@@ -293,14 +293,14 @@ export class GameScene extends Phaser.Scene {
     this.infoText = label(this, W - 30, 124, '', { size: 26, color: '#FFFFFF' })
       .setOrigin(1, 0.5)
       .setDepth(6000);
-    this.speedText = label(this, 40, H - 70, '', {
+    this.speedText = label(this, 40, this.scale.height - 70, '', {
       size: 56,
       color: '#FFFFFF',
       strokeThickness: 10,
     })
       .setOrigin(0, 0.5)
       .setDepth(6000);
-    label(this, 40, H - 118, 'km/h', { size: 24, color: '#7FD1F2' })
+    label(this, 40, this.scale.height - 118, 'km/h', { size: 24, color: '#7FD1F2' })
       .setOrigin(0, 0.5)
       .setDepth(6000);
     this.bar = this.add.graphics().setDepth(6000);
@@ -324,7 +324,7 @@ export class GameScene extends Phaser.Scene {
       parts.push(cell);
     }
     this.nitroBtn = this.add
-      .container(W - 100, H - 120, parts)
+      .container(W - 100, this.scale.height - 120, parts)
       .setSize(150, 150)
       .setDepth(6000);
     this.nitroBtn.setInteractive({ useHandCursor: true });
@@ -516,7 +516,7 @@ export class GameScene extends Phaser.Scene {
     const views: SegView[] = [];
     let x = 0;
     let dx = -base.curve * CURVE_DX * baseK;
-    let maxy = H;
+    let maxy = this.scale.height; // 长屏手机：路面和草地一直画到屏幕底
     const project = (wx: number, wy: number, wz: number): Proj => {
       const z = Math.max(0.05, wz - camZ);
       const k = (DEPTH / z) * (W / 2);
@@ -894,7 +894,7 @@ export class GameScene extends Phaser.Scene {
     this.frozen = false;
     this.acc = 0;
     if (res === 'ok') Sfx.play('sun_spend');
-    else if (res === 'error') toast(this, t('spend.error'));
+    else if (res === 'error') toast(this, spendError());
     return res === 'ok';
   }
 

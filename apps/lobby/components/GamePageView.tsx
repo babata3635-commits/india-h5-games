@@ -24,7 +24,7 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
   const more = related(game);
   const cp = isIndexable(game) ? categoryPageFor(game.category) : undefined;
   return (
-    <main className="mx-auto max-w-6xl px-3 pb-16 sm:px-6">
+    <main className="mx-auto max-w-6xl px-3 sm:px-6 md:pb-16">
       {gameJsonLd(game, lang).map((ld, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       ))}
@@ -33,6 +33,9 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
       {/* First screen: items bar + stage — playable without scrolling.
           Everything else (back link, copy, poster, actions, FAQ) sits below. */}
       <GameStage game={game} />
+      {/* 手机上游戏下面什么都不放（用户 2026-12-28 定），一屏只有游戏；内容留在 HTML 里给搜索引擎看。
+          页脚在 GameStage 的样式里一起隐藏 */}
+      <div className="hidden md:block" data-testid="below-stage">
       {/* 游戏记录榜（有记录榜的游戏才显示；手机折叠） */}
       {game.sdkGameId && <GameRecordBoard gameId={game.sdkGameId} />}
 
@@ -61,6 +64,7 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
           </ul>
         </section>
       )}
+      </div>
     </main>
   );
 }

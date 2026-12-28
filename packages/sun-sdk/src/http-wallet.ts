@@ -178,11 +178,20 @@ export class HttpWallet implements WalletBackend {
 
   /** 看广告换道具（docs/contracts/item-ads.md）：没开返回 null。旧服务端没有这个接口，也当没开。 */
   async itemAds(gameId: string): Promise<ItemAdsInfo | null> {
-    const r = await this.call<{ on: boolean; items?: SunItem[]; perRun?: number }>(
-      'GET',
-      `/item-ads?gameId=${encodeURIComponent(gameId)}`,
-    );
-    return r.on && r.items?.length ? { items: r.items, perRun: r.perRun ?? 3 } : null;
+    const r = await this.call<{
+      on: boolean;
+      items?: SunItem[];
+      perRun?: number;
+      adOnly?: SunItem[];
+      sunPerRun?: number;
+    }>('GET', `/item-ads?gameId=${encodeURIComponent(gameId)}`);
+    if (!r.on || !r.items?.length) return null;
+    return {
+      items: r.items,
+      perRun: r.perRun ?? 3,
+      ...(r.adOnly ? { adOnly: r.adOnly } : {}),
+      ...(r.sunPerRun === undefined ? {} : { sunPerRun: r.sunPerRun }),
+    };
   }
 
   spend(req: SpendRequest) {

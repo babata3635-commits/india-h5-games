@@ -6,7 +6,7 @@ import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { getParty } from '../../../_kit/src/party';
 import { continueRace, raceLevelAt, startRace, type RaceCtl } from '../../../_kit/src/race';
-import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK, spendError, canSkip } from '../../../_kit/src/sdk';
 import {
   dim,
   iconButton,
@@ -15,11 +15,12 @@ import {
   makeButton,
   makePanel,
   popIn,
+  cornerButton,
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
 import { Board, CAP, topRun } from '../logic/sort';
-import { LEVELS, clearedCount, recordWin } from '../levels';
+import { LEVELS, clearedCount, loadProgress, recordWin } from '../levels';
 import { addBackground } from './art';
 
 /** 每关最多加几个空瓶（和 prices.json 的 limits.perRun 一致） */
@@ -474,7 +475,7 @@ export class GameScene extends Phaser.Scene {
     const r = await spend('hint', this.levelId);
     this.busy = false;
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError());
       return;
     }
     Sfx.play('sun_spend');
@@ -513,7 +514,7 @@ export class GameScene extends Phaser.Scene {
     const r = await spend('extra_moves', this.levelId);
     this.busy = false;
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError());
       return;
     }
     this.clearHintMarks();
@@ -529,16 +530,20 @@ export class GameScene extends Phaser.Scene {
 
   private async buySkip() {
     if (this.busy || this.ended) return;
+    if (!canSkip(this.levelId, (n) => loadProgress().stars[n])) {
+      toast(this, t('spend.skipNeedStar'));
+      return;
+    }
     this.busy = true;
     const r = await spend('skip_level', this.levelId);
     this.busy = false;
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError());
       return;
     }
     Sfx.play('sun_spend');
     this.ended = true;
-    recordWin(this.levelId, 1);
+    recordWin(this.levelId, 0); // 跳过的关没有星，下一关就不能再跳
     SunSDK.reportProgress({ level: this.levelId, score: 0, cleared: clearedCount() });
     goto(this, this.levelId < LEVELS.length ? 'Game' : 'Menu', { level: this.levelId + 1 });
   }
@@ -611,23 +616,18 @@ export class GameScene extends Phaser.Scene {
         last ? t('common.home') : t('common.next_level'),
         () => goto(this, last ? 'Menu' : 'Game', { level: this.levelId + 1 }),
         {
-          width: 330,
+          width: 440,
           height: 110,
           icon: last ? 'btn_home' : 'btn_play',
         },
       ),
     );
     panel.add(
-      iconButton(
-        this,
-        -230,
-        214,
-        'btn_retry',
-        () => goto(this, 'Game', { level: this.levelId }),
-        84,
+      cornerButton(this, 'right', 600, -320, 'btn_retry', () =>
+        goto(this, 'Game', { level: this.levelId }),
       ),
     );
-    panel.add(iconButton(this, 230, 214, 'btn_home', () => goto(this, 'Menu'), 84));
+    panel.add(cornerButton(this, 'left', 600, -320, 'btn_home', () => goto(this, 'Menu')));
     popIn(this, panel);
     this.time.delayedCall(260, () =>
       bigWin(this, {

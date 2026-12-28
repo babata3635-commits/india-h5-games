@@ -12,6 +12,7 @@
     "play": "Play",
     "playAgain": "Play again",
     "home": "Home",
+    "moreGames": "More games",
     "loading": "Loading…",
     "level": "Level {level}",
     "score": "Score",
@@ -107,6 +108,7 @@
     },
     "free": "Free",
     "ad": "Ad",
+    "skipNeedStar": "Get at least 1 star on the previous level to skip this one.",
     "adLimit": "No more ads this round.",
     "adError": "The ad didn't finish, so nothing was added."
   },

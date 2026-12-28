@@ -10,6 +10,7 @@ import {
   onItemsChange,
   priceOf,
   sdkReady,
+  sunLeft,
   type SunItem,
 } from './sdk';
 import { isMax, setMax } from './max';
@@ -78,7 +79,9 @@ export type ItemTag = { kind: 'free'; left: number } | { kind: 'ad' };
 export function itemTag(item: SunItem): ItemTag | undefined {
   if (!isAdItem(item)) return undefined;
   const left = freeLeft(item);
-  return left > 0 ? { kind: 'free', left } : { kind: 'ad' };
+  if (left > 0) return { kind: 'free', left };
+  // 还能花 Sun 买：按钮上照旧标价格，看视频的选项在确认弹窗里
+  return sunLeft(item) > 0 ? undefined : { kind: 'ad' };
 }
 
 /** 画标签：「Free ×2」是一段字；「▶ Ad」是一个小三角加字。返回的部件从左到右排。 */
@@ -230,6 +233,22 @@ export function iconButton(
   return img;
 }
 
+/**
+ * 结算面板角上的圆按钮：骑在面板的左上角（回主页）或右上角（重玩）。
+ * 主按钮因此能居中，不用为了给它让位置往旁边挪。top = 面板上沿（相对容器）。
+ */
+export function cornerButton(
+  scene: Phaser.Scene,
+  side: 'left' | 'right',
+  panelWidth: number,
+  top: number,
+  frame: string,
+  onClick: () => void,
+) {
+  const x = (panelWidth / 2 - 24) * (side === 'left' ? -1 : 1);
+  return iconButton(scene, x, top + 24, frame, onClick, 84);
+}
+
 export function soundButton(scene: Phaser.Scene, x: number, y: number, size = 84) {
   const b = iconButton(
     scene,
@@ -321,6 +340,40 @@ export function sunPill(scene: Phaser.Scene, x: number, y: number) {
   else c.setVisible(false);
   const off = SunSDK.onBalance(set);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
+  return c;
+}
+
+/** 游戏主页左上角的「更多游戏」：和余额胶囊同一个样子，点了请大厅打开游戏列表。 */
+export function moreGamesPill(scene: Phaser.Scene, x: number, y: number) {
+  const bg = scene.add.image(0, 0, UI, 'pill_balance').setOrigin(0, 0.5);
+  const grid = scene.add.graphics();
+  // 四宫格图标：金色、深蓝描边，和按钮图标一个画法
+  for (const [i, color] of [0xffc93c, 0xff9f1c, 0xff9f1c, 0xffc93c].entries()) {
+    const gx = 15 + (i % 2) * 20;
+    const gy = -19 + Math.floor(i / 2) * 20;
+    grid.fillStyle(0x1d2b53).fillRoundedRect(gx - 2, gy - 2, 21, 21, 7);
+    grid.fillStyle(color).fillRoundedRect(gx + 1, gy + 1, 15, 15, 4);
+  }
+  const tx = scene.add
+    .text(66, -1, t('common.moreGames'), {
+      fontFamily: FONT,
+      fontSize: '30px',
+      fontStyle: 'bold',
+      color: '#FFF4DC',
+    })
+    .setOrigin(0, 0.5);
+  fitWidth(tx, bg.width - 66 - 18);
+  const c = scene.add.container(x, y, [bg, grid, tx]).setDepth(500);
+  c.setVisible(sdkReady());
+  bg.setInteractive({ useHandCursor: true });
+  const press = (alpha: number) => () => c.setAlpha(alpha);
+  bg.on('pointerdown', press(0.75));
+  bg.on('pointerout', press(1));
+  bg.on('pointerup', () => {
+    c.setAlpha(1);
+    Sfx.play('ui_click');
+    SunSDK.openGames();
+  });
   return c;
 }
 

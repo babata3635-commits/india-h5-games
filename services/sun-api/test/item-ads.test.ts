@@ -64,8 +64,15 @@ beforeEach(async () => {
 });
 
 describe('开关', () => {
-  it('默认关：游戏照旧花 Sun 买道具', async () => {
+  it('默认开（有能放的视频时）；没有视频时照旧花 Sun', async () => {
     const g = await t.fundedGuest(10_000);
+    await putVideos(VIDEOS);
+    expect((await info(g)).json).toMatchObject({
+      on: true,
+      adOnly: ['skip_level'],
+      sunPerRun: 1,
+    });
+    await putVideos([]);
     expect((await info(g)).json).toEqual({ on: false });
     expect((await start(g)).status).toBe(403);
     const r = await t.call('POST', '/spend', {
@@ -84,23 +91,53 @@ describe('开关', () => {
     expect((await info(g, 'qila')).json.on).toBe(false);
   });
 
-  it('开了：跳关以外的道具走广告，花 Sun 买会被拒；跳关照旧花 Sun', async () => {
+  it('每局每种道具只能花 Sun 买 1 次，换一局重新算；跳关只能看视频', async () => {
     await putVideos(VIDEOS);
     await putAds({ enabled: true, games: ['jod'] });
-    const g = await t.fundedGuest(30_000);
+    const g = await t.fundedGuest(60_000);
     const i = (await info(g)).json;
-    expect(i).toMatchObject({ on: true, perRun: 3, perDay: 30, dayLeft: 30 });
-    expect(i.items).toEqual(expect.arrayContaining(['revive', 'extra_moves']));
-    expect(i.items).not.toContain('skip_level');
+    expect(i).toMatchObject({ on: true, perRun: 3, perDay: 30, dayLeft: 30, sunPerRun: 1 });
+    expect(i.items).toEqual(expect.arrayContaining(['revive', 'extra_moves', 'skip_level']));
     const buy = (item: string, id: string) =>
       t.call('POST', '/spend', {
         token: g.token,
         body: { gameId: 'jod', item, clientOrderId: id },
       });
-    expect((await buy('extra_moves', 'item-ads-on-0001')).status).toBe(403);
-    expect((await buy('revive', 'item-ads-on-0002')).status).toBe(403);
-    expect((await buy('skip_level', 'item-ads-on-0003')).status).toBe(200);
-    expect((await start(g, { item: 'skip_level' })).status).toBe(400);
+    await play(g);
+    expect((await buy('extra_moves', 'item-ads-on-0001')).status).toBe(200);
+    // 同一单重试照样返回原来的订单
+    expect((await buy('extra_moves', 'item-ads-on-0001')).status).toBe(200);
+    const over = await buy('extra_moves', 'item-ads-on-0002');
+    expect(over.json).toMatchObject({ error: 'DAILY_LIMIT', scope: 'sun' });
+    expect((await buy('revive', 'item-ads-on-0003')).status).toBe(200);
+    expect((await buy('skip_level', 'item-ads-on-0004')).status).toBe(403);
+    await t.db
+      .prepare('UPDATE plays SET ended_at = started_at WHERE user_id = ?')
+      .bind(g.userId)
+      .run();
+    await play(g);
+    expect((await buy('extra_moves', 'item-ads-on-0005')).status).toBe(200);
+  });
+
+  it('sunPerRun = 0：只能看视频', async () => {
+    await putVideos(VIDEOS);
+    await putAds({ enabled: true, games: ['jod'], sunPerRun: 0 });
+    const g = await t.fundedGuest(30_000);
+    const r = await t.call('POST', '/spend', {
+      token: g.token,
+      body: { gameId: 'jod', item: 'extra_moves', clientOrderId: 'item-ads-zero-0001' },
+    });
+    expect(r.status).toBe(403);
+  });
+
+  it('跳关看视频：不占这一局的次数', async () => {
+    await putVideos(VIDEOS);
+    await putAds({ enabled: true, games: ['jod'], perRun: 1 });
+    const g = await t.guest();
+    const p = await play(g);
+    expect((await watch(g, { playId: p })).json.granted).toBe(true);
+    expect((await start(g, { playId: p })).status).toBe(429);
+    expect((await watch(g, { item: 'skip_level', playId: p })).json.granted).toBe(true);
   });
 
   it('后台校验', async () => {

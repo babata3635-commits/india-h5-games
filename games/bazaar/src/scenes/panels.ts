@@ -7,12 +7,12 @@ import { Sfx } from '../../../_kit/src/audio';
 import { INK, goto } from '../../../_kit/src/fx';
 import { bigWin, punch } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
-import { SunSDK, sdkReady, spend } from '../../../_kit/src/sdk';
+import { SunSDK, sdkReady, spend, spendError, canSkip } from '../../../_kit/src/sdk';
 import { STAGE_MAX, loadProgress, recordStage, storeProgress } from '../../../_kit/src/stageui';
 import { fmtBig } from '../../../_kit/src/td';
 import {
   dim,
-  iconButton,
+  cornerButton,
   label,
   makeButton,
   makePanel,
@@ -248,7 +248,7 @@ export function showRevive(scene: Phaser.Scene, o: ReviveOpts) {
               close();
               Sfx.play('sun_spend');
               o.onRevive();
-            } else if (r === 'error') toast(scene, t('spend.error'));
+            } else if (r === 'error') toast(scene, spendError());
           });
         },
         { width: 480, height: 110 },
@@ -308,7 +308,8 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
   const total = save.stars.reduce((s: number, v) => s + (v ?? 0), 0);
 
   shade(scene, 0.55);
-  const ph = 640;
+  const canBuySkip = !o.won && !o.endless && sdkReady();
+  const ph = canBuySkip ? 700 : 640;
   const title = o.endless ? t('bazaar.rushOver') : o.won ? t('td.stageClear') : t('td.failed');
   const c = card(scene, 600, ph, title, 30);
   // 胜利时这一行会被 bigWin 的光芒盖住，只在没赢时显示
@@ -392,27 +393,20 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
   }
 
   const next = Math.min(STAGE_MAX, o.stage + 1);
-  const by = ph / 2 - 160;
+  const by = ph / 2 - (canBuySkip ? 200 : 150);
   if (o.won && !o.endless && o.stage < STAGE_MAX) {
     c.add(
-      makeButton(
-        scene,
-        -60,
-        by,
-        t('common.next_level'),
-        () => goto(scene, 'Game', { stage: next }),
-        {
-          width: 380,
-          height: 104,
-          icon: 'btn_play',
-        },
-      ),
+      makeButton(scene, 0, by, t('common.next_level'), () => goto(scene, 'Game', { stage: next }), {
+        width: 440,
+        height: 104,
+        icon: 'btn_play',
+      }),
     );
   } else {
     c.add(
       makeButton(
         scene,
-        -60,
+        0,
         by,
         t('common.retry'),
         () =>
@@ -421,12 +415,12 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
             'Game',
             o.endless ? { endless: true, fresh: true } : { stage: o.stage, fresh: true },
           ),
-        { width: 380, height: 104, icon: 'btn_retry' },
+        { width: 440, height: 104, icon: 'btn_retry' },
       ),
     );
   }
-  c.add(iconButton(scene, 210, by, 'btn_home', () => goto(scene, 'Menu'), 84));
-  if (!o.won && !o.endless && sdkReady()) {
+  c.add(cornerButton(scene, 'left', 600, -ph / 2, 'btn_home', () => goto(scene, 'Menu')));
+  if (canBuySkip) {
     c.add(
       spendButton(
         scene,
@@ -435,17 +429,21 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
         'skip_level',
         o.stage,
         () => {
+          if (!canSkip(o.stage, (n) => save.stars[n - 1])) {
+            toast(scene, t('spend.skipNeedStar'));
+            return;
+          }
           void spend('skip_level', o.stage).then((r) => {
             if (r === 'ok') {
               Sfx.play('sun_spend');
               const s = loadProgress(gameId);
-              recordStage(s, o.stage, 1);
+              recordStage(s, o.stage, 0); // 跳过的关没有星，下一关就不能再跳
               storeProgress(gameId, s);
               goto(scene, 'Game', { stage: next });
-            } else if (r === 'error') toast(scene, t('spend.error'));
+            } else if (r === 'error') toast(scene, spendError());
           });
         },
-        { width: 420, height: 84, fontSize: 28 },
+        { width: 440, height: 92, fontSize: 30, style: 'secondary' },
       ),
     );
   }

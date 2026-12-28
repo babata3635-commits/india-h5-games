@@ -39,6 +39,10 @@ export interface SpendPayload {
   item: SunItem;
   level?: number;
   clientOrderId: string;
+  /** 看广告换道具：这一局这种道具的 Sun 购买次数用完了，只能看视频 */
+  sunUsed?: boolean;
+  /** 看广告换道具：这一局的视频次数用完了，只能花 Sun */
+  adUsed?: boolean;
 }
 export interface ProgressPayload {
   level: number;
@@ -128,6 +132,7 @@ export type GameToHostType =
   | 'round'
   | 'reveal'
   | 'openRedeem'
+  | 'openGames'
   | 'party'
   | 'share'
   | 'play';

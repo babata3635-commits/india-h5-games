@@ -6,7 +6,7 @@ import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { getParty } from '../../../_kit/src/party';
 import { continueRace, raceLevelAt, startRace, type RaceCtl } from '../../../_kit/src/race';
-import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK, spendError, canSkip } from '../../../_kit/src/sdk';
 import {
   dim,
   iconButton,
@@ -16,11 +16,12 @@ import {
   makePanel,
   popIn,
   spendButton,
+  cornerButton,
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
 import { Grid, describe, key, type Pos } from '../logic/grid';
-import { LEVELS, clearedCount, recordWin } from '../levels';
+import { LEVELS, clearedCount, loadProgress, recordWin } from '../levels';
 import { WICK, addBackground, addFlame } from './lamp';
 
 /** 每关最多买几次 +5 步（和 prices.json 的 limits.perRun 一致） */
@@ -464,7 +465,7 @@ export class GameScene extends Phaser.Scene {
   // ───────────────────────── Sun 道具
 
   private toastSpendError(r: string) {
-    if (r === 'error') toast(this, t('spend.error'));
+    if (r === 'error') toast(this, spendError());
   }
 
   private async buyHint() {
@@ -516,6 +517,10 @@ export class GameScene extends Phaser.Scene {
 
   private async buySkip(): Promise<boolean> {
     if (this.busy) return false;
+    if (!canSkip(this.levelId, (n) => loadProgress().stars[n])) {
+      toast(this, t('spend.skipNeedStar'));
+      return false;
+    }
     this.busy = true;
     const r = await spend('skip_level', this.levelId);
     this.busy = false;
@@ -525,7 +530,7 @@ export class GameScene extends Phaser.Scene {
     }
     Sfx.play('sun_spend');
     this.ended = true;
-    recordWin(this.levelId, 1);
+    recordWin(this.levelId, 0); // 跳过的关没有星，下一关就不能再跳
     SunSDK.reportProgress({ level: this.levelId, score: 0, cleared: clearedCount() });
     goto(this, this.levelId < LEVELS.length ? 'Game' : 'Menu', { level: this.levelId + 1 });
     return true;
@@ -609,20 +614,15 @@ export class GameScene extends Phaser.Scene {
         214,
         last ? t('common.home') : t('common.next_level'),
         () => goto(this, last ? 'Menu' : 'Game', { level: this.levelId + 1 }),
-        { width: 330, height: 110, icon: last ? 'btn_home' : 'btn_play' },
+        { width: 440, height: 110, icon: last ? 'btn_home' : 'btn_play' },
       ),
     );
     panel.add(
-      iconButton(
-        this,
-        -230,
-        214,
-        'btn_retry',
-        () => goto(this, 'Game', { level: this.levelId }),
-        84,
+      cornerButton(this, 'right', 600, -320, 'btn_retry', () =>
+        goto(this, 'Game', { level: this.levelId }),
       ),
     );
-    panel.add(iconButton(this, 230, 214, 'btn_home', () => goto(this, 'Menu'), 84));
+    panel.add(cornerButton(this, 'left', 600, -320, 'btn_home', () => goto(this, 'Menu')));
     popIn(this, panel);
     this.time.delayedCall(260, () =>
       bigWin(this, {
@@ -743,14 +743,14 @@ export class GameScene extends Phaser.Scene {
       y += 124;
     }
     panel.add(
-      makeButton(this, -50, y, t('common.retry'), () => leave('Game'), {
-        width: 360,
+      makeButton(this, 0, y, t('common.retry'), () => leave('Game'), {
+        width: 480,
         height: 92,
         style: canSpend ? 'plain' : 'primary',
         icon: 'btn_retry',
       }),
     );
-    panel.add(iconButton(this, 200, y - 2, 'btn_home', () => leave('Menu'), 84));
+    panel.add(cornerButton(this, 'left', 600, -ph / 2, 'btn_home', () => leave('Menu')));
     popIn(this, panel);
   }
 }
