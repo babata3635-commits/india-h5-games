@@ -4,8 +4,8 @@
 import json, os, re, subprocess, sys
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(HERE + '/../../../..')
-# 已经接了新标题牌的游戏。其余几款（jet sadak）的牌子也画好了，接入时加进来
-GAMES = sys.argv[2:] or ['diya', 'rang', 'blocks', 'goti', 'carrom', 'chakka', 'bhoot', 'qila', 'bagh', 'kancha', 'jod']
+# 已经接了新标题牌的游戏。其余几款（sadak）的牌子也画好了，接入时加进来
+GAMES = sys.argv[2:] or ['diya', 'rang', 'blocks', 'goti', 'carrom', 'chakka', 'bhoot', 'qila', 'bagh', 'kancha', 'jod', 'jet']
 out = os.path.abspath(sys.argv[1]); os.makedirs(out, exist_ok=True)
 
 def frames(p):

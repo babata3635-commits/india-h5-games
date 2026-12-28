@@ -25,7 +25,7 @@ export const DEF: StageGameDef = {
     const W = scene.scale.width;
     const H = scene.scale.height;
     // 可用高度：标题下面到选关面板上沿（stageui 里 panelY - 115）
-    const top = 300;
+    const top = 340; // 标题牌的丝带到 364，Boss 的烟囱可以插到丝带后面一点
     const panelTop = H - 615;
     const k = Phaser.Math.Clamp((panelTop - top) / 590, 0.55, 1.1);
     const by = top + 222 * k;
