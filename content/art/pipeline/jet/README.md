@@ -5,6 +5,10 @@
 五个 Boss：烟囱大爷、风暴大风扇、发电机大王、油罐车大叔、破烂王。子弹是烟花：火花棒、风火轮、窜天猴。
 背景是四个时段的天空（早晨/正午/傍晚/夜晚，按关卡轮换）+ 两层可上下平铺的云。
 
+100 关改版新增的图在 `art2.py`（被 art.py 末尾 exec）：第 50 关大 Boss、10 档大道具宝箱和子弹、第二章（太空）的敌人 / Boss / 武器 / 背景。
+第二章的图单独打成 `games/jet/assets/space/jet2.{webp,json}` + `bg_space_*`、`stars_*`，游戏里打到第 44 关起才在后台下载（见 games/jet/src/space.ts），不进首包。
+图集高度只取到 8 的倍数（不必是 2 的幂），省显存。
+
 ```bash
 cd content/art/pipeline/jet
 python3 art.py /tmp/jet/svg

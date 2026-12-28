@@ -69,14 +69,20 @@ export async function playUntilRevivePanel(page: Page, frame: Frame) {
   await frame.waitForFunction(() =>
     (window as unknown as GameWindow).__game.scene.isActive('Game'),
   );
-  await page.waitForTimeout(600);
-  await tapGame(page, frame, { gx: 100, gy: 600 }); // 第一次点击：开始跑
-  // 不再操作，等主角撞上障碍
+  // 第一次点击：开始跑。慢机器上场景还没接好输入，这一下会落空，主角就一直站着，所以点到跑起来为止
+  await expect(async () => {
+    await page.waitForTimeout(600);
+    if ((await gameState(frame)).state === 'ready')
+      await tapGame(page, frame, { gx: 100, gy: 600 });
+    await page.waitForTimeout(300);
+    expect((await gameState(frame)).state).not.toBe('ready');
+  }).toPass({ timeout: 30_000 });
+  // 不再操作，等主角撞上障碍。没有显卡的 CI 机器上游戏时间比真实时间慢，给足时间
   await frame.waitForFunction(
     () => (window as unknown as GameWindow).__game.scene.getScene('Game').state === 'dead',
     null,
     {
-      timeout: 45_000,
+      timeout: 100_000,
     },
   );
   await waitRevivePanel(frame); // 固定等 1.6 秒在慢机器上不够，点早了会落空

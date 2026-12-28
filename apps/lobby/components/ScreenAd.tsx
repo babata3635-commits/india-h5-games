@@ -2,7 +2,8 @@
 // 游戏界面挂屏广告：手机端游戏上方的横幅（variant="bar"），电脑端竖屏游戏两侧的竖幅（variant="side"）。
 // 多张按间隔轮播（淡入淡出），页面不在前台时不轮播。后台配的广告图点了在新窗口打开；自家游戏图点了进那款游戏。
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { newScope, promoHref, reportSeen } from "@/lib/promo-stats";
 import { useI18n } from "@/lib/i18n";
 import { useAfterGameLoad } from "@/components/DeferImg";
 import type { Slide } from "@/lib/screen-ads";
@@ -21,6 +22,17 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
     }, Math.max(2, rotateSec) * 1000);
     return () => window.clearInterval(id);
   }, [n, rotateSec]);
+  // 给商家报数：后台配的广告图轮到它、图片开始加载、而且这个位置真的显示着（电脑端竖幅在手机上是隐藏的）时算一次展示。
+  // 同一次进游戏页里同一张只算一次，轮播转回来不再算。
+  const box = useRef<HTMLDivElement>(null);
+  const [scope] = useState(newScope);
+  const curSlide = n ? slides[i % n] : undefined;
+  useEffect(() => {
+    if (!ready || curSlide?.kind !== "image") return;
+    const el = box.current;
+    if (!el || !el.getClientRects().length || document.visibilityState !== "visible") return;
+    reportSeen(variant, curSlide.id, scope);
+  }, [ready, curSlide, variant, scope]);
   if (n === 0) return null;
   const cur = i % n;
   const bar = variant === "bar";
@@ -29,14 +41,14 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
   // 游戏还在加载时一张都不下（ready），加载完才开始，不和游戏抢网速；这期间自家游戏的格子先只显示名字和按钮。
   const near = (k: number) => ready && (k === cur || k === (cur + 1) % n || k === (cur - 1 + n) % n);
   return (
-    <div className={`relative overflow-hidden border border-[#2f4a82] bg-[#14234a] ${bar ? "h-14 rounded-xl sm:h-[60px]" : "rounded-2xl"} ${className}`} data-testid={testId} data-index={cur}>
+    <div ref={box} className={`relative overflow-hidden border border-[#2f4a82] bg-[#14234a] ${bar ? "h-14 rounded-xl sm:h-[60px]" : "rounded-2xl"} ${className}`} data-testid={testId} data-index={cur}>
       {slides.map((s, k) => {
         const show = k === cur;
         const cls = `absolute inset-0 block transition-opacity duration-700 ${show ? "opacity-100" : "pointer-events-none opacity-0"}`;
         if (s.kind === "image") {
           const img = near(k) ? <img src={s.image} alt={t("adLabel")} loading="lazy" draggable={false} className="h-full w-full object-cover" /> : null;
           return s.link ? (
-            <a key={s.id} href={s.link} target="_blank" rel="noopener noreferrer sponsored" tabIndex={show ? 0 : -1} aria-hidden={!show} className={cls}>{img}</a>
+            <a key={s.id} href={promoHref(variant, s.id, s.link)} target="_blank" rel="noopener noreferrer sponsored" tabIndex={show ? 0 : -1} aria-hidden={!show} className={cls}>{img}</a>
           ) : (
             <div key={s.id} aria-hidden={!show} className={cls}>{img}</div>
           );

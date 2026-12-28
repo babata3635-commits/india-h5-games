@@ -4,6 +4,7 @@ import { type Env } from './env';
 import { ApiError, bad } from './errors';
 import { listPrices, type Item } from './prices';
 import { getSetting, type ItemAdSettings, type TaskVideo } from './settings';
+import { promoSafe, recordVideoComplete, recordVideoView } from './promo-stats';
 
 /**
  * 看广告换道具（docs/contracts/item-ads.md）。
@@ -18,7 +19,12 @@ import { getSetting, type ItemAdSettings, type TaskVideo } from './settings';
 /** 开始看之后多久内必须来领 */
 const AD_TTL_MS = 2 * 3600_000;
 /** 只能看广告、不能花 Sun 的道具（用户 2026-12-28 定：跳关必须看视频）。它结束这一关，不占每局的视频次数 */
-const AD_ONLY: readonly Item[] = ['skip_level'];
+const AD_ONLY: readonly Item[] = ['skip_level', 'unlock'];
+/**
+ * 看一次广告永久解锁的游戏（item = unlock，不用在价格表里配价格）：Jugaad Jet 的 Garuda 战机（用户 2026-12-28 定）。
+ * 解锁记在游戏的本地存档里（按账号分开），服务端只管看没看够秒数。
+ */
+const UNLOCK_GAMES: readonly string[] = ['jet'];
 
 const liveVideos = (videos: TaskVideo[]) => videos.filter((v) => v.enabled);
 const minSecOf = (s: ItemAdSettings, v: TaskVideo) =>
@@ -42,7 +48,10 @@ async function config(db: D1Database, gameId: string) {
 
 /** 这个游戏哪些道具能看广告拿（有价格的都能） */
 async function adItems(db: D1Database, gameId: string): Promise<Item[]> {
-  return [...new Set((await listPrices(db, gameId)).map((p) => p.item))];
+  const items = new Set((await listPrices(db, gameId)).map((p) => p.item));
+  if (UNLOCK_GAMES.includes(gameId)) items.add('unlock');
+  else items.delete('unlock');
+  return [...items];
 }
 
 /**
@@ -186,6 +195,7 @@ export async function startItemAd(env: Env, userId: string, input: StartItemAd, 
         now,
       ),
   ]);
+  await promoSafe(recordVideoView(db, video, userId, now));
   return {
     adId: id,
     video: publicVideo(video),
@@ -200,6 +210,7 @@ interface AdRow {
   id: string;
   game_id: string;
   play_id: string | null;
+  video_id: string;
   min_sec: number;
   started_at: number;
   claimed_at: number | null;
@@ -219,7 +230,7 @@ export async function claimItemAd(
   const db = env.DB;
   const w = await db
     .prepare(
-      `SELECT id, game_id, play_id, min_sec, started_at, claimed_at FROM item_ads
+      `SELECT id, game_id, play_id, video_id, min_sec, started_at, claimed_at FROM item_ads
        WHERE id = ? AND user_id = ?`,
     )
     .bind(adId, userId)
@@ -262,6 +273,7 @@ export async function claimItemAd(
     .bind(now, failed ? 1 : 0, adId)
     .run();
   if (!lock.meta.changes) return { granted: false as const, reason: 'already' };
+  if (!failed) await promoSafe(recordVideoComplete(db, w.video_id, now));
   const dayDone = await watchedSince(db, userId, d.start);
   return {
     granted: true as const,

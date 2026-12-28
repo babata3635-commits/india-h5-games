@@ -29,6 +29,7 @@ const ITEM_NOTE: Record<string, string> = {
   hint: "Hint",
   reroll: "Re-roll",
   shield: "Start shield",
+  unlock: "Unlock",
 };
 
 function rid(prefix: string) {
