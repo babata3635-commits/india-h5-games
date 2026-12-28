@@ -1,5 +1,5 @@
 /**
- * 第 1–999 关的生成：只看关卡号，同一关永远一样；每一关都保证有解。
+ * 第 1–100 关的生成：只看关卡号，同一关永远一样；每一关都保证有解。
  *
  * 步骤：
  *  1. 定参数（stageParams）：牌数、种类数、层数、参考解的松紧、特殊牌。
@@ -9,15 +9,17 @@
  *
  * 难度的来源：种类数（6→14，后期大关 16）、牌数（24→160 左右）、层数（2→8）、
  * 交错程度（同一种的三张在参考解里隔多远）、盖布比例、篮子、锁和冰。
- * 节奏：前 5 关教学；之后每 10 关一个小循环（锯齿），第 10、20… 关是大关，过了回落；长期缓慢变难。
+ * 节奏：前 5 关教学；之后每 10 关一个小循环（锯齿），第 10、20… 关是 Boss 关，过了回落；长期缓慢变难。
+ * 小怪、陷阱、Boss 见 foes.ts。放好以后带着它们把参考解从头走一遍（refCheck），走不通就换一套摆法。
  * 具体数值用 bot 模拟调过（pnpm --filter @khelo/game-bazaar sim），见 tune。
  */
 import { makeRng, mixSeed, type Rng } from '../../../_kit/src/td';
-import { Bazaar, buildLinks, type StageDef, type TileDef } from './board';
+import { Bazaar, TRAY_CAP, buildLinks, type FoeDef, type StageDef, type TileDef } from './board';
 import { CALIB } from './calib';
 import { deal, type DealTile } from './deal';
+import { MAX_STAGE, bossLoot, chapterOf, lootPool, scriptOf } from './foes';
 
-export const MAX_STAGE = 999;
+export { MAX_STAGE };
 /** 校准码 = (难度档 + CALIB_H) × CALIB_VARIANTS + 变体号。 */
 export const CALIB_H = 5;
 export const CALIB_VARIANTS = 8;
@@ -42,7 +44,7 @@ export const tune = {
 
 // ───────────────────────── 主题与种类 ─────────────────────────
 
-/** 集市主题：每 10 关换一个，循环。每个主题 16 个种类，id 形如 spice_03。 */
+/** 集市主题：每个主题 16 个种类，id 形如 spice_03。闯关每 10 关换一个（CAMPAIGN），无尽模式随机。 */
 export const THEMES = [
   'spice',
   'sweets',
@@ -130,8 +132,21 @@ export function kindIds(theme: string) {
     (_, i) => `${theme}_${String(i + 1).padStart(2, '0')}`,
   );
 }
+/** 闯关每 10 关的主题：前 5 个白天集市，后 5 个夜晚庙会。 */
+export const CAMPAIGN: readonly Theme[] = [
+  'spice',
+  'sweets',
+  'fruits',
+  'toys',
+  'flowers',
+  'festival',
+  'bangles',
+  'chai',
+  'music',
+  'pottery',
+];
 export function themeOf(n: number): Theme {
-  return THEMES[Math.floor((n - 1) / 10) % THEMES.length]!;
+  return CAMPAIGN[Math.floor((Math.max(1, n) - 1) / 10) % CAMPAIGN.length]!;
 }
 
 // ───────────────────────── 图案模板 ─────────────────────────
@@ -389,11 +404,16 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const round3 = (v: number) => Math.max(3, Math.round(v / 3) * 3);
 
-/** 0..1：这一关有多难（长期慢慢涨 + 10 关一个锯齿，大关到顶）。 */
+/** 0..1：长期难度（100 关走到原先 999 关版本的第 450 关左右，后面靠小怪和 Boss 加难）。 */
+export function longOf(n: number) {
+  return 0.78 * Math.min(1, (n - 1) / (MAX_STAGE - 1)) ** 0.85;
+}
+
+/** 0..1：这一关有多难（长期慢慢涨 + 10 关一个锯齿，Boss 关到顶）。 */
 export function tension(n: number) {
   if (n <= 5) return 0;
   const phase = (n - 1) % 10;
-  const long = Math.min(1, (n - 1) / 600) ** 0.8;
+  const long = longOf(n);
   const saw = phase === 9 ? 1 : phase / 14;
   return Math.min(1, 0.1 + saw * 0.5 + long * 0.3);
 }
@@ -410,7 +430,12 @@ const TEACH = [
  * 第 n 关的参数。h 是“难度档”（-5..5，0 是公式原值）：同样的公式，不同的关摆出来难度会差很多，
  * 所以每一关再用 bot 校准一个档位（见 calib.ts / tools/calibrate.ts），把通过率拉到目标附近。
  */
-export function stageParams(n: number, rng: Rng = makeRng(mixSeed(n, 0xba2)), h = 0): StageParams {
+export function stageParams(
+  n: number,
+  rng: Rng = makeRng(mixSeed(n, 0xba2)),
+  h = 0,
+  slack = 0,
+): StageParams {
   if (n <= TEACH.length) {
     return {
       ...TEACH[n - 1]!,
@@ -427,16 +452,15 @@ export function stageParams(n: number, rng: Rng = makeRng(mixSeed(n, 0xba2)), h 
   h += tune.ease;
   const phase = (n - 1) % 10;
   const boss = phase === 9;
-  const long = Math.min(1, (n - 1) / 600) ** 0.8;
+  const long = longOf(n);
   const d = tension(n);
   const tiles = round3(lerp(45, 138, long) * (0.82 + (boss ? 0.36 : phase * 0.022)) * tune.tiles);
   let kinds = Math.round(lerp(8, 13.5, d) * tune.kinds + h * 0.5);
-  // 后期大关固定用满 16 种（难度靠交错程度去配平）
-  if (boss && n > 600) kinds = KINDS_PER_THEME;
   kinds = clamp(kinds, 5, Math.min(KINDS_PER_THEME, tiles / 3));
   const layers = clamp(Math.round(lerp(3, 8, d * 0.6 + long * 0.4) + rng.range(-0.6, 0.6)), 3, 8);
   const capShift = (h >= 2 ? 1 : 0) + (h >= 4 ? 1 : 0) - (h <= -2 ? 1 : 0) - (h <= -4 ? 1 : 0);
-  const cap = clamp(3 + (d > 0.2 ? 1 : 0) + (d > 0.6 ? 1 : 0) + capShift + tune.cap, 3, 6);
+  // slack：有小怪/Boss 的关参考解给货槽多留一格余地（它们会占格、挡牌、逼你先拿别的）
+  const cap = clamp(3 + (d > 0.2 ? 1 : 0) + (d > 0.6 ? 1 : 0) + capShift + tune.cap - slack, 3, 6);
   const open = clamp((lerp(0.3, 0.6, d) + h * 0.11) * tune.open, 0.04, 0.92);
   const hidden = n < 6 ? 0 : clamp(lerp(0.12, 0.42, d) * (1 + h * 0.15) * tune.hidden, 0, 0.8);
   let baskets = 0;
@@ -445,20 +469,24 @@ export function stageParams(n: number, rng: Rng = makeRng(mixSeed(n, 0xba2)), h 
   const ice = n < 18 ? 0 : rng.next() < (boss ? 0.8 : 0.4) ? 2 + rng.int(2 + Math.floor(d * 6)) : 0;
   const locks =
     n < 25 ? 0 : rng.next() < (boss ? 0.8 : 0.35) ? 1 + rng.int(1 + Math.floor(d * 4)) : 0;
-  const gold = n < 8 ? 0 : 1 + rng.int(n < 40 ? 2 : 4);
+  const gold = n < 8 ? 0 : 1 + rng.int(n < 40 ? 2 : 3);
   return { tiles, kinds, layers, cap, open, hidden, baskets, basketSize, ice, locks, gold };
 }
 
 /**
- * bot 的目标通过率：前 10 关几乎一次过；之后普通关 0.88 → 0.70（一个 10 关循环里越来越难，长期再慢慢降一点），
- * 大关 0.46 左右（平均 2–3 次过）。
+ * bot 的目标通过率：前 9 关几乎一次过；之后普通关 0.88 → 0.62（一个 10 关循环里越来越难，长期再降一点），
+ * 小 Boss 0.65 → 0.42，第 50 关 0.4，第 100 关 0.33（平均 3 次过）。
  */
 export function targetWin(n: number) {
   if (n <= 9) return 0.95;
-  if (n === 10) return 0.8;
+  const long = Math.min(1, n / MAX_STAGE);
   const phase = (n - 1) % 10;
-  if (phase === 9) return n === 20 ? 0.6 : n === 30 ? 0.5 : 0.46;
-  return 0.88 - 0.022 * phase - 0.05 * Math.min(1, n / 600);
+  if (phase === 9) {
+    if (n === 100) return 0.33;
+    if (n === 50) return 0.4;
+    return n === 10 ? 0.7 : n === 20 ? 0.6 : 0.52 - 0.1 * long;
+  }
+  return 0.88 - 0.02 * phase - 0.08 * long;
 }
 
 // ───────────────────────── 生成 ─────────────────────────
@@ -602,7 +630,11 @@ export function makeStage(n: number, code?: number): StageDef {
   const c = code ?? CALIB[n - 1] ?? CALIB_ZERO;
   const h = Math.floor(c / CALIB_VARIANTS) - CALIB_H;
   const rng = makeRng(mixSeed(n, 0xba2 + (c % CALIB_VARIANTS) * 7919));
-  const p = stageParams(n, rng, h);
+  const sc = scriptOf(n, makeRng(mixSeed(n, 0x5c12)));
+  // 会占格、挡牌的东西（猴子、老鼠、山羊、铁链、Boss）才给余地；乌鸦、假货、鞭炮只是看不见
+  const busy =
+    sc.foes.filter((f) => f.kind !== 'kauwa').length + (sc.villain ? 1 : 0) + (sc.chains ? 1 : 0);
+  const p = stageParams(n, rng, h, n <= 5 ? 0 : busy >= 3 ? 2 : busy > 0 ? 1 : 0);
   const b = build(p, rng, n <= TEACH.length);
   const theme = themeOf(n);
   // 这一关用主题 16 种里的哪几种：按关卡号轮着来，画面不会老是那几张
@@ -612,7 +644,7 @@ export function makeStage(n: number, code?: number): StageDef {
     const j = pickRng.int(i + 1);
     [all[i], all[j]] = [all[j]!, all[i]!];
   }
-  return {
+  const base: StageDef = {
     n,
     boss: n % 10 === 0,
     theme,
@@ -623,8 +655,176 @@ export function makeStage(n: number, code?: number): StageDef {
     tiles: b.tiles,
     order: b.order,
     maxTray: b.maxTray,
+    chapter: chapterOf(n),
   };
+  // 放小怪、陷阱、Boss；带着它们把参考解走一遍，走不通就换一套摆法（最后退回不放）
+  for (let salt = 0; salt < SCRIPT_TRIES * 2; salt++) {
+    // 前一半照剧本放，后一半减量（每种小怪最多一只、陷阱减半）
+    const lite = salt >= SCRIPT_TRIES;
+    const rr = makeRng(mixSeed(n * 31 + salt, 0x5c41 + (c % CALIB_VARIANTS)));
+    const st = decorate(base, rr, salt, lite);
+    if (refCheck(st)) return st;
+  }
+  return { ...base, tiles: base.tiles.map((t) => ({ ...t })), fseed: mixSeed(n, 0xf0e5) };
 }
+
+const SCRIPT_TRIES = 12;
+
+/** 照着 foes.ts 的剧本给一关加小怪、陷阱、Boss。不改原来的牌（复制一份）。 */
+export function decorate(base: StageDef, rng: Rng, salt = 0, lite = false): StageDef {
+  const n = base.n;
+  const sc = scriptOf(n, makeRng(mixSeed(n, 0x5c12)));
+  if (lite) {
+    for (const f of sc.foes) f.count = Math.min(1, f.count);
+    sc.nakli >>= 1;
+    sc.chains >>= 1;
+    sc.fuses >>= 1;
+  }
+  const tiles = base.tiles.map((t) => ({ ...t }));
+  const st: StageDef = { ...base, tiles, fseed: mixSeed(n * 131 + salt, 0xf0e5) };
+  if (n <= 5) return st;
+  const order = base.order;
+  const rank = new Map<number, number>();
+  order.forEach((id, i) => rank.set(id, i));
+  const board = tiles.filter((t) => t.basket < 0);
+  const { above } = buildLinks(tiles, (i) => tiles[i]!.basket >= 0);
+  const plain = (t: TileDef) => !t.ice && !t.lock && t.fake === undefined && !t.chain && !t.fuse;
+  const freeAtStart = board.filter((t) => above[t.id]!.length === 0);
+  const K = base.kinds.length;
+  const pool = lootPool(n);
+  const drop = () => (rng.next() < 0.75 ? rng.pick(pool) : null);
+
+  // 假货：冒充另一种
+  const fakes = board.filter(plain);
+  for (let i = 0; i < sc.nakli && fakes.length; i++) {
+    const t = fakes.splice(rng.int(fakes.length), 1)[0]!;
+    t.fake = (t.kind + 1 + rng.int(K - 1)) % K;
+  }
+  // 铁链：参考解里挨着拿的两块拴在一起（拿一块另一块跟来，和参考解完全一样）
+  for (let i = 0, tries = 0; i < sc.chains && tries < 60; tries++) {
+    const at = rng.int(Math.max(1, order.length - 1));
+    const a = tiles[order[at]!]!;
+    const b = tiles[order[at + 1] ?? -1];
+    if (!b || a.basket >= 0 || b.basket >= 0 || !plain(a) || !plain(b) || a.kind === b.kind) continue;
+    a.chain = b.id;
+    b.chain = a.id;
+    i++;
+  }
+  // 鞭炮
+  const fusable = board.filter((t) => plain(t) && above[t.id]!.length > 0);
+  for (let i = 0; i < sc.fuses && fusable.length; i++) {
+    const t = fusable.splice(rng.int(fusable.length), 1)[0]!;
+    t.fuse = base.chapter === 2 ? 6 : 7;
+  }
+  // 小怪
+  const foes: FoeDef[] = [];
+  const taken = new Set<number>();
+  const late = (t: TileDef) => rank.get(t.id) ?? 0;
+  let goats = 0;
+  for (const { kind, count } of sc.foes) {
+    for (let k = 0; k < count; k++) {
+      if (kind === 'bandar') {
+        const c = freeAtStart.filter((t) => !taken.has(t.id));
+        if (!c.length) break;
+        const t = rng.pick(c);
+        taken.add(t.id);
+        foes.push({ kind, on: t.id, life: 3, drop: drop() });
+      } else if (kind === 'kauwa') {
+        foes.push({ kind, every: base.chapter === 2 ? 6 : 7, life: 3 + rng.int(2), drop: drop() });
+      } else if (kind === 'chuha') {
+        foes.push({
+          kind,
+          every: (base.chapter === 2 ? 8 : 10) + k * 3,
+          stay: 6,
+          life: 3,
+          drop: drop(),
+        });
+      } else goats++;
+    }
+  }
+  if (foes.length) st.foes = foes;
+  if (sc.villain) {
+    st.villain = sc.villain;
+    const gift = bossLoot(n);
+    if (gift.length) st.gift = gift;
+  }
+  // 山羊最后放：挨个试“参考解里拿得晚的”两块挨着的牌，挑第一处放了以后参考解还走得通的
+  for (let k = 0; k < goats; k++) {
+    const pairs: [TileDef, TileDef][] = [];
+    for (const a of freeAtStart)
+      for (const b of freeAtStart)
+        if (
+          a.id < b.id &&
+          !taken.has(a.id) &&
+          !taken.has(b.id) &&
+          a.z === b.z &&
+          Math.abs(a.y - b.y) <= 1 &&
+          Math.abs(a.x - b.x) === 2
+        )
+          pairs.push([a, b]);
+    pairs.sort((p, q) => Math.min(late(q[0]), late(q[1])) - Math.min(late(p[0]), late(p[1])));
+    const life = 2 + (n >= 60 ? 1 : 0);
+    const d = drop();
+    for (const [a, b] of pairs.slice(0, 8)) {
+      const goat: FoeDef = { kind: 'bakri', on: a.id, on2: b.id, life, drop: d };
+      const trial = { ...st, foes: [...(st.foes ?? []), goat] };
+      if (!refCheck(trial)) continue;
+      st.foes = trial.foes;
+      taken.add(a.id);
+      taken.add(b.id);
+      break;
+    }
+  }
+  return st;
+}
+
+/**
+ * 带着小怪和 Boss 把参考解走一遍：该赶的猴子赶走、货槽快满时先赶老鼠、冰块多点一下。
+ * 下一块被锁着或被山羊趴着时，允许先拿参考解里往后最多 LOOKAHEAD 块中能拿的那块。
+ * 走完清空就说明这一关（从开局起）一定有解。
+ */
+export function refCheck(st: StageDef): boolean {
+  const g = new Bazaar(st);
+  const queue = st.order.slice();
+  for (let guard = st.tiles.length * 4 + 40; g.state === 'play' && guard > 0; guard--) {
+    while (queue.length && !['board', 'tokri', 'thela'].includes(g.tile(queue[0]!).where))
+      queue.shift();
+    if (!queue.length) break;
+    const mouse = g.foes.find((f) => f.kind === 'chuha' && f.state === 'here');
+    if (mouse && g.trayUsed >= TRAY_CAP - 2) {
+      g.shoo(mouse.uid);
+      continue;
+    }
+    const head = queue[0]!;
+    const sit = g.sitter(head);
+    if (sit && g.canShoo(sit.uid)) {
+      g.shoo(sit.uid);
+      continue;
+    }
+    let pick = -1;
+    for (let j = 0; j < Math.min(queue.length, LOOKAHEAD + 1); j++) {
+      const id = queue[j]!;
+      if (['board', 'tokri', 'thela'].includes(g.tile(id).where) && g.canTake(id)) {
+        pick = j;
+        break;
+      }
+    }
+    if (pick < 0) {
+      // 前面几块都拿不了：有能赶的小怪就赶一只（等锁和山羊），没有就拿参考解里更后面的
+      const any = g.foes.find((f) => g.canShoo(f.uid));
+      if (any) {
+        g.shoo(any.uid);
+        continue;
+      }
+      pick = queue.findIndex((id) => g.canTake(id));
+      if (pick < 0) return false;
+    }
+    const id = queue[pick]!;
+    g.take(id);
+  }
+  return g.state === 'won';
+}
+const LOOKAHEAD = 6;
 
 /** 第 attempt 次打第 n 关时的随机种子（洗牌道具用；每次重试不一样，但可复现）。 */
 export function stageSeed(n: number, attempt: number) {

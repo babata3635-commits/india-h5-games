@@ -32,6 +32,70 @@ export interface TileDef {
   ice?: boolean;
   /** 金牌：照常配对，消掉时额外加分、加金币。 */
   gold?: boolean;
+  /** 假货（陷阱）：正面画成另一种（kinds 下标），进了货槽才露出真身。 */
+  fake?: number;
+  /** 鞭炮（陷阱）：露出来以后再过这么多步没拿走就炸，把旁边的牌熏黑（看不见正面）。 */
+  fuse?: number;
+  /** 铁链（陷阱）：和这块牌（id）拴在一起，拿一块另一块也跟着进货槽。 */
+  chain?: number;
+}
+
+/** 小怪：猴子蹲在牌上挡着、乌鸦扔叶子盖牌、老鼠钻进货槽占格、山羊趴在两块牌上。 */
+export type FoeKind = 'bandar' | 'kauwa' | 'chuha' | 'bakri';
+/** 掉落的道具：进本局的战利品袋，攒着自己挑时机用（免费、不掉星）。 */
+export const BAG_LOOT = ['magnet', 'shuffle', 'out', 'undo', 'lantern', 'cage'] as const;
+export type BagLoot = (typeof BAG_LOOT)[number];
+export type Loot = BagLoot;
+
+export interface FoeDef {
+  kind: FoeKind;
+  /** 猴子/山羊蹲在哪块牌上（山羊还有 on2）。 */
+  on?: number;
+  on2?: number;
+  /** 乌鸦隔几步扔一次叶子；老鼠隔几步来一次。 */
+  every?: number;
+  /** 猴子赶几次才走；乌鸦扔几片叶子就飞走；老鼠来几趟；山羊要消几组才起身。 */
+  life?: number;
+  /** 老鼠每趟在货槽里待几步。 */
+  stay?: number;
+  drop?: Loot | null;
+}
+
+/** Boss 的招式：前四个是叫小怪来，其余直接作用在牌上。 */
+export type BossSkill =
+  | 'bandar'
+  | 'kauwa'
+  | 'chuha'
+  | 'bakri'
+  | 'leaves'
+  | 'nakli'
+  | 'lock'
+  | 'chain'
+  | 'fuse'
+  | 'dark';
+
+export type BossId =
+  | 'sardar'
+  | 'rani'
+  | 'jadugar'
+  | 'seth'
+  | 'thug'
+  | 'chakri'
+  | 'kathputli'
+  | 'ullu'
+  | 'mushak'
+  | 'maha';
+
+export interface BossDef {
+  id: BossId;
+  /** 每隔几步出一招。 */
+  every: number;
+  /** 每个阶段轮流用的招式（阶段按剩余血量平分）。 */
+  phases: BossSkill[][];
+  /** 打掉每个阶段掉的道具（最后一个阶段打掉就是赢了，不掉）。 */
+  drops: Loot[][];
+  /** 一招作用几块牌。 */
+  power: number;
 }
 
 export interface StageDef {
@@ -54,6 +118,16 @@ export interface StageDef {
   maxTray: number;
   /** 无尽模式（Mela Rush）：种子和第几波。 */
   endless?: { seed: number; wave: number };
+  /** 第几章：1 = 白天集市（1–50 关），2 = 夜晚庙会（51–100 关）。 */
+  chapter?: 1 | 2;
+  /** 开局就在场上的小怪。 */
+  foes?: FoeDef[];
+  /** Boss 关（第 10、20… 关）。 */
+  villain?: BossDef;
+  /** 小怪和 Boss 动作用的随机种子（和关卡绑定，不随重试变）。 */
+  fseed?: number;
+  /** 开局放进战利品袋的道具（Boss 关的见面礼）。 */
+  gift?: Loot[];
 }
 
 export interface Pos {

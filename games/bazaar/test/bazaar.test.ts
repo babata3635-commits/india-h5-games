@@ -29,6 +29,7 @@ import {
   kindIds,
   makeEndless,
   makeStage,
+  refCheck,
   refill,
   stageSeed,
   startEndless,
@@ -62,6 +63,17 @@ function stage(specs: Spec[], over: Partial<StageDef> = {}): StageDef {
   };
 }
 const flat = (kinds: number[]) => stage(kinds.map((kind) => ({ kind })));
+/** 第 n 关去掉小怪、Boss 和陷阱（只看牌堆本身）。 */
+function plainStage(n: number): StageDef {
+  const s = makeStage(n);
+  return {
+    ...s,
+    foes: undefined,
+    villain: undefined,
+    gift: undefined,
+    tiles: s.tiles.map((t) => ({ ...t, fake: undefined, chain: undefined, fuse: undefined })),
+  };
+}
 const types = (ev: Ev[]) => ev.map((e) => e.t);
 const find = <T extends Ev['t']>(ev: Ev[], t: T) =>
   ev.find((e) => e.t === t) as Extract<Ev, { t: T }> | undefined;
@@ -616,8 +628,8 @@ describe('吸铁石', () => {
 
 describe('洗牌', () => {
   it('位置不变、各种类的数量不变、洗完仍然可解', () => {
-    for (const n of [7, 26, 60, 143, 400]) {
-      const def = makeStage(n);
+    for (const n of [7, 26, 60, 83, 99]) {
+      const def = plainStage(n);
       const g = new Bazaar(def, { seed: 5 });
       const rng = makeRng(n);
       for (let i = 0; i < def.tiles.length / 3 && g.state === 'play'; i++) g.take(botMove(g, rng));
@@ -788,8 +800,8 @@ describe('存档', () => {
 
 describe('求解器', () => {
   it('能解的找得到解，照着走确实清空', () => {
-    for (const n of [1, 5, 10, 37, 120, 333, 500, 990]) {
-      const g = new Bazaar(makeStage(n));
+    for (const n of [1, 5, 10, 37, 64, 80, 95, 100]) {
+      const g = new Bazaar(plainStage(n));
       const r = solve(g, 50000);
       expect(r.solved).toBe(true);
       expect(r.path.length).toBe(g.tiles.length);
@@ -852,8 +864,8 @@ describe('关卡生成', () => {
     }
   });
 
-  it('1–999 关：牌数是 3 的倍数、每种也是；布局合法、左右对称；参考解确实能清空', () => {
-    expect(MAX_STAGE).toBe(999);
+  it('1–100 关：牌数是 3 的倍数、每种也是；布局合法、左右对称；参考解确实能清空', () => {
+    expect(MAX_STAGE).toBe(100);
     expect(ENDLESS_FROM).toBe(10);
     expect(CALIB.length).toBe(MAX_STAGE);
     let maxTiles = 0;
@@ -911,7 +923,8 @@ describe('关卡生成', () => {
         s.order.slice().sort((a, b) => a - b),
         tag,
       ).toEqual(s.tiles.map((t) => t.id));
-      const g = new Bazaar(s);
+      // 不带小怪和陷阱：照参考解原样拿，货槽峰值正好是 maxTray
+      const g = new Bazaar(plainStage(n));
       let peak = 0;
       for (const id of s.order) {
         if (g.tile(id).ice) expect(g.take(id), tag).toEqual([{ t: 'crack', id }]);
@@ -921,6 +934,8 @@ describe('关卡生成', () => {
       }
       expect(g.state, tag).toBe('won');
       expect(peak, tag).toBe(s.maxTray);
+      // 带上小怪、Boss、陷阱也走得通
+      expect(refCheck(s), tag).toBe(true);
 
       maxTiles = Math.max(maxTiles, s.tiles.length);
       maxKinds = Math.max(maxKinds, s.kinds.length);
@@ -932,9 +947,9 @@ describe('关卡生成', () => {
       if (!first.lock && s.tiles.some((t) => t.lock)) first.lock = n;
       if (!first.gold && s.tiles.some((t) => t.gold)) first.gold = n;
     }
-    expect(maxTiles).toBeGreaterThanOrEqual(150);
-    expect(maxKinds).toBe(16);
-    expect(maxLayers).toBeGreaterThanOrEqual(8);
+    expect(maxTiles).toBeGreaterThanOrEqual(120);
+    expect(maxKinds).toBeGreaterThanOrEqual(13);
+    expect(maxLayers).toBeGreaterThanOrEqual(7);
     expect(templates.size).toBeGreaterThanOrEqual(20);
     // 特殊牌的出场关卡
     expect(first.hidden).toBeGreaterThanOrEqual(6);
@@ -966,7 +981,9 @@ describe('关卡生成', () => {
     expect(themeOf(1)).toBe('spice');
     expect(themeOf(10)).toBe('spice');
     expect(themeOf(11)).toBe('sweets');
-    expect(themeOf(THEMES.length * 10 + 1)).toBe('spice');
+    expect(themeOf(51)).toBe('festival');
+    expect(themeOf(100)).toBe('pottery');
+    expect(new Set(Array.from({ length: 100 }, (_, i) => themeOf(i + 1))).size).toBe(10);
     expect(kindIds('spice')[2]).toBe('spice_03');
     for (const th of THEMES) {
       expect(kindIds(th).length).toBe(16);
