@@ -602,6 +602,18 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
         icon: 'btn_play',
       }),
     );
+  } else if (o.won && !o.endless) {
+    // 打完最终 Boss：下一步是无尽
+    c.add(
+      makeButton(
+        scene,
+        0,
+        by,
+        t('bazaar.rush'),
+        () => goto(scene, 'Game', { endless: true, fresh: true }),
+        { width: 440, height: 104, icon: 'btn_play' },
+      ),
+    );
   } else {
     c.add(
       makeButton(
@@ -639,7 +651,9 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
               const s = loadProgress(gameId, MAX_STAGE);
               recordStage(s, o.stage, 0); // 跳过的关没有星，下一关就不能再跳
               storeProgress(gameId, s);
-              goto(scene, 'Game', { stage: next });
+              // 最后一关跳过后没有下一关，回选关页
+              if (o.stage >= MAX_STAGE) goto(scene, 'Menu');
+              else goto(scene, 'Game', { stage: next });
             } else if (r === 'error') toast(scene, spendError());
           });
         },
