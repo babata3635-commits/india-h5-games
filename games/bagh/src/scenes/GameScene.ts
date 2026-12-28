@@ -1002,10 +1002,11 @@ export class GameScene extends Phaser.Scene {
     const now = this.logic.time;
     if (frozen) v.img.setTint(0x7fd8ff);
     else if (now < p.shellUntil) v.img.setTint(0xc8c8d8);
+    // Boss 块头大，中毒减速整只变色会很脏，只保留冰冻、石化和狂暴的颜色
+    else if (v.big) v.img.setTint(p.enraged ? 0xffa898 : 0xffffff);
     else if (p.dots.length) v.img.setTint(0xffb08a);
     else if (now < p.slowUntil) v.img.setTint(0xa8e4ff);
     else if (now < p.vulnUntil) v.img.setTint(0xffe08a);
-    else if (p.enraged) v.img.setTint(0xffa898);
     else v.img.clearTint();
   }
 

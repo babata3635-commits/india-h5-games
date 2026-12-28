@@ -859,11 +859,12 @@ export class GameScene extends Phaser.Scene {
     }
     v.img.setAlpha(v.type === 'decoy' ? 0.6 : veiled ? 0.6 : 1);
     if (now < e.hardUntil) v.img.setTint(0x9a9aa8);
+    // Boss 块头大，中毒减速整只变色会很脏，只保留冰冻、石化和狂暴的颜色
+    else if (v.big) v.img.setTint(e.enraged ? 0xffa898 : 0xffffff);
     else if (e.dots.length) v.img.setTint(0xb8f59a);
     else if (now < e.slowUntil) v.img.setTint(0xa8e4ff);
     else if (now < e.vulnUntil) v.img.setTint(0xe0b0ff);
     else if (now < e.hasteUntil || now < e.dashUntil) v.img.setTint(0xffd9a0);
-    else if (e.enraged) v.img.setTint(0xffa898);
     else v.img.clearTint();
   }
 
