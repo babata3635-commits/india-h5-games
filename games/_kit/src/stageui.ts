@@ -334,6 +334,8 @@ export interface ResultOpts {
   reason?: string;
   /** 一共几关（默认 STAGE_MAX = 999）。 */
   maxStage?: number;
+  /** 面板最下面多一个按钮（可选），按下后做什么由游戏定；done() 把按钮收掉。 */
+  extra?: { label: string; onClick: (done: () => void) => void };
 }
 
 /** 结算：记星星和最高分、上报进度、给出下一步。 */
@@ -365,7 +367,7 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
   dim(scene, 0.55).setDepth(800);
   const panel = scene.add.container(W / 2, H / 2).setDepth(801);
   const canBuySkip = !o.won && !o.endless && sdkReady();
-  const ph = canBuySkip ? 700 : 600;
+  const ph = 600 + (canBuySkip ? 100 : 0) + (o.extra ? 110 : 0);
   const top = -300; // 面板上沿；有跳关按钮时面板往下加长
   panel.setY(H / 2 - (ph - 600) / 2);
   panel.add(makePanel(scene, 600, ph).setY(top + ph / 2));
@@ -450,6 +452,18 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
         { width: 440, height: 92, fontSize: 30, style: 'secondary' },
       ),
     );
+  }
+  if (o.extra) {
+    const ex = o.extra;
+    const btn = makeButton(
+      scene,
+      0,
+      canBuySkip ? 392 : 280,
+      ex.label,
+      () => ex.onClick(() => btn.destroy()),
+      { width: 480, height: 92, fontSize: 28, style: 'secondary' },
+    );
+    panel.add(btn);
   }
   popIn(scene, panel);
 }

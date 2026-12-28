@@ -28,11 +28,18 @@ export const INVULN_HIT = 1.6;
 export const INVULN_BOMB = 2;
 export const INVULN_REVIVE = 3;
 export const MAGNET_R = 140;
+/** 黄金战机试驾：几秒、伤害倍率、翼下两发金弹各占火力的几成、道具的吸附距离和下落速度。 */
+export const GOLD_SECS = 15;
+export const GOLD_DMG = 1.35;
+const GOLD_SIDE = 0.15;
+const GOLD_MAGNET = 260;
+const GOLD_VY = 170;
 
 /**
  * 三架可选飞机：总体强度差不多，各有长短（数值用 bot 跑 100 关调过）。
  * truck 卡车彩绘机（默认，平均）；titli 轻快小飞机（判定点小、好躲，火力弱一点）；
- * garuda 金色新型战机（看广告解锁）：多 1 颗心、开局多 1 个炸弹，判定点大、容易中弹。
+ * garuda 金色新型战机（看广告解锁）：多 1 颗心、开局多 1 个炸弹，判定点大、火力弱 12%。
+ * bot 一次通过率（第 45–100 关抽 6 关各 16 次）：truck 77%、titli 83%、garuda 85%。
  */
 export type ShipId = 'truck' | 'titli' | 'garuda';
 export const SHIP_IDS: readonly ShipId[] = ['truck', 'titli', 'garuda'];
@@ -49,8 +56,8 @@ export interface ShipDef {
 }
 export const SHIPS: Record<ShipId, ShipDef> = {
   truck: { r: PLAYER_R, hp: MAX_HP, bombs: 1, dmg: 1, unlock: 0 },
-  titli: { r: 6, hp: MAX_HP, bombs: 1, dmg: 0.85, unlock: 10 },
-  garuda: { r: 12, hp: MAX_HP + 1, bombs: 2, dmg: 1, unlock: 'ad' },
+  titli: { r: 6, hp: MAX_HP, bombs: 1, dmg: 0.9, unlock: 10 },
+  garuda: { r: 14, hp: MAX_HP + 1, bombs: 2, dmg: 0.88, unlock: 'ad' },
 };
 export const PICK_R = 44;
 /** 场上敌弹上限：到了就不再发新的。 */
@@ -125,7 +132,9 @@ export type PickupKind =
   | 'heart'
   | 'bomb'
   /** 大道具：吃到后 SUPER_SECS 秒超级武器，样子和威力按 StageDef.superTier 分 10 档。 */
-  | 'super';
+  | 'super'
+  /** 黄金战机试驾：吃到后变身 GOLD_SECS 秒，火力加强。 */
+  | 'gold';
 export type Formation = 'line' | 'vee' | 'column' | 'snake' | 'arc' | 'diag' | 'scatter';
 
 export const EB_R: Record<EBulletKind, number> = { small: 7, round: 11, big: 17 };
@@ -233,6 +242,8 @@ export interface StageDef {
   waves: WaveDef[];
   /** 小陷阱（按 t 排好序）。 */
   traps: TrapDef[];
+  /** 第几秒从天上掉黄金战机试驾道具；null = 这关没有。 */
+  goldAt: number | null;
   boss: BossDef | null;
 }
 /** 无尽模式：第 i 段（一段 = 一串波次 + 一个 Boss），打完接下一段，玩家状态不重置。 */
@@ -426,6 +437,9 @@ export type Ev =
   | { t: 'trap'; id: number; kind: TrapKind }
   /** 捡到大道具，攒着的变成 n 个。 */
   | { t: 'superStock'; n: number }
+  /** 变身黄金战机 / 时间到变回来。 */
+  | { t: 'goldOn' }
+  | { t: 'goldOff' }
   /** 屏幕中间的大字：'warning'（Boss 要来了）、'segment'（无尽模式进入第 n 段）。 */
   | { t: 'waveText'; text: 'warning' | 'segment'; n: number }
   | { t: 'won' }
@@ -792,6 +806,9 @@ export class World {
   boss: Boss | null = null;
   /** 大道具还剩几秒（0 = 没开）和档位。 */
   superT = 0;
+  /** 黄金战机试驾还剩几秒（0 = 没在试驾）。 */
+  goldT = 0;
+  private goldDone = false;
   /** 攒着还没用的大道具（每个记着档位）。 */
   supers: number[] = [];
   /** 炸弹、大道具还要冷却几秒，和这次冷却一共几秒（画按钮上的进度圈用）。 */
@@ -872,6 +889,11 @@ export class World {
     return this.score + (this.state === 'won' ? this.clearBonus() : 0);
   }
 
+  /** 伤害倍率：飞机自己的 × 黄金战机试驾。 */
+  private get atk() {
+    return this.dmgK * (this.goldT > 0 ? GOLD_DMG : 1);
+  }
+
   // ———————————————————— 外部操作 ————————————————————
 
   /** 放炸弹（Mega Anaar）。事件会跟下一次 step 一起返回。 */
@@ -932,6 +954,10 @@ export class World {
     if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - DT);
     if (this.bombCd > 0) this.bombCd = Math.max(0, this.bombCd - DT);
     if (this.superCdT > 0) this.superCdT = Math.max(0, this.superCdT - DT);
+    if (this.goldT > 0) {
+      this.goldT = Math.max(0, this.goldT - DT);
+      if (this.goldT === 0) this.ev.push({ t: 'goldOff' });
+    }
     if (target) {
       const dx = target.x - p.x;
       const dy = target.y - p.y;
@@ -983,6 +1009,11 @@ export class World {
       this.stageT = waves[this.waveIdx]!.t - 1.2;
     while (this.waveIdx < waves.length && waves[this.waveIdx]!.t <= this.stageT)
       this.launch(waves[this.waveIdx++]!);
+    const g = this.stage.goldAt;
+    if (g !== null && !this.goldDone && this.stageT >= g) {
+      this.goldDone = true;
+      this.drop('gold', W / 2, 40);
+    }
     const traps = this.stage.traps;
     while (this.trapIdx < traps.length && traps[this.trapIdx]!.t <= this.stageT) {
       const d = traps[this.trapIdx++]!;
@@ -1273,10 +1304,16 @@ export class World {
   private fire() {
     const { type, level } = this.weapon;
     const p = this.player;
-    const pw = this.stage.power * this.dmgK;
+    const pw = this.stage.power * this.atk;
     const L = level - 1;
     const total = lv(level);
     let fired = false;
+    // 试驾时翼下多两发金弹，拿什么武器都有
+    if (this.goldT > 0 && this.tick % SPARK_EVERY === 0) {
+      for (const s of [-1, 1])
+        this.shot('spark', p.x + s * 44, p.y - 10, -DOWN, 1500, 9, pw * total * GOLD_SIDE);
+      fired = true;
+    }
     if (type === 'spark') {
       if (this.tick % SPARK_EVERY === 0) {
         const n = SPARK_N[L]!;
@@ -1455,7 +1492,7 @@ export class World {
     const p = this.player;
     const sup = SUPERS[this.superTier]!;
     /** 每 1 步的伤害量（按 dps 算）。 */
-    const per = this.stage.power * this.dmgK * sup.dps * DT;
+    const per = this.stage.power * this.atk * sup.dps * DT;
     const every = (n: number) => tk % n === 0;
     const sx = (
       x: number,
@@ -1846,7 +1883,7 @@ export class World {
       y: Math.max(y, 40),
       vx: 0,
       vy: 115,
-      r: kind === 'gem' ? 16 : kind === 'super' ? 30 : 24,
+      r: kind === 'gem' ? 16 : kind === 'super' || kind === 'gold' ? 30 : 24,
       dead: false,
     };
     this.pickups.push(p);
@@ -2381,13 +2418,13 @@ export class World {
         this.collect(k);
         continue;
       }
-      if (all || d < MAGNET_R) {
+      if (all || d < (k.kind === 'gold' ? GOLD_MAGNET : MAGNET_R)) {
         const v = all ? 1500 : 560;
         k.vx = (dx / d) * v;
         k.vy = (dy / d) * v;
       } else {
         k.vx = 0;
-        k.vy = 115;
+        k.vy = k.kind === 'gold' ? GOLD_VY : 115;
       }
       k.x += k.vx * DT;
       k.y += k.vy * DT;
@@ -2409,6 +2446,10 @@ export class World {
     switch (k.kind) {
       case 'p':
         levelUp();
+        break;
+      case 'gold':
+        this.goldT = GOLD_SECS;
+        this.ev.push({ t: 'goldOn' });
         break;
       case 'super':
         // 攒起来自己点（满了就当宝石）

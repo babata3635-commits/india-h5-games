@@ -925,19 +925,24 @@
     "ship": {
       "truck": "Rangeela Truck Jet",
       "titli": "Titli Flyer",
-      "garuda": "Garuda Gold"
+      "garuda": "Golden Fighter"
     },
     "shipTip": {
       "truck": "All-rounder. Nothing special, nothing weak.",
-      "titli": "Tiny hitbox, easy to dodge. 15% less firepower.",
-      "garuda": "+1 heart, +1 bomb at start. Bigger body, easier to hit."
+      "titli": "Tiny hitbox, easy to dodge. 10% less firepower.",
+      "garuda": "+1 heart, +1 bomb at start. Bigger body and 12% less firepower."
     },
     "shipAd": "▶ Watch an ad to unlock",
     "shipStage": "Clear stage {n} to unlock",
     "unlockTitle": "New fighter jet!",
     "unlockBtn": "▶ Watch ad & unlock",
     "adNone": "No ad available right now. Try again in a bit.",
-    "unlocked": "{name} unlocked!"
+    "unlocked": "{name} unlocked!",
+    "shipAdTag": "▶ Ad",
+    "shipStageTag": "Stage {n}",
+    "goldOn": "Golden Fighter!",
+    "goldOff": "Test flight over",
+    "goldKeep": "▶ Keep the Golden Fighter"
   },
   "sadak": {
     "tutorial": "Hold left or right to steer. Tap NITRO for a burst of speed. Finish in the top 3!",

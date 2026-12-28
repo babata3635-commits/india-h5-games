@@ -672,8 +672,14 @@ function build(b: Build): StageDef {
     pester: n < 8 ? 0 : Math.min(0.35, 0.05 + (d - 8) / 300),
     waves,
     traps,
+    goldAt: hasGold(n) ? (n === 1 ? 3 : Math.round(b.dur * 0.3)) : null,
     boss: b.boss,
   };
+}
+
+/** 哪些关掉黄金战机试驾道具：第 1 关，然后第 11 关，再往后每 5 关一次（含 Boss 关）。 */
+export function hasGold(n: number) {
+  return n === 1 || n === 11 || (n > 11 && n % 5 === 0);
 }
 
 export function makeStage(n: number): StageDef {

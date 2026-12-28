@@ -64,6 +64,7 @@ const stage = (over: Partial<StageDef> = {}): StageDef => ({
   pester: 0,
   waves: [],
   traps: [],
+  goldAt: null,
   boss: null,
   ...over,
 });
@@ -869,5 +870,31 @@ describe('ships, new mobs, traps and cooldowns', () => {
     expect(c2.has('kite') || c2.has('trap:wire')).toBe(false);
     expect(makeStage(TRAP_FROM.wire - 1).traps.length).toBe(0);
     expect(makeStage(TRAP_FROM.wire).traps.length).toBe(1);
+  });
+});
+
+describe('黄金战机试驾', () => {
+  it('第 1、11 关和之后每 5 关掉，第 2–10 关不掉', () => {
+    const at = Array.from({ length: 100 }, (_, i) => i + 1).filter(
+      (n) => makeStage(n).goldAt !== null,
+    );
+    expect(at.slice(0, 5)).toEqual([1, 11, 15, 20, 25]);
+    expect(at).toContain(100);
+  });
+  it('第 1 关一定掉在飞机正上方，吃到后变身 15 秒再变回', () => {
+    const w = new World(makeStage(1));
+    let on = -1;
+    let off = -1;
+    for (let i = 0; i < 60 * 40 && off < 0; i++) {
+      w.player.invuln = 9;
+      for (const e of w.step({ x: 360, y: 1040 })) {
+        if (e.t === 'goldOn') on = w.time;
+        if (e.t === 'goldOff') off = w.time;
+      }
+    }
+    expect(on).toBeGreaterThan(3);
+    expect(on).toBeLessThan(12);
+    expect(off - on).toBeCloseTo(15, 0);
+    expect(w.ship).toBe('truck');
   });
 });

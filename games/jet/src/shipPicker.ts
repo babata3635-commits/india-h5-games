@@ -7,7 +7,16 @@ import Phaser from 'phaser';
 import { burst } from '../../_kit/src/fx';
 import { t } from '../../_kit/src/i18n';
 import { isAdItem, sdkReady, spend, spendError } from '../../_kit/src/sdk';
-import { dim, iconButton, label, makeButton, makePanel, popIn, toast } from '../../_kit/src/ui';
+import {
+  dim,
+  fitWidth,
+  iconButton,
+  label,
+  makeButton,
+  makePanel,
+  popIn,
+  toast,
+} from '../../_kit/src/ui';
 import { Sfx } from '../../_kit/src/audio';
 import { SHIPS, SHIP_IDS, type ShipId } from './logic/world';
 import { isUnlocked, markAdUnlocked, selectShip, selectedShip, shipLook } from './ships';
@@ -32,9 +41,20 @@ export function shipPicker(
   let cur: ShipId = selectedShip();
   const pill = scene.add.graphics().setDepth(6);
   const name = label(scene, W / 2, 0, '', { size: 28, color: '#FFFFFF' }).setDepth(7);
-  const note = label(scene, W / 2, 0, '', { size: 20, color: '#FFC93C' }).setDepth(7);
-  const lock = scene.add.text(0, 0, '🔒', { fontSize: '26px' }).setOrigin(0.5).setDepth(7);
-  const py = y + 92 * k;
+  const lock = scene.add.image(0, 0, A, 'ui_lock').setScale(0.6).setDepth(7);
+  // 名牌在飞机下面、选关面板上面（面板上沿 = y + 122k）
+  const py = y + 88 * k;
+
+  // 黄金战机三道尾焰：中间那道是主页原来的，两边再补两道，跟着它走
+  const sides = [-1, 1].map((d) => ({ d, im: scene.add.image(0, 0, A, 'flame_0').setDepth(4) }));
+  const follow = () => {
+    for (const { d, im } of sides)
+      im.setVisible(cur === 'garuda')
+        .setPosition(jet.x + d * 14 * k, flame.y - 4 * k)
+        .setScale(flame.scaleX * 0.8, flame.scaleY * 0.8);
+  };
+  scene.events.on('update', follow);
+  scene.events.once('shutdown', () => scene.events.off('update', follow));
 
   let trail: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   const show = () => {
@@ -57,25 +77,23 @@ export function shipPicker(
       : null;
     jet.setFrame(look.body);
     flame.setFrame(look.flame(0));
+    for (const { im } of sides) im.setFrame(look.flame(0));
     const open = isUnlocked(cur);
-    name.setText(t(`jet.ship.${cur}`)).setPosition(W / 2 + (open ? 0 : 14), py);
     const u = SHIPS[cur].unlock;
-    note
-      .setText(
-        open
-          ? t(`jet.shipTip.${cur}`)
-          : u === 'ad'
-            ? t('jet.shipAd')
-            : t('jet.shipStage', { n: u }),
-      )
-      .setPosition(W / 2, py + 34);
-    const w = Math.max(260, name.width + (open ? 60 : 90));
+    const tag = open
+      ? ''
+      : u === 'ad'
+        ? `  ${t('jet.shipAdTag')}`
+        : `  ${t('jet.shipStageTag', { n: u })}`;
+    name.setText(t(`jet.ship.${cur}`) + tag).setPosition(W / 2 + (open ? 0 : 14), py);
+    fitWidth(name, 430);
+    const w = Math.max(260, name.displayWidth + (open ? 60 : 90));
     pill.clear();
-    pill.fillStyle(0x1d2b53, 0.85).fillRoundedRect(W / 2 - w / 2, py - 23, w, 46, 23);
+    pill.fillStyle(0x1d2b53, 0.85).fillRoundedRect(W / 2 - w / 2, py - 21, w, 42, 21);
     pill
       .lineStyle(3, u === 'ad' ? 0xffc93c : 0xffffff, 0.8)
-      .strokeRoundedRect(W / 2 - w / 2, py - 23, w, 46, 23);
-    lock.setVisible(!open).setPosition(W / 2 - name.width / 2 - 6, py);
+      .strokeRoundedRect(W / 2 - w / 2, py - 21, w, 42, 21);
+    lock.setVisible(!open).setPosition(W / 2 - name.displayWidth / 2 - 6, py);
     if (open) selectShip(cur);
     jet.setAlpha(1);
   };
@@ -83,6 +101,7 @@ export function shipPicker(
     const i = SHIP_IDS.indexOf(cur);
     cur = SHIP_IDS[(i + d + SHIP_IDS.length) % SHIP_IDS.length]!;
     show();
+    toast(scene, t(`jet.shipTip.${cur}`), 1800);
     scene.tweens.add({
       targets: jet,
       scale: { from: 0.6 * k, to: 0.85 * k },
@@ -111,47 +130,99 @@ export function shipPicker(
     Phaser.Geom.Rectangle.Contains,
   );
   pill.on('pointerup', () => void ensure());
+  // Garuda 每 3 秒轻扇一下翅膀
+  scene.time.addEvent({
+    delay: 3000,
+    loop: true,
+    callback: () => {
+      if (cur !== 'garuda' || !jet.active) return;
+      scene.tweens.add({
+        targets: jet,
+        scaleX: jet.scaleY * 1.06,
+        duration: 150,
+        yoyo: true,
+        ease: 'Sine.InOut',
+      });
+    },
+  });
   show();
   return { shown: () => cur, ensure };
 }
 
 /** 「看广告解锁新型战机」弹窗。 */
-function unlockPrompt(scene: Phaser.Scene, id: ShipId, done: () => void) {
+export function unlockPrompt(scene: Phaser.Scene, id: ShipId, done: () => void) {
   const W = scene.scale.width;
   const H = scene.scale.height;
   const shade = dim(scene, 0.7).setDepth(900);
   const box = scene.add.container(W / 2, H / 2).setDepth(901);
   box.add(makePanel(scene, 600, 640));
+  let maskG: Phaser.GameObjects.Graphics | undefined;
   const close = () => {
+    maskG?.destroy();
     shade.destroy();
     box.destroy();
   };
   box.add(
     label(scene, 0, -270, t('jet.unlockTitle'), { size: 40, color: '#1D2B53', stroke: false }),
   );
-  // 大图：美术给了 garuda_card 就用它，没有就把飞机放大，背后一圈光
-  const glow = scene.add.image(0, -110, 'fx-ring').setScale(3.2).setTint(0xffc93c).setAlpha(0.5);
-  box.add(glow);
-  scene.tweens.add({ targets: glow, angle: 360, duration: 6000, repeat: -1 });
-  const card = scene.textures.get(A).has(`${id}_card`) ? `${id}_card` : shipLook(id).body;
-  const art = scene.add.image(0, -110, A, card);
-  art.setScale(card.endsWith('_card') ? 1 : 1.35);
+  // 大图：深蓝圆角卡 + 金边，背后金光慢慢转（ADD），飞机放大、略歪，撒几片金羽（美术线程的拼法，省掉 16KB 整图）
+  const cy = -110;
+  const rays = scene.add.graphics({ x: 0, y: cy }).setBlendMode(Phaser.BlendModes.ADD);
+  rays.fillStyle(0xffc93c, 0.22);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    rays.fillTriangle(
+      0,
+      0,
+      Math.cos(a - 0.12) * 230,
+      Math.sin(a - 0.12) * 230,
+      Math.cos(a + 0.12) * 230,
+      Math.sin(a + 0.12) * 230,
+    );
+  }
+  const bg = scene.add.graphics({ x: 0, y: cy });
+  bg.fillStyle(0x1b2a63, 1).fillRoundedRect(-200, -120, 400, 240, 26);
+  bg.lineStyle(6, 0xf2b632, 1).strokeRoundedRect(-200, -120, 400, 240, 26);
+  const mask = (maskG = scene.make.graphics({}, false));
+  box.add([bg, rays]);
+  scene.tweens.add({ targets: rays, angle: 360, duration: 20000, repeat: -1 });
+  // 光只留在卡里
+  mask.fillStyle(0xffffff).fillRoundedRect(W / 2 - 197, H / 2 + cy - 117, 394, 234, 24);
+  rays.setMask(mask.createGeometryMask());
+  if (scene.textures.get(A).has(`fx_${id}`)) {
+    for (const [fx, fy, fa] of [
+      [-150, -70, 30],
+      [140, -60, -40],
+      [-130, 70, 80],
+      [160, 60, 10],
+      [-60, 95, -20],
+    ] as [number, number, number][]) {
+      box.add(
+        scene.add
+          .image(fx, cy + fy, A, `fx_${id}`)
+          .setAngle(fa)
+          .setScale(1.3)
+          .setAlpha(0.85),
+      );
+    }
+  }
+  const art = scene.add.image(0, cy, A, shipLook(id).body).setScale(1.25).setAngle(-10);
   box.add(art);
   scene.tweens.add({
     targets: art,
-    y: -122,
-    duration: 900,
+    y: cy - 6,
+    duration: 1100,
     yoyo: true,
     repeat: -1,
     ease: 'Sine.InOut',
   });
   box.add(label(scene, 0, 30, t(`jet.ship.${id}`), { size: 36, color: '#E0309A', stroke: false }));
   box.add(
-    label(scene, 0, 82, t(`jet.shipTip.${id}`), {
+    label(scene, 0, 92, t(`jet.shipTip.${id}`), {
       size: 24,
       color: '#5a6690',
       stroke: false,
-      maxWidth: 520,
+      wrap: 500,
     }),
   );
   let busy = false;

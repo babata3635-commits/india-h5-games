@@ -41,7 +41,19 @@ export interface ShipLook {
   spark2: string;
   tint: number | null;
   trail: string | null;
+  /** 尾焰喷口：相对机身中心的位置（机身按 0.82 缩放后）和尾焰大小。 */
+  nozzles: { x: number; y: number; k: number }[];
 }
+const TWIN = [
+  { x: -14, y: 82, k: 1 },
+  { x: 14, y: 82, k: 1 },
+];
+/** 黄金战机三个喷口（美术给的原图坐标换算过来）。 */
+const TRIPLE = [
+  { x: -13, y: 59, k: 0.8 },
+  { x: 13, y: 59, k: 0.8 },
+  { x: 0, y: 61, k: 1 },
+];
 export function shipLook(id: ShipId): ShipLook {
   if (id === 'truck')
     return {
@@ -52,6 +64,7 @@ export function shipLook(id: ShipId): ShipLook {
       spark2: 'b_spark2',
       tint: null,
       trail: null,
+      nozzles: TWIN,
     };
   return {
     body: `ship_${id}`,
@@ -61,5 +74,23 @@ export function shipLook(id: ShipId): ShipLook {
     spark2: `b_spark2_${id}`,
     tint: id === 'titli' ? 0xd8ccff : 0xffe2a0,
     trail: `fx_${id}`,
+    nozzles: id === 'garuda' ? TRIPLE : TWIN,
   };
+}
+
+/**
+ * 结算面板上「看广告永久拥有黄金战机」只提示两次：第一次试驾后、第一次过第 10 关后。
+ * 返回该提示的那一条（没有就 null），真显示出来后用 markGoldAsked 记下。
+ */
+export type GoldAsk = 'trial' | 'stage10';
+const ASK_KEY = 'jet:goldAsk';
+export function goldAsk(o: { trial: boolean; won: boolean; stage: number }): GoldAsk | null {
+  if (isUnlocked('garuda')) return null;
+  const asked = loadJSON<string[]>(ASK_KEY, []);
+  if (o.trial && !asked.includes('trial')) return 'trial';
+  if (o.won && o.stage === 10 && !asked.includes('stage10')) return 'stage10';
+  return null;
+}
+export function markGoldAsked(a: GoldAsk) {
+  saveJSON(ASK_KEY, [...loadJSON<string[]>(ASK_KEY, []), a]);
 }

@@ -3,13 +3,22 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, fadeIn, floatText, FONT, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { adsOn, canGet, payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
+import {
+  adsOn,
+  canGet,
+  isAdItem,
+  payEntry,
+  sdkReady,
+  spend,
+  spendError,
+} from '../../../_kit/src/sdk';
 import { loadProgress, showResult, showRevive } from '../../../_kit/src/stageui';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import { iconButton, itemChip, label, sunPill, toast } from '../../../_kit/src/ui';
 import {
   BOSSES,
   DT,
+  GOLD_SECS,
   H,
   MAX_BOMBS,
   SUPER_SECS,
@@ -26,7 +35,8 @@ import { loadSpace, PREFETCH_FROM, SPACE, spaceFailed, spaceReady } from '../spa
 import { loadJSON, saveJSON } from '../../../_kit/src/storage';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { DEF } from '../def';
-import { selectedShip, shipLook, type ShipLook } from '../ships';
+import { goldAsk, markGoldAsked, selectedShip, shipLook, type ShipLook } from '../ships';
+import { unlockPrompt } from '../shipPicker';
 
 const A = DEF.atlas;
 const MAX_REVIVES = 2;
@@ -102,6 +112,7 @@ const PICK_FRAME: Record<PickupKind, string> = {
   heart: 'k_heart',
   bomb: 'k_bomb',
   super: 'k_super_0',
+  gold: 'pu_garuda',
 };
 
 type Img = Phaser.GameObjects.Image;
@@ -221,6 +232,9 @@ export class GameScene extends Phaser.Scene {
   private cdRings!: Phaser.GameObjects.Graphics;
   private trapGfx!: Phaser.GameObjects.Graphics;
   private trapImgs = new Map<number, Img[]>();
+  private goldRing!: Phaser.GameObjects.Graphics;
+  /** 这一局试驾过黄金战机。 */
+  private tried = false;
   private trail?: Phaser.GameObjects.Particles.ParticleEmitter;
 
   constructor() {
@@ -257,6 +271,7 @@ export class GameScene extends Phaser.Scene {
     this.zapList = [];
     this.trapImgs = new Map();
     this.trail = undefined;
+    this.tried = false;
   }
 
   create(data: { stage?: number; endless?: boolean; party?: boolean }) {
@@ -365,9 +380,6 @@ export class GameScene extends Phaser.Scene {
   // ───────────────────────── 主角
 
   private buildShip() {
-    this.flames = [-14, 14].map((dx) =>
-      this.add.image(dx, 82, A, this.look.flame(0)).setScale(0.55, 0.7).setOrigin(0.5, 0),
-    );
     this.pods = [-50, 50, -34, 34].map((dx, i) =>
       this.add
         .image(dx, i < 2 ? 22 : 4, A, 'pod_spark')
@@ -375,36 +387,66 @@ export class GameScene extends Phaser.Scene {
         .setVisible(false),
     );
     this.shipImg = this.add.image(0, 0, A, this.look.body).setScale(0.82);
-    if (this.look.trail)
-      this.trail = this.add
-        .particles(0, 0, A, {
-          frame: this.look.trail,
-          lifespan: 600,
-          speedY: { min: 120, max: 220 },
-          speedX: { min: -40, max: 40 },
-          scale: { start: 1, end: 0.2 },
-          alpha: { start: 0.9, end: 0 },
-          rotate: { min: -40, max: 40 },
-          frequency: 70,
-        })
-        .setDepth(19);
     this.shield = this.add.image(0, 4, A, 'shield').setScale(0.82).setVisible(false);
     this.ship = this.add
-      .container(this.w.player.x, this.w.player.y, [
-        ...this.flames,
-        ...this.pods,
-        this.shipImg,
-        this.shield,
-      ])
+      .container(this.w.player.x, this.w.player.y, [...this.pods, this.shipImg, this.shield])
       .setDepth(20);
-    this.tweens.add({
-      targets: this.flames,
-      scaleY: 0.95,
-      duration: 70,
-      yoyo: true,
-      repeat: -1,
-    });
+    this.goldRing = this.add.graphics().setDepth(21);
+    this.applyLook(this.look);
     this.refreshPods();
+  }
+
+  /** 换外观（开局、变身黄金战机、变回来）：机身、尾焰、拖尾。 */
+  private applyLook(look: ShipLook) {
+    this.look = look;
+    this.shipImg.setFrame(look.body);
+    this.tweens.killTweensOf(this.flames);
+    for (const f of this.flames) f.destroy();
+    this.flames = look.nozzles.map((n) => {
+      const f = this.add
+        .image(n.x, n.y, A, look.flame(0))
+        .setScale(0.55 * n.k, 0.7 * n.k)
+        .setOrigin(0.5, 0);
+      this.tweens.add({ targets: f, scaleY: 0.95 * n.k, duration: 70, yoyo: true, repeat: -1 });
+      return f;
+    });
+    // 尾焰在机身下面
+    this.ship.addAt(this.flames, 0);
+    this.trail?.destroy();
+    this.trail = look.trail
+      ? this.add
+          .particles(0, 0, A, {
+            frame: look.trail,
+            lifespan: 600,
+            speedY: { min: 120, max: 220 },
+            speedX: { min: -40, max: 40 },
+            scale: { start: 1, end: 0.2 },
+            alpha: { start: 0.9, end: 0 },
+            rotate: { min: -40, max: 40 },
+            frequency: 70,
+          })
+          .setDepth(19)
+      : undefined;
+  }
+
+  /** 变身 / 变回：白闪一下 + 金色爆环。 */
+  private morph(look: ShipLook) {
+    this.applyLook(look);
+    this.shipImg.setFrame(look.flash);
+    this.time.delayedCall(110, () => this.shipImg.setFrame(this.look.body));
+    const p = this.w.player;
+    const ring = this.add
+      .image(p.x, p.y, A, 'fx_garuda_morph')
+      .setDepth(22)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setScale(0.4);
+    this.tweens.add({
+      targets: ring,
+      scale: 1.6,
+      alpha: 0,
+      duration: 450,
+      onComplete: () => ring.destroy(),
+    });
   }
 
   private refreshPods() {
@@ -632,6 +674,20 @@ export class GameScene extends Phaser.Scene {
     this.shipImg.setAlpha(inv > 0 && Math.floor(now / 80) % 2 ? 0.45 : 1);
     this.flames.forEach((f) => f.setFrame(this.look.flame(Math.floor(now / 60) % 2 ? 0 : 1)));
     this.trail?.setPosition(w.player.x, w.player.y + 60);
+    // 试驾还剩多久：绕着飞机的金圈，最后 3 秒闪
+    this.goldRing.clear();
+    if (w.goldT > 0 && !(w.goldT < 3 && Math.floor(now / 140) % 2))
+      this.goldRing
+        .lineStyle(5, 0xffd24a, 0.85)
+        .beginPath()
+        .arc(
+          w.player.x,
+          w.player.y,
+          78,
+          -Math.PI / 2,
+          -Math.PI / 2 + (w.goldT / GOLD_SECS) * Math.PI * 2,
+        )
+        .strokePath();
 
     // 敌人
     this.enemies.begin();
@@ -745,6 +801,7 @@ export class GameScene extends Phaser.Scene {
       im.setPosition(p.x, p.y + Math.sin(now / 200 + p.id) * 4);
       if (p.kind === 'gem') im.setRotation(Math.sin(now / 300 + p.id) * 0.4);
       // 大道具宝箱：一直一胀一缩，带点摇晃，老远就看得到
+      if (p.kind === 'gold') im.setScale(1.35 + Math.sin(now / 130) * 0.12);
       if (sup)
         im.setScale(1.3 + Math.sin(now / 130) * 0.12).setRotation(Math.sin(now / 180) * 0.15);
     }
@@ -1066,6 +1123,20 @@ export class GameScene extends Phaser.Scene {
       }
       case 'superOn':
         this.superOn(e.tier);
+        break;
+      case 'goldOn':
+        this.tried = true;
+        Sfx.play('power');
+        this.cameras.main.flash(180, 255, 215, 90);
+        this.banner(t('jet.goldOn'), '#FFE14D');
+        this.morph(shipLook('garuda'));
+        break;
+      case 'goldOff':
+        this.morph(shipLook(this.w.ship));
+        floatText(this, this.w.player.x, this.w.player.y - 90, t('jet.goldOff'), {
+          size: 28,
+          color: '#FFF4DC',
+        });
         break;
       case 'superStock':
         this.tweens.add({ targets: this.superBtn, scale: 1.25, duration: 140, yoyo: true });
@@ -1438,7 +1509,19 @@ export class GameScene extends Phaser.Scene {
     const won = this.w.state === 'won';
     const score = this.w.finalScore();
     if (this.endless && score > loadProgress(DEF.gameId).best) toast(this, t('common.new_best'));
+    // 「看广告永久拥有」：只在真能看广告时提示，一共两次
+    const ask =
+      this.party || !isAdItem('unlock')
+        ? null
+        : goldAsk({ trial: this.tried, won, stage: this.endless ? 0 : this.stageN });
+    if (ask) markGoldAsked(ask);
     showResult(this, {
+      extra: ask
+        ? {
+            label: t('jet.goldKeep'),
+            onClick: (done) => unlockPrompt(this, 'garuda', done),
+          }
+        : undefined,
       gameId: DEF.gameId,
       stage: this.stageN,
       maxStage: MAX_STAGE,

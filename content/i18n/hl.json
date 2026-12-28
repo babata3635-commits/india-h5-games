@@ -925,19 +925,24 @@
     "ship": {
       "truck": "Rangeela Truck Jet",
       "titli": "Titli Flyer",
-      "garuda": "Garuda Gold"
+      "garuda": "Golden Fighter"
     },
     "shipTip": {
       "truck": "All-rounder. Na koi khaas power, na kamzori.",
-      "titli": "Chhota target, bachna easy. 15% kam firepower.",
-      "garuda": "+1 dil, start mein +1 bomb. Bada body, jaldi lagta hai."
+      "titli": "Chhota target, bachna easy. 10% kam firepower.",
+      "garuda": "+1 dil, start mein +1 bomb. Bada body aur 12% kam firepower."
     },
     "shipAd": "▶ Ad dekho, unlock karo",
     "shipStage": "Unlock ke liye stage {n} clear karo",
     "unlockTitle": "Naya fighter jet!",
     "unlockBtn": "▶ Ad dekho aur unlock karo",
     "adNone": "Abhi koi ad nahi hai. Thodi der baad try karo.",
-    "unlocked": "{name} unlock ho gaya!"
+    "unlocked": "{name} unlock ho gaya!",
+    "shipAdTag": "▶ Ad",
+    "shipStageTag": "Stage {n}",
+    "goldOn": "Golden Fighter!",
+    "goldOff": "Test flight khatam",
+    "goldKeep": "▶ Golden Fighter hamesha ke liye lo"
   },
   "sadak": {
     "tutorial": "Mudne ke liye left ya right dabaye rakho. Speed ke liye NITRO tap karo. Top 3 mein aao!",
