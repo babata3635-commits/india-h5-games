@@ -1,7 +1,7 @@
 "use client";
 // 人气展示（后台「运营设置 → 人气展示」开关）：在线人数徽标、游戏卡「N 人在玩」、首页动态滚动条。
 // 数字规则见 lib/hype.ts。后台没开时这些组件什么都不显示。
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { rankOf } from "@khelo/sun-vip";
 import { allGames, type GameDefinition } from "@/data/games";
 import { FEATURED_SLUGS } from "@/lib/game-art";
@@ -37,17 +37,23 @@ export function OnlineBadge() {
   );
 }
 
-/** 游戏卡封面左下角「● 128 playing」（竞猜游戏不显示） */
-export function PlayingBadge({ game, className = "" }: { game: GameDefinition; className?: string }) {
+/**
+ * 游戏卡上的「● 128 playing」（竞猜游戏不显示）。
+ * inline：放在卡片文字行里（浅色、无底），不压封面；没开人气展示时显示 fallback（一般是分类名）。
+ */
+export function PlayingBadge({ game, className = "", inline = false, fallback = null }: { game: GameDefinition; className?: string; inline?: boolean; fallback?: ReactNode }) {
   const hype = useHype();
   const { t } = useI18n();
   const now = useNow(30_000);
-  if (!hype.enabled || !hype.perGame || !now || !game.exclusive || game.category === "Prediction") return null;
+  if (!hype.enabled || !hype.perGame || !now || !game.exclusive || game.category === "Prediction") return <>{fallback}</>;
   const n = gamePlaying(hype, game.slug, now, FEATURED_SLUGS.includes(game.slug));
   return (
-    <span data-testid="hype-playing" className={`pointer-events-none inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-[3px] text-[10px] font-extrabold tabular-nums text-white backdrop-blur ${className}`}>
-      <span className="h-1.5 w-1.5 rounded-full bg-[#4ade80] shadow-[0_0_6px_#4ade80]" />
-      {fill(t("hypePlaying"), { n: fmtN(n) })}
+    <span
+      data-testid="hype-playing"
+      className={`pointer-events-none inline-flex min-w-0 items-center gap-1 text-[10px] font-extrabold tabular-nums ${inline ? "text-[#8ee6a8]" : "rounded-full bg-black/55 px-2 py-[3px] text-white backdrop-blur"} ${className}`}
+    >
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4ade80] shadow-[0_0_6px_#4ade80]" />
+      <span className="truncate">{fill(t("hypePlaying"), { n: fmtN(n) })}</span>
     </span>
   );
 }
