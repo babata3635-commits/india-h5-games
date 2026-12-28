@@ -7,6 +7,7 @@ import { useUI } from "@/lib/ui";
 import { SunMark } from "@/components/SunMark";
 import { claimDailyTask, claimInvites, claimVideo, claimVideoGoal, inviteUrl, nextVideo, refreshTasks, startVideo, useTasks, type TaskList, type VideoGoal, type VideoStart } from "@/lib/tasks";
 import { useBackClose } from "@/lib/back-close";
+import { promoHref } from "@/lib/promo-stats";
 
 const TEXT = {
   en: {
@@ -417,7 +418,7 @@ function VideoResult({ start, tx, done, goals, onNext, onClose }: { start: Video
               )}
             </div>
           )}
-          {start.video.link && <a href={start.video.link} target="_blank" rel="noopener" className="k24-candy k24-candy-teal mt-3 block py-2.5 text-sm">{tx.fullDrama}</a>}
+          {start.video.link && <a href={promoHref("video", start.video.id, start.video.link)} target="_blank" rel="noopener" className="k24-candy k24-candy-teal mt-3 block py-2.5 text-sm">{tx.fullDrama}</a>}
           {done < start.perDay && <button onClick={onNext} className="k24-candy mt-3 w-full py-3 text-sm">▶ {tx.next}</button>}
           <button onClick={onClose} className="mt-2 w-full py-2"><span className="text-sm font-bold text-[#a8b5d6] underline">{tx.back}</span></button>
         </div>

@@ -4,6 +4,7 @@ import { type Env } from './env';
 import { ApiError, bad } from './errors';
 import { listPrices, type Item } from './prices';
 import { getSetting, type ItemAdSettings, type TaskVideo } from './settings';
+import { promoSafe, recordVideoComplete, recordVideoView } from './promo-stats';
 
 /**
  * 看广告换道具（docs/contracts/item-ads.md）。
@@ -166,6 +167,7 @@ export async function startItemAd(env: Env, userId: string, input: StartItemAd, 
         now,
       ),
   ]);
+  await promoSafe(recordVideoView(db, video, userId, now));
   return {
     adId: id,
     video: publicVideo(video),
@@ -180,6 +182,7 @@ interface AdRow {
   id: string;
   game_id: string;
   play_id: string | null;
+  video_id: string;
   min_sec: number;
   started_at: number;
   claimed_at: number | null;
@@ -199,7 +202,7 @@ export async function claimItemAd(
   const db = env.DB;
   const w = await db
     .prepare(
-      `SELECT id, game_id, play_id, min_sec, started_at, claimed_at FROM item_ads
+      `SELECT id, game_id, play_id, video_id, min_sec, started_at, claimed_at FROM item_ads
        WHERE id = ? AND user_id = ?`,
     )
     .bind(adId, userId)
@@ -242,6 +245,7 @@ export async function claimItemAd(
     .bind(now, failed ? 1 : 0, adId)
     .run();
   if (!lock.meta.changes) return { granted: false as const, reason: 'already' };
+  if (!failed) await promoSafe(recordVideoComplete(db, w.video_id, now));
   const dayDone = await watchedSince(db, userId, d.start);
   return {
     granted: true as const,

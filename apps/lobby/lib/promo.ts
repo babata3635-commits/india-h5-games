@@ -6,7 +6,7 @@ import { SUN_API } from "@/lib/server-wallet";
 import type { HypeConfig } from "@/lib/hype";
 import type { TrackingConfig } from "@/lib/track";
 
-export type AdCreative = { id: string; image: string; link: string; weight: number; enabled: boolean };
+export type AdCreative = { id: string; image: string; link: string; weight: number; enabled: boolean; advertiser?: string };
 export type AdsConfig =
   | { enabled: false }
   | {
