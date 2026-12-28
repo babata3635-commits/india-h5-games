@@ -4,6 +4,7 @@ import { type Env } from './env';
 import { ApiError, bad } from './errors';
 import { ensurePlayerId, normalizePlayerId, userIdByPlayerId } from './player-id';
 import { getSetting, type TaskSettings, type TaskVideo } from './settings';
+import { promoSafe, recordVideoComplete, recordVideoView } from './promo-stats';
 
 /**
  * 任务大厅（docs/contracts/tasks.md）：每日登录、看视频、邀请好友、注册。
@@ -288,6 +289,7 @@ export async function startVideo(
       )
       .bind(id, userId, video.id, rule.minSec, rule.reward, now),
   ]);
+  await promoSafe(recordVideoView(db, video, userId, now));
   return {
     watchId: id,
     video: publicVideo(video),
@@ -307,6 +309,7 @@ export async function claimVideo(env: Env, userId: string, watchId: string, now:
     .bind(watchId, userId)
     .first<{
       id: string;
+      video_id: string;
       started_at: number;
       claimed_at: number | null;
       min_sec: number;
@@ -339,6 +342,7 @@ export async function claimVideo(env: Env, userId: string, watchId: string, now:
     await db.prepare(`UPDATE task_watches SET claimed_at = NULL WHERE id = ?`).bind(watchId).run();
     return { granted: false as const, reason: 'busy' };
   }
+  await promoSafe(recordVideoComplete(db, w.video_id, now));
   return { ...r, done: done + 1, perDay: dailyMax(s, liveVideos(s)), nextAt: d.next };
 }
 
