@@ -435,5 +435,8 @@ for layer, (n, op, sc) in enumerate(((7, .35, .8), (5, .6, 1.25))):
                                   for ox, oy, rx, ry in [(0, 0, 90, 34), (-60, 10, 54, 26), (60, 8, 60, 28), (-10, -22, 54, 30)])
     save('jet_bg', f'clouds_{layer}', W_, H_, f'<g opacity="{op}">{clouds}</g>')
 
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art2.py'), encoding='utf-8').read())
+
+items = list({(it['pack'], it['name']): it for it in items}.values())  # 同名帧取最后一张
 json.dump(items, open(f'{out}/manifest.json', 'w'), indent=1)
 print(len(items), 'sprites')
