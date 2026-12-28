@@ -2,7 +2,14 @@ import Phaser from 'phaser';
 import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, goto } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
-import { label, makeButton, makePanel, audioButtons, sunPill, toast } from '../../../_kit/src/ui';
+import {
+  label,
+  makeButton,
+  makePanel,
+  audioButtons,
+  moreGamesPill,
+  toast,
+} from '../../../_kit/src/ui';
 import { roomFromUrl } from '../../../_kit/src/party';
 import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import { LEVELS } from '../levels';
@@ -58,7 +65,7 @@ export class MenuScene extends Phaser.Scene {
       duration: 1400,
       ease: 'Sine.InOut',
     });
-    sunPill(this, 20, 56);
+    moreGamesPill(this, 20, 56);
     audioButtons(this, W - 56, 56, 72, 'down');
     // 金币（局内货币，不是 Sun）
     const coinG = this.add.graphics();

@@ -28,6 +28,10 @@ type Props = {
   onOutOfSun?: (prompt: SpendPrompt | null) => Promise<boolean> | null;
   /** 要弹扣费确认前先问大厅：返回 null = 照常确认；Promise = 游客要先注册，true = 已注册，接着确认 */
   onBeforeSpend?: (prompt: SpendPrompt) => Promise<boolean> | null;
+  /** 玩家点了游戏主页上的「更多游戏」 */
+  onOpenGames?: () => void;
+  /** 新的一局开始了 */
+  onPlayStart?: () => void;
   /** 大厅要求暂停（例如游客试玩额度用完、弹窗广告） */ paused?: boolean;
 };
 
@@ -40,7 +44,7 @@ function scopeWithToken(): string {
   return (/^v\d+\.[^.]+\./.test(tok) ? "t:" : "n:") + saveScope();
 }
 
-export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, onGameOver, onStep, onOutOfSun, onBeforeSpend, paused = false }: Props) {
+export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, onGameOver, onStep, onOutOfSun, onBeforeSpend, onOpenGames, onPlayStart, paused = false }: Props) {
   const ui = useUI();
   const { lang } = useI18n();
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -57,6 +61,10 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   onProgressRef.current = onProgress;
   const onGameOverRef = useRef(onGameOver);
   onGameOverRef.current = onGameOver;
+  const onOpenGamesRef = useRef(onOpenGames);
+  onOpenGamesRef.current = onOpenGames;
+  const onPlayStartRef = useRef(onPlayStart);
+  onPlayStartRef.current = onPlayStart;
   const onStepRef = useRef(onStep);
   onStepRef.current = onStep;
   const onOutOfSunRef = useRef(onOutOfSun);
@@ -121,10 +129,12 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
         },
         promptRedeem: (p) => onOutOfSunRef.current?.(p) ?? uiRef.current.promptRedeem(p),
         openRedeem: () => { if (!onOutOfSunRef.current?.(null)) uiRef.current.openRedeem(); },
+        openGames: () => onOpenGamesRef.current?.(),
         share: (req) => uiRef.current.share(req),
         outOfSun: (info) => uiRef.current.outOfSun(info),
         watchItemAd: (req) => uiRef.current.watchItemAd(req),
       },
+      onPlayStart: () => onPlayStartRef.current?.(),
       onPlayEnd: (r) => {
         uiRef.current.playEnded(r);
         // 记录榜（RecordBoard）据此刷新、提示破纪录

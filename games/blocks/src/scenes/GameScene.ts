@@ -14,6 +14,7 @@ import {
   makePanel,
   popIn,
   spendButton,
+  cornerButton,
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
@@ -772,13 +773,13 @@ export class GameScene extends Phaser.Scene {
       }),
     );
     panel.add(
-      makeButton(this, -40, 190, t('common.playAgain'), () => goto(this, 'Game'), {
-        width: 360,
+      makeButton(this, 0, 190, t('common.playAgain'), () => goto(this, 'Game'), {
+        width: 440,
         height: 110,
         icon: 'btn_retry',
       }),
     );
-    panel.add(iconButton(this, 220, 190, 'btn_home', () => goto(this, 'Menu'), 84));
+    panel.add(cornerButton(this, 'left', 600, -300, 'btn_home', () => goto(this, 'Menu')));
     popIn(this, panel);
   }
 }

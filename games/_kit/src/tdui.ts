@@ -27,7 +27,8 @@ import {
   audioButtons,
   spendButton,
   starRow,
-  sunPill,
+  cornerButton,
+  moreGamesPill,
   toast,
 } from './ui';
 
@@ -246,7 +247,7 @@ export function makeMenuScene(def: TdGameDef) {
           color: '#FFC93C',
         });
       coinPill(this, 20, 62, [def.atlas, 'coin'], save.gold);
-      sunPill(this, W - 424, 62);
+      moreGamesPill(this, W - 424, 62);
       audioButtons(this, W - 62, 62, 76);
     }
 
@@ -562,7 +563,11 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
 
   dim(scene, 0.55).setDepth(800);
   const panel = scene.add.container(W / 2, H / 2).setDepth(801);
-  panel.add(makePanel(scene, 600, 640));
+  const canBuySkip = !o.won && !o.endless && !!o.onSkip && sdkReady();
+  const ph = canBuySkip ? 760 : 660;
+  const top = -320;
+  panel.setY(H / 2 - (ph - 640) / 2);
+  panel.add(makePanel(scene, 600, ph).setY(top + ph / 2));
   const title = o.endless ? t('td.endlessOver') : o.won ? t('td.stageClear') : t('td.failed');
   panel.add(label(scene, 0, -250, title, { size: 54, color: INK, stroke: false, maxWidth: 520 }));
   panel.add(
@@ -599,12 +604,12 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
     panel.add(
       makeButton(
         scene,
-        -60,
-        180,
+        0,
+        170,
         t('common.next_level'),
         () => goto(scene, 'Game', { stage: next }),
         {
-          width: 380,
+          width: 440,
           height: 104,
           icon: 'btn_play',
         },
@@ -614,19 +619,19 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
     panel.add(
       makeButton(
         scene,
-        -60,
-        180,
+        0,
+        170,
         t('common.retry'),
         () => goto(scene, 'Game', o.endless ? { endless: true } : { stage: o.stage }),
         {
-          width: 380,
+          width: 440,
           height: 104,
           icon: 'btn_retry',
         },
       ),
     );
   }
-  panel.add(iconButton(scene, 210, 180, 'btn_home', () => goto(scene, 'Menu'), 84));
+  panel.add(cornerButton(scene, 'left', 600, top, 'btn_home', () => goto(scene, 'Menu')));
   panel.add(
     makeButton(scene, 0, 272, t('td.workshop'), () => goto(scene, 'Workshop'), {
       width: 300,
@@ -635,11 +640,11 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
       fontSize: 28,
     }),
   );
-  if (!o.won && !o.endless && o.onSkip && sdkReady()) {
+  if (canBuySkip) {
     const skip = spendButton(
       scene,
       0,
-      360,
+      376,
       'skip_level',
       o.stage,
       () => {
@@ -657,7 +662,7 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
           } else if (r === 'error') toast(scene, spendError());
         });
       },
-      { width: 420, height: 84, fontSize: 28 },
+      { width: 440, height: 92, fontSize: 30, style: 'secondary' },
     );
     panel.add(skip);
   }

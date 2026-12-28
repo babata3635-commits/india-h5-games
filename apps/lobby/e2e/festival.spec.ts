@@ -608,6 +608,7 @@ test('中了话费：贺卡有继续砸按钮；填写页是手机号栏，检�
 test('手机游戏页：游戏下面什么都没有，一屏放下；电脑端照旧', async ({ page }, info) => {
   await open(page, { path: '/game/bazaar', festival: { active: false } });
   await dismissHowTo(page);
+  await page.getByTestId('exit-fullscreen').click(); // 进来默认全屏，退出后看页面本身
   const below = page.getByTestId('below-stage');
   const footer = page.locator('[data-site-footer]');
   if (info.project.name !== 'mobile') {
@@ -624,33 +625,50 @@ test('手机游戏页：游戏下面什么都没有，一屏放下；电脑端�
   expect(doc).toBeLessThanOrEqual(view + 1);
 });
 
-test('游戏页也有金蛋入口，能砸；全屏时入口收起，退出后回来', async ({ page }, info) => {
+test('游戏页的金蛋：进游戏和结束时在画面右边，玩的时候在顶上窄条里；退出全屏也有', async ({
+  page,
+}) => {
   await open(page, {
     path: '/game/bazaar',
     festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
   });
   await dismissHowTo(page);
-  const entry = page.getByTestId('festival-entry');
-  await expect(entry).toHaveCount(1);
-  await expect(entry).toBeVisible();
-  await expect(page.getByTestId('festival-dot')).toHaveText('2');
-  // 入口在游戏框上面那一行，不盖在游戏画面上
-  const e = (await entry.boundingBox())!;
+  const entry = page.getByTestId('festival-entry').locator('visible=true');
+  // 游戏主页：大金蛋在画面上（游戏加载好才出现）
+  await expect(entry).toHaveCount(1, { timeout: 60_000 });
+  await expect(entry.getByTestId('festival-dot')).toHaveText('2');
   const frame = (await page.getByTestId('game-frame').boundingBox())!;
-  expect(e.y + e.height).toBeLessThanOrEqual(frame.y + 1);
+  const menu = (await entry.boundingBox())!;
+  expect(menu.y).toBeGreaterThan(frame.y);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(frame.x + frame.width);
+  // 开始一局：收进顶上的窄条，不盖在游戏上
+  const f = page.frames().find((x) => x.url().includes('/games/'))!;
+  const send = (type: string, payload: object, id?: string) =>
+    f.evaluate((m) => window.parent.postMessage(m, '*'), {
+      type: `khelo24:${type}`,
+      v: 1,
+      payload,
+      id,
+    });
+  await send('play', { op: 'start', level: 1, clientPlayId: `e2e-egg-${Date.now()}` }, 'egg-1');
+  await expect
+    .poll(async () => {
+      const b = await entry.boundingBox();
+      return b ? b.y + b.height : 9999;
+    })
+    .toBeLessThanOrEqual(frame.y + 1);
+  await expect(entry).toHaveCount(1);
+  // 一局结束：又变回大金蛋
+  await send('gameOver', { level: 1, score: 10, cleared: 0 });
+  await expect.poll(async () => (await entry.boundingBox())?.y ?? 0).toBeGreaterThan(frame.y);
   await entry.click();
   await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('5,000');
   await page.getByTestId('festival-next').click();
   await page.getByTestId('festival-modal').getByRole('button', { name: 'Close' }).click();
   await expect(page.getByTestId('festival-modal')).toHaveCount(0);
-
-  if (info.project.name !== 'mobile') return; // 电脑端全屏走浏览器真全屏，无头浏览器里不测
-  await page.getByTestId('stage-fullscreen').click();
-  await expect(page.getByTestId('exit-fullscreen')).toBeVisible();
-  await expect(entry).toBeHidden();
   await page.getByTestId('exit-fullscreen').click();
-  await expect(entry).toBeVisible();
+  await expect(entry).toHaveCount(1);
 });
 
 test('玩完一局：游戏页的金蛋马上亮出红色数字', async ({ page }) => {
@@ -664,12 +682,14 @@ test('玩完一局：游戏页的金蛋马上亮出红色数字', async ({ page 
     r.fulfill({ headers: CORS, json: { ...STATE, hammers, firstPlayHammer: true } }),
   );
   await page.reload();
-  await expect(page.getByTestId('festival-entry')).toBeVisible();
+  await dismissHowTo(page);
+  const entry = page.getByTestId('festival-entry').locator('visible=true');
+  await expect(entry).toHaveCount(1, { timeout: 60_000 });
   await expect(page.getByTestId('festival-dot')).toHaveCount(0);
   // 服务端算出第 1 局给了一把；大厅收到"这一局结束"就重新问
   hammers = 1;
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('k24:play-end', { detail: {} })));
-  await expect(page.getByTestId('festival-dot')).toHaveText('1');
+  await expect(entry.getByTestId('festival-dot')).toHaveText('1');
 });
 
 test('活动没开：游戏页没有金蛋入口', async ({ page }) => {

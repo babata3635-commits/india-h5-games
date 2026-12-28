@@ -159,8 +159,10 @@ for (const target of ['signup', 'redeem'] as const) {
     await dismissHowTo(page);
     const frame = page.frameLocator('[data-testid=game-frame]');
     await frame.locator('canvas').first().waitFor({ timeout: 60_000 });
-    const ad = info.project.name === 'mobile' ? 'ad-banner' : 'ad-side-left';
-    await page.getByTestId(`${ad}-close`).click(); // 点广告的 X 后游戏全屏
+    await page.getByTestId('exit-fullscreen').click(); // 默认的全屏是页面内铺满，先退出再进真全屏
+    const mobile = info.project.name === 'mobile';
+    // 手机端点全屏按钮；电脑端点左侧广告的 X
+    await page.getByTestId(mobile ? 'stage-fullscreen' : 'ad-side-left-close').click();
     const full = () => page.evaluate(() => document.fullscreenElement?.id ?? '');
     await expect.poll(full).toBe('k24-stage');
     const f = page.frames().find((x) => x.url().includes('/games/'))!;

@@ -66,6 +66,8 @@ export interface HostUI {
   promptRedeem(prompt: SpendPrompt): Promise<boolean>;
   /** 游戏要求打开兑换窗口（竞猜游戏余额不足时）。可选。 */
   openRedeem?(): void;
+  /** 玩家点了游戏主页上的「更多游戏」。可选。 */
+  openGames?(): void;
   /**
    * 开局费不够（阳光桶和钱包加起来都不够）：大厅显示「阳光不够」面板（桶多久恢复够、去任务、兑换 Key）。
    * 返回 true 表示玩家补上了（SunHost 会再试一次），false 表示放弃。不实现 = 直接告诉游戏 insufficient。
@@ -249,6 +251,9 @@ export class SunHost {
         }
         case 'openRedeem':
           this.opts.ui.openRedeem?.();
+          break;
+        case 'openGames':
+          this.opts.ui.openGames?.();
           break;
         case 'party':
           if (msg.id) await this.onParty(msg.id);

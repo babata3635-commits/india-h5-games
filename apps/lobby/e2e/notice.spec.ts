@@ -236,6 +236,7 @@ test('site notice in a game: does not resize the game or take taps; in full scre
   await dismissHowTo(page);
   await gameFrame(page);
   const frame = page.getByTestId('game-frame');
+  await page.getByTestId('exit-fullscreen').click(); // 进来默认全屏
   await page.evaluate(() => window.scrollTo(0, 0)); // 点掉指引时页面可能滚下去了
   await expect(site(page)).toHaveCount(1);
   const f = (await frame.boundingBox())!;
@@ -253,7 +254,7 @@ test('site notice in a game: does not resize the game or take taps; in full scre
     Object.defineProperty(document, 'fullscreenEnabled', { value: false });
   });
   await page
-    .getByTestId('ad-banner-close')
+    .getByTestId('stage-fullscreen')
     .or(page.getByTestId('ad-side-left-close'))
     .locator('visible=true')
     .first()

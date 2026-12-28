@@ -18,7 +18,14 @@ import {
 import { num, t } from '../../../_kit/src/i18n';
 import { roomFromUrl } from '../../../_kit/src/party';
 import { autoJoin, openFriendsBattle, registerParty } from '../../../_kit/src/partyui';
-import { label, makeButton, soundButton, spendButton, sunPill, toast } from '../../../_kit/src/ui';
+import {
+  label,
+  makeButton,
+  soundButton,
+  spendButton,
+  moreGamesPill,
+  toast,
+} from '../../../_kit/src/ui';
 import type { GameEvent } from '../logic/game';
 import { CHAPTER_COUNT, STYLES, isBuilt, type DecorTask } from '../logic/story';
 import { TASKS_PER_CHAPTER, type ChainId } from '../logic/items';
@@ -112,7 +119,7 @@ export class VenueScene extends Phaser.Scene {
     this.ui.push(this.hud.c);
     const sb = soundButton(this, 48, 46, 68).setDepth(710);
     this.ui.push(sb);
-    const sp = sunPill(this, W - 210, 112);
+    const sp = moreGamesPill(this, W - 210, 112);
     sp.setScale(0.8);
     this.ui.push(sp);
 
