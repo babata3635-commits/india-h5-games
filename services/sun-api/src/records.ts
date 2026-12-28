@@ -1,6 +1,6 @@
 import { BOT_ID_PREFIX, recordBots, type RecordBot } from './hype';
 import { fixPlayerIds } from './player-id';
-import { getSetting, type HypeSettings, type RecordGame } from './settings';
+import { getSetting, levelCapOf, type HypeSettings, type RecordGame } from './settings';
 import { ApiError } from './errors';
 import { vipLevels } from './vip';
 
@@ -44,7 +44,12 @@ const COLS = {
   score: { v: 'b.best_score', at: 'COALESCE(b.score_at, b.updated_at)', dir: 'DESC', better: '>' },
   time: { v: 'b.best_time', at: 'COALESCE(b.time_at, b.updated_at)', dir: 'ASC', better: '<' },
 } as const;
-const col = (by: RecordGame['by']) => COLS[by];
+/** 成绩列；按关卡排且封顶的榜用 MIN(最高关, 封顶值)（见 settings.ts 的 LEVEL_CAPS） */
+const col = (game: RecordGame) => {
+  const c = COLS[game.by];
+  const cap = levelCapOf(game);
+  return cap ? { ...c, v: `MIN(${c.v}, ${Math.floor(cap)})` } : c;
+};
 /** 排序用：负数 = a 更好 */
 const compare = (by: RecordGame['by'], a: number, b: number) => (by === 'time' ? a - b : b - a);
 
@@ -72,6 +77,7 @@ type Cached = {
   players: number;
   levels: Record<string, number | null>;
   hype: HypeSettings;
+  cap: number | undefined;
 };
 const cache = new WeakMap<D1Database, Map<string, Cached>>();
 
@@ -84,8 +90,15 @@ async function loadTop(db: D1Database, game: RecordGame, topN: number, now: numb
   let byGame = cache.get(db);
   if (!byGame) cache.set(db, (byGame = new Map()));
   const hit = byGame.get(game.id);
-  if (hit && hit.by === game.by && hit.rows.length <= topN && now - hit.at < ttlMs) return hit;
-  const c = col(game.by);
+  if (
+    hit &&
+    hit.by === game.by &&
+    hit.cap === levelCapOf(game) &&
+    hit.rows.length <= topN &&
+    now - hit.at < ttlMs
+  )
+    return hit;
+  const c = col(game);
   const from = `FROM game_bests b
       JOIN profiles p ON p.user_id = b.user_id
       JOIN users u ON u.id = b.user_id
@@ -112,7 +125,15 @@ async function loadTop(db: D1Database, game: RecordGame, topN: number, now: numb
     ),
     getSetting(db, 'hype'),
   ]);
-  const out: Cached = { at: now, by: game.by, rows, players: Number(count?.n ?? 0), levels, hype };
+  const out: Cached = {
+    at: now,
+    by: game.by,
+    rows,
+    players: Number(count?.n ?? 0),
+    levels,
+    hype,
+    cap: levelCapOf(game),
+  };
   byGame.set(game.id, out);
   return out;
 }
@@ -130,7 +151,7 @@ export async function getRecordBoard(
   // 自己的成绩和名次每次现算（前 N 名有缓存，刚破纪录时缓存里还是旧成绩）
   let me: RecordBoard['me'] = null;
   if (userId) {
-    const c = col(game.by);
+    const c = col(game);
     const r = await db
       .prepare(
         `SELECT (SELECT ${c.v} FROM game_bests b WHERE b.user_id = ?3 AND b.game_id = ?1) AS v,
