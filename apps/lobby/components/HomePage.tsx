@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { allGames, type GameDefinition } from "@/data/games";
 import { forShell } from "@/lib/app-shell";
 import { useInApp } from "@/lib/use-in-app";
-import GameCard, { CardBadges, GameCover } from "@/components/GameCard";
+import GameCard, { GameCover, NewCorner } from "@/components/GameCard";
 import InstallCloud from "@/components/InstallCloud";
 import { Snowfall, XmasLights } from "@/components/Xmas";
 import HeroBanner from "@/components/HeroBanner";
@@ -53,13 +53,12 @@ function RankCard({ game, rank }: { game: GameDefinition; rank: number }) {
     <Link href={href(`/game/${game.slug}`)} onClick={() => recordPlay({ slug: game.slug, title: game.title, thumb: game.thumb })} className="group relative block w-[222px] shrink-0 snap-start pl-[50px] sm:w-[260px] xl:w-0 xl:flex-1">
       <span className="relative block overflow-hidden rounded-2xl ring-1 ring-white/10 shadow-[0_10px_30px_rgba(0,0,0,.45)]">
         <GameCover game={game} className="aspect-[4/3]" eager />
-        <CardBadges game={game} className="absolute right-2 top-2" end />
-        <PlayingBadge game={game} className="absolute bottom-2 right-2" />
+        <NewCorner game={game} className="absolute right-2 top-2" />
       </span>
       {/* 名次压在封面左下角，不挡标题 */}
       <span className={`k24-rank pointer-events-none absolute bottom-[50px] left-0 w-[48px] text-center text-[72px]`}>{rank}</span>
       <span className="mt-2 block truncate pl-1 text-sm font-extrabold text-white">{title}</span>
-      <span className="block truncate pl-1 text-[10px] font-bold uppercase tracking-[.1em] text-[#8a9bc4]">{cat(game.category)}</span>
+      <PlayingBadge game={game} inline className="pl-1" fallback={<span className="block truncate pl-1 text-[10px] font-bold uppercase tracking-[.1em] text-[#8a9bc4]">{cat(game.category)}</span>} />
     </Link>
   );
 }

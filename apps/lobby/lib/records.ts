@@ -3,6 +3,7 @@
 // 取代阳光消耗榜（改版第 5 批）。公开接口：不登录也能看；带 token 多返回自己的最好成绩和名次。
 // 只做荣誉不发奖。
 import { allGames, type GameDefinition } from "@/data/games";
+import type { Lang } from "./i18n";
 import { currentToken, SUN_API } from "./server-wallet";
 
 /** level = 最高关，score = 最高分，time = 最快用时（毫秒，越小越好） */
@@ -82,8 +83,8 @@ export function formatTime(ms: number): string {
 /** 赛车大家只差零点几秒，写到百分之一秒：0:57.42 */
 const lapTime = (ms: number) => `${formatTime(ms)}.${String(Math.floor((ms % 1000) / 10)).padStart(2, "0")}`;
 
-/** 成绩怎么写：Stage 23 / Chapter 3 / Tier 5 / 85 runs / 12,400 / 4:07。不写 "Lv"，免得看成玩家等级（用户定） */
-export function formatRecord(gameId: string, by: RecordBy, value: number, lang: "en" | "hi"): string {
+/** Hinglish 和英文写法一样。成绩怎么写：Stage 23 / Chapter 3 / Tier 5 / 85 runs / 12,400 / 4:07。不写 "Lv"，免得看成玩家等级（用户定） */
+export function formatRecord(gameId: string, by: RecordBy, value: number, lang: Lang): string {
   const hi = lang === "hi";
   if (by === "time") return gameId === "sadak" ? lapTime(value) : formatTime(value);
   if (by === "score") {

@@ -43,6 +43,20 @@ const TEXT: Record<Lang, Record<string, string>> = {
     hint: "दोस्त लिंक पर टैप करके सीधे ब्राउज़र में खेल सकते हैं। डाउनलोड की ज़रूरत नहीं।",
     making: "स्कोर कार्ड बन रहा है…",
   },
+  hl: {
+    invite: "Doston ko bulao",
+    score: "Apna score share karo",
+    room: "Room code",
+    whatsapp: "WhatsApp",
+    telegram: "Telegram",
+    more: "Aur…",
+    copy: "Link copy karo",
+    copied: "Link copy ho gaya",
+    image: "Photo share karo",
+    download: "Photo save karo",
+    hint: "Dost link tap karke seedha browser mein khel sakte hain. Download nahi chahiye.",
+    making: "Score card ban raha hai…",
+  },
 };
 
 /** 设了 NEXT_PUBLIC_TG_APP（例如 khelo24bot/play）时，Telegram 里分享 Mini App 链接，点开直接在 Telegram 里玩 */

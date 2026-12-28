@@ -4,7 +4,7 @@
 // - 游戏页：只显示这款游戏，手机默认折叠（只露"我的最好成绩 / 名次"），电脑默认展开。
 // 一局结束（PLAY_END_EVENT）后自动刷新，弹一句我的名次或破纪录提示。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Lang } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import { openPlayer } from "@/lib/friends";
 import { fetchRecordBoard, fetchRecordGames, formatRecord, PLAY_END_EVENT, recordGameDef, type PlayEndDetail, type RecordBoard as Board, type RecordEntry, type RecordGame, shortName } from "@/lib/records";
@@ -30,7 +30,7 @@ type Props = {
   className?: string;
 };
 
-function Row({ e, gameId, by, lang, you, compact }: { e: RecordEntry; gameId: string; by: Board["by"]; lang: "en" | "hi"; you: string; compact: boolean }) {
+function Row({ e, gameId, by, lang, you, compact }: { e: RecordEntry; gameId: string; by: Board["by"]; lang: Lang; you: string; compact: boolean }) {
   const m = e.rank <= 3 ? MEDALS[e.rank - 1] : null;
   return (
     <li
@@ -198,7 +198,7 @@ export default function RecordBoard({ gameId: fixed, collapsible = false, defaul
           )}
 
           <ol data-testid="rb-list" aria-busy={!loaded} className="relative flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-2.5">
-            {top.map((e) => <Row key={`${cur?.game}-${e.rank}`} e={e} gameId={gameId!} by={by} lang={lang} you={lang === "hi" ? "आप" : "You"} compact={compact} />)}
+            {top.map((e) => <Row key={`${cur?.game}-${e.rank}`} e={e} gameId={gameId!} by={by} lang={lang} you={{ en: "You", hi: "आप", hl: "Tum" }[lang]} compact={compact} />)}
             {loaded && top.length === 0 && (
               <li className="grid flex-1 place-items-center rounded-xl border border-dashed border-white/10 px-3 py-6 text-center text-xs font-bold text-[#8a9bc4]">{t("rbEmpty")}</li>
             )}

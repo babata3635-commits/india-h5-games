@@ -24,6 +24,12 @@ const TEXT = {
     hint: "VPN चालू है? उसे बंद करके पेज दोबारा खोलें।",
     retry: "दोबारा खोलें",
   },
+  hl: {
+    title: "Tumhare region mein available nahi",
+    body: "SunQQ abhi sirf India, Pakistan, Bangladesh, United States aur United Kingdom mein open hai.",
+    hint: "VPN on hai? Band karke reload karo.",
+    retry: "Reload karo",
+  },
 };
 
 export default function RegionGate() {
@@ -44,7 +50,7 @@ export default function RegionGate() {
 
   // 条款和隐私政策谁都可以看
   if (!blocked || /^(\/hi)?\/(terms|privacy)\/?$/.test(pathname)) return null;
-  const t = TEXT[lang === "hi" ? "hi" : "en"];
+  const t = TEXT[lang];
   return (
     <div data-testid="region-gate" role="alertdialog" aria-modal="true" aria-labelledby="region-gate-title"
       className="fixed inset-0 z-[200] flex items-center justify-center bg-[#0b1430] p-6 text-center">

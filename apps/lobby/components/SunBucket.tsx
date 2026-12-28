@@ -13,6 +13,7 @@ type Wallet = { bucket?: Bucket; play?: { fee: number; freeLeft: number } };
 const TEXT = {
   en: { title: "Sun Bucket", full: "Full", fullIn: "Full in {t}", rate: "+{n}/min", body: "Your bucket refills by itself, even when you are offline, until it is full.", fee: "Each round costs {fee} Sun. It comes from the bucket first, then from your wallet.", free: "Free rounds left: {n}", close: "Got it", tipFree: "This round is free. Later, each round takes {fee} Sun from this bucket. It refills by itself.", tipPaid: "This round took {fee} Sun from your bucket. It refills by itself. Wallet Sun is only used when the bucket is empty." },
   hi: { title: "Sun बाल्टी", full: "भरी हुई", fullIn: "{t} में भरेगी", rate: "+{n}/मिनट", body: "आपकी बाल्टी अपने-आप भरती है, ऑफ़लाइन रहने पर भी, जब तक भर न जाए।", fee: "हर राउंड {fee} Sun का है। पहले बाल्टी से, फिर वॉलेट से कटता है।", free: "बचे फ़्री राउंड: {n}", close: "ठीक है", tipFree: "यह राउंड मुफ़्त है। आगे हर राउंड में इस बाल्टी से {fee} Sun लगेगा। बाल्टी अपने-आप भरती है।", tipPaid: "इस राउंड में आपकी बाल्टी से {fee} Sun लगा। बाल्टी अपने-आप भरती है। वॉलेट का Sun तभी लगता है जब बाल्टी खाली हो।" },
+  hl: { title: "Sun Bucket", full: "Full", fullIn: "{t} mein full", rate: "+{n}/min", body: "Tumhari bucket full hone tak apne aap bharti hai, offline ho tab bhi.", fee: "Har round {fee} Sun ka hai. Pehle bucket se katta hai, phir wallet se.", free: "Free rounds baaki: {n}", close: "Theek hai", tipFree: "Ye round free hai. Aage har round mein is bucket se {fee} Sun katega. Bucket apne aap bharti hai.", tipPaid: "Is round mein tumhari bucket se {fee} Sun kata. Bucket apne aap bharti hai. Wallet ka Sun tabhi use hota hai jab bucket khaali ho." },
 };
 const TIP_KEY = "k24_bucket_tip_seen";
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -73,7 +74,7 @@ export function BucketIcon({ ratio, className = "h-7 w-7" }: { ratio: number; cl
 
 export default function SunBucket({ wide = false }: { wide?: boolean }) {
   const { lang } = useI18n();
-  const tx = TEXT[lang === "hi" ? "hi" : "en"];
+  const tx = TEXT[lang];
   const [w, setW] = useState<{ wallet: Wallet; at: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [open, setOpen] = useState(false);

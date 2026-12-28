@@ -118,7 +118,7 @@ export function useFestivalState(staleSec = 20): FestivalState | null {
  * 活动关着但后台填了测试账号：登录的人去问一下，只有测试账号拿到 active。
  * 活动结束了但我还有没完结的实物奖：入口留着，点开只有「我的奖品」。
  */
-export function useFestivalEntry(): { show: false } | { show: true; titleEn: string; titleHi: string; hammers: number; claims: number } {
+export function useFestivalEntry(): { show: false } | { show: true; titleEn: string; titleHi: string; hammers: number; claims: number; /** 只剩「我的奖品」：名字由界面按语言写 */ onlyClaims?: boolean } {
   const flag = usePromo()?.festival;
   const need = SERVER_WALLET && !!flag && (flag.active || !!flag.testers);
   const [s, setS] = useState<FestivalState | null>(cache);
@@ -140,6 +140,6 @@ export function useFestivalEntry(): { show: false } | { show: true; titleEn: str
   if (!need) return { show: false };
   if (s?.active) return { show: true, titleEn: s.titleEn, titleHi: s.titleHi, hammers: s.hammers, claims: s.pendingClaims ?? 0 };
   if (flag.active) return { show: true, titleEn: flag.titleEn ?? "", titleHi: flag.titleHi ?? "", hammers: 0, claims: 0 };
-  if (s && (s.openClaims ?? 0) > 0) return { show: true, titleEn: "My prizes", titleHi: "मेरे इनाम", hammers: 0, claims: s.pendingClaims ?? 0 };
+  if (s && (s.openClaims ?? 0) > 0) return { show: true, titleEn: "", titleHi: "", hammers: 0, claims: s.pendingClaims ?? 0, onlyClaims: true };
   return { show: false };
 }

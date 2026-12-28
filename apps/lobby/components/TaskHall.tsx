@@ -35,6 +35,19 @@ const TEXT = {
     wellDone: "इनाम मिल गया!", today: (a: number, b: number) => `आज ${a}/${b}`, next: "अगला वीडियो", back: "टास्क पर वापस", settling: "इनाम जोड़ा जा रहा है…", tomorrow: "कल फिर आएँ", waiting: (n: number) => `${n} कल मिलेंगे`, error: "कुछ गड़बड़ हुई। फिर कोशिश करें।", retry: "फिर कोशिश करें", cantPlay: "वीडियो अभी नहीं चल रहा", cantPlaySub: "इंटरनेट जाँचें। ऐड ब्लॉकर हो तो SunQQ के लिए बंद करें।",
     shareText: (n: number) => `मेरे साथ SunQQ पर मुफ़्त गेम खेलें!${n > 0 ? ` मेरे लिंक से साइन अप करें और ☀${fmt(n)} Sun पाएँ।` : ""}`,
   },
+  hl: {
+    hall: "Task Hall", hallSub: "Daily reward · Video dekho · Dost bulao", ready: (n: number) => `${n} ready`, close: "Band karo",
+    daily: "Daily login", dailySub: "Roz aao, free Sun lo", claim: "Claim", claimed: "Claimed", nextIn: (t: string) => `Agla ${t} mein`,
+    signupFirst: "Pehle Sign up", video: "Video dekho", videoLong: (s: number, n: string) => `${s}s ka video: ${n}`, videoShort: (n: string) => `Chhota video: ${n}`, goal: (n: number) => `Aaj ${n} video${n === 1 ? "" : "s"} dekho`, watch: "Dekho", doneToday: "Aaj ka ho gaya",
+    invite: "Dost bulao", inviteSub: (n: number) => `Dost Sign up kare aur ${n} games khele`, copy: "Link copy karo", copied: "Link copy ho gaya", share: "Share",
+    inviteNote: (n: number) => `Ek din mein max ${n} rewards. Same phone par doosra account count nahi hota.`, claimAll: (n: number) => `${n} claim karo`,
+    friends: "Tumhare bulaye dost", st: { pending: "Playing", ready: "Ready", paid: "Mil gaya", rejected: "Count nahi hua" } as Record<string, string>,
+    noName: "Naya player", signup: "Sign up", signupSub: "Account banao, apna Sun safe rakho", got: (n: string) => `+${n} Sun!`,
+    rewardIn: (s: number) => `${s}s mein reward`, rewardReady: "Reward unlock ho gaya!", fullDrama: "Aur dekho", tapPlay: "Play karne ke liye tap karo",
+    leave: "Abhi chhodna hai?", leaveSub: (s: number, n: string) => `Video poora nahi hua. ${n} Sun ke liye ${s}s aur dekho. Abhi chhodoge to kuch nahi milega.`, stay: "Dekhte raho", quit: "Chhodo",
+    wellDone: "Reward mil gaya!", today: (a: number, b: number) => `Aaj ${a}/${b}`, next: "Agla video", back: "Tasks par wapas", settling: "Reward add ho raha hai…", tomorrow: "Kal phir aao", waiting: (n: number) => `${n} aur kal milenge`, error: "Kuch gadbad ho gayi. Phir try karo.", retry: "Phir try karo", cantPlay: "Video abhi nahi chal raha", cantPlaySub: "Internet check karo. Ad blocker use karte ho to SunQQ ke liye band karo.",
+    shareText: (n: number) => `Mere saath SunQQ par free games khelo!${n > 0 ? ` Mere link se Sign up karo aur ☀${fmt(n)} Sun pao.` : ""}`,
+  },
 };
 type Tx = (typeof TEXT)["en"];
 
@@ -46,7 +59,7 @@ function clock(ms: number) {
 
 function useTx(): Tx {
   const { lang } = useI18n();
-  return TEXT[lang === "hi" ? "hi" : "en"];
+  return TEXT[lang];
 }
 
 function Icon({ kind, className = "h-9 w-9" }: { kind: "gift" | "cal" | "play" | "friends" | "star"; className?: string }) {

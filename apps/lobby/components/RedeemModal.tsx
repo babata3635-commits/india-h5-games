@@ -15,6 +15,7 @@ import { useBackClose } from "@/lib/back-close";
 const NEED: Record<string, (item: string, price: string, balance: string) => string> = {
   en: (item, price, balance) => `You need ☀ ${price} for ${item}. Your balance is ☀ ${balance}. Redeem a Game Key to continue.`,
   hi: (item, price, balance) => `${item} के लिए ☀ ${price} चाहिए। आपका बैलेंस ☀ ${balance} है। जारी रखने के लिए Game Key रिडीम करें।`,
+  hl: (item, price, balance) => `${item} ke liye ☀ ${price} chahiye. Tumhara balance ☀ ${balance} hai. Jaari rakhne ke liye Game Key redeem karo.`,
 };
 
 // need 有值：玩家在游戏里花 Sun 时余额不足，被引导到这里。onClose(true) 表示兑换成功过。

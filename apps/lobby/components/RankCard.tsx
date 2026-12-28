@@ -41,6 +41,21 @@ const TEXT = {
     you: "आप",
     start: "शुरुआत",
   },
+  hl: {
+    title: "Rank",
+    locked: "XP kamane aur rank badhane ke liye Login karo",
+    login: "Login karo",
+    xp: "XP",
+    toNext: (n: string, name: string) => `${name} banne ke liye ${n} XP aur chahiye`,
+    maxed: "Top rank mil gayi. Emperor ki jai!",
+    bucket: "Sun bucket ki limit",
+    keyBonus: (p: number) => `Har Game Key par +${p}% bonus Sun`,
+    howTitle: "Rank aise badhao",
+    how: "Khelkar XP kamao: har poora round, har naya level ya personal best, din ka pehla round, aur games mein kharch kiya har Sun. Rank jitni upar, Sun bucket utni badi.",
+    all: "Sab ranks",
+    you: "Tum",
+    start: "Start",
+  },
 } as const;
 
 export interface RankView {
@@ -54,7 +69,7 @@ export interface RankView {
 
 export function RankCard({ rank, onLogin }: { rank: RankView | null; onLogin?: () => void }) {
   const { lang } = useI18n();
-  const T = TEXT[lang === "hi" ? "hi" : "en"];
+  const T = TEXT[lang];
   const name = (level: number) => rankOf(level)[lang === "hi" ? "hi" : "en"];
   const [open, setOpen] = useState(false);
 

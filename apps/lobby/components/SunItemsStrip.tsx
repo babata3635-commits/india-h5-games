@@ -10,6 +10,7 @@ import { SunMark } from "@/components/SunMark";
 const TEXT: Partial<Record<Lang, { title: string; sub: string; from: string; redeem: string; ad: string; adOnly: string }>> = {
   en: { title: "Use Sun in this game", sub: "Tap the item inside the game. You always confirm the price before any Sun is spent.", from: "from", redeem: "Redeem a Key", ad: "once, then watch a video", adOnly: "Watch a video" },
   hi: { title: "इस गेम में Sun इस्तेमाल करें", sub: "गेम के अंदर आइटम पर टैप करें। Sun खर्च होने से पहले आप हमेशा कीमत की पुष्टि करते हैं।", from: "से", redeem: "Key रिडीम करें", ad: "एक बार, फिर वीडियो देखें", adOnly: "वीडियो देखें" },
+  hl: { title: "Is game mein Sun use karo", sub: "Game ke andar item par tap karo. Sun kharch hone se pehle tum hamesha price confirm karte ho.", from: "se", redeem: "Key redeem karo", ad: "ek baar, phir video dekho", adOnly: "Video dekho" },
 };
 
 /** 自研游戏详情页：列出这款游戏里能用 Sun 买的道具和价格（价格来自钱包，和游戏里一致）。 */
