@@ -14,6 +14,7 @@ import {
   type SunItem,
 } from './sdk';
 import { isMax, setMax } from './max';
+import { reportPanelCorner } from './panelcorner';
 
 export const UI = 'ui';
 
@@ -234,19 +235,23 @@ export function iconButton(
 }
 
 /**
- * 结算面板角上的圆按钮：骑在面板的左上角（回主页）或右上角（重玩）。
- * 主按钮因此能居中，不用为了给它让位置往旁边挪。top = 面板上沿（相对容器）。
+ * 结算面板角上的圆按钮：骑在面板的左上角（回主页）。主按钮因此能居中，不用为了给它让位置往旁边挪。
+ * top = 面板上沿（相对容器）。右上角留给大厅的活动金蛋（左上角的按钮顺带把位置报给大厅，见 panelcorner.ts），
+ * 所以第二颗按钮（重玩）用 'left2'，排在回主页的右边。
  */
 export function cornerButton(
   scene: Phaser.Scene,
-  side: 'left' | 'right',
+  side: 'left' | 'left2',
   panelWidth: number,
   top: number,
   frame: string,
   onClick: () => void,
 ) {
-  const x = (panelWidth / 2 - 24) * (side === 'left' ? -1 : 1);
-  return iconButton(scene, x, top + 24, frame, onClick, 84);
+  const edge = panelWidth / 2 - 24;
+  const x = side === 'left' ? -edge : -edge + 96;
+  const b = iconButton(scene, x, top + 24, frame, onClick, 84);
+  if (side === 'left') reportPanelCorner(scene, b, () => ({ x: edge, y: top + 24, size: 84 }));
+  return b;
 }
 
 export function soundButton(scene: Phaser.Scene, x: number, y: number, size = 84) {

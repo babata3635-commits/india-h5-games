@@ -80,6 +80,8 @@ const STYLES = `
 @keyframes fz-spark{0%{transform:rotate(var(--a)) translateY(0) scale(1);opacity:1}100%{transform:rotate(var(--a)) translateY(-90px) scale(.3);opacity:0}}
 @keyframes fz-flash{0%{opacity:.95}100%{opacity:0}}
 .fz-entry-egg{animation:fz-bob 2.4s ease-in-out infinite;transform-origin:50% 90%}
+.fz-pill{overflow:visible}.fz-pill:after{content:"";position:absolute;inset:0;border-radius:999px;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);background-size:250% 100%;animation:fz-shine 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes fz-shine{0%,55%{background-position:120% 0}100%{background-position:-120% 0}}
 .fz-rays{background:repeating-conic-gradient(from 0deg,rgba(255,214,90,.34) 0 9deg,transparent 9deg 22deg);-webkit-mask:radial-gradient(circle,#000 22%,transparent 68%);mask:radial-gradient(circle,#000 22%,transparent 68%);animation:fz-rays 22s linear infinite}
 .fz-float{animation:fz-float 2.8s ease-in-out infinite}
 .fz-shake{animation:fz-shake .45s ease-in-out infinite;transform-origin:50% 88%}
@@ -101,7 +103,8 @@ const STYLES = `
 @keyframes fz-snow{from{transform:translate3d(0,0,0)}50%{transform:translate3d(10px,130px,0)}to{transform:translate3d(-4px,262px,0)}}
 .fz-snow{animation:fz-snow linear infinite}
 html[data-xmas] .fz-card{background:linear-gradient(180deg,#7c1533 0%,#3d1548 42%,#0f3b44 100%)}
-@media (prefers-reduced-motion: reduce){.fz-entry-egg,.fz-rays,.fz-float,.fz-shake{animation:none}.fz-snow{display:none}}
+.fz-pill{}
+@media (prefers-reduced-motion: reduce){.fz-pill:after,.fz-entry-egg,.fz-rays,.fz-float,.fz-shake{animation:none}.fz-snow{display:none}}
 `;
 
 /** 金蛋。part：whole 整颗；top / bottom 砸开后的两半（锯齿裂口）。 */
@@ -165,18 +168,34 @@ function Hammer({ className = "" }: { className?: string }) {
 }
 
 /** 首页 logo 旁的入口。活动没开时不渲染任何东西。 */
-export function FestivalEntry({ className = "" }: { className?: string }) {
+/**
+ * 金蛋入口。pill：做成"金蛋 + 活动名"的金色小胶囊（游戏页顶上窄条用，不盖在游戏画面上；12-28 美术调整）。
+ */
+export function FestivalEntry({ className = "", pill = false }: { className?: string; pill?: boolean }) {
   const e = useFestivalEntry();
   const ui = useUI();
   const { tx, hi } = useTx();
   if (!e.show) return null;
   const title = e.onlyClaims ? tx.mine : (hi ? e.titleHi : e.titleEn) || e.titleEn || "Golden Egg";
+  const dot = (e.hammers > 0 || e.claims > 0) && (
+    <span data-testid="festival-dot" className={`absolute grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-[#0c1530] bg-[#ff3b5c] px-1 text-[10px] font-black leading-none text-white ${pill ? "-right-2 -top-0.5" : "-right-0.5 -top-0.5"}`}>{e.hammers > 0 ? e.hammers : "!"}</span>
+  );
+  if (pill)
+    return (
+      <button type="button" onClick={() => ui.openFestival()} aria-label={title} title={title} data-testid="festival-entry"
+        className={`fz-pill relative flex h-6 min-w-0 max-w-[46vw] shrink items-center gap-1 rounded-full bg-gradient-to-b from-[#ffe08a] via-[#ffc93c] to-[#ff9a3d] py-0 pl-1 pr-2.5 text-[12px] leading-none text-[#3a1d00] shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_2px_0_#c2571a,0_0_12px_rgba(255,190,60,.55)] transition-transform active:scale-95 ${className}`}>
+        <style>{STYLES}</style>
+        <Egg className="fz-entry-egg h-[20px] w-[16px] shrink-0 -translate-y-[1px] drop-shadow-[0_1px_2px_rgba(120,60,0,.5)]" />
+        <span className="truncate" style={{ fontFamily: '"Baloo 2",system-ui,sans-serif', fontWeight: 800 }}>{title}</span>
+        {dot}
+      </button>
+    );
   return (
     <button type="button" onClick={() => ui.openFestival()} aria-label={title} title={title} data-testid="festival-entry"
       className={`grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_40%,rgba(255,201,60,.38),rgba(255,201,60,0)_70%)] transition-transform active:scale-90 ${className}`}>
       <style>{STYLES}</style>
       <Egg className="fz-entry-egg h-[34px] w-[27px] drop-shadow-[0_2px_6px_rgba(255,180,30,.7)]" />
-      {(e.hammers > 0 || e.claims > 0) && <span data-testid="festival-dot" className="absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-[#0c1530] bg-[#ff3b5c] px-1 text-[10px] font-black leading-none text-white">{e.hammers > 0 ? e.hammers : "!"}</span>}
+      {dot}
     </button>
   );
 }
