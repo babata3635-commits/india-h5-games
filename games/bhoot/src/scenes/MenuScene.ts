@@ -117,7 +117,7 @@ export class MenuScene extends Phaser.Scene {
       ease: 'Sine.InOut',
     });
 
-    this.parade(first, save.cleared, 372 + (H - 1280) * 0.34);
+    this.parade(first, save.cleared, ty + 104, H - 770 - 34);
     this.map(first, next, locked, save.stars, H - 770);
 
     // 本关说明
@@ -219,52 +219,111 @@ export class MenuScene extends Phaser.Scene {
     return t(`bhoot.trait.${traitIdOf(this.pick)}.n`);
   }
 
-  /** 这一章会遇到的小鬼排成一队飘过来，中间是本章 Boss；没见过的画成剪影。 */
-  private parade(first: number, cleared: number, y: number) {
+  /**
+   * 开始画面主角是本章大 Boss：顶到标题下面、脚压在选关地图后面，身边一队小鬼；
+   * Boss 隔一会儿吼一下（放大、晃、震屏），小鬼跟着跳。没见过的画成剪影。
+   */
+  private parade(first: number, cleared: number, titleBottom: number, mapTop: number) {
     const W = this.scale.width;
-    const boss = this.add
-      .image(W / 2, y + 6, A, `boss_${bossArcheOf(first)}`)
-      .setDepth(11)
-      .setScale(0);
-    this.tweens.add({ targets: boss, scale: 0.5, duration: 420, delay: 160, ease: 'Back.Out' });
+    const room = Phaser.Math.Clamp(mapTop + 70 - titleBottom, 230, 420);
+    const boss = this.add.image(W / 2, 0, A, `boss_${bossArcheOf(first)}`).setDepth(11);
+    const bs = room / boss.height;
+    const by = titleBottom + room / 2;
+    boss.setPosition(W / 2, by - 260).setScale(bs);
+    const unseen = first > cleared + 1;
+    if (unseen) boss.setTint(0x2a2458);
+    else glowPulse(boss, { color: 0xb06bff, scale: 1.18 });
+    // 地上一片影子，Boss 落地时扩开
+    const shadow = this.add
+      .ellipse(W / 2, by + room * 0.46, boss.width * bs * 0.8, 34 * bs, 0x0c0a28, 0.45)
+      .setDepth(10)
+      .setScale(0.2);
+    this.tweens.add({ targets: shadow, scale: 1, duration: 520, delay: 160, ease: 'Back.Out' });
     this.tweens.add({
       targets: boss,
-      y: y - 8,
-      duration: 1500,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.InOut',
+      y: by,
+      duration: 560,
+      delay: 160,
+      ease: 'Bounce.Out',
+      onComplete: () => {
+        this.cameras.main.shake(180, 0.006);
+        this.tweens.add({
+          targets: boss,
+          y: by - 10,
+          duration: 1500,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.InOut',
+        });
+      },
     });
-    if (first > cleared + 1) boss.setTint(0x2a2458);
-    const kinds = (Object.keys(INTRO) as MobKind[])
+
+    // 本章会出的小鬼，不够 4 只就重复前面的，凑满两边
+    const seen = (Object.keys(INTRO) as MobKind[])
       .filter((k) => INTRO[k] < first + CHAPTER_LEN)
       .slice(-4);
+    const kinds = [0, 1, 2, 3].map((i) => seen[i % seen.length]!);
+    const mobs: Phaser.GameObjects.Image[] = [];
     kinds.forEach((k, i) => {
       const side = i % 2 ? 1 : -1;
-      const x = W / 2 + side * (i < 2 ? 170 : 282);
-      const im = this.add
-        .image(x, y + 34 + (i < 2 ? 0 : 14), A, `g_${k}`)
-        .setDepth(12)
-        .setScale(0);
-      const s = 104 / Math.max(im.width * 0.8, im.height);
+      const x = W / 2 + side * (i < 2 ? 200 : 292);
+      const y = by + room * (i < 2 ? 0.22 : -0.08);
+      const im = this.add.image(x, y, A, `g_${k}`).setDepth(12).setScale(0);
+      const s = 132 / Math.max(im.width * 0.8, im.height);
       if (k === 'jhaadu') im.setFlipX(side < 0);
-      if (INTRO[k] > cleared + 1) im.setTint(0x2a2458);
+      if (unseen) im.setTint(0x2a2458);
+      mobs.push(im);
       this.tweens.add({
         targets: im,
         scale: s,
         duration: 380,
-        delay: 260 + i * 90,
+        delay: 520 + i * 90,
         ease: 'Back.Out',
       });
       this.tweens.add({
         targets: im,
-        y: im.y - 16,
-        angle: side * 5,
+        y: y - 16,
+        angle: side * 6,
         duration: 1000 + i * 170,
         yoyo: true,
         repeat: -1,
         ease: 'Sine.InOut',
       });
+    });
+
+    // 吼：Boss 鼓一下、左右晃，小鬼跟着往上蹦
+    this.time.addEvent({
+      delay: 2600,
+      startAt: 900,
+      loop: true,
+      callback: () => {
+        this.tweens.add({
+          targets: boss,
+          scaleX: bs * 1.08,
+          scaleY: bs * 1.1,
+          angle: { from: -4, to: 4 },
+          duration: 110,
+          yoyo: true,
+          repeat: 2,
+          ease: 'Sine.InOut',
+          onComplete: () => boss.setAngle(0).setScale(bs),
+        });
+        if (!unseen) {
+          boss.setFrame(`boss_${bossArcheOf(first)}_hit`);
+          this.time.delayedCall(330, () => boss.setFrame(`boss_${bossArcheOf(first)}`));
+        }
+        this.cameras.main.shake(200, 0.004);
+        mobs.forEach((m, i) =>
+          this.tweens.add({
+            targets: m,
+            scaleX: m.scaleX * 1.12,
+            scaleY: m.scaleY * 0.9,
+            duration: 90,
+            delay: 60 + i * 50,
+            yoyo: true,
+          }),
+        );
+      },
     });
   }
 
