@@ -1108,13 +1108,14 @@ export class Jod {
   /**
    * 现在能不能用这个道具。
    * clock：库存有、状态是 play 或 out。
-   * star：库存有、play、at 是 1..MAX_TIER-1 级的甜点（被网缠住 / 被壁虎粘住的也行）。
-   * bomb：库存有、play、at 周围 3×3（含 at）里有能炸的东西（见 bombTargets）。
+   * star：库存有、play 或 stuck、at 是 1..MAX_TIER-1 级的甜点（被网缠住 / 被壁虎粘住的也行）。
+   * bomb：库存有、play 或 stuck、at 周围 3×3（含 at）里有能炸的东西（见 bombTargets）。
    */
   canUse(kind: PickupKind, at?: number): boolean {
     if (!this.stage || !(this.stock[kind] > 0)) return false;
     if (kind === 'clock') return this.state === 'play' || this.state === 'out';
-    if (this.state !== 'play' || at === undefined) return false;
+    // 卡死时也能用星星/炸弹自救
+    if ((this.state !== 'play' && this.state !== 'stuck') || at === undefined) return false;
     if (!Number.isInteger(at) || at < 0 || at >= this.cells.length) return false;
     if (kind === 'star') {
       const v = this.cells[at]!;
