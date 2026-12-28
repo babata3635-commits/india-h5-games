@@ -6,7 +6,15 @@
  * 100 关版新增：每种害虫有自己的行为、Boss 技能、打虫掉落的道具（collect 捡）、陷阱（tapTrap 点 / 拖走躲）。
  * 固定步长推进，同一个种子 + 同样的操作，结果完全一样（掉落、陷阱、Boss 技能都用这一局自己的 rng）。
  */
-import { DropMeter, bandOf, makeRng, starsFor, upMult, type Rng } from '../../../_kit/src/td';
+import {
+  ItemBag,
+  DropMeter,
+  bandOf,
+  makeRng,
+  starsFor,
+  upMult,
+  type Rng,
+} from '../../../_kit/src/td';
 import {
   AURA_REACH,
   AURA_SLOW,
@@ -20,6 +28,8 @@ import {
   COST,
   CRATE_WATER,
   DROP_FX,
+  INSTANT,
+  cooldownOf,
   DROP_MAX,
   DROP_MINION,
   DROP_RATE,
@@ -206,8 +216,8 @@ export type BattleEvent =
   | { k: 'lost' }
   /** 掉了一个道具（位置 = 虫死的地方）。 */
   | { k: 'drop'; id: number; type: DropId; row: number; x: number }
-  /** 没捡，消失。 */
-  | { k: 'dropGone'; id: number }
+  /** 道具进了道具包（点的或到时自己飞进去），count = 这种现在有几个；bucket 直接入账，紧跟一条 use。 */
+  | { k: 'pick'; id: number; type: DropId; count: number }
   /**
    * 捡到并生效。各道具带的字段：
    * bucket {amount} ｜ khaad {cells, secs} ｜ spray {row, targets} ｜ scare {row, targets, secs} ｜
@@ -321,6 +331,9 @@ export class Battle {
   crates = 0;
   /** 捡了几个道具、点掉了几个陷阱（结算页可以显示）。 */
   collected = 0;
+  itemsUsed = 0;
+  /** 攒着的道具和冷却（界面读 bag.count / bag.share / bag.seen）。 */
+  readonly bag = new ItemBag<DropId>();
   trapsCleared = 0;
   readonly endless: boolean;
   readonly pool: PlantId[];
@@ -515,14 +528,51 @@ export class Battle {
     return true;
   }
 
-  /** 捡一个掉落的道具，立刻生效。成功返回 true（事件 use 在下一次 step 里带出来）。 */
+  /** 马上捡起场上的一个道具（不点它也会到时自己飞进道具包）。不在了返回 false。 */
   collect(dropId: number): boolean {
     if (this.state !== 'play') return false;
     const at = this.drops.findIndex((d) => d.id === dropId);
     if (at < 0) return false;
-    const d = this.drops.splice(at, 1)[0]!;
+    this.pickUp(this.drops.splice(at, 1)[0]!);
+    return true;
+  }
+
+  private pickUp(d: Drop) {
     this.collected++;
-    this.applyDrop(d.id, d.type);
+    const instant = INSTANT.has(d.type);
+    const count = instant ? 0 : this.bag.add(d.type);
+    this.events.push({ k: 'pick', id: d.id, type: d.type, count });
+    if (instant) this.applyDrop(d.id, d.type);
+  }
+
+  /**
+   * 道具现在能不能用：none 没有｜cd 冷却中｜wait 用了也没效果（没害虫、满心、没有作物可升），不让浪费。
+   */
+  itemState(type: DropId): 'ok' | 'none' | 'cd' | 'wait' {
+    if (!this.bag.count(type)) return 'none';
+    if (this.bag.left(type, this.time) > 0) return 'cd';
+    switch (type) {
+      case 'spray':
+      case 'scare':
+      case 'thanda':
+        return this.busiestRow() >= 0 ? 'ok' : 'wait';
+      case 'khaad':
+        return this.grid.some((p) => p) ? 'ok' : 'wait';
+      case 'dawa':
+        return this.hearts < HEARTS ? 'ok' : 'wait';
+      case 'golden':
+        return this.grid.some((p) => p && p.level < MAX_LEVEL) ? 'ok' : 'wait';
+      default:
+        return 'ok';
+    }
+  }
+
+  /** 用掉道具包里的一个，立刻生效，然后这种道具进入冷却。 */
+  useItem(type: DropId): boolean {
+    if (this.state !== 'play' || this.itemState(type) !== 'ok') return false;
+    this.bag.spend(type, this.time, cooldownOf(type, this.band));
+    this.itemsUsed++;
+    this.applyDrop(this.nextThing++, type);
     return true;
   }
 
@@ -1370,9 +1420,8 @@ export class Battle {
     if (!this.dropPool.length) return;
     if (this.drops.length >= DROP_MAX) {
       if (!forced) return;
-      // Boss 的掉落一定要出：把最早的那个挤掉
-      const old = this.drops.shift()!;
-      this.events.push({ k: 'dropGone', id: old.id });
+      // Boss 的掉落一定要出：最早的那个先收进道具包
+      this.pickUp(this.drops.shift()!);
     }
     const d: Drop = {
       id: this.nextThing++,
@@ -1391,7 +1440,7 @@ export class Battle {
       const d = this.drops[i]!;
       if (this.time < d.until) continue;
       this.drops.splice(i, 1);
-      this.events.push({ k: 'dropGone', id: d.id });
+      this.pickUp(d);
     }
   }
 

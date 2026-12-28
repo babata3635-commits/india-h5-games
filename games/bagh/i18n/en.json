@@ -1,0 +1,70 @@
+{
+  "bagh": {
+    "enemy": {
+      "beetle": "Beetle",
+      "locust": "Locust",
+      "hopper": "Grasshopper",
+      "snail": "Snail",
+      "cater": "Caterpillar",
+      "moth": "Moth",
+      "aphid": "Aphid",
+      "parrot": "Hungry Parrot",
+      "mole": "Mole",
+      "stink": "Stink Bug",
+      "termite": "Termite",
+      "frostbug": "Frost Bug",
+      "leafcut": "Leafcutter"
+    },
+    "foe": {
+      "beetle": "Walks up and chews whatever is in its way.",
+      "locust": "Small and very quick.",
+      "hopper": "Jumps over the first plant it meets.",
+      "snail": "Its slime slows plants down.",
+      "cater": "Two larvae crawl out when it falls.",
+      "moth": "Flies right over your plants.",
+      "aphid": "Keeps making more of itself. Be quick!",
+      "parrot": "Pecks your best plant in the row. Coconuts miss it in the air.",
+      "mole": "Digs under your front plant. Put a spare plant in front.",
+      "stink": "Its gas stops plants around it for 2s.",
+      "termite": "Sends tiny mites into the next row.",
+      "frostbug": "Plants near it act slower. Mint cannot slow it.",
+      "leafcut": "Its leaf blocks 3 chilli hits. Use coconut or turmeric."
+    },
+    "boss": {
+      "stag": "Stag Sardar",
+      "ghonga": "Ghonga Raja",
+      "tiddi": "Tiddi Rani",
+      "surang": "Surang Sardar",
+      "pala": "Pala Raja",
+      "deemak": "Deemak Rani"
+    },
+    "item": {
+      "bucket": "Water Bucket",
+      "khaad": "Khaad",
+      "spray": "Bug Spray",
+      "scare": "Scarecrow",
+      "rain": "Rain Cloud",
+      "thanda": "Ice Dew",
+      "dawa": "Dawa",
+      "golden": "Golden Seed"
+    },
+    "itemDo": {
+      "bucket": "Water, right now.",
+      "khaad": "Heals all plants and speeds them up for 6s. Needs plants.",
+      "spray": "Hits every pest in the busiest row. Needs pests.",
+      "scare": "Pushes the busiest row back. Needs pests.",
+      "rain": "Water, plus some health for every plant.",
+      "thanda": "Freezes every pest. Needs pests.",
+      "dawa": "Gives back 1 heart. Your hearts are full now.",
+      "golden": "Levels up one plant. Needs one below max level."
+    },
+    "trap": {
+      "weed": "Weeds! Tap 2 times to pull them out.",
+      "hail": "Hail! Drag plants out of the marked row.",
+      "wind": "Strong wind! Your seeds got mixed up. Wait 3s.",
+      "frost": "Frost! Drag plants off the red marks.",
+      "hole": "A hole! Tap it 3 times to fill it, or move the plant."
+    },
+    "itemHint": "New item! Tap its button to use it. Stronger items need longer to recharge."
+  }
+}

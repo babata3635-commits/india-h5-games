@@ -2,7 +2,7 @@
  * 一个中等水平的自动玩家：先放水罐，哪一行虫多就往哪一行补辣椒，同行同级就合成；
  * 会捡掉落的道具（反应 0.6–1 秒）、会点杂草和地洞、有预警的霜冻/冰雹会把作物拖开。
  * 用来验证 1–100 关的难度曲线（tools/sim.ts、单测）。真人会看预告、会移栽，应该比它强。
- * lazy = 懒 bot：不捡道具、不点陷阱、不躲，用来测下限。
+ * lazy = 懒 bot：不用道具、不点陷阱、不躲，用来测下限。
  */
 import {
   buyUpgrade,
@@ -162,14 +162,14 @@ function mergeOnce(b: Battle) {
 }
 
 export interface BotOptions {
-  /** 懒 bot：不捡道具、不点陷阱、不躲预警。 */
+  /** 懒 bot：不用道具、不点陷阱、不躲预警。 */
   lazy?: boolean;
 }
 
 /** 冰雹来之前搬到别的行避一避的作物：砸完搬回去。 */
 const sheltered = new WeakMap<Battle, { home: number; now: number; trap: number }[]>();
 
-/** 道具现在用值不值；不值就先留着，快消失了再捡。 */
+/** 道具现在用值不值；不值就先留着。 */
 function worth(b: Battle, type: string) {
   const boss = b.pests.some((p) => p.boss && !p.under);
   switch (type) {
@@ -203,12 +203,9 @@ function sidestep(b: Battle, cell: number, avoid: readonly number[]) {
   return best >= 0 && b.drag(cell, best) === 'move';
 }
 
-/** 捡道具、点陷阱、躲预警。手速有限：一次（半秒）最多拖 2 棵。 */
+/** 用道具、点陷阱、躲预警。手速有限：一次（半秒）最多拖 2 棵。 */
 function react(b: Battle) {
-  for (const d of [...b.drops]) {
-    if (b.time - d.born < 0.6 + (d.id % 5) * 0.1) continue;
-    if (worth(b, d.type) || d.until - b.time <= 1.05) b.collect(d.id);
-  }
+  for (const type of b.bag.seen) if (b.itemState(type) === 'ok' && worth(b, type)) b.useItem(type);
   let moves = 2;
   const dodge = (cells: readonly number[]) => {
     const mine = cells

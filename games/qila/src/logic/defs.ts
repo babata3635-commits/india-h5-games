@@ -1,3 +1,4 @@
+import { ITEM_CD_MAX } from '../../../_kit/src/td';
 /**
  * Qila Guard 的数值表：6 种武器 × 7 级形态；13 种小怪 + 分身 + 6 个 Boss；9 种掉落道具；6 种陷阱。
  * 每合成一级：总伤害 ×GROWTH，同时形态变化（多一支箭、溅射变大、会冰冻……），
@@ -476,9 +477,28 @@ export const DROP_RATE = 0.06;
 export const DROP_WEIGHT: Partial<Record<EnemyId, number>> = { swarm: 0.35, decoy: 0, brute: 2 };
 /** 从掉落池里抽道具的权重：金币、回心和升级最值钱（bot 实测），出得少一些。没写的是 1。 */
 export const DROP_PICK: Partial<Record<DropId, number>> = { pouch: 0.7, dawa: 0.4, scroll: 0.35 };
-/** 道具在场上存在的秒数、同时最多几个。 */
-export const DROP_LIFE = 6;
+/** 道具在场上停几秒（点一下马上捡，不点到时自己飞进道具包）、同时最多几个。 */
+export const DROP_LIFE = 3;
 export const DROP_MAX = 3;
+
+/** 捡到就直接入账、不进道具包也没有冷却的道具。 */
+export const INSTANT: ReadonlySet<DropId> = new Set<DropId>(['pouch']);
+/**
+ * 用完一个后这种道具的冷却秒数：威力越大越长，后面的段威力涨、冷却也跟着涨，最长 20 秒。
+ */
+const COOLDOWN: Record<DropId, number> = {
+  pouch: 0,
+  magnet: 8,
+  josh: 10,
+  bori: 11,
+  chill: 12,
+  patakha: 12,
+  bijli: 14,
+  dawa: 16,
+  scroll: 18,
+};
+export const cooldownOf = (type: DropId, band: number) =>
+  COOLDOWN[type] ? Math.min(ITEM_CD_MAX, COOLDOWN[type] + 0.4 * band) : 0;
 
 /** 各道具的效果数值，band = 第几段（0–9）。 */
 export const DROP_FX = {

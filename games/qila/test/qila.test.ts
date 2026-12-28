@@ -21,6 +21,9 @@ import {
   BOSS_IDS,
   DROPS,
   DROP_FX,
+  DROP_LIFE,
+  INSTANT,
+  cooldownOf,
   ENEMIES,
   ENEMY,
   TRAP_FX,
@@ -730,8 +733,10 @@ describe('drops', () => {
     return b;
   };
   const used = (b: Battle) => b.step(0).find((e) => e.k === 'use')!;
+  /** 捡一个并马上用掉。 */
+  const grab = (b: Battle, type: DropId) => b.collect(give(b, type)) && b.useItem(type);
 
-  it('enemies drop items from the band pool, at most 3 on the field, gone after 6 seconds', () => {
+  it('enemies drop items from the band pool, at most 3 on the field, then fly into the bag by themselves', () => {
     const spawns: [number, EnemyId][] = Array.from({ length: 80 }, (_, i) => [i * 0.15, 'grunt']);
     const b = fight(custom(spawns, { hpUnit: 1, drops: ['pouch', 'chill'] }));
     put(b, 0, 'archer', 4);
@@ -745,14 +750,14 @@ describe('drops', () => {
           expect(['pouch', 'chill']).toContain(e.type);
           expect(e.pos).toBeGreaterThanOrEqual(0);
         }
-        if (e.k === 'dropGone') life.push(b.time - born.get(e.id)!);
+        if (e.k === 'pick') life.push(b.time - born.get(e.id)!);
       }
       max = Math.max(max, b.drops.length);
     }
     expect(born.size).toBeGreaterThanOrEqual(3);
     expect(max).toBeLessThanOrEqual(3);
     expect(life.length).toBeGreaterThan(0);
-    for (const t of life) expect(t).toBeCloseTo(6, 1);
+    for (const t of life) expect(t).toBeLessThanOrEqual(DROP_LIFE + TICK * 2);
   });
 
   it('collect works once, and not for a missing id', () => {
@@ -781,7 +786,7 @@ describe('drops', () => {
     const b = field(9);
     put(b, 3, 'archer', 1);
     expect(b.rateOf(3)).toBe(1);
-    b.collect(give(b, 'josh'));
+    grab(b, 'josh');
     expect(used(b)).toMatchObject({ type: 'josh', amount: 0.8, time: 6 });
     expect(b.rateOf(3)).toBeCloseTo(1.8);
     run(b, 6.1);
@@ -800,7 +805,7 @@ describe('drops', () => {
       ),
     );
     run(b, 1);
-    b.collect(give(b, 'chill'));
+    grab(b, 'chill');
     const ev = used(b);
     expect(ev).toMatchObject({ type: 'chill', time: 2 });
     expect(ev.k === 'use' && ev.targets).toHaveLength(3);
@@ -814,7 +819,7 @@ describe('drops', () => {
     const many: [number, EnemyId][] = Array.from({ length: 10 }, (_, i) => [i * 0.4, 'brute']);
     const b = fight(custom(many, { band: 2, hpUnit: 100 }));
     run(b, 5);
-    b.collect(give(b, 'patakha'));
+    grab(b, 'patakha');
     const p = used(b);
     if (p.k !== 'use') throw new Error();
     expect(p.amount).toBeCloseTo(100 * DROP_FX.patakhaDmg(2));
@@ -822,26 +827,45 @@ describe('drops', () => {
     expect(p.targets!.length).toBeLessThan(10);
     expect(p.pos).toBeCloseTo(b.enemies[0]!.pos);
     expect(b.enemies[0]!.hp).toBeCloseTo(b.enemies[0]!.maxHp - p.amount!);
-    b.collect(give(b, 'bijli', 901));
+    grab(b, 'bijli');
     const z = used(b);
     if (z.k !== 'use') throw new Error();
     expect(z.targets).toHaveLength(8);
     expect(z.amount).toBeCloseTo(100 * DROP_FX.bijliDmg(2));
   });
 
-  it('dawa heals one heart, or pays coins at full hearts', () => {
+  it('dawa heals one heart, and is kept (not wasted) at full hearts', () => {
     const b = field();
     b.hearts = 1;
-    b.collect(give(b, 'dawa'));
+    expect(grab(b, 'dawa')).toBe(true);
     expect(used(b)).toMatchObject({ type: 'dawa', amount: 1, hearts: 2 });
-    expect(b.hearts).toBe(2);
     b.hearts = HEARTS;
-    const c = b.coins;
-    b.collect(give(b, 'dawa', 901));
-    const ev = used(b);
-    expect(ev.k === 'use' && ev.coins).toBeGreaterThan(0);
-    expect(b.coins).toBeGreaterThan(c);
-    expect(b.hearts).toBe(HEARTS);
+    b.collect(give(b, 'dawa'));
+    b.time += 30; // 跳过冷却
+    expect(b.itemState('dawa')).toBe('wait');
+    expect(b.useItem('dawa')).toBe(false);
+    expect(b.bag.count('dawa')).toBe(1);
+  });
+
+  it('items stack in the bag; using one starts a cooldown, stronger items wait longer, never over 20 s', () => {
+    const b = field();
+    b.collect(give(b, 'josh'));
+    b.collect(give(b, 'josh'));
+    expect(b.step(0).filter((e) => e.k === 'pick')).toMatchObject([{ count: 1 }, { count: 2 }]);
+    expect(b.useItem('chill')).toBe(false);
+    expect(b.useItem('josh')).toBe(true);
+    expect(b.bag.count('josh')).toBe(1);
+    expect(b.itemState('josh')).toBe('cd');
+    expect(b.useItem('josh')).toBe(false);
+    expect(b.bag.share('josh', b.time)).toBeCloseTo(1);
+    run(b, cooldownOf('josh', 0) + 0.1);
+    expect(b.useItem('josh')).toBe(true);
+    expect(b.itemState('josh')).toBe('none');
+    for (const d of DROPS) {
+      expect(cooldownOf(d, 9)).toBeLessThanOrEqual(20);
+      expect(cooldownOf(d, 9)).toBeGreaterThanOrEqual(cooldownOf(d, 0));
+    }
+    expect(cooldownOf('scroll', 0)).toBeGreaterThan(cooldownOf('magnet', 0));
   });
 
   it('bori blocks the road just ahead of the leader for 4 seconds, boss included', () => {
@@ -856,7 +880,7 @@ describe('drops', () => {
     );
     run(b, 3);
     const lead = Math.max(...b.enemies.map((e) => e.pos));
-    b.collect(give(b, 'bori'));
+    grab(b, 'bori');
     const ev = used(b);
     if (ev.k !== 'use') throw new Error();
     expect(ev.pos).toBeCloseTo(lead + DROP_FX.boriAhead);
@@ -879,7 +903,7 @@ describe('drops', () => {
         { hpUnit: 1 },
       ),
     );
-    b.collect(give(b, 'magnet'));
+    grab(b, 'magnet');
     put(b, 0, 'archer', 3);
     const ev = run(b, 14).filter((e) => e.k === 'die');
     expect(ev.map((e) => e.k === 'die' && e.coin)).toEqual([
@@ -888,26 +912,27 @@ describe('drops', () => {
     ]);
   });
 
-  it('scroll upgrades one weapon that is not maxed, or pays coins', () => {
+  it('scroll upgrades one weapon that is not maxed, or stays in the bag', () => {
     const b = field();
     put(b, 2, 'archer', MAX_LEVEL);
     put(b, 5, 'cannon', 3);
-    b.collect(give(b, 'scroll'));
+    grab(b, 'scroll');
     expect(used(b)).toMatchObject({ type: 'scroll', slot: 5, level: 4 });
     expect(b.slots[5]!.level).toBe(4);
     b.slots[5] = null;
-    const c = b.coins;
-    b.collect(give(b, 'scroll', 901));
-    expect(b.coins).toBeGreaterThan(c);
+    b.time += 30;
+    expect(grab(b, 'scroll')).toBe(false);
     expect(b.slots[2]!.level).toBe(MAX_LEVEL);
   });
 
-  it('every drop id can be used on an empty field without throwing', () => {
+  it('items never throw or get wasted on an empty field', () => {
     for (const type of DROPS) {
       const b = fight(custom([[50, 'grunt']], { band: 9 }));
       run(b, 1);
       expect(b.collect(give(b, type))).toBe(true);
-      expect(used(b)).toMatchObject({ k: 'use', type });
+      const done = INSTANT.has(type) || b.useItem(type);
+      expect(b.step(0).some((e) => e.k === 'use')).toBe(done);
+      if (!done) expect(b.bag.count(type)).toBe(1);
     }
   });
 });
@@ -1343,18 +1368,18 @@ describe('progression', () => {
   }, 60000);
 
   it('the bot picks drops up, taps traps and dodges; the lazy bot does none of it', () => {
-    const play = (lazy: boolean) => {
-      const b = new Battle(makeStage(85), { levels: zero.map(() => 15), seed: 11 });
+    const play = (lazy: boolean, seed = 11) => {
+      const b = new Battle(makeStage(100), { levels: zero.map(() => 15), seed });
       for (let i = 0; i < 4000 && b.state === 'play'; i++) {
         botAct(b, { lazy });
         b.step(0.25);
       }
       return b;
     };
-    const smart = play(false);
-    expect(smart.collected).toBeGreaterThan(2);
+    const used = [11, 12, 13, 14].reduce((sum, seed) => sum + play(false, seed).itemsUsed, 0);
+    expect(used).toBeGreaterThan(2);
     const lazy = play(true);
-    expect(lazy.collected).toBe(0);
+    expect(lazy.itemsUsed).toBe(0);
     expect(lazy.trapsCleared).toBe(0);
   });
 });

@@ -51,6 +51,44 @@ export function mixSeed(a: number, b: number) {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/**
+ * 道具包：捡到的道具可以攒着（同种显示数量），点一下用一个，用完这一种进入冷却。
+ * 威力越大冷却越长，最长 ITEM_CD_MAX 秒（用户 12-28 定）。时间一律用战斗里的秒数，暂停不走。
+ */
+export const ITEM_CD_MAX = 20;
+export class ItemBag<T extends string> {
+  private readonly n = new Map<T, number>();
+  private readonly cds = new Map<T, { from: number; until: number }>();
+  /** 捡到过的种类，按先后（界面按这个顺序排按钮，用光了也留着位置）。 */
+  readonly seen: T[] = [];
+
+  count(type: T) {
+    return this.n.get(type) ?? 0;
+  }
+  add(type: T) {
+    if (!this.seen.includes(type)) this.seen.push(type);
+    const c = this.count(type) + 1;
+    this.n.set(type, c);
+    return c;
+  }
+  /** 还要冷却几秒（0 = 可以用）。 */
+  left(type: T, time: number) {
+    return Math.max(0, (this.cds.get(type)?.until ?? 0) - time);
+  }
+  /** 冷却剩下的比例 1 → 0（给按钮画遮罩）。 */
+  share(type: T, time: number) {
+    const c = this.cds.get(type);
+    return c && c.until > time ? (c.until - time) / (c.until - c.from) : 0;
+  }
+  /** 用掉一个并开始冷却。没有或还在冷却返回 false。 */
+  spend(type: T, time: number, cd: number) {
+    if (!this.count(type) || this.left(type, time) > 0) return false;
+    this.n.set(type, this.count(type) - 1);
+    this.cds.set(type, { from: time, until: time + Math.min(ITEM_CD_MAX, cd) });
+    return true;
+  }
+}
+
 const SUFFIX = ['', 'K', 'M', 'B', 'T', 'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah'];
 
 /** 1234 → 1,234；12345 → 12.3K；1.2e9 → 1.20B …… 后面用 aa、ab 接着排。 */

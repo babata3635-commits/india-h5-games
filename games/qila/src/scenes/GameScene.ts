@@ -6,7 +6,18 @@ import { bindPause } from '../../../_kit/src/scenes';
 import { getParty } from '../../../_kit/src/party';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { adsOn, canGet, payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
-import { fmtBig, mixSeed } from '../../../_kit/src/td';
+import { fmtBig, MAX_STAGE, mixSeed } from '../../../_kit/src/td';
+import {
+  BossBar,
+  ItemBar,
+  Tips,
+  PREFETCH_FROM,
+  firstTime,
+  mobTexture,
+  showChapterLoading,
+  stageBackdrop,
+  weather,
+} from '../../../_kit/src/tdstage';
 import {
   coinPill,
   loadSave,
@@ -19,18 +30,22 @@ import {
   type OutcomeOpts,
 } from '../../../_kit/src/tdui';
 import { iconButton, itemChip, label, makeButton, sunPill, toast } from '../../../_kit/src/ui';
-import { Battle, type BattleEvent, type Enemy } from '../logic/battle';
+import { Battle, type BattleEvent, type Enemy, type Trap } from '../logic/battle';
 import {
   COLS,
   CRATE_COINS,
   FORMS,
   HEARTS,
   MAX_LEVEL,
-  ROAR_STUN,
   SLOTS,
+  type BossId,
+  type DropId,
+  type EnemyId,
   type WeaponId,
+  bossAt,
 } from '../logic/defs';
 import { ENDLESS_FROM, makeStage, tune } from '../logic/stage';
+import { CH2 } from '../chapter2';
 import { DEF } from '../def';
 
 /** 和 content/art/pipeline/td/art.py 里的 QPATH 一致（背景坐标）。 */
@@ -51,12 +66,50 @@ const MAX_CRATES = 3;
 /** 看广告换道具：前 10 关难度不动，之后怪物血量乘这个数 */
 const AD_EASY_STAGES = 10;
 const AD_HP = 1.5;
+/** Boss 关本来就难，看广告模式只加一点 */
+const AD_HP_BOSS = 1.2;
+/** 右边一列放道具按钮（路的右侧空地），多了往里折 */
+const ITEM_SPOTS: Array<[number, number]> = [
+  [672, 640],
+  [672, 552],
+  [672, 464],
+  [672, 376],
+  [672, 288],
+  [584, 640],
+  [584, 552],
+  [496, 640],
+];
+/** 第二章素材没下来时的替身 */
+const FALLBACK: Record<string, string> = {
+  e_kite: 'e_runner',
+  e_bomber: 'e_grunt',
+  e_thief: 'e_runner',
+  e_fogger: 'e_healer',
+  e_dholak: 'e_healer',
+  b_kohra: 'b_ret',
+  b_garaj: 'b_pathar',
+  b_ghanghor: 'b_aandhi',
+};
+/** 画面大小和走路快慢（每秒几帧），没写的用默认 */
+const MOB_SCALE: Partial<Record<EnemyId, number>> = {
+  swarm: 0.6,
+  brute: 0.95,
+  boss: 0.76,
+  decoy: 0.7,
+};
+const MOB_STEP: Partial<Record<EnemyId, number>> = { swarm: 12, runner: 11, brute: 5, boss: 5 };
 
 interface EnemyView {
   img: Phaser.GameObjects.Image;
   ice?: Phaser.GameObjects.Image;
+  fog?: Phaser.GameObjects.Image;
   flip: boolean;
   big: boolean;
+  type: EnemyId;
+  /** 帧名前缀，后面接 _0 _1 _2 */
+  base: string;
+  /** 放技能的姿势保持到几时（对局时间） */
+  castUntil: number;
 }
 
 /** 路径上的点：pos 0..1 按长度均匀分布。 */
@@ -110,6 +163,17 @@ export class GameScene extends Phaser.Scene {
   private dragFrom = -1;
   private dragMoved = false;
   private fxCount = 0;
+  private dropViews = new Map<number, Phaser.GameObjects.Image>();
+  private trapViews = new Map<number, Phaser.GameObjects.GameObject[]>();
+  /** Boss 标出来要劈的格子，按 Boss 的 id */
+  private strikeMarks = new Map<number, Phaser.GameObjects.Image[]>();
+  private bags: Phaser.GameObjects.Image[] = [];
+  private itemBar!: ItemBar<DropId>;
+  private bossBar!: BossBar;
+  private met = new Set<string>();
+  private tips!: Tips;
+  /** 第二章素材还在下，这一局先不开始 */
+  private waiting = false;
   private openPause!: () => void;
   /** 好友比分：同一张图、同一串无尽波次，限时比击杀 */
   private party = false;
@@ -129,7 +193,7 @@ export class GameScene extends Phaser.Scene {
       ? ENDLESS_FROM
       : this.endless
         ? Math.max(ENDLESS_FROM, save.cleared)
-        : Phaser.Math.Clamp(data.stage ?? save.cleared + 1, 1, 999);
+        : Phaser.Math.Clamp(data.stage ?? save.cleared + 1, 1, MAX_STAGE);
     this.ended = false;
     this.revives = 0;
     this.towers = new Array(SLOTS).fill(null);
@@ -138,10 +202,25 @@ export class GameScene extends Phaser.Scene {
     this.lastPos.clear();
     this.hearts = [];
     this.dragFrom = -1;
+    this.highlights = [];
+    this.dragMoved = false;
+    this.speed = 1;
+    this.crateChip = undefined;
     this.fxCount = 0;
+    this.dropViews.clear();
+    this.trapViews.clear();
+    this.strikeMarks.clear();
+    this.bags = [];
+    this.met.clear();
+    this.waiting = false;
     // 看广告换道具开着时：每局送 1 个补给箱，第 11 关起怪物血量 ×1.5（好友比分不动）。
     // 机器人演算（tools/adkit.ts 300 3 6 1.5）：带上送的补给箱，一次通过率 会玩 78% / 新手 74%。
-    tune.hp = adsOn() && !this.party && this.stageN > AD_EASY_STAGES ? AD_HP : 1;
+    tune.hp =
+      adsOn() && !this.party && this.stageN > AD_EASY_STAGES
+        ? !this.endless && bossAt(this.stageN)
+          ? AD_HP_BOSS
+          : AD_HP
+        : 1;
     // 好友比分：所有人同一个种子、工坊等级都按 0 算，公平
     this.logic = new Battle(makeStage(this.stageN), {
       levels: this.party ? [] : save.levels,
@@ -152,13 +231,37 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    const stage = this.logic.stage;
+    const late = stage.chapter === 2;
+    if (late && !CH2.ready(this.game) && !this.registry.get('ch2Tried')) {
+      // 第二章素材还没下完：等它；下载失败就用第一章的图顶上，照样能玩
+      this.waiting = true;
+      showChapterLoading(this);
+      const again = { stage: this.stageN, endless: this.endless && !this.party, party: this.party };
+      let left = false;
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => (left = true));
+      CH2.load(this.game, () => {
+        if (left) return;
+        this.registry.set('ch2Tried', true);
+        this.scene.restart(again);
+      });
+      return;
+    }
+    this.registry.remove('ch2Tried');
+    if (!late && this.stageN >= PREFETCH_FROM) CH2.load(this.game);
     if (!this.party) payEntry(this, { level: this.stageN });
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     this.oy = Math.round((H - 1280) / 2);
-    this.add.rectangle(0, 0, W, this.oy + 2, 0x7fd1f2).setOrigin(0);
-    this.add.rectangle(0, this.oy + 1270, W, H, 0xc98a52).setOrigin(0);
-    this.add.image(W / 2, this.oy, 'bg_qila').setOrigin(0.5, 0);
+    const night = late && CH2.ready(this.game);
+    stageBackdrop(this, {
+      key: night ? CH2.bg : DEF.bg,
+      oy: this.oy,
+      band: stage.band,
+      top: night ? 0x121a3e : 0x80d1f1,
+      bottom: night ? 0x252e4b : 0xc98a52,
+    });
+    if (night) weather(this, 'rain');
     const barTop = Math.min(H - 140, this.oy + 1140);
     this.add.rectangle(0, barTop, W, H - barTop, 0x3a2a3a, 1).setOrigin(0);
     this.add.rectangle(0, barTop, W, 6, 0x1d2b53, 0.6).setOrigin(0);
@@ -236,6 +339,23 @@ export class GameScene extends Phaser.Scene {
         84,
       );
     }
+    this.tips = new Tips(this, () => !this.ended);
+    this.bossBar = new BossBar(this, W / 2, 194);
+    this.itemBar = new ItemBar<DropId>(this, {
+      atlas: DEF.atlas,
+      bag: this.logic.bag,
+      now: () => this.logic.time,
+      state: (k) => this.logic.itemState(k),
+      use: (k) => this.logic.useItem(k),
+      spot: (i) => {
+        const [x, y] = ITEM_SPOTS[i % ITEM_SPOTS.length]!;
+        return { x, y: y + this.oy };
+      },
+      r: 38,
+      name: (k) => t(`qila.item.${k}`),
+      hint: (k) => t(`qila.itemDo.${k}`),
+      enabled: () => !this.ended,
+    });
     this.refreshHud();
     // 开局免费送两件
     this.time.delayedCall(350, () => {
@@ -248,11 +368,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   override update(_t: number, delta: number) {
-    if (this.ended) return;
+    if (this.waiting || this.ended) return;
     const dt = Math.min(0.1, delta / 1000) * this.speed;
     const events = this.logic.step(dt);
     for (const e of events) this.onEvent(e);
     this.syncEnemies();
+    this.syncTowers();
+    this.itemBar.update();
     this.refreshHud();
   }
 
@@ -369,7 +491,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private startDrag(s: number, p: Phaser.Input.Pointer) {
-    if (this.ended || !this.logic.slots[s] || !this.towers[s]) return;
+    if (this.ended || !this.logic.slots[s] || !this.towers[s] || this.logic.isNetted(s)) return;
     this.dragFrom = s;
     this.dragMoved = false;
     const img = this.towers[s]!;
@@ -437,10 +559,10 @@ export class GameScene extends Phaser.Scene {
   private onEvent(e: BattleEvent) {
     switch (e.k) {
       case 'spawn':
-        this.spawnView(e.id, e.type);
+        this.spawnView(e);
         break;
       case 'shot':
-        this.shotFx(e.slot, e.type as WeaponId, e.level, e.targets, e.splash);
+        this.shotFx(e.slot, e.type, e.level, e.targets, e.splash);
         break;
       case 'die': {
         const v = this.enemies.get(e.id);
@@ -482,15 +604,13 @@ export class GameScene extends Phaser.Scene {
             onComplete: () => v.img.destroy(),
           });
           v.ice?.destroy();
+          v.fog?.destroy();
         }
         this.enemies.delete(e.id);
         break;
       }
       case 'leak': {
-        const v = this.enemies.get(e.id);
-        v?.img.destroy();
-        v?.ice?.destroy();
-        this.enemies.delete(e.id);
+        this.dropView(e.id);
         Sfx.play('leak');
         vibrate(60);
         this.cameras.main.shake(260, 0.012);
@@ -522,23 +642,67 @@ export class GameScene extends Phaser.Scene {
             );
         }
         break;
-      case 'roar': {
-        Sfx.play('stun');
+      case 'skill':
+        this.skillFx(e);
+        break;
+      case 'phase': {
+        const at = this.lastPos.get(e.id);
+        Sfx.play('boss');
+        this.cameras.main.shake(400, 0.01);
+        this.cameras.main.flash(180, 255, 240, 200);
+        if (at) this.shockwave(at.x, at.y, 0xff6a3a, 3.4);
+        break;
+      }
+      case 'block': {
+        const at = this.lastPos.get(e.id);
+        if (at && this.fxCount < 80)
+          burst(this, at.x, at.y, 'fx-spark', 2, { tint: 0xcfe0ff, lifespan: 180 }, 52);
+        break;
+      }
+      case 'guardBreak': {
         const v = this.enemies.get(e.id);
-        if (v)
-          this.tweens.add({ targets: v.img, scale: v.img.scale * 1.2, duration: 150, yoyo: true });
-        this.cameras.main.shake(250, 0.006);
-        const { x, y } = this.slotXY(e.slot);
-        this.stuns[e.slot]?.destroy();
-        const st = this.add.image(x, y - 56, DEF.atlas, 'stun').setDepth(30);
-        this.stuns[e.slot] = st;
-        this.tweens.add({ targets: st, angle: 360, duration: 900, repeat: -1 });
-        this.towers[e.slot]?.setTint(0x777788);
-        this.time.delayedCall((ROAR_STUN * 1000) / this.speed, () => {
-          st.destroy();
-          if (this.stuns[e.slot] === st) this.stuns[e.slot] = null;
-          this.towers[e.slot]?.clearTint();
-        });
+        const at = this.lastPos.get(e.id);
+        if (v?.type === 'shield') v.base = 'e_shieldless';
+        Sfx.play('stun', { volume: 0.4, rate: 1.4 });
+        if (at) burst(this, at.x, at.y, 'fx-spark', 10, { tint: [0xc98a52, 0xffc93c] }, 52);
+        break;
+      }
+      case 'burrow': {
+        const at = this.lastPos.get(e.id);
+        if (at) burst(this, at.x, at.y + 24, 'fx-dot', 8, { tint: [0xb07a45, 0xe0b070] }, 24);
+        break;
+      }
+      case 'drop':
+        this.dropFx(e.id, e.type, e.pos);
+        break;
+      case 'pick':
+        this.pickFx(e.id, e.type, e.count);
+        break;
+      case 'use':
+        this.useFx(e);
+        break;
+      case 'trapWarn':
+        this.trapView(e.id);
+        this.trapTip(e.kind);
+        Sfx.play('wave', { volume: 0.4, rate: 1.4 });
+        break;
+      case 'trap':
+        this.trapStart(e);
+        break;
+      case 'trapTap': {
+        const o = this.trapViews.get(e.id)?.[0] as Phaser.GameObjects.Image | undefined;
+        Sfx.play('ui_click', { rate: 1.3 });
+        vibrate(10);
+        if (o) {
+          burst(this, o.x, o.y, 'fx-dot', 6, { tint: [0xffffff, 0xd9b38c] }, 60);
+          this.tweens.add({ targets: o, angle: { from: -9, to: 9 }, duration: 60, yoyo: true });
+        }
+        break;
+      }
+      case 'trapEnd': {
+        const list = this.trapViews.get(e.id) ?? [];
+        this.trapViews.delete(e.id);
+        this.vanish(list);
         break;
       }
       case 'wave': {
@@ -546,7 +710,11 @@ export class GameScene extends Phaser.Scene {
         const text = this.endless
           ? t('td.waveN', { n: e.index + 1 })
           : t('td.waveOf', { n: e.index + 1, m: total });
-        waveBanner(this, e.boss ? t('td.bossComing') : text, e.boss);
+        waveBanner(
+          this,
+          e.bossId ? this.bossName(e.bossId, !!e.enraged) : e.boss ? t('td.bossComing') : text,
+          e.boss,
+        );
         Sfx.play(e.boss ? 'boss' : 'wave');
         break;
       }
@@ -566,37 +734,103 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  private spawnView(id: number, type: string) {
+  private bossName(id: BossId, enraged: boolean) {
+    const name = t(`qila.boss.${id}`);
+    return enraged ? t('td.enraged', { name }) : name;
+  }
+
+  /** 敌人直接从画面上拿掉（冲进城门、偷完钱跑了、复活时清场）。 */
+  private dropView(id: number) {
+    const v = this.enemies.get(id);
+    v?.img.destroy();
+    v?.ice?.destroy();
+    v?.fog?.destroy();
+    this.enemies.delete(id);
+  }
+
+  private spawnView(e: Extract<BattleEvent, { k: 'spawn' }>) {
+    const { id, type } = e;
     const big = type === 'boss';
-    const img = this.add.image(-80, -80, DEF.atlas, `e_${type}`).setDepth(big ? 25 : 20);
-    img.setScale(type === 'swarm' ? 0.6 : type === 'brute' ? 0.95 : big ? 0.95 : 0.78);
-    this.enemies.set(id, { img, flip: false, big });
+    const want = e.boss ? `b_${e.boss}` : type === 'decoy' ? 'b_kohra' : `e_${type}`;
+    const { key, base } = mobTexture(this, DEF.atlas, CH2.atlas, want, FALLBACK[want] ?? 'e_grunt');
+    const img = this.add
+      .image(-120, -120, key, `${base}_0`)
+      .setOrigin(0.5, big || type === 'decoy' ? 0.94 : 0.91)
+      .setDepth(big ? 25 : 20);
+    const k = MOB_SCALE[type] ?? 0.82;
+    img.setScale(k);
+    this.enemies.set(id, { img, flip: false, big, type, base, castUntil: 0 });
     if (big) {
       img.setScale(0);
-      this.tweens.add({ targets: img, scale: 0.95, duration: 500, ease: 'Back.Out' });
+      this.tweens.add({ targets: img, scale: k, duration: 500, ease: 'Back.Out' });
+    } else if (e.by !== undefined) {
+      img.setScale(k * 0.3);
+      this.tweens.add({ targets: img, scale: k, duration: 220, ease: 'Back.Out' });
     }
+    this.meet(type, key, `${base}_0`);
+  }
+
+  /** 第一次遇到一种小怪：滑进来一张介绍卡。几种一起来时排队。 */
+  private meet(type: EnemyId, key: string, frame: string) {
+    if (this.party || type === 'grunt' || type === 'boss' || type === 'decoy') return;
+    if (this.met.has(type)) return;
+    this.met.add(type);
+    if (!firstTime(DEF.gameId, `e_${type}`)) return;
+    this.tips.intro(this.oy + 500, {
+      key,
+      frame,
+      title: t(`qila.enemy.${type}`),
+      body: t(`qila.foe.${type}`),
+    });
   }
 
   private syncEnemies() {
     const now = this.logic.time;
     this.bars.clear();
+    let boss: Enemy | undefined;
     for (const e of this.logic.enemies) {
       const v = this.enemies.get(e.id);
       if (!v) continue;
+      if (v.big) boss = e;
       const p = this.path.at(e.pos);
       const frozen = now < e.frozenUntil;
-      const bob = frozen ? 0 : Math.abs(Math.sin(now * 9 + e.id)) * (v.big ? 6 : 8);
-      const yOff = v.big ? -50 : -30;
-      v.img.setPosition(p.x, p.y + yOff - bob);
-      if (p.dx !== 0) v.flip = p.dx > 0;
+      const fly = v.type === 'kite' ? 34 + Math.sin(now * 3 + e.id) * 7 : 0;
+      const casting = v.big && now < v.castUntil;
+      if (!frozen) {
+        const n = Math.floor(now * (MOB_STEP[v.type] ?? 8) + e.id) % 3;
+        v.img.setFrame(
+          e.under ? 'e_digger_under' : casting ? `${v.base}_cast` : `${v.base}_${n}`,
+          false,
+          false,
+        );
+      }
+      const hop = frozen || e.under || fly ? 0 : Math.abs(Math.sin(now * 9 + e.id)) * 5;
+      v.img.setPosition(p.x, p.y + 22 - hop - fly);
+      // 往左走时翻过来（图画的是朝右）
+      if (p.dx !== 0) v.flip = p.dx < 0;
       v.img.setFlipX(v.flip);
-      this.lastPos.set(e.id, { x: p.x, y: p.y + yOff });
-      this.tintEnemy(e, v, frozen);
-      this.drawBar(e, p.x, p.y + yOff - (v.big ? 80 : 44), v.big ? 110 : 56);
+      const mid = p.y + 22 - fly - v.img.displayHeight * 0.45;
+      this.lastPos.set(e.id, { x: p.x, y: mid });
+      this.tintEnemy(e, v, frozen, mid);
+      if (!v.big && !e.under)
+        this.drawBar(
+          e,
+          p.x,
+          p.y + 14 - fly - v.img.displayHeight * 0.92,
+          v.type === 'brute' ? 76 : 56,
+        );
+    }
+    if (boss?.boss)
+      this.bossBar.show(this.bossName(boss.boss, boss.enraged), boss.hp / boss.maxHp, boss.enraged);
+    else this.bossBar.hide();
+    const wall = this.logic.barrier;
+    if (!wall && this.bags.length) {
+      this.vanish(this.bags);
+      this.bags = [];
     }
   }
 
-  private tintEnemy(e: Enemy, v: EnemyView, frozen: boolean) {
+  private tintEnemy(e: Enemy, v: EnemyView, frozen: boolean, mid: number) {
     const now = this.logic.time;
     if (frozen) {
       if (!v.ice)
@@ -604,14 +838,32 @@ export class GameScene extends Phaser.Scene {
           .image(0, 0, DEF.atlas, 'ice')
           .setDepth(v.img.depth + 1)
           .setAlpha(0.85);
-      v.ice.setPosition(v.img.x, v.img.y).setScale(v.big ? 1.8 : 1);
+      v.ice.setPosition(v.img.x, mid).setScale(v.big ? 1.8 : 1);
     } else if (v.ice) {
       v.ice.destroy();
       v.ice = undefined;
     }
-    if (e.dots.length) v.img.setTint(0xb8f59a);
+    const veiled = now < e.veiledUntil;
+    if (veiled) {
+      if (!v.fog)
+        v.fog = this.add
+          .image(0, 0, DEF.atlas, 'fx_fog')
+          .setDepth(v.img.depth + 1)
+          .setAlpha(0.8);
+      v.fog
+        .setPosition(v.img.x + Math.sin(now * 2 + e.id) * 6, mid + 8)
+        .setScale(v.big ? 2.8 : 1.4);
+    } else if (v.fog) {
+      v.fog.destroy();
+      v.fog = undefined;
+    }
+    v.img.setAlpha(v.type === 'decoy' ? 0.6 : veiled ? 0.6 : 1);
+    if (now < e.hardUntil) v.img.setTint(0x9a9aa8);
+    else if (e.dots.length) v.img.setTint(0xb8f59a);
     else if (now < e.slowUntil) v.img.setTint(0xa8e4ff);
     else if (now < e.vulnUntil) v.img.setTint(0xe0b0ff);
+    else if (now < e.hasteUntil || now < e.dashUntil) v.img.setTint(0xffd9a0);
+    else if (e.enraged) v.img.setTint(0xffa898);
     else v.img.clearTint();
   }
 
@@ -622,6 +874,514 @@ export class GameScene extends Phaser.Scene {
     this.bars
       .fillStyle(k > 0.5 ? 0x5bba47 : k > 0.25 ? 0xffc93c : 0xf2542d, 1)
       .fillRoundedRect(x - w / 2, y - 3, w * k, 6, 3);
+  }
+
+  /** 武器身上的状态：震晕转星星、网里、沙暴里、加速灯。每帧按逻辑来，不用计时器。 */
+  private syncTowers() {
+    const now = this.logic.time;
+    const josh = now < this.logic.joshUntil;
+    for (let s = 0; s < SLOTS; s++) {
+      const img = this.towers[s];
+      const tw = this.logic.slots[s];
+      const stunned = !!tw && tw.stunUntil > now;
+      let st = this.stuns[s];
+      if (stunned && !st) {
+        const { x, y } = this.slotXY(s);
+        st = this.add.image(x, y - 56, DEF.atlas, 'stun').setDepth(30);
+        this.stuns[s] = st;
+      } else if (!stunned && st) {
+        st.destroy();
+        this.stuns[s] = null;
+      } else if (st) st.setAngle((now * 400) % 360);
+      if (!img || !tw) continue;
+      if (stunned) img.setTint(0x777788);
+      else if (this.logic.isNetted(s)) img.setTint(0xa8a8a8);
+      else if (this.logic.isStormed(s)) img.setTint(0xe8c890);
+      else if (josh) img.setTint(Math.sin(now * 12) > 0 ? 0xffe28a : 0xffffff);
+      else img.clearTint();
+    }
+  }
+
+  // ───────────────────────── Boss 和小怪的技能
+
+  /** 一圈往外扩的光。 */
+  private shockwave(x: number, y: number, tint: number, size = 2.6) {
+    const ring = this.add.image(x, y, DEF.atlas, 'ring').setDepth(48).setScale(0.3).setTint(tint);
+    this.tweens.add({
+      targets: ring,
+      scale: size,
+      alpha: 0,
+      duration: 460,
+      onComplete: () => ring.destroy(),
+    });
+  }
+
+  private vanish(list: Phaser.GameObjects.GameObject[]) {
+    for (const o of list) {
+      this.tweens.killTweensOf(o);
+      o.disableInteractive();
+      this.tweens.add({ targets: o, alpha: 0, duration: 200, onComplete: () => o.destroy() });
+    }
+  }
+
+  /** 闪电从天上劈到一格。 */
+  private lightning(x: number, y: number) {
+    const b = this.add
+      .image(x, y + 20, DEF.atlas, 'fx_bolt')
+      .setOrigin(0.5, 1)
+      .setDepth(56)
+      .setScale(1.2, 1.8);
+    this.tweens.add({ targets: b, alpha: 0, duration: 320, onComplete: () => b.destroy() });
+    burst(this, x, y, 'fx-spark', 10, { tint: [0xfff27a, 0xffffff], lifespan: 300 }, 56);
+  }
+
+  /** 红圈闪着提醒：这一格马上要挨一下。 */
+  private markSlot(slot: number) {
+    const { x, y } = this.slotXY(slot);
+    const m = this.add.image(x, y, DEF.atlas, 't_mark').setDepth(12).setScale(0.95);
+    this.tweens.add({ targets: m, alpha: 0.35, scale: 0.8, duration: 170, yoyo: true, repeat: -1 });
+    return m;
+  }
+
+  private puff(x: number, y: number, n = 5) {
+    burst(
+      this,
+      x,
+      y,
+      DEF.atlas,
+      n,
+      { speed: { min: 20, max: 110 }, scale: { start: 1.2, end: 0.2 }, lifespan: 700 },
+      54,
+      'fx_fog',
+    );
+  }
+
+  private skillFx(e: Extract<BattleEvent, { k: 'skill' }>) {
+    const v = this.enemies.get(e.id);
+    const at = this.lastPos.get(e.id);
+    if (v) v.castUntil = this.logic.time + 0.7;
+    switch (e.skill) {
+      case 'dash':
+        if (at) burst(this, at.x, at.y + 24, 'fx-dot', 4, { tint: 0xe0b070, lifespan: 300 }, 19);
+        break;
+      case 'bomb': {
+        if (e.slot === undefined) break;
+        const to = this.slotXY(e.slot);
+        const from = at ?? to;
+        const b = this.add.image(from.x, from.y, DEF.atlas, 'boom').setDepth(52).setScale(0.3);
+        this.tweens.add({
+          targets: b,
+          x: to.x,
+          y: to.y - 20,
+          scale: 0.9,
+          duration: 220,
+          onComplete: () => {
+            b.destroy();
+            burst(this, to.x, to.y, 'fx-spark', 10, { tint: [0xff9f1c, 0xf2542d] }, 52);
+          },
+        });
+        Sfx.play('cannon', { volume: 0.4, rate: 1.3 });
+        break;
+      }
+      case 'steal':
+        this.dropView(e.id);
+        Sfx.play('leak', { volume: 0.7, rate: 1.4 });
+        vibrate(40);
+        floatText(this, this.scale.width / 2, this.oy + 660, `-${e.coins ?? 0}`, {
+          size: 52,
+          color: '#FF6A4A',
+          depth: 60,
+        });
+        burst(
+          this,
+          this.scale.width / 2,
+          this.oy + 690,
+          DEF.atlas,
+          8,
+          { scale: { start: 0.6, end: 0.1 } },
+          55,
+          'coin',
+        );
+        break;
+      case 'fog':
+        if (at) this.puff(at.x, at.y, 7);
+        break;
+      case 'roar':
+        Sfx.play('stun');
+        this.cameras.main.shake(250, 0.006);
+        if (at) this.shockwave(at.x, at.y, 0xffb070);
+        break;
+      case 'summon':
+        Sfx.play('summon', { rate: 0.7 });
+        if (at) this.puff(at.x, at.y, 5);
+        break;
+      case 'stomp':
+        Sfx.play('drum', { volume: 0.7, rate: 0.7 });
+        this.cameras.main.shake(260, 0.008);
+        if (at) this.shockwave(at.x, at.y + 50, 0xffc93c, 3.2);
+        break;
+      case 'harden':
+        Sfx.play('stun', { rate: 0.6 });
+        if (at) this.shockwave(at.x, at.y, 0xb8b8c8, 1.8);
+        break;
+      case 'sandstorm':
+        this.sandRow(e.slots ?? [], 1400);
+        Sfx.play('boss', { volume: 0.6 });
+        break;
+      case 'blink':
+        Sfx.play('frost', { volume: 0.5, rate: 0.6 });
+        for (const pos of [e.from, e.to]) {
+          if (pos === undefined) continue;
+          const p = this.path.at(pos);
+          this.puff(p.x, p.y - 40, 8);
+        }
+        break;
+      case 'thunderWarn':
+        this.strikeMarks.set(
+          e.id,
+          (e.slots ?? []).map((s) => this.markSlot(s)),
+        );
+        Sfx.play('wave', { volume: 0.4, rate: 1.4 });
+        this.trapTip('bolt');
+        break;
+      case 'thunder':
+        this.vanish(this.strikeMarks.get(e.id) ?? []);
+        this.strikeMarks.delete(e.id);
+        if (e.cancelled) break;
+        for (const s of e.slots ?? []) {
+          const { x, y } = this.slotXY(s);
+          this.lightning(x, y);
+        }
+        Sfx.play('bolt', { volume: 0.7, rate: 0.7 });
+        this.cameras.main.flash(90, 200, 215, 255);
+        break;
+      case 'rain':
+        for (const id of (e.targets ?? []).slice(0, 20)) {
+          const p = this.lastPos.get(id);
+          if (p) burst(this, p.x, p.y, 'fx-spark', 3, { tint: 0x7ae0ff, lifespan: 500 }, 50);
+        }
+        break;
+    }
+  }
+
+  /** 沙尘横扫一排。 */
+  private sandRow(slots: number[], ms: number) {
+    if (!slots.length) return;
+    const { y } = this.slotXY(slots[0]!);
+    for (let i = 0; i < 6; i++) {
+      const d = this.add
+        .image(-120 - i * 130, y + (i % 2 ? 22 : -22), DEF.atlas, 'fx_sand')
+        .setDepth(34)
+        .setAlpha(0.85)
+        .setScale(1.1);
+      this.tweens.add({
+        targets: d,
+        x: `+=${this.scale.width + 1000}`,
+        angle: 360,
+        duration: ms + 500,
+        onComplete: () => d.destroy(),
+      });
+    }
+  }
+
+  // ───────────────────────── 掉落的道具
+
+  private dropFx(id: number, type: DropId, pos: number) {
+    const p = this.path.at(pos);
+    const x = Phaser.Math.Clamp(p.x, 50, this.scale.width - 50);
+    const img = this.add
+      .image(x, p.y - 40, DEF.atlas, `d_${type}`)
+      .setDepth(58)
+      .setScale(0);
+    img.setInteractive({ useHandCursor: true });
+    img.on('pointerdown', () => {
+      if (!this.ended) this.logic.collect(id);
+    });
+    this.dropViews.set(id, img);
+    this.tweens.add({ targets: img, scale: 1.05, duration: 260, ease: 'Back.Out' });
+    this.tweens.add({
+      targets: img,
+      y: p.y - 58,
+      duration: 480,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+      delay: 260,
+    });
+    Sfx.play('coin', { volume: 0.5, rate: 1.3 });
+  }
+
+  private pickFx(id: number, type: DropId, count: number) {
+    const img = this.dropViews.get(id);
+    this.dropViews.delete(id);
+    if (!img) return;
+    this.tweens.killTweensOf(img);
+    img.disableInteractive().setDepth(530);
+    const to = count
+      ? this.itemBar.spotOf(type)
+      : { x: this.party ? this.scale.width - 230 : 124, y: this.party ? 132 : 58 };
+    this.tweens.add({
+      targets: img,
+      x: to.x,
+      y: to.y,
+      scale: 0.8,
+      duration: 340,
+      ease: 'Cubic.In',
+      onComplete: () => {
+        img.destroy();
+        if (count) this.itemBar.bump(type);
+        Sfx.play('summon', { volume: 0.35, rate: 1.5 });
+      },
+    });
+    if (!count) return;
+    if (firstTime(DEF.gameId, 'items')) this.tips.line(t('qila.itemHint'), 4200);
+    else if (type !== 'dawa' && !this.met.has(type)) {
+      this.met.add(type);
+      if (firstTime(DEF.gameId, `d_${type}`))
+        this.tips.line(`${t(`qila.item.${type}`)}: ${t(`qila.itemDo.${type}`)}`, 2800);
+    }
+  }
+
+  private useFx(e: Extract<BattleEvent, { k: 'use' }>) {
+    const { width: W } = this.scale;
+    const gain = (n: number, x: number, y: number) => {
+      floatText(this, x, y, `+${n}`, { size: 44, color: '#FFC93C', depth: 60 });
+      Sfx.play('coin');
+    };
+    const hits = (e.targets ?? [])
+      .map((id) => this.targetXY(id))
+      .filter((p): p is { x: number; y: number } => !!p);
+    switch (e.type) {
+      case 'pouch':
+        gain(e.amount ?? 0, 190, 100);
+        break;
+      case 'josh':
+        Sfx.play('drum', { volume: 0.7, rate: 1.2 });
+        for (let s = 0; s < SLOTS; s++) {
+          if (!this.towers[s]) continue;
+          const { x, y } = this.slotXY(s);
+          burst(this, x, y, 'fx-spark', 5, { tint: [0xffc93c, 0xff9f1c], lifespan: 420 }, 20);
+        }
+        this.cameras.main.flash(140, 255, 210, 110);
+        break;
+      case 'chill':
+        Sfx.play('frost', { volume: 0.8 });
+        this.cameras.main.flash(160, 150, 220, 255);
+        burst(
+          this,
+          W / 2,
+          this.oy + 420,
+          DEF.atlas,
+          22,
+          {
+            x: { min: -320, max: 320 },
+            y: { min: -200, max: 200 },
+            speed: { min: 20, max: 80 },
+            lifespan: 900,
+            scale: { start: 1.3, end: 0 },
+          },
+          55,
+          'flake',
+        );
+        break;
+      case 'patakha': {
+        const p = this.path.at(e.pos ?? 0);
+        const k = ((e.radius ?? 0.08) * this.path.total * 2.4) / 128;
+        const b = this.add
+          .image(p.x, p.y - 30, DEF.atlas, 'boom')
+          .setDepth(56)
+          .setScale(0.2);
+        this.tweens.add({
+          targets: b,
+          scale: k,
+          alpha: { from: 1, to: 0 },
+          duration: 480,
+          onComplete: () => b.destroy(),
+        });
+        burst(
+          this,
+          p.x,
+          p.y - 30,
+          'fx-spark',
+          26,
+          {
+            tint: [0xff5a3c, 0xffc93c, 0x7fd1f2, 0xff8ad0],
+            speed: { min: 120, max: 460 },
+            lifespan: 700,
+          },
+          57,
+        );
+        Sfx.play('cannon', { volume: 0.9, rate: 0.8 });
+        this.cameras.main.shake(260, 0.01);
+        vibrate(30);
+        break;
+      }
+      case 'bijli':
+        Sfx.play('bolt', { volume: 0.9, rate: 0.8 });
+        this.cameras.main.flash(100, 220, 230, 255);
+        for (const p of hits) this.lightning(p.x, p.y);
+        if (hits.length) this.zap(hits, 6);
+        break;
+      case 'dawa':
+        if (e.coins) gain(e.coins, 190, 180);
+        else {
+          this.showHearts();
+          const h = this.hearts[(e.hearts ?? 1) - 1];
+          if (h) {
+            this.tweens.add({ targets: h, scale: 1.7, duration: 160, yoyo: true });
+            burst(this, h.x, h.y, 'fx-spark', 10, { tint: 0xff7a9a }, 510);
+          }
+          Sfx.play('win', { volume: 0.4, rate: 1.5 });
+        }
+        break;
+      case 'bori': {
+        const p = this.path.at(e.pos ?? 0);
+        for (const [dx, dy] of [
+          [-20, 8],
+          [22, 14],
+          [0, -14],
+        ] as const) {
+          const b = this.add
+            .image(p.x + dx, p.y + dy - 160, DEF.atlas, 'd_bori')
+            .setDepth(27)
+            .setScale(0.85);
+          this.bags.push(b);
+          this.tweens.add({ targets: b, y: p.y + dy, duration: 240, ease: 'Bounce.Out' });
+        }
+        Sfx.play('cannon', { volume: 0.4, rate: 0.6 });
+        break;
+      }
+      case 'magnet':
+        Sfx.play('coin', { rate: 0.8 });
+        burst(
+          this,
+          W / 2,
+          this.oy + 420,
+          DEF.atlas,
+          16,
+          {
+            x: { min: -280, max: 280 },
+            y: { min: -180, max: 180 },
+            speed: { min: 20, max: 120 },
+            scale: { start: 0.8, end: 0.1 },
+            lifespan: 800,
+          },
+          55,
+          'coin',
+        );
+        floatText(this, W / 2, this.oy + 420, `×${e.amount ?? 2}`, {
+          size: 64,
+          color: '#FFC93C',
+          depth: 60,
+        });
+        break;
+      case 'scroll': {
+        if (e.coins) gain(e.coins, 190, 100);
+        const tw = e.slot === undefined ? null : this.logic.slots[e.slot];
+        if (e.slot === undefined || !tw) break;
+        this.placeTower(e.slot, true);
+        const { x, y } = this.slotXY(e.slot);
+        mergeFx(this, x, y, tw.level, MAX_LEVEL);
+        break;
+      }
+    }
+  }
+
+  private showHearts() {
+    this.hearts.forEach((h, i) => h.setFrame(i < this.logic.hearts ? 'heart' : 'heart_off'));
+  }
+
+  // ───────────────────────── 陷阱
+
+  private trapTip(kind: Trap['kind']) {
+    if (!this.party && firstTime(DEF.gameId, `t_${kind}`))
+      this.tips.now(t(`qila.trap.${kind}`), 3600);
+  }
+
+  /** 预警：标出要出事的格子。 */
+  private trapView(id: number) {
+    const tr = this.logic.traps.find((x) => x.id === id);
+    if (!tr) return;
+    const slots = tr.slots ?? (tr.slot === undefined ? [] : [tr.slot]);
+    this.trapViews.set(
+      id,
+      slots.map((s) => this.markSlot(s)),
+    );
+  }
+
+  private trapStart(e: Extract<BattleEvent, { k: 'trap' }>) {
+    this.vanish(this.trapViews.get(e.id) ?? []);
+    const list: Phaser.GameObjects.GameObject[] = [];
+    this.trapViews.set(e.id, list);
+    this.trapTip(e.kind);
+    switch (e.kind) {
+      case 'net':
+      case 'rock': {
+        const { x, y } = this.slotXY(e.slot!);
+        const img = this.add
+          .image(x, y - 420, DEF.atlas, e.kind === 'net' ? 't_net' : 't_rock')
+          .setDepth(32)
+          .setInteractive({ useHandCursor: true });
+        img.on('pointerdown', () => {
+          if (!this.ended) this.logic.tapTrap(e.id);
+        });
+        this.tweens.add({
+          targets: img,
+          y: y - 4,
+          duration: 260,
+          ease: e.kind === 'net' ? 'Quad.In' : 'Bounce.Out',
+        });
+        list.push(img);
+        // 正拖着的武器被网住：放回原位
+        if (e.kind === 'net' && this.dragFrom === e.slot) {
+          this.dragFrom = -1;
+          this.highlights.forEach((h) => h.setVisible(false));
+          this.placeTower(e.slot!);
+        }
+        Sfx.play(e.kind === 'net' ? 'arrow' : 'cannon', { volume: 0.6, rate: 0.7 });
+        if (e.kind === 'rock') this.cameras.main.shake(140, 0.005);
+        break;
+      }
+      case 'storm':
+        this.sandRow(e.slots ?? [], (e.time ?? 5) * 500);
+        this.time.delayedCall(((e.time ?? 5) * 450) / this.speed, () => {
+          if (this.trapViews.has(e.id)) this.sandRow(e.slots ?? [], (e.time ?? 5) * 400);
+        });
+        Sfx.play('wave', { volume: 0.5, rate: 0.7 });
+        break;
+      case 'bolt': {
+        const { x, y } = this.slotXY(e.slot!);
+        this.lightning(x, y);
+        Sfx.play('bolt', { volume: 0.7, rate: 0.7 });
+        break;
+      }
+      case 'fog':
+      case 'mud': {
+        const a = e.a ?? 0;
+        const b = e.b ?? a;
+        const fog = e.kind === 'fog';
+        const n = fog ? 4 : 3;
+        for (let i = 0; i < n; i++) {
+          const p = this.path.at(a + ((b - a) * (i + 0.5)) / n);
+          const img = this.add
+            .image(p.x, p.y + (fog ? -20 : 14), DEF.atlas, fog ? 't_fog' : 't_mud')
+            .setDepth(fog ? 30 : 4)
+            .setAlpha(0);
+          this.tweens.add({ targets: img, alpha: fog ? 0.8 : 1, duration: 400 });
+          if (fog)
+            this.tweens.add({
+              targets: img,
+              x: p.x + (i % 2 ? 18 : -18),
+              duration: 1600,
+              yoyo: true,
+              repeat: -1,
+              ease: 'Sine.InOut',
+            });
+          list.push(img);
+        }
+        break;
+      }
+    }
   }
 
   private targetXY(id: number) {
@@ -932,12 +1692,10 @@ export class GameScene extends Phaser.Scene {
     for (const [id, v] of this.enemies) {
       if (!this.logic.enemies.some((e) => e.id === id)) {
         burst(this, v.img.x, v.img.y, 'fx-spark', 6, { tint: [0xffc93c, 0xffffff] }, 50);
-        v.img.destroy();
-        v.ice?.destroy();
-        this.enemies.delete(id);
+        this.dropView(id);
       }
     }
-    this.hearts.forEach((h) => h.setFrame('heart'));
+    this.showHearts();
     floatText(this, this.scale.width / 2, this.scale.height * 0.4, t('common.revived'), {
       size: 72,
       color: '#5BBA47',

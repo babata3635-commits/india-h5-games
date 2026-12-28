@@ -1,3 +1,4 @@
+import { ITEM_CD_MAX } from '../../../_kit/src/td';
 /**
  * Bagh Bachao 的数值表：6 种作物 × 5 级形态，15 种害虫（含 2 种小虫）+ 6 个 Boss，
  * 8 种掉落道具，5 种陷阱。100 关分 10 段（band），每段的新虫/掉落/陷阱都在这里。
@@ -438,7 +439,7 @@ export const PEST: Record<PestId, PestDef> = {
     boss: true,
   },
   tiddi: {
-    hp: 60,
+    hp: 56,
     speed: 0.1,
     bite: 60,
     armor: 0.04,
@@ -688,9 +689,27 @@ export const BAND_DROPS: readonly (readonly DropId[])[] = [
 /** 打死一只普通害虫的基础掉率（DropMeter 连续没掉会涨）；larva/mite/繁殖出来的蚜虫按 DROP_MINION 折算。 */
 export const DROP_RATE = 0.06;
 export const DROP_MINION = 0.3;
-/** 场上最多几个、存在几秒。 */
+/** 场上最多几个、停几秒（点一下马上捡，不点到时自己飞进道具包）。 */
 export const DROP_MAX = 3;
-export const DROP_TIME = 6;
+export const DROP_TIME = 3;
+/** 捡到就直接入账、不进道具包也没有冷却的道具。 */
+export const INSTANT: ReadonlySet<DropId> = new Set<DropId>(['bucket']);
+/**
+ * 用完一个后这种道具的冷却秒数：威力越大越长，后面的段威力涨、冷却也跟着涨，最长 20 秒。
+ */
+const COOLDOWN: Record<DropId, number> = {
+  bucket: 0,
+  rain: 9,
+  scare: 10,
+  khaad: 11,
+  spray: 12,
+  thanda: 13,
+  dawa: 16,
+  golden: 18,
+};
+export const cooldownOf = (type: DropId, band: number) =>
+  COOLDOWN[type] ? Math.min(ITEM_CD_MAX, COOLDOWN[type] + 0.4 * band) : 0;
+
 /** 各道具的数值；band = 第几段（0–9）。 */
 export const DROP_FX = {
   /** 水桶给的水：60 → 150。 */

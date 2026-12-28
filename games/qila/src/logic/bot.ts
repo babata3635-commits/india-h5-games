@@ -1,6 +1,6 @@
 /**
  * 一个中等水平的自动玩家：有钱就召唤，能合就合，卡死了拆最低级的。
- * 会捡道具、点陷阱、躲有预警的雷和沙暴（lazy 选项关掉这些）。
+ * 会用道具、点陷阱、躲有预警的雷和沙暴（lazy 选项关掉这些）。
  * 用来验证 1–100 关的难度曲线（tools/sim.ts、单测），也可以给界面做“托管演示”。
  * 它不会摆鼓的位置、不挑合成顺序，真人认真玩应该比它强。
  */
@@ -17,24 +17,34 @@ import { SLOTS, UNLOCK, WEAPONS, type DropId } from './defs';
 import { makeStage } from './stage';
 
 export interface BotOptions {
-  /** 懒 bot：不捡道具、不点陷阱、不躲预警（测下限）。 */
+  /** 懒 bot：不用道具、不点陷阱、不躲预警（测下限）。 */
   lazy?: boolean;
 }
 
-/** 捡道具的反应时间：0.6–1 秒（按道具 id 错开，不用随机数，保证可复现）。 */
-const collectDelay = (id: number) => 0.6 + (id % 3) * 0.2;
 /** 看到陷阱 / 预警后过这么久才动手。 */
 const TRAP_REACT = 0.5;
-/** 这些道具要场上有敌人才值得用，没敌人就等到快消失再捡。 */
-const NEEDS_ENEMY = new Set<DropId>(['chill', 'patakha', 'bijli', 'bori']);
-
-/** 捡道具、点陷阱、躲预警。 */
-function botReact(b: Battle) {
-  for (const d of [...b.drops]) {
-    if (b.time - d.born < collectDelay(d.id)) continue;
-    if (NEEDS_ENEMY.has(d.type) && !b.enemies.length && d.until - b.time > 0.6) continue;
-    b.collect(d.id);
+/** 道具现在用值不值：打人的等敌人多一点或 Boss 在场，别的能用就用。 */
+function worth(b: Battle, type: DropId) {
+  const boss = b.enemies.some((e) => e.type === 'boss' && !e.under);
+  const lead = b.enemies.reduce((m, e) => Math.max(m, e.pos), 0);
+  switch (type) {
+    case 'chill':
+    case 'patakha':
+    case 'bijli':
+    case 'josh':
+      return boss || b.enemies.length >= 3 || lead > 0.55;
+    case 'bori':
+      return lead > 0.6;
+    case 'magnet':
+      return b.enemies.length >= 4;
+    default:
+      return true;
   }
+}
+
+/** 用道具、点陷阱、躲预警。道具不特意去点，等它自己飞进包里。 */
+function botReact(b: Battle) {
+  for (const type of b.bag.seen) if (b.itemState(type) === 'ok' && worth(b, type)) b.useItem(type);
   // 要躲的格子：预警中的雷击 / 沙暴 + Boss 标出来的雷
   const danger = new Set<number>();
   const flee = new Set<number>();

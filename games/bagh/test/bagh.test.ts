@@ -22,6 +22,7 @@ import {
   DROPS,
   DROP_FX,
   DROP_MAX,
+  cooldownOf,
   DROP_TIME,
   FORMS,
   HEARTS,
@@ -740,21 +741,26 @@ describe('drops', () => {
     const shown = b.step(0.05);
     return { b, id: b.drops[0]!.id, shown };
   }
+  /** 捡起来并马上用掉。 */
+  const grab = (b: Battle, id: number) => {
+    const type = b.drops.find((d) => d.id === id)!.type;
+    return b.collect(id) && b.useItem(type);
+  };
   const used = (b: Battle) => of(b.step(0.05), 'use')[0]!;
 
-  it('a drop lies where the pest died for 6 s, at most 3 at a time', () => {
+  it('a drop lies where the pest died for a moment, at most 3 at a time, then flies into the bag', () => {
     const { b, id, shown } = scene('bucket');
     expect(of(shown, 'drop')).toEqual([{ k: 'drop', id, type: 'bucket', row: 2, x: 3 }]);
     expect(b.drops[0]).toMatchObject({ id, type: 'bucket', row: 2, x: 3 });
     expect(b.drops[0]!.until - b.drops[0]!.born).toBe(DROP_TIME);
     for (let i = 0; i < 5; i++) inner(b).addDrop(1, 2, false);
     expect(b.drops).toHaveLength(DROP_MAX);
-    // Boss 的掉落一定出：把最早的挤掉
+    // Boss 的掉落一定出：最早的先收进包里
     inner(b).addDrop(1, 2, true);
     expect(b.drops).toHaveLength(DROP_MAX);
-    expect(of(b.step(0.05), 'dropGone')[0]).toEqual({ k: 'dropGone', id });
+    expect(of(b.step(0.05), 'pick')[0]).toMatchObject({ k: 'pick', id });
     expect(b.collect(id)).toBe(false);
-    const gone = of(run(b, DROP_TIME + 0.2, 0.05), 'dropGone');
+    const gone = of(run(b, DROP_TIME + 0.2, 0.05), 'pick');
     expect(gone).toHaveLength(DROP_MAX);
     expect(b.drops).toHaveLength(0);
   });
@@ -772,11 +778,27 @@ describe('drops', () => {
     expect(DROP_FX.bucket(9)).toBe(150);
   });
 
+  it('items stack; using one starts a cooldown that is longer for stronger items, never over 20 s', () => {
+    const { b, id } = scene('khaad');
+    put(b, 4, 0, 'mirchi', 2);
+    b.collect(id);
+    inner(b).addDrop(1, 2, false);
+    b.collect(b.drops[0]!.id);
+    expect(of(b.step(0.05), 'pick').map((e) => e.count)).toEqual([1, 2]);
+    expect(b.useItem('khaad')).toBe(true);
+    expect(b.itemState('khaad')).toBe('cd');
+    expect(b.useItem('khaad')).toBe(false);
+    expect(b.bag.count('khaad')).toBe(1);
+    expect(b.bag.left('khaad', b.time)).toBeCloseTo(cooldownOf('khaad', 4));
+    for (const d of DROPS) expect(cooldownOf(d, 9)).toBeLessThanOrEqual(20);
+    expect(cooldownOf('golden', 0)).toBeGreaterThan(cooldownOf('rain', 0));
+  });
+
   it('khaad heals everything and speeds plants up for 6 s', () => {
     const { b, id } = scene('khaad');
     put(b, 4, 0, 'mirchi', 2);
     b.grid[cellOf(4, 0)]!.hp = 1;
-    b.collect(id);
+    grab(b, id);
     expect(b.grid[cellOf(4, 0)]!.hp).toBe(FORMS.mirchi[1]!.hp);
     expect(b.rateOf(cellOf(4, 0))).toBeCloseTo(1.5);
     expect(used(b)).toMatchObject({ type: 'khaad', cells: [cellOf(4, 0)], secs: 6 });
@@ -788,7 +810,7 @@ describe('drops', () => {
     const { b, id } = scene('spray');
     const row2 = b.pests.filter((p) => p.row === 2).map((p) => p.id);
     expect(b.busiestRow()).toBe(2);
-    b.collect(id);
+    grab(b, id);
     expect(used(b)).toMatchObject({ type: 'spray', row: 2, targets: row2 });
     expect(b.pests.map((p) => p.row)).toEqual([0]); // 伤害 > 一只甲虫的血
     expect(b.pests[0]!.hp).toBe(b.pests[0]!.maxHp);
@@ -798,7 +820,7 @@ describe('drops', () => {
   it('scare pushes the busiest row back 1.5 cells and slows it', () => {
     const { b, id } = scene('scare');
     const xs = b.pests.map((p) => p.x);
-    b.collect(id);
+    grab(b, id);
     const e = used(b);
     expect(e).toMatchObject({ type: 'scare', row: 2, secs: 3 });
     expect(e.targets).toHaveLength(3);
@@ -817,7 +839,7 @@ describe('drops', () => {
     put(b, 4, 0, 'kaddu', 1);
     b.grid[cellOf(4, 0)]!.hp = 32;
     const water = b.water;
-    b.collect(id);
+    grab(b, id);
     expect(b.water).toBe(water + DROP_FX.rain(5));
     expect(b.grid[cellOf(4, 0)]!.hp).toBeCloseTo(32 + 320 * 0.3);
     expect(used(b)).toMatchObject({ type: 'rain', amount: DROP_FX.rain(5), cells: [cellOf(4, 0)] });
@@ -828,11 +850,11 @@ describe('drops', () => {
     const stag = solo([{ t: 0, type: 'stag', row: 2 }], 25, { drops: ['thanda'] });
     run(stag, 12);
     inner(stag).addDrop(2, 3, false);
-    stag.collect(stag.drops[0]!.id);
+    grab(stag, stag.drops[0]!.id);
     const secs = DROP_FX.thanda(2);
     expect(boss(stag).frozenUntil).toBeCloseTo(stag.time + secs / 2);
     const xs = b.pests.map((p) => p.x);
-    b.collect(id);
+    grab(b, id);
     const e = used(b);
     expect(e.secs).toBe(secs);
     expect(e.targets).toEqual(b.pests.map((p) => p.id));
@@ -844,34 +866,36 @@ describe('drops', () => {
     expect(DROP_FX.thanda(9)).toBe(3);
   });
 
-  it('dawa gives a heart back, or water when hearts are full', () => {
+  it('dawa gives a heart back, and is kept when hearts are full', () => {
     const { b, id } = scene('dawa');
     b.hearts = 1;
-    b.collect(id);
+    grab(b, id);
     expect(b.hearts).toBe(2);
-    expect(used(b)).toEqual({ k: 'use', id, type: 'dawa', hearts: 2 });
+    expect(used(b)).toMatchObject({ k: 'use', type: 'dawa', hearts: 2 });
     b.hearts = HEARTS;
     inner(b).addDrop(0, 1, false);
-    const water = b.water;
     b.collect(b.drops[0]!.id);
-    expect(b.hearts).toBe(HEARTS);
-    expect(b.water).toBe(water + DROP_FX.bucket(4));
-    expect(used(b)).toMatchObject({ type: 'dawa', amount: DROP_FX.bucket(4) });
+    b.time += 30; // 跳过冷却
+    expect(b.bag.count('dawa')).toBeGreaterThan(0);
+    expect(b.itemState('dawa')).toBe('wait');
+    expect(b.useItem('dawa')).toBe(false);
   });
 
   it('golden seed levels up one plant that is not maxed', () => {
     const { b, id } = scene('golden', 85);
     put(b, 4, 0, 'mirchi', MAX_LEVEL);
     put(b, 4, 1, 'pudina', 2);
-    b.collect(id);
+    grab(b, id);
     expect(b.grid[cellOf(4, 1)]).toMatchObject({ type: 'pudina', level: 3 });
     expect(b.grid[cellOf(4, 0)]!.level).toBe(MAX_LEVEL);
-    expect(used(b)).toEqual({ k: 'use', id, type: 'golden', cell: cellOf(4, 1), level: 3 });
+    expect(used(b)).toMatchObject({ k: 'use', type: 'golden', cell: cellOf(4, 1), level: 3 });
     b.grid[cellOf(4, 1)] = null;
     inner(b).addDrop(0, 1, false);
-    const water = b.water;
     b.collect(b.drops[0]!.id);
-    expect(b.water).toBe(water + DROP_FX.bucket(8));
+    b.grid.fill(null);
+    put(b, 4, 0, 'mirchi', MAX_LEVEL);
+    expect(b.bag.count('golden')).toBe(1);
+    expect(b.useItem('golden')).toBe(false);
   });
 
   it('pests drop items from the band pool while the bot plays, and it picks them up', () => {
@@ -899,7 +923,6 @@ describe('drops', () => {
           }
           expect(b.drops.length).toBeLessThanOrEqual(DROP_MAX);
         }
-        expect(b.collected).toBeLessThanOrEqual(uses);
       }
       expect(drops, `stage ${n}`).toBeGreaterThan(0);
       expect(uses, `stage ${n}`).toBeGreaterThan(0);
@@ -1092,7 +1115,7 @@ describe('traps', () => {
     // 会点的 bot 点陷阱，懒 bot 不点
     expect(watch(15).taps).toBeGreaterThan(0);
     expect(watch(15, true).taps).toBe(0);
-    expect(watch(15, true).b.collected).toBe(0);
+    expect(watch(15, true).b.itemsUsed).toBe(0);
   });
 });
 

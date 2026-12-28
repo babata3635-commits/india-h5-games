@@ -8,7 +8,7 @@
  * 100 关版新增：每种小怪自己的行为、6 个 Boss 的技能、打怪掉落的道具（collect 捡）、
  * 场上的陷阱（tapTrap 点掉 / 把武器拖走躲开）。这些全部用 Battle 自己的 rng。
  */
-import { DropMeter, makeRng, starsFor, upMult, type Rng } from '../../../_kit/src/td';
+import { ItemBag, DropMeter, makeRng, starsFor, upMult, type Rng } from '../../../_kit/src/td';
 import {
   BOMB_STUN,
   BOSSES,
@@ -24,6 +24,8 @@ import {
   DIG_SPEED,
   DIG_UP,
   DROP_FX,
+  INSTANT,
+  cooldownOf,
   DROP_LIFE,
   DROP_MAX,
   DROP_PICK,
@@ -220,7 +222,8 @@ export type BattleEvent =
   | { k: 'won'; stars: number }
   | { k: 'lost' }
   | { k: 'drop'; id: number; type: DropId; pos: number }
-  | { k: 'dropGone'; id: number }
+  /** 道具进了道具包（点的或到时自己飞进去），count = 这种现在有几个；pouch 直接入账，紧跟一条 use。 */
+  | { k: 'pick'; id: number; type: DropId; count: number }
   /**
    * 捡到并生效。按 type：
    * pouch {amount 金币}｜josh {amount 攻速加成, time}｜chill {targets, time}｜
@@ -349,6 +352,9 @@ export class Battle {
   crates = 0;
   /** 这一局捡了几个道具、点掉了几个陷阱（结算 / 统计用）。 */
   collected = 0;
+  itemsUsed = 0;
+  /** 攒着的道具和冷却（界面读 bag.count / bag.share / bag.seen）。 */
+  readonly bag = new ItemBag<DropId>();
   trapsCleared = 0;
   readonly endless: boolean;
   readonly pool: WeaponId[];
@@ -520,14 +526,51 @@ export class Battle {
     return true;
   }
 
-  /** 捡起场上的一个道具，立刻生效。道具不在了（过期 / 已捡）返回 false。 */
+  /** 马上捡起场上的一个道具（不点它也会到时自己飞进道具包）。不在了返回 false。 */
   collect(dropId: number): boolean {
     if (this.state !== 'play') return false;
     const at = this.drops.findIndex((d) => d.id === dropId);
     if (at < 0) return false;
-    const d = this.drops.splice(at, 1)[0]!;
+    this.pickUp(this.drops.splice(at, 1)[0]!);
+    return true;
+  }
+
+  private pickUp(d: Drop) {
     this.collected++;
-    this.useDrop(d);
+    const instant = INSTANT.has(d.type);
+    const count = instant ? 0 : this.bag.add(d.type);
+    this.events.push({ k: 'pick', id: d.id, type: d.type, count });
+    if (instant) this.useDrop(d);
+  }
+
+  /**
+   * 道具现在能不能用：none 没有｜cd 冷却中｜wait 用了也没效果（没敌人、满心、没有能升的武器），不让浪费。
+   */
+  itemState(type: DropId): 'ok' | 'none' | 'cd' | 'wait' {
+    if (!this.bag.count(type)) return 'none';
+    if (this.bag.left(type, this.time) > 0) return 'cd';
+    switch (type) {
+      case 'chill':
+      case 'patakha':
+      case 'bijli':
+      case 'bori':
+        return this.enemies.some((e) => !e.under) ? 'ok' : 'wait';
+      case 'dawa':
+        return this.hearts < HEARTS ? 'ok' : 'wait';
+      case 'scroll':
+        return this.slots.some((t) => t && t.level < MAX_LEVEL) ? 'ok' : 'wait';
+      default:
+        return 'ok';
+    }
+  }
+
+  /** 用掉道具包里的一个，立刻生效，然后这种道具进入冷却。 */
+  useItem(type: DropId): boolean {
+    if (this.state !== 'play' || this.itemState(type) !== 'ok') return false;
+    this.bag.spend(type, this.time, cooldownOf(type, this.band));
+    this.itemsUsed++;
+    const lead = this.enemies.reduce((m, e) => Math.max(m, e.pos), 0);
+    this.useDrop({ id: this.nextFxId++, type, pos: lead });
     return true;
   }
 
@@ -1350,9 +1393,8 @@ export class Battle {
     if (!pool.length) return;
     if (this.drops.length >= DROP_MAX) {
       if (!force) return;
-      // Boss 的掉落顶掉最老的那个
-      const old = this.drops.shift()!;
-      this.events.push({ k: 'dropGone', id: old.id });
+      // Boss 的掉落一定要出：最老的那个先收进道具包
+      this.pickUp(this.drops.shift()!);
     }
     const d: Drop = {
       id: this.nextFxId++,
@@ -1370,7 +1412,7 @@ export class Battle {
       const d = this.drops[i]!;
       if (this.time < d.until) continue;
       this.drops.splice(i, 1);
-      this.events.push({ k: 'dropGone', id: d.id });
+      this.pickUp(d);
     }
   }
 
@@ -1380,7 +1422,7 @@ export class Battle {
     return amount;
   }
 
-  private useDrop(d: Drop) {
+  private useDrop(d: Pick<Drop, 'id' | 'type' | 'pos'>) {
     const band = this.band;
     const ev: BattleEvent = { k: 'use', id: d.id, type: d.type };
     const front = this.front();
