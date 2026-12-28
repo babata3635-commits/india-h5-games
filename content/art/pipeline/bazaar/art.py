@@ -22,8 +22,10 @@ if __name__ == '__main__':
             s = kit.Svg(168, 168, -20, -20, 2)  # 四周留 20 余量、2 倍渲染，之后 fit.py 统一裁边缩放到 128
             fn(s)
             s.save('items_a' if ti < 6 else 'items_b', f'{th}_{i + 1:02d}')
-    import ui, bg
+    import ui, bg, foes
     ui.build()
     bg.build()
+    foes.build()
+    bg.build_mela()
     kit.manifest()
     print(len(kit.ITEMS), 'sprites')

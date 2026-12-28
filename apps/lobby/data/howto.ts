@@ -105,6 +105,7 @@ export const HOWTO: Record<string, HowTo> = {
     steps: [
       { gesture: "drag", icon: "✈️", en: "Drag anywhere to fly. Your jet fires fireworks by itself.", hi: "उड़ने के लिए कहीं भी खींचें। जेट अपने-आप आतिशबाज़ी चलाता है।", hl: "Udne ke liye kahin bhi drag karo. Jet apne aap fireworks chalata hai." },
       { gesture: "watch", icon: "🎆", en: "Dodge the pink smog bullets. Grab P orbs to power up and tap Anaar to clear the screen.", hi: "गुलाबी स्मॉग गोलियों से बचें। ताक़त के लिए P गोले पकड़ें, स्क्रीन साफ़ करने के लिए अनार दबाएँ।", hl: "Pink smog bullets se bacho. Power ke liye P orbs pakdo, screen saaf karne ke liye Anaar tap karo." },
+      { gesture: "watch", icon: "🎁", en: "Catch the glowing chest for an 8-second super weapon. Every 10 stages it gets stronger.", hi: "चमकता संदूक पकड़ो, 8 सेकंड का सुपर हथियार मिलेगा। हर 10 स्टेज पर और ताक़तवर।", hl: "Chamakta sandook pakdo, 8 second ka super weapon milega. Har 10 stage pe aur powerful." },
       sunTip("Shot down? Use Sun to revive, get +2 Anaar or skip a stage.", "जेट गिर गया? Sun से रिवाइव करें, +2 अनार लें या स्टेज स्किप करें।", "Jet gir gaya? Sun se revive karo, +2 Anaar lo ya stage skip karo."),
     ],
   },
@@ -136,6 +137,7 @@ export const HOWTO: Record<string, HowTo> = {
       { gesture: "tap", icon: "🛍️", en: "Tap any item that isn't covered. It drops into the tray at the bottom.", hi: "जो चीज़ ढकी न हो उस पर टैप करें। वह नीचे की ट्रे में आ जाएगी।", hl: "Jo item dhaka na ho use tap karo. Wo neeche tray mein aa jayega." },
       { gesture: "watch", icon: "✨", en: "Three of the same in the tray pack away. Quick matches build a combo for more points.", hi: "ट्रे में तीन एक जैसी होते ही हट जाती हैं। जल्दी-जल्दी जोड़ी बनाओ, कॉम्बो से ज़्यादा पॉइंट मिलेंगे।", hl: "Tray mein teen same hote hi pack ho jaate hain. Jaldi match karo, combo se zyada points milenge." },
       { gesture: "watch", icon: "🧺", en: "Clear every item to win. If all 7 slots fill up without a match, the round is over.", hi: "सारी चीज़ें हटाकर जीतें। सातों खाने बिना जोड़ी के भर गए तो राउंड ख़त्म।", hl: "Jeetne ke liye saare items hatao. Bina match ke 7 slots bhar gaye to round khatam." },
+      { gesture: "tap", icon: "🐱", en: "Tap cats, crows and mice to shoo them. A boss waits every 10 stages, and beaten foes drop free helpers.", hi: "बिल्ली, कौवे और चूहे पर टैप करके भगाएँ। हर 10 स्टेज पर बॉस है, और हारे दुश्मन मुफ़्त मदद गिराते हैं।", hl: "Billi, kauwe aur chuhe ko tap karke bhagao. Har 10 stage pe boss hai, aur haare dushman free helpers girate hain." },
       sunTip("Undo is free. Stuck? Use Sun for a Magnet, Shuffle, the Cart or a revive.", "अनडू मुफ़्त है। अटक गए? Sun से चुंबक, फेरबदल, ठेला या रिवाइव लें।", "Undo free hai. Atak gaye? Sun se Magnet, Shuffle, Cart ya revive lo."),
     ],
   },

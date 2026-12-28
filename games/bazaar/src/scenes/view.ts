@@ -7,6 +7,17 @@ import { Sfx } from '../../../_kit/src/audio';
 import { ambient, isReducedMotion } from '../../../_kit/src/fx2';
 
 export const ATLAS = 'bazaar';
+/** 小怪、陷阱叠加图（后台下载，见 extra.ts）。 */
+export const FOES_ATLAS = 'foes';
+
+/** 牌身用哪套图：第二章（夜晚庙会）换深紫星空的牌。开局时设，离开对局时换回来。 */
+export const SKIN = { atlas: ATLAS, face: 'tile', back: 'tile_back' };
+export function setSkin(night: boolean, scene: Phaser.Scene) {
+  const ok = night && scene.textures.exists('mela');
+  SKIN.atlas = ok ? 'mela' : ATLAS;
+  SKIN.face = ok ? 'tile_n' : 'tile';
+  SKIN.back = ok ? 'tile_back_n' : 'tile_back';
+}
 /** 本游戏音效的资源 key 前缀（见 BootScene）。 */
 export const SFX_PREFIX = 'bz_';
 
@@ -71,6 +82,10 @@ export class TileView extends Phaser.GameObjects.Container {
   private iceImg: Phaser.GameObjects.Image | null = null;
   private lockImg: Phaser.GameObjects.Image | null = null;
   private lockTx: Phaser.GameObjects.Text | null = null;
+  private leafImg: Phaser.GameObjects.Image | null = null;
+  private fakeImg: Phaser.GameObjects.Image | null = null;
+  private fuseImg: Phaser.GameObjects.Image | null = null;
+  private fuseTx: Phaser.GameObjects.Text | null = null;
   kind = '';
   faceUp = false;
   covered = false;
@@ -83,7 +98,7 @@ export class TileView extends Phaser.GameObjects.Container {
     super(scene, 0, 0);
     this.id = id;
     this.shadow = scene.add.image(0, 10, ATLAS, 'shadow');
-    this.base = scene.add.image(0, 6, ATLAS, 'tile');
+    this.base = scene.add.image(0, 6, SKIN.atlas, SKIN.face);
     this.item = scene.add.image(0, 0, 'items_a', 'spice_01').setScale(ITEM_SCALE);
     this.dark = scene.add.image(0, 6, ATLAS, 'tile_mask').setAlpha(0);
     this.add([this.shadow, this.base, this.item, this.dark]);
@@ -95,7 +110,8 @@ export class TileView extends Phaser.GameObjects.Container {
   setFace(kind: string | null) {
     if (kind === null) {
       this.faceUp = false;
-      this.base.setFrame('tile_back');
+      this.base.setTexture(SKIN.atlas, SKIN.back);
+      this.fakeImg?.setVisible(false);
       this.item.setVisible(false);
       this.goldFrame?.setVisible(false);
       this.glint?.setVisible(false);
@@ -103,8 +119,9 @@ export class TileView extends Phaser.GameObjects.Container {
     }
     this.faceUp = true;
     this.kind = kind;
-    this.base.setFrame('tile');
+    this.base.setTexture(SKIN.atlas, SKIN.face);
     this.item.setTexture(itemAtlas(kind), kind).setVisible(true);
+    this.fakeImg?.setVisible(true);
     this.goldFrame?.setVisible(true);
     this.glint?.setVisible(true);
     return this;
@@ -165,6 +182,77 @@ export class TileView extends Phaser.GameObjects.Container {
       this.addAt(this.iceImg, this.getIndex(this.dark));
     }
     this.iceImg.setFrame(state === 'ice' ? 'ice' : 'ice_crack');
+    return this;
+  }
+
+  /** 叶子 / 煤灰盖在牌上（null 去掉）。 */
+  setLeaf(kind: 'leaf' | 'soot' | null) {
+    if (!kind || !this.scene.textures.exists(FOES_ATLAS)) {
+      this.leafImg?.destroy();
+      this.leafImg = null;
+      return this;
+    }
+    if (!this.leafImg) {
+      this.leafImg = this.scene.add.image(0, 2, FOES_ATLAS, 'ov_leaf');
+      this.addAt(this.leafImg, this.getIndex(this.dark));
+    }
+    this.leafImg.setFrame(kind === 'leaf' ? 'ov_leaf' : 'ov_soot');
+    return this;
+  }
+
+  get leaf() {
+    return this.leafImg;
+  }
+
+  /** 假货的破绽：右上角歪歪的“₹?”价签，一直轻轻抖。 */
+  setFake(on: boolean) {
+    if (!on || !this.scene.textures.exists(FOES_ATLAS)) {
+      if (this.fakeImg) this.scene.tweens.killTweensOf(this.fakeImg);
+      this.fakeImg?.destroy();
+      this.fakeImg = null;
+      return this;
+    }
+    if (this.fakeImg) return this;
+    this.fakeImg = this.scene.add.image(36, -38, FOES_ATLAS, 'ov_fake').setScale(1.1);
+    this.addAt(this.fakeImg, this.getIndex(this.dark));
+    this.fakeImg.setVisible(this.faceUp);
+    if (!isReducedMotion())
+      this.scene.tweens.add({
+        targets: this.fakeImg,
+        angle: { from: -9, to: 9 },
+        duration: 260,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
+    return this;
+  }
+
+  /** 鞭炮：n = 还剩几步炸（0 去掉）；armed = 已经露在最上面、正在倒数。 */
+  setFuse(n: number, armed = false) {
+    if (n <= 0 || !this.scene.textures.exists(FOES_ATLAS)) {
+      this.fuseImg?.destroy();
+      this.fuseTx?.destroy();
+      this.fuseImg = null;
+      this.fuseTx = null;
+      return this;
+    }
+    if (!this.fuseImg) {
+      this.fuseImg = this.scene.add.image(-36, -32, FOES_ATLAS, 'ov_fuse').setScale(1.25);
+      this.fuseTx = this.scene.add
+        .text(-36, -18, '', {
+          fontFamily: '"Baloo 2", "Noto Sans", sans-serif',
+          fontSize: '30px',
+          fontStyle: 'bold',
+          color: '#FFF4DC',
+          stroke: '#1D2B53',
+          strokeThickness: 6,
+        })
+        .setOrigin(0.5);
+      this.add([this.fuseImg, this.fuseTx]);
+    }
+    this.fuseTx!.setText(String(n)).setColor(armed && n <= 2 ? '#FF6A4A' : '#FFF4DC');
+    this.fuseImg.setAlpha(armed ? 1 : 0.85);
     return this;
   }
 

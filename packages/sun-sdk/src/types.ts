@@ -21,7 +21,9 @@ export type {
 } from '@khelo/sun-rounds';
 
 /** 可消耗的道具，与钱包 API v1 一致。 */
-export type SunItem = 'revive' | 'skip_level' | 'extra_moves' | 'hint' | 'reroll' | 'shield';
+/** unlock：看一次广告永久解锁游戏里的东西（比如 Jugaad Jet 的 Garuda 战机），只能看广告，不能花 Sun。 */
+export type SunItem =
+  'revive' | 'skip_level' | 'extra_moves' | 'hint' | 'reroll' | 'shield' | 'unlock';
 
 export const SUN_ITEMS: readonly SunItem[] = [
   'revive',
@@ -30,6 +32,7 @@ export const SUN_ITEMS: readonly SunItem[] = [
   'hint',
   'reroll',
   'shield',
+  'unlock',
 ];
 
 export interface PriceItem {

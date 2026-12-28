@@ -213,7 +213,7 @@
     "jet": {
       "name": "Jugaad Jet",
       "short": "Truck-art jet udao, fireworks chalao, smog-bots ko maaro!",
-      "store": "Smog-bots ne city ka aasman bhar diya hai, aur sirf tumhara haath se bana truck-art jet ise saaf kar sakta hai. Kahin bhi drag karke udo, jet khud fire karta hai. P orbs lekar 8 levels tak power badhao aur 3 firework weapons badlo: Phuljhadi sparks, chauda Chakri spread aur homing rockets. Drones, divers, turrets aur flying factories se bacho, phir 5 giant bosses se lado, sabke alag attack hain. Mushkil time mein screen saaf karne ke liye Mega Anaar bachao. 999 stages aur Endless mode. Sun se +2 Anaar, revive ya stage skip lo."
+      "store": "Smog-bots ne city ka aasman bhar diya hai, aur sirf tumhara haath se bana truck-art jet ise saaf kar sakta hai. Kahin bhi drag karke udo, jet khud fire karta hai. P orbs lekar 8 levels tak power badhao aur 3 firework weapons badlo: Phuljhadi sparks, chauda Chakri spread aur homing rockets. Drones, divers, turrets aur flying factories se bacho, phir har 10 stages pe naye boss se lado, sabke alag attack hain. Mushkil time mein screen saaf karne ke liye Mega Anaar bachao. 100 stages aur Endless mode. Sun se +2 Anaar, revive ya stage skip lo."
     },
     "sadak": {
       "name": "Sadak Rush",
@@ -901,8 +901,65 @@
     "w": {
       "spark": "Phuljhadi",
       "chakri": "Chakri",
-      "rocket": "Rocket"
-    }
+      "rocket": "Rocket",
+      "laser": "Laser",
+      "bijli": "Bijli",
+      "drone": "Drones"
+    },
+    "noBombs2": "Tara Bomb khatam",
+    "superOff": "Power-up khatam",
+    "ch2": "Chapter 2: Space mein chalo!",
+    "ch2Tip": "Yahan naye weapons: Laser aar-paar jaata hai, Bijli ek se doosre pe koodti hai, Drones jet ke chaaron taraf ghoomte hain.",
+    "finalStage": "Final stage!",
+    "finalBoss": "FINAL BOSS!",
+    "super": {
+      "0": "Twin Sparks",
+      "1": "Chakri Cyclone",
+      "2": "Rocket Rain",
+      "3": "Mega Cannon",
+      "4": "Peacock Fan",
+      "5": "Mega Laser",
+      "6": "Thunder Storm",
+      "7": "Drone Squad",
+      "8": "Sun Beam",
+      "9": "Black Hole"
+    },
+    "superTip": {
+      "0": "Chamakta sandook pakdo! 8 second tak bade sparks ki line chalegi.",
+      "1": "Chhe Chakri jet ke chaaron taraf ghoomti hain, dushman ko peeste aur goliyan rokti hain.",
+      "2": "Dono pankhon se homing rockets lagatar udte hain.",
+      "3": "Bade firework shells jahan girte hain, aas-paas sab uda dete hain.",
+      "4": "Mor pankh ka chauda fan, aur screen ki goliyan bhi saaf.",
+      "5": "Mota laser jet ke seedha upar sab jala deta hai.",
+      "6": "Screen ke har dushman pe baar-baar bijli girti hai.",
+      "7": "Chhe wingmen V mein aakar saath fire karte hain.",
+      "8": "Bada sunbeam, andar aane wali goliyan bhi jal jaati hain.",
+      "9": "Black hole upar jaata hai, goliyan aur dushman nigal leta hai."
+    },
+    "superTap": "Super weapon jama ho gaya! Chalane ke liye ★ button dabao.",
+    "trapWire": "⚡ Bijli ka taar! Gap se niklo",
+    "trapGate": "⚠ Laser gate! Band ho tab cross karo",
+    "ship": {
+      "truck": "Rangeela Truck Jet",
+      "titli": "Titli Flyer",
+      "garuda": "Golden Fighter"
+    },
+    "shipTip": {
+      "truck": "All-rounder. Na koi khaas power, na kamzori.",
+      "titli": "Chhota target, bachna easy. 10% kam firepower.",
+      "garuda": "+1 dil, start mein +1 bomb. Bada body aur 12% kam firepower."
+    },
+    "shipAd": "▶ Ad dekho, unlock karo",
+    "shipStage": "Unlock ke liye stage {n} clear karo",
+    "unlockTitle": "Naya fighter jet!",
+    "unlockBtn": "▶ Ad dekho aur unlock karo",
+    "adNone": "Abhi koi ad nahi hai. Thodi der baad try karo.",
+    "unlocked": "{name} unlock ho gaya!",
+    "shipAdTag": "▶ Ad",
+    "shipStageTag": "Stage {n}",
+    "goldOn": "Golden Fighter!",
+    "goldOff": "Test flight khatam",
+    "goldKeep": "▶ Golden Fighter hamesha ke liye lo"
   },
   "sadak": {
     "tutorial": "Mudne ke liye left ya right dabaye rakho. Speed ke liye NITRO tap karo. Top 3 mein aao!",
