@@ -12,6 +12,7 @@ export const DEF: StageGameDef = {
   gameId: 'jet',
   atlas: 'jet',
   bg: 'bg_jet_1',
+  menuBg: 'bg_jet_menu',
   title: ['Jugaad', 'Jet'],
   party: true,
   endlessFrom: ENDLESS_FROM,
@@ -29,6 +30,84 @@ export const DEF: StageGameDef = {
     const panelTop = H - 615;
     const k = Phaser.Math.Clamp((panelTop - top) / 590, 0.55, 1.1);
     const by = top + 178 * k;
+
+    // 环境动画（规范 v2：每个场景至少 2 种）：远处的云慢慢飘，两只风筝在楼顶上空晃
+    for (let i = 0; i < 3; i++) {
+      const c = scene.add
+        .image(Phaser.Math.Between(0, W), 360 + i * 230, 'jet', 'cloud')
+        .setScale(0.5 + i * 0.18)
+        .setAlpha(0.5)
+        .setDepth(0);
+      scene.children.moveTo(c, 2); // 紧贴背景（背景图和底色是前两个），压在标题后面
+      const drift = () => {
+        scene.tweens.add({
+          targets: c,
+          x: W + 160,
+          duration: ((W + 160 - c.x) / (14 + i * 6)) * 1000,
+          onComplete: () => {
+            c.x = -160;
+            drift();
+          },
+        });
+      };
+      drift();
+    }
+    if (!scene.textures.exists('menu_kite')) {
+      const g = scene.make.graphics({}, false);
+      g.fillStyle(0x1d2b53).fillPoints(
+        [
+          { x: 22, y: 0 },
+          { x: 44, y: 26 },
+          { x: 22, y: 60 },
+          { x: 0, y: 26 },
+        ],
+        true,
+      );
+      g.fillStyle(0xff5d8f).fillPoints(
+        [
+          { x: 22, y: 4 },
+          { x: 40, y: 26 },
+          { x: 22, y: 26 },
+          { x: 4, y: 26 },
+        ],
+        true,
+      );
+      g.fillStyle(0xffd166).fillPoints(
+        [
+          { x: 4, y: 26 },
+          { x: 22, y: 26 },
+          { x: 22, y: 55 },
+        ],
+        true,
+      );
+      g.fillStyle(0xd94c78).fillPoints(
+        [
+          { x: 22, y: 26 },
+          { x: 40, y: 26 },
+          { x: 22, y: 55 },
+        ],
+        true,
+      );
+      g.generateTexture('menu_kite', 44, 60);
+      g.destroy();
+    }
+    [
+      [48, H - 680, 0xffffff],
+      [W - 48, H - 740, 0x7cf0e0],
+    ].forEach(([kx, ky, tint], i) => {
+      const k = scene.add.image(kx!, ky!, 'menu_kite').setScale(0.55).setTint(tint!);
+      scene.children.moveTo(k, 2);
+      scene.tweens.add({
+        targets: k,
+        x: kx! + (i ? -26 : 26),
+        y: ky! - 30,
+        angle: i ? -14 : 14,
+        duration: 1800 + i * 500,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
+    });
 
     // 小兵：左右各两只，错开相位晃
     const foes: [string, number, number][] = [
