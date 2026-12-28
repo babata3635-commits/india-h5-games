@@ -183,12 +183,12 @@
     "qila": {
       "name": "Qila Guard",
       "short": "Summon karo, merge karo, qile ka gate bachao!",
-      "store": "Monsters tumhare qile ki taraf aa rahe hain. Deewar pe weapons summon karo aur ek jaise do ko drag karke merge karo: har merge se weapon ka look aur attack badalta hai aur damage double se zyada hota hai. 6 weapons, har ek ke 7 forms, 999 stages jo tough hote jaate hain, har 10 stage pe boss aur high score ke liye Endless mode. Jeeta hua gold Workshop mein permanent upgrades pe lagao. Sun se supply crate, revive ya stage skip lo."
+      "store": "Monsters tumhare qile ki taraf aa rahe hain. Deewar pe weapons summon karo aur ek jaise do ko drag karke merge karo: har merge se weapon ka look aur attack badalta hai aur damage double se zyada hota hai. 6 weapons, har ek ke 7 forms, 2 chapters mein 100 stages, 13 tarah ke monsters, har 10 stage pe boss, items aur traps, aur high score ke liye Endless mode. Jeeta hua gold Workshop mein permanent upgrades pe lagao. Sun se supply crate, revive ya stage skip lo."
     },
     "bagh": {
       "name": "Bagh Bachao",
       "short": "Ugao, merge karo aur garden ko keedon se bachao!",
-      "store": "Beetles, tiddi aur snails row by row tumhare garden mein ghus rahe hain. Mirchi, pudina, kaddu aur bahut kuch lagao, phir ek jaise do paudhe merge karke naye attack wala strong paudha banao: fire mirchi, poori lane mein pudina hawa, phatne wale kaddu. 999 stages, har 10 stage pe boss beetle aur high score ke liye Endless mode. Workshop mein paudhe hamesha ke liye upgrade karo. Sun se water bucket, revive ya stage skip lo."
+      "store": "Beetles, tiddi aur snails row by row tumhare garden mein ghus rahe hain. Mirchi, pudina, kaddu aur bahut kuch lagao, phir ek jaise do paudhe merge karke naye attack wala strong paudha banao: fire mirchi, poori lane mein pudina hawa, phatne wale kaddu. 2 chapters mein 100 stages, 13 tarah ke keede, har 10 stage pe boss, items aur traps, aur high score ke liye Endless mode. Workshop mein paudhe hamesha ke liye upgrade karo. Sun se water bucket, revive ya stage skip lo."
     },
     "chakka": {
       "name": "Chakka Champs",
@@ -590,7 +590,14 @@
       "heal": "Doston ko paani!",
       "rows": "3 rows!",
       "thorns": "Kaante!"
-    }
+    },
+    "newEnemy": "NAYA!",
+    "loadingChapter": "Chapter 2 load ho raha hai...",
+    "itemCd": "{n}s mein ready",
+    "allClear": "Saare 100 stages paar!",
+    "allClearBody": "Tumne final boss ko hara diya. Ab Endless mode mein apna record banao.",
+    "enraged": "Gusse wala {name}",
+    "chapter2": "Chapter 2"
   },
   "qila": {
     "summon": "Summon",

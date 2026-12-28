@@ -1,5 +1,5 @@
 import { AVATARS } from './accounts';
-import type { HypeSettings, RecordGame } from './settings';
+import { levelCapOf, type HypeSettings, type RecordGame } from './settings';
 
 /**
  * 人气展示用的记录榜虚拟玩家（后台「人气展示」里单独开关，默认关；用户 2026-12-23 定要放）。
@@ -125,7 +125,7 @@ export function recordBots(
   const r = rng(seed);
   for (let i = 0; i < 5; i++) r(); // 种子相近时前几个数也相近，跳过
   const fixed = TOP_VALUE[game.id]?.[game.by];
-  const top =
+  const rawTop =
     game.by === 'score'
       ? (fixed ?? DEFAULT_TOP_SCORE)
       : game.by === 'time'
@@ -133,6 +133,9 @@ export function recordBots(
         : fixed
           ? Math.min(fixed, h.recordTopLevel)
           : h.recordTopLevel * (0.7 + r() * 0.3);
+  // 关卡封顶的榜（LEVEL_CAPS）：虚拟玩家也不超过封顶值
+  const cap = levelCapOf(game);
+  const top = cap ? Math.min(rawTop, cap) : rawTop;
   // 用时的差距有多大：1 = 最慢的接近最快的两倍
   const spread = TOP_VALUE[game.id]?.timeSpread ?? 1;
   const grow = Math.min(1, Math.max(0, (now - START) / (GROW_DAYS * DAY)));

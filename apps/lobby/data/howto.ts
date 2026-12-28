@@ -74,6 +74,7 @@ export const HOWTO: Record<string, HowTo> = {
     steps: [
       { gesture: "tap", icon: "⚔️", en: "Tap Summon to put a weapon on the fort wall.", hi: "किले की दीवार पर हथियार लाने के लिए Summon पर टैप करें।", hl: "Fort ki deewar par weapon lane ke liye Summon tap karo." },
       { gesture: "drag", icon: "🔥", en: "Drag two of the same weapon together to merge into a stronger one.", hi: "दो एक जैसे हथियार खींचकर मिलाएँ, ज़्यादा ताक़तवर हथियार बनेगा।", hl: "Do same weapons ko drag karke merge karo, zyada strong weapon banega." },
+      { gesture: "tap", icon: "🎁", en: "Monsters drop items. Tap an item button to use it, then wait for it to recharge. Tap nets and rocks to clear them!", hi: "राक्षस चीज़ें गिराते हैं। बटन पर टैप करके इस्तेमाल करें, फिर तैयार होने तक रुकें। जाल और चट्टान को टैप करके हटाएँ!", hl: "Monsters items giraate hain. Button tap karke use karo, phir recharge hone do. Jaal aur rock ko tap karke hatao!" },
       sunTip("Stop monsters before they reach the gate. Use Sun for a crate, a revive or a skip.", "राक्षसों को द्वार तक पहुँचने से रोकें। Sun से सप्लाई क्रेट, रिवाइव या स्किप लें।", "Monsters ko gate tak mat aane do. Sun se crate, revive ya skip lo."),
     ],
   },
@@ -81,6 +82,7 @@ export const HOWTO: Record<string, HowTo> = {
     steps: [
       { gesture: "drag", icon: "🌱", en: "Drag a seed onto the soil to plant it.", hi: "बीज खींचकर मिट्टी पर लगाएँ।", hl: "Seed ko drag karke mitti par lagao." },
       { gesture: "drag", icon: "🌶️", en: "Drag two of the same plant together to merge into a stronger one.", hi: "दो एक जैसे पौधे खींचकर मिलाएँ, ज़्यादा ताक़तवर पौधा बनेगा।", hl: "Do same plants ko drag karke merge karo, zyada strong plant banega." },
+      { gesture: "tap", icon: "🎁", en: "Pests drop items. Tap an item button to use it, then wait for it to recharge. Tap weeds and holes to clear them!", hi: "कीड़े चीज़ें गिराते हैं। बटन पर टैप करके इस्तेमाल करें, फिर तैयार होने तक रुकें। घास और गड्ढे को टैप करके हटाएँ!", hl: "Keede items giraate hain. Button tap karke use karo, phir recharge hone do. Ghaas aur gaddhe ko tap karke hatao!" },
       sunTip("Keep pests out of the garden. Use Sun for a water bucket, a revive or a skip.", "कीड़ों को बग़ीचे से दूर रखें। Sun से पानी की बाल्टी, रिवाइव या स्किप लें।", "Keedon ko garden se door rakho. Sun se water bucket, revive ya skip lo."),
     ],
   },
