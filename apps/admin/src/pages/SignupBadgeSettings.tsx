@@ -23,6 +23,7 @@ const LOOKS: Record<SignupBadgeStyle, string> = {
   neon: '霓虹跑灯',
   ticket: '绿色礼券',
 };
+const BOX = { width: '100%', boxSizing: 'border-box' } as const;
 const TEXTS = [
   ['textHl', 'Hinglish（默认语言）'],
   ['textEn', 'English'],
@@ -81,6 +82,7 @@ export function SignupBadgeSettings({ conn }: PageProps) {
             每过几关出现一次
             <input
               inputMode="numeric"
+              style={BOX}
               value={b.every}
               onChange={(e) =>
                 setB({ ...b, every: Number(e.target.value.replace(/\D/g, '')) || 0 })
@@ -107,6 +109,7 @@ export function SignupBadgeSettings({ conn }: PageProps) {
               <input
                 value={b[k]}
                 maxLength={32}
+                style={BOX}
                 onChange={(e) => setB({ ...b, [k]: e.target.value })}
               />
             </label>
