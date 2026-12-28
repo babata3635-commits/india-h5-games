@@ -1,6 +1,10 @@
 /**
  * 塔防类游戏共用的纯逻辑（不依赖 Phaser）：可复现随机数、大数显示、
- * 999 关的成长数值（工坊升级的价格/倍率、过关奖励、怪物强度曲线）。
+ * 100 关的成长数值（工坊升级的价格/倍率、过关奖励、怪物强度曲线）、Boss 节点和章节。
+ *
+ * 100 关的结构（用户 12-28 定）：每 10 关一段（band 0–9），每段有自己的新怪、掉落道具、陷阱；
+ * 第 10/20/30/40/60/70/80/90 关小 Boss，第 50 关大 Boss，第 100 关最终 Boss；第 51 关起换第二章画风。
+ * 老存档里打过 100 关以上的，读档时记成 100（全通关）。
  *
  * 数值设计的核心：玩家的长期成长只来自“工坊升级”，每升一级该单位的威力 ×UP_MULT，
  * 升级价格 ×UP_COST。第 n 关的首通奖励刚好约等于“平均升到 n/UNITS 级时升一级的价格”，
@@ -47,6 +51,44 @@ export function mixSeed(a: number, b: number) {
   return (h ^ (h >>> 16)) >>> 0;
 }
 
+/**
+ * 道具包：捡到的道具可以攒着（同种显示数量），点一下用一个，用完这一种进入冷却。
+ * 威力越大冷却越长，最长 ITEM_CD_MAX 秒（用户 12-28 定）。时间一律用战斗里的秒数，暂停不走。
+ */
+export const ITEM_CD_MAX = 20;
+export class ItemBag<T extends string> {
+  private readonly n = new Map<T, number>();
+  private readonly cds = new Map<T, { from: number; until: number }>();
+  /** 捡到过的种类，按先后（界面按这个顺序排按钮，用光了也留着位置）。 */
+  readonly seen: T[] = [];
+
+  count(type: T) {
+    return this.n.get(type) ?? 0;
+  }
+  add(type: T) {
+    if (!this.seen.includes(type)) this.seen.push(type);
+    const c = this.count(type) + 1;
+    this.n.set(type, c);
+    return c;
+  }
+  /** 还要冷却几秒（0 = 可以用）。 */
+  left(type: T, time: number) {
+    return Math.max(0, (this.cds.get(type)?.until ?? 0) - time);
+  }
+  /** 冷却剩下的比例 1 → 0（给按钮画遮罩）。 */
+  share(type: T, time: number) {
+    const c = this.cds.get(type);
+    return c && c.until > time ? (c.until - time) / (c.until - c.from) : 0;
+  }
+  /** 用掉一个并开始冷却。没有或还在冷却返回 false。 */
+  spend(type: T, time: number, cd: number) {
+    if (!this.count(type) || this.left(type, time) > 0) return false;
+    this.n.set(type, this.count(type) - 1);
+    this.cds.set(type, { from: time, until: time + Math.min(ITEM_CD_MAX, cd) });
+    return true;
+  }
+}
+
 const SUFFIX = ['', 'K', 'M', 'B', 'T', 'aa', 'ab', 'ac', 'ad', 'ae', 'af', 'ag', 'ah'];
 
 /** 1234 → 1,234；12345 → 12.3K；1.2e9 → 1.20B …… 后面用 aa、ab 接着排。 */
@@ -60,7 +102,37 @@ export function fmtBig(v: number): string {
   return scaled.toFixed(digits) + SUFFIX[tier];
 }
 
-export const MAX_STAGE = 999;
+export const MAX_STAGE = 100;
+/** 第二章（换画风、换一批怪）从这一关开始。 */
+export const CH2_FROM = 51;
+export const chapterOf = (n: number): 1 | 2 => (n >= CH2_FROM ? 2 : 1);
+/** 第几段（每 10 关一段，0–9）。 */
+export const bandOf = (n: number) => Math.max(0, Math.min(9, Math.floor((n - 1) / 10)));
+export type BossKind = 'mini' | 'big' | 'final';
+/** 这一关的 Boss 类型；不是 Boss 关返回 null。 */
+export function bossKind(n: number): BossKind | null {
+  if (n === MAX_STAGE) return 'final';
+  if (n === 50) return 'big';
+  return n % 10 === 0 ? 'mini' : null;
+}
+
+/**
+ * 打怪掉道具：基础概率 rate，连续没掉时每只 +15%（保底感），掉了清零。
+ * 逻辑层用自己的 rng 调 roll，所以同一个种子结果一样。
+ */
+export class DropMeter {
+  private miss = 0;
+  constructor(private readonly rate: number) {}
+  roll(r: number, weight = 1) {
+    const p = this.rate * weight * (1 + this.miss * 0.15);
+    if (r < p) {
+      this.miss = 0;
+      return true;
+    }
+    this.miss++;
+    return false;
+  }
+}
 /** 每款游戏的单位种类数（两款塔防都是 6 种）。 */
 export const UNITS = 6;
 /** 工坊每升一级，该单位威力的倍率。 */
@@ -68,7 +140,7 @@ export const UP_MULT = 1.1;
 /** 工坊每升一级，下一级价格的倍率。 */
 export const UP_COST = 1.15;
 export const UP_BASE = 40;
-/** 工坊等级上限：够 999 关用，还留了余量。 */
+/** 工坊等级上限（999 关时代定的，老存档可能已经很高，不降）。 */
 export const UP_MAX = 220;
 
 /** 工坊等级 u 的威力倍率。 */
@@ -89,7 +161,7 @@ export const parPower = (n: number) => UP_MULT ** ((n - 1) / UNITS);
 
 /**
  * 第 n 关的难度系数（相对标准威力）。10 关一个小周期：周期内逐关变难，Boss 关最高，
- * 过了 Boss 回落；另外整体随关卡缓慢上升，到 999 关比开头高约四成，逼着后期把合成和站位玩好。
+ * 过了 Boss 回落；另外整体随关卡缓慢上升，到第 100 关比开头高约四成，逼着后期把合成和站位玩好。
  */
 export function stageTension(n: number) {
   const inCycle = ((n - 1) % 10) / 9; // 0..1

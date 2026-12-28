@@ -5,8 +5,10 @@ import { num, t } from './i18n';
 import { SunSDK, canGet, canSkip, sdkReady, spend, spendError } from './sdk';
 import { loadJSON, saveJSON } from './storage';
 import { roomFromUrl } from './party';
+import { PREFETCH_FROM, type Chapter2 } from './tdstage';
 import { autoJoin, openFriendsBattle } from './partyui';
 import {
+  CH2_FROM,
   MAX_STAGE,
   UP_MAX,
   buyUpgrade,
@@ -56,6 +58,8 @@ export interface TdGameDef {
   decorate?: (scene: Phaser.Scene) => void;
   /** 有好友对战（限时无尽比分）：主页加按钮、邀请链接直接进房间。main.ts 里要 registerParty。 */
   party?: boolean;
+  /** 第二章素材（打过第 50 关后主页也换第二章的背景）。 */
+  chapter2?: Chapter2;
 }
 
 const saveKey = (id: string) => `${id}:save`;
@@ -129,10 +133,13 @@ export function makeMenuScene(def: TdGameDef) {
       if (def.party && autoJoin(this, roomFromUrl())) return;
       const { width: W, height: H } = this.scale;
       fadeIn(this);
-      addBackground(this, def.bg);
+      const save = loadSave(def.gameId);
+      const ch2 = def.chapter2;
+      const late = save.cleared + 1 >= CH2_FROM && !!ch2?.ready(this.game);
+      if (ch2 && save.cleared + 1 >= PREFETCH_FROM) ch2.load(this.game);
+      addBackground(this, late ? ch2!.bg : def.bg);
       this.add.rectangle(0, 0, W, H, 0x101a36, 0.35).setOrigin(0);
       def.decorate?.(this);
-      const save = loadSave(def.gameId);
       this.pick = Math.min(MAX_STAGE, save.cleared + 1);
 
       const title = this.add.container(W / 2, 210);
@@ -568,7 +575,15 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
   const top = -320;
   panel.setY(H / 2 - (ph - 640) / 2);
   panel.add(makePanel(scene, 600, ph).setY(top + ph / 2));
-  const title = o.endless ? t('td.endlessOver') : o.won ? t('td.stageClear') : t('td.failed');
+  // 第一次打过第 100 关：全部通关
+  const allClear = o.won && !o.endless && o.stage === MAX_STAGE;
+  const title = o.endless
+    ? t('td.endlessOver')
+    : allClear
+      ? t('td.allClear')
+      : o.won
+        ? t('td.stageClear')
+        : t('td.failed');
   panel.add(label(scene, 0, -250, title, { size: 54, color: INK, stroke: false, maxWidth: 520 }));
   panel.add(
     label(
@@ -596,7 +611,12 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
   }).setOrigin(0, 0.5);
   panel.add([coin, gt]);
   panel.add(
-    label(scene, 0, 80, t('td.goldHint'), { size: 24, color: '#5a6690', stroke: false, wrap: 520 }),
+    label(scene, 0, 80, t(allClear ? 'td.allClearBody' : 'td.goldHint'), {
+      size: 24,
+      color: '#5a6690',
+      stroke: false,
+      wrap: 520,
+    }),
   );
 
   const next = Math.min(MAX_STAGE, o.stage + 1);

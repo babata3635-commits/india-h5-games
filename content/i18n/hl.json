@@ -183,12 +183,12 @@
     "qila": {
       "name": "Qila Guard",
       "short": "Summon karo, merge karo, qile ka gate bachao!",
-      "store": "Monsters tumhare qile ki taraf aa rahe hain. Deewar pe weapons summon karo aur ek jaise do ko drag karke merge karo: har merge se weapon ka look aur attack badalta hai aur damage double se zyada hota hai. 6 weapons, har ek ke 7 forms, 999 stages jo tough hote jaate hain, har 10 stage pe boss aur high score ke liye Endless mode. Jeeta hua gold Workshop mein permanent upgrades pe lagao. Sun se supply crate, revive ya stage skip lo."
+      "store": "Monsters tumhare qile ki taraf aa rahe hain. Deewar pe weapons summon karo aur ek jaise do ko drag karke merge karo: har merge se weapon ka look aur attack badalta hai aur damage double se zyada hota hai. 6 weapons, har ek ke 7 forms, 2 chapters mein 100 stages, 13 tarah ke monsters, har 10 stage pe boss, items aur traps, aur high score ke liye Endless mode. Jeeta hua gold Workshop mein permanent upgrades pe lagao. Sun se supply crate, revive ya stage skip lo."
     },
     "bagh": {
       "name": "Bagh Bachao",
       "short": "Ugao, merge karo aur garden ko keedon se bachao!",
-      "store": "Beetles, tiddi aur snails row by row tumhare garden mein ghus rahe hain. Mirchi, pudina, kaddu aur bahut kuch lagao, phir ek jaise do paudhe merge karke naye attack wala strong paudha banao: fire mirchi, poori lane mein pudina hawa, phatne wale kaddu. 999 stages, har 10 stage pe boss beetle aur high score ke liye Endless mode. Workshop mein paudhe hamesha ke liye upgrade karo. Sun se water bucket, revive ya stage skip lo."
+      "store": "Beetles, tiddi aur snails row by row tumhare garden mein ghus rahe hain. Mirchi, pudina, kaddu aur bahut kuch lagao, phir ek jaise do paudhe merge karke naye attack wala strong paudha banao: fire mirchi, poori lane mein pudina hawa, phatne wale kaddu. 2 chapters mein 100 stages, 13 tarah ke keede, har 10 stage pe boss, items aur traps, aur high score ke liye Endless mode. Workshop mein paudhe hamesha ke liye upgrade karo. Sun se water bucket, revive ya stage skip lo."
     },
     "chakka": {
       "name": "Chakka Champs",
@@ -198,12 +198,12 @@
     "jod": {
       "name": "Laddu Jod",
       "short": "Swipe karo, match karo, royal sweet box banao!",
-      "store": "Board swipe karo aur saari mithai ek saath slide hogi. Do ek jaisi mithai milkar agli, badi mithai banti hai: mishri se peda, peda se laddu, aur aise hi jewelled Royal Box tak, total 12 mithai. 999 stages, har ek ka apna goal aur move limit, raste mein patthar, todne ko ice aur rainbow star candy jo kisi bhi mithai ko ek level upar karti hai. Stage 10 paar karke Endless unlock karo aur high score banao. Sun se +5 moves wala sweet box, revive ya stage skip lo."
+      "store": "Board swipe karo aur saari mithai ek saath slide hogi. Do ek jaisi mithai milkar agli, badi mithai banti hai: mishri se peda, peda se laddu, aur aise hi jewelled Royal Box tak, total 12 mithai. 100 stages mein patthar, ice aur rainbow candy ke saath shararti keede milenge jo mithai churate, chipkate aur jaale mein lapetate hain. Har 10 stage pe boss aur stage 100 pe Toofan Raja. Clock, star aur laddu bomb jama karo aur mushkil time mein use karo. Stage 10 paar karke Endless unlock karo aur high score banao. Sun se +5 moves wala sweet box, revive ya stage skip lo."
     },
     "kancha": {
       "name": "Kancha Blast",
       "short": "Aim karo, kanche barsao aur number wali deewar todo!",
-      "store": "Drag karke gulel se aim karo aur kanchon ki line chhodo. Kanche deewar se bounce karte hain aur har brick ka number ghatate hain. Har shot ke baad deewar ek row neeche aati hai: line tak pahunchne se pehle clear karo. Zyada kanchon ke liye +1 rings lo, cracker crates phodo aur poori row pe bijli girao. 999 stages jinme kanche, power aur bricks badhte rehte hain, aur high score ke liye Endless mode. Sun se +5 kanchon ka jar, revive ya stage skip lo."
+      "store": "Drag karke gulel se aim karo aur kanchon ki line chhodo. Kanche deewar se bounce karte hain aur har brick ka number ghatate hain. Har shot ke baad deewar ek row neeche aati hai: line tak pahunchne se pehle clear karo. Zyada kanchon ke liye +1 rings lo, cracker crates phodo aur poori row pe bijli girao. 100 stages mein chalne, koodne, chhupne aur tootne wale chhote monsters, har 10 stage pe boss aur stage 100 pe Mela Jaadugar, aur high score ke liye Endless mode. Fire, pierce, freeze aur blast kanche jama karo aur sahi time pe chalao. Sun se +5 kanchon ka jar, revive ya stage skip lo."
     },
     "goti": {
       "name": "Goti Raja",
@@ -332,6 +332,11 @@
     "wicketsLeft": "Wickets baaki"
   },
   "diya": {
+    "chapters": {
+      "a": "Nadi Ghat",
+      "b": "Chandni Ghat",
+      "c": "Shahi Ghat"
+    },
     "taps": "Taps",
     "lit": "Jale",
     "goal": "Saare {count} diye jalao",
@@ -529,6 +534,11 @@
     }
   },
   "rang": {
+    "chapters": {
+      "a": "Rang Dukaan",
+      "b": "Gulal Gali",
+      "c": "Holi Mela"
+    },
     "moves": "Moves",
     "undo": "Undo",
     "extraTube": "+1 bottle",
@@ -590,7 +600,14 @@
       "heal": "Doston ko paani!",
       "rows": "3 rows!",
       "thorns": "Kaante!"
-    }
+    },
+    "newEnemy": "NAYA!",
+    "loadingChapter": "Chapter 2 load ho raha hai...",
+    "itemCd": "{n}s mein ready",
+    "allClear": "Saare 100 stages paar!",
+    "allClearBody": "Tumne final boss ko hara diya. Ab Endless mode mein apna record banao.",
+    "enraged": "Gusse wala {name}",
+    "chapter2": "Chapter 2"
   },
   "qila": {
     "summon": "Summon",

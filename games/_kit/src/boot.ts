@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import './nineslice-fix';
 import { Sfx } from './audio';
 import { enableGraphicsBake } from './bake';
 import { fillScreen } from './fill';

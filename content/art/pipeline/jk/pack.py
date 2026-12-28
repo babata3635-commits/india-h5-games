@@ -24,6 +24,15 @@ def atlas(pack, dst):
     print(dst, os.path.getsize(f'{repo}/{dst}.webp') // 1024, 'KB', (maxw, H2))
 atlas('jod', 'games/jod/assets/jod')
 atlas('kancha', 'games/kancha/assets/kancha')
+# 100 关改版：怪物/Boss/道具（进菜单后后台下载）和第二章（第 44 关起下载），都不进首次加载
+for g in ('kancha', 'jod'):
+    os.makedirs(f'{repo}/games/{g}/assets/late', exist_ok=True)
+    atlas(f'{g}_mon', f'games/{g}/assets/late/{g}_mon')
+    atlas(f'{g}_ch2', f'games/{g}/assets/late/{g}_ch2')
+    for k in (2, 3, 4):
+        f = f'{repo}/games/{g}/assets/late/bg_{g}_{k}.webp'
+        Image.open(f'{png}/{g}_bg/bg_{g}_{k}.png').convert('RGB').save(f, 'WEBP', quality=82, method=6)
+        print(f, os.path.getsize(f) // 1024, 'KB')
 for pack, name, game in [('jod_bg', 'bg_jod', 'jod'), ('kancha_bg', 'bg_kancha', 'kancha')]:
     f = f'{repo}/games/{game}/assets/bg/{name}.webp'
     Image.open(f'{png}/{pack}/{name}.png').convert('RGB').save(f, 'WEBP', quality=82, method=6)

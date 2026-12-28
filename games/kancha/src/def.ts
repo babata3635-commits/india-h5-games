@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { type StageGameDef } from '../../_kit/src/stageui';
+import { loadProgress, type StageGameDef } from '../../_kit/src/stageui';
 import { label } from '../../_kit/src/ui';
-import { ENDLESS_FROM } from './logic/stage';
+import { LATE } from './late';
+import { ENDLESS_FROM, MAX_STAGE } from './logic/stage';
 
 export const DEF: StageGameDef = {
   gameId: 'kancha',
@@ -10,9 +11,13 @@ export const DEF: StageGameDef = {
   menuBg: 'bg_kancha_menu',
   title: ['Kancha', 'Blast'],
   endlessFrom: ENDLESS_FROM,
+  maxStage: MAX_STAGE,
   tint: 0x10081c,
   party: true,
   showcase(scene: Phaser.Scene, y: number) {
+    // 怪物和后半段的图在后台下：老玩家马上下，新玩家等菜单稳了再下，不抢首屏
+    const next = loadProgress('kancha', MAX_STAGE).cleared + 1;
+    scene.time.delayedCall(next > 3 ? 200 : 3000, () => LATE.prefetch(scene.game, next));
     // 环境动画：巷子上空的串灯一闪一闪（灯泡位置来自 content/art/pipeline/menu-bg/kancha.py），几粒光尘慢慢往上飘
     const BULBS = [
       [21, 488],

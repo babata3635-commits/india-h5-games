@@ -183,12 +183,12 @@
     "qila": {
       "name": "Qila Guard",
       "short": "Summon, merge and defend the fort gate!",
-      "store": "Monsters march down the road to your fort. Summon weapons onto the wall and drag two of the same kind together to merge them: each merge changes the weapon's look and attack and more than doubles its damage. Six weapons, seven forms each, 999 stages that keep getting tougher, a boss every 10 stages and an Endless mode for high scores. Spend the gold you win in the Workshop for permanent upgrades. Use Sun for a supply crate, a revive or to skip a stage."
+      "store": "Monsters march down the road to your fort. Summon weapons onto the wall and drag two of the same kind together to merge them: each merge changes the weapon's look and attack and more than doubles its damage. Six weapons, seven forms each, 100 stages in two chapters with 13 kinds of monsters, a boss every 10 stages, items to collect and traps to dodge, plus an Endless mode for high scores. Spend the gold you win in the Workshop for permanent upgrades. Use Sun for a supply crate, a revive or to skip a stage."
     },
     "bagh": {
       "name": "Bagh Bachao",
       "short": "Grow, merge and save the garden from pests!",
-      "store": "Beetles, locusts and snails crawl across your garden row by row. Plant chillies, mint, pumpkins and more, then merge two of the same plant to grow a stronger one with a new attack: fire chillies, whole-lane mint wind, exploding pumpkins. 999 stages, a boss beetle every 10 stages and an Endless mode for high scores. Upgrade your plants for good in the Workshop. Use Sun for a water bucket, a revive or to skip a stage."
+      "store": "Beetles, locusts and snails crawl across your garden row by row. Plant chillies, mint, pumpkins and more, then merge two of the same plant to grow a stronger one with a new attack: fire chillies, whole-lane mint wind, exploding pumpkins. 100 stages in two chapters with 13 kinds of pests, a boss every 10 stages, items to collect and traps to dodge, plus an Endless mode for high scores. Upgrade your plants for good in the Workshop. Use Sun for a water bucket, a revive or to skip a stage."
     },
     "chakka": {
       "name": "Chakka Champs",
@@ -198,12 +198,12 @@
     "jod": {
       "name": "Laddu Jod",
       "short": "Swipe, match and cook up the royal sweet box!",
-      "store": "Swipe the board and every sweet slides together. Two of the same merge into the next, bigger treat: sugar crystals become peda, peda becomes laddu, all the way up to a jewelled Royal Box, 12 sweets in all. Each of the 999 stages has its own goal and move limit, with mortar stones in the way, ice to crack and rainbow star candy that lifts anything one level. Clear stage 10 to unlock Endless for a high score. Use Sun for a sweet box of +5 moves, a revive or to skip a stage."
+      "store": "Swipe the board and every sweet slides together. Two of the same merge into the next, bigger treat: sugar crystals become peda, peda becomes laddu, all the way up to a jewelled Royal Box, 12 sweets in all. Play 100 stages with mortar stones, ice and rainbow candy, plus cheeky pests that steal, glue and web your sweets. A boss waits every 10 stages, and the storm king guards stage 100. Collect clocks, stars and laddu bombs and use them when it gets tight. Clear stage 10 to unlock Endless for a high score. Use Sun for a sweet box of +5 moves, a revive or to skip a stage."
     },
     "kancha": {
       "name": "Kancha Blast",
       "short": "Aim, fire a stream of marbles and smash the number wall!",
-      "store": "Drag to aim your slingshot and let a stream of glass marbles fly. They bounce off the walls and knock numbers off every brick they hit. After each shot the wall moves down a row: clear it before it reaches your line. Grab +1 rings for more marbles, set off cracker crates and fire lightning across whole rows. 999 stages where marbles, power and bricks keep growing, plus an Endless mode for high scores. Use Sun for a jar of +5 marbles, a revive or to skip a stage."
+      "store": "Drag to aim your slingshot and let a stream of glass marbles fly. They bounce off the walls and knock numbers off every brick they hit. After each shot the wall moves down a row: clear it before it reaches your line. Grab +1 rings for more marbles, set off cracker crates and fire lightning across whole rows. Play 100 stages full of little monsters that walk, hop, hide and split, with a boss every 10 stages and the fairground magician at stage 100, plus an Endless mode for high scores. Save up fire, piercing, freeze and blast marbles and fire them at the right moment. Use Sun for a jar of +5 marbles, a revive or to skip a stage."
     },
     "goti": {
       "name": "Goti Raja",
@@ -332,6 +332,11 @@
     "wicketsLeft": "Wickets left"
   },
   "diya": {
+    "chapters": {
+      "a": "River Ghat",
+      "b": "Moonlit Ghat",
+      "c": "Royal Ghat"
+    },
     "taps": "Taps",
     "lit": "Lit",
     "goal": "Light all {count} diyas",
@@ -529,6 +534,11 @@
     }
   },
   "rang": {
+    "chapters": {
+      "a": "Colour Shop",
+      "b": "Gulal Gali",
+      "c": "Holi Mela"
+    },
     "moves": "Moves",
     "undo": "Undo",
     "extraTube": "+1 bottle",
@@ -590,7 +600,14 @@
       "heal": "Waters friends!",
       "rows": "3 rows!",
       "thorns": "Thorns!"
-    }
+    },
+    "newEnemy": "NEW!",
+    "loadingChapter": "Chapter 2 is loading...",
+    "itemCd": "Ready in {n}s",
+    "allClear": "All 100 stages cleared!",
+    "allClearBody": "You beat the final boss. Endless mode is waiting for your best run.",
+    "enraged": "Enraged {name}",
+    "chapter2": "Chapter 2"
   },
   "qila": {
     "summon": "Summon",
