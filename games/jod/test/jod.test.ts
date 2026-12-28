@@ -1456,48 +1456,63 @@ describe('whole games', () => {
     };
     for (const n of [9, 27, 40, 50, 56, 74, 80, 100]) expect(run(n), `stage ${n}`).toBe(run(n));
   });
-  it('keeps the board and the mob / chilli / boss lists in step on every stage', () => {
-    for (let n = 1; n <= MAX_STAGE; n++) {
-      const s = makeStage(n);
-      s.moves = 150;
-      const g = new Jod(s, stageSeed(n, 3));
-      const rng = makeRng(n);
-      const ids = new Set<number>();
-      for (let i = 0; i < 150 && g.state === 'play'; i++) {
-        const r = g.move(rng.int(4) as Dir);
-        const where = `stage ${n} move ${i}`;
-        for (const m of g.mobs) {
-          expect(g.cells[m.at], where).toBe(m.type === 'cheenti' ? ANT : MOB);
-          expect(m.hp).toBeGreaterThan(0);
-          ids.add(m.id);
+  // 每关走 150 步、每步查整盘：expect 太慢（CI 上会超时），这里用普通判断，按 10 关一段跑
+  const must = (ok: boolean, where: string, what: string) => {
+    if (!ok) throw new Error(`${where}: ${what}`);
+  };
+  const blocks = Array.from({ length: MAX_STAGE / 10 }, (_, k) => k * 10 + 1);
+  it.each(blocks)(
+    'keeps the board and the mob / chilli / boss lists in step, from stage %i',
+    (from) => {
+      for (let n = from; n < from + 10; n++) {
+        const s = makeStage(n);
+        s.moves = 150;
+        const g = new Jod(s, stageSeed(n, 3));
+        const rng = makeRng(n);
+        const ids = new Set<number>();
+        const count = (...kinds: number[]) => g.cells.filter((v) => kinds.includes(v)).length;
+        for (let i = 0; i < 150 && g.state === 'play'; i++) {
+          const r = g.move(rng.int(4) as Dir);
+          const where = `stage ${n} move ${i}`;
+          for (const m of g.mobs) {
+            must(g.cells[m.at] === (m.type === 'cheenti' ? ANT : MOB), where, 'mob cell');
+            must(m.hp > 0, where, 'mob hp');
+            ids.add(m.id);
+          }
+          must(count(MOB, ANT) === g.mobs.length, where, 'mob count');
+          must(new Set(g.mobs.map((m) => m.at)).size === g.mobs.length, where, 'mobs overlap');
+          for (const c of g.chillis) {
+            must(g.cells[c.at] === CHILLI, where, 'chilli cell');
+            must(c.timer > 0, where, 'chilli timer');
+          }
+          must(count(CHILLI) === g.chillis.length, where, 'chilli count');
+          const b = g.boss;
+          if (b && b.hp > 0) {
+            must(
+              b.cells.every((k) => g.cells[k] === BOSS),
+              where,
+              'boss cells',
+            );
+            must(count(BOSS) === b.w * b.w, where, 'boss size');
+            must(b.timer > 0, where, 'boss timer');
+          } else must(count(BOSS) === 0, where, 'boss left behind');
+          for (let k = 0; k < g.cells.length; k++) {
+            const v = g.cells[k]!;
+            must(!g.web[k] || v > 0, where, 'web on empty cell');
+            must(!g.held[k] || v > 0 || v === WILD, where, 'held empty cell');
+            must(g.floor[k]! >= 0, where, 'floor');
+          }
+          for (const d of r.mobDeaths) must(ids.has(d.id), where, 'unknown mob died');
         }
-        expect(g.cells.filter((v) => v === MOB || v === ANT).length, where).toBe(g.mobs.length);
-        expect(new Set(g.mobs.map((m) => m.at)).size).toBe(g.mobs.length);
-        for (const c of g.chillis) {
-          expect(g.cells[c.at], where).toBe(CHILLI);
-          expect(c.timer).toBeGreaterThan(0);
-        }
-        expect(g.cells.filter((v) => v === CHILLI).length, where).toBe(g.chillis.length);
-        const b = g.boss;
-        if (b && b.hp > 0) {
-          for (const k of b.cells) expect(g.cells[k], where).toBe(BOSS);
-          expect(g.cells.filter((v) => v === BOSS).length).toBe(b.w * b.w);
-          expect(b.timer).toBeGreaterThan(0);
-        } else expect(g.cells.includes(BOSS), where).toBe(false);
-        for (let k = 0; k < g.cells.length; k++) {
-          if (g.web[k]) expect(g.cells[k], where).toBeGreaterThan(0);
-          if (g.held[k]) expect(g.cells[k]! > 0 || g.cells[k] === WILD, where).toBe(true);
-          expect(g.floor[k]).toBeGreaterThanOrEqual(0);
-        }
-        for (const d of r.mobDeaths) expect(ids.has(d.id), where).toBe(true);
+        expect(g.state, `stage ${n}`).toMatch(/play|won|out|stuck/);
       }
-    }
-  });
-  it('the par table matches what the bot measures now (re-run tools/calibrate.ts if this fails)', () => {
-    expect(Object.keys(PAR)).toHaveLength(MAX_STAGE);
-    for (let n = 4; n <= MAX_STAGE; n += 8)
-      expect(botPar(n, PAR_Q, PAR_TRIES), `stage ${n}`).toEqual(PAR[n]);
-  });
+    },
+  );
+  it('the par table has every stage', () => expect(Object.keys(PAR)).toHaveLength(MAX_STAGE));
+  it.each([4, 12, 20, 28, 36, 44, 52, 60, 68, 76, 84, 92, 100])(
+    'the par of stage %i matches what the bot measures now (re-run tools/calibrate.ts if this fails)',
+    (n) => expect(botPar(n, PAR_Q, PAR_TRIES)).toEqual(PAR[n]),
+  );
   it('the bot clears every stage within a few tries, the first ten at once', () => {
     for (let n = 1; n <= MAX_STAGE; n++) {
       let tries = 0;
