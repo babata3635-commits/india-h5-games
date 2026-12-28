@@ -119,6 +119,7 @@ export const HOWTO: Record<string, HowTo> = {
     steps: [
       { gesture: "swipe", icon: "🍬", en: "Swipe any way and every sweet slides together.", hi: "किसी भी दिशा में स्वाइप करें, सारी मिठाइयाँ एक साथ खिसकेंगी।", hl: "Kisi bhi taraf swipe karo, saari mithai saath khiskegi." },
       { gesture: "watch", icon: "🎁", en: "Two of the same merge into a bigger sweet. Reach the stage goal before moves run out.", hi: "दो एक जैसी मिठाइयाँ मिलकर बड़ी बनती हैं। चालें ख़त्म होने से पहले स्टेज का लक्ष्य पूरा करें।", hl: "Do same mithai merge hokar badi banti hain. Moves khatam hone se pehle stage goal poora karo." },
+      { gesture: "tap", icon: "💣", en: "Merge next to pests and bosses to hit them. Save clocks, stars and bombs, then tap to use one. Each needs a few seconds to recharge.", hi: "कीड़ों और बॉस के बगल में मर्ज करके उन्हें मारें। घड़ी, तारा और बम जमा करें, फिर टैप करके चलाएँ। हर एक कुछ सेकंड में दोबारा तैयार होता है।", hl: "Keedon aur boss ke bagal mein merge karke unhe maaro. Clock, star aur bomb jama karo, phir tap karke chalao. Har ek kuch second mein recharge hota hai." },
       sunTip("Stuck? Sun gives +5 moves, a revive or a skip.", "अटक गए? Sun से +5 चालें, रिवाइव या स्टेज स्किप लें।", "Atak gaye? Sun se +5 moves, revive ya skip lo."),
     ],
   },
@@ -126,6 +127,7 @@ export const HOWTO: Record<string, HowTo> = {
     steps: [
       { gesture: "drag", icon: "🎯", en: "Drag to aim the slingshot, then let go to fire a stream of marbles.", hi: "खींचकर गुलेल से निशाना लगाएँ, छोड़ते ही कंचों की लड़ी निकलेगी।", hl: "Drag karke gulel se aim karo, phir chhodo. Kanchon ki line niklegi." },
       { gesture: "watch", icon: "🧱", en: "Each hit takes 1 off a brick's number. The wall moves down after every shot, so don't let it reach you!", hi: "हर टक्कर से ईंट का नंबर 1 घटता है। हर शॉट के बाद दीवार नीचे आती है, उसे अपने पास मत पहुँचने दें!", hl: "Har hit se brick ka number 1 kam hota hai. Har shot ke baad deewar neeche aati hai, apne paas mat aane do!" },
+      { gesture: "tap", icon: "🔥", en: "Collect fire, pierce, freeze and blast marbles. They stack up: tap one when you need it, then wait a few seconds for the next.", hi: "आग, भेदने, जमाने और धमाके वाले कंचे इकट्ठा करें। ये जमा होते रहते हैं: ज़रूरत पर टैप करें, फिर अगले के लिए कुछ सेकंड रुकें।", hl: "Fire, pierce, freeze aur blast kanche collect karo. Ye jama hote rehte hain: zaroorat pe tap karo, phir agle ke liye kuch second ruko." },
       sunTip("Grab +1 rings for more marbles. Use Sun for +5 marbles, a revive or a skip.", "ज़्यादा कंचों के लिए +1 रिंग पकड़ें। Sun से +5 कंचे, रिवाइव या स्टेज स्किप लें।", "Zyada kanchon ke liye +1 rings pakdo. Sun se +5 kanche, revive ya skip lo."),
     ],
   },

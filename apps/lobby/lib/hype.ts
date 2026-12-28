@@ -60,7 +60,7 @@ const NAMES = [
 /** 有编号关卡的游戏和动态里最多显示到第几关（不超过实际关数；999 关的只到 180）。
  *  没列的（方块比分数，克朗棋、Ludo 是段位，婚礼是章节）只显示"开始玩"。上新游戏时在这里加一条。 */
 const MAX_SHOWN_LEVEL: Record<string, number> = {
-  jet: 180, sadak: 180, bazaar: 180, qila: 96, bagh: 96, kancha: 180, jod: 180,
+  jet: 180, sadak: 180, bazaar: 180, qila: 96, bagh: 96, kancha: 96, jod: 96,
   match3: 92, chakka: 60, bhoot: 30, diya: 30, rang: 30,
 };
 

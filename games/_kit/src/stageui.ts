@@ -84,8 +84,6 @@ export interface StageGameDef {
   logo?: { atlas: string; frame: string; width: number };
   /** 一共几关（默认 STAGE_MAX = 999）。 */
   maxStage?: number;
-  /** 点「开始」/「无尽」之前问一句：返回 false 就不开局（比如主页上选中的角色还没解锁，游戏自己弹解锁提示）。 */
-  canPlay?: (scene: Phaser.Scene) => boolean;
 }
 
 export function makeStageMenu(def: StageGameDef) {
@@ -175,10 +173,7 @@ export function makeStageMenu(def: StageGameDef) {
         W / 2,
         H - 310,
         t('common.play'),
-        () => {
-          if (def.canPlay && !def.canPlay(this)) return;
-          goto(this, 'Game', { stage: this.pick });
-        },
+        () => goto(this, 'Game', { stage: this.pick }),
         {
           width: 420,
           height: 118,
@@ -204,7 +199,7 @@ export function makeStageMenu(def: StageGameDef) {
         t('td.endless'),
         () => {
           if (locked) toast(this, t('td.endlessLocked', { n: def.endlessFrom }));
-          else if (!def.canPlay || def.canPlay(this)) goto(this, 'Game', { endless: true });
+          else goto(this, 'Game', { endless: true });
         },
         {
           width: def.party ? 260 : 360,
@@ -334,8 +329,6 @@ export interface ResultOpts {
   reason?: string;
   /** 一共几关（默认 STAGE_MAX = 999）。 */
   maxStage?: number;
-  /** 面板最下面多一个按钮（可选），按下后做什么由游戏定；done() 把按钮收掉。 */
-  extra?: { label: string; onClick: (done: () => void) => void };
 }
 
 /** 结算：记星星和最高分、上报进度、给出下一步。 */
@@ -367,7 +360,7 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
   dim(scene, 0.55).setDepth(800);
   const panel = scene.add.container(W / 2, H / 2).setDepth(801);
   const canBuySkip = !o.won && !o.endless && sdkReady();
-  const ph = 600 + (canBuySkip ? 100 : 0) + (o.extra ? 110 : 0);
+  const ph = canBuySkip ? 700 : 600;
   const top = -300; // 面板上沿；有跳关按钮时面板往下加长
   panel.setY(H / 2 - (ph - 600) / 2);
   panel.add(makePanel(scene, 600, ph).setY(top + ph / 2));
@@ -452,18 +445,6 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
         { width: 440, height: 92, fontSize: 30, style: 'secondary' },
       ),
     );
-  }
-  if (o.extra) {
-    const ex = o.extra;
-    const btn = makeButton(
-      scene,
-      0,
-      canBuySkip ? 392 : 280,
-      ex.label,
-      () => ex.onClick(() => btn.destroy()),
-      { width: 480, height: 92, fontSize: 28, style: 'secondary' },
-    );
-    panel.add(btn);
   }
   popIn(scene, panel);
 }
