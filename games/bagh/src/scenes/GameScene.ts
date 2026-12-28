@@ -5,7 +5,7 @@ import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { getParty } from '../../../_kit/src/party';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
-import { payEntry, sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import {
   coinPill,
@@ -475,7 +475,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ended || this.logic.crates >= MAX_CRATES) return;
     const r = await spend('extra_moves');
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError());
       return;
     }
     Sfx.play('sun_spend');

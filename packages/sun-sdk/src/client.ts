@@ -112,14 +112,13 @@ function safeLocalStorage(): KVStorage | undefined {
   }
 }
 
-/** 模拟模式：地址带 ?ads=1 时除跳关外都走广告；?ads=extra_moves,revive 只这几个走。 */
+/** 模拟模式：地址带 ?ads=1 时所有道具都能看广告（每局先可花 Sun 买 1 次，跳关只能看）；?ads=extra_moves,revive 只这几个。 */
 function mockAdsFromUrl(): ItemAdsInfo | undefined {
   if (typeof window === 'undefined') return undefined;
   const v = new URLSearchParams(window.location.search).get('ads');
   if (!v || v === '0') return undefined;
-  const all = SUN_ITEMS.filter((i) => i !== 'skip_level');
-  const items = v === '1' ? all : all.filter((i) => v.split(',').includes(i));
-  return items.length ? { items, perRun: 3 } : undefined;
+  const items = v === '1' ? [...SUN_ITEMS] : SUN_ITEMS.filter((i) => v.split(',').includes(i));
+  return items.length ? { items, perRun: 3, adOnly: ['skip_level'], sunPerRun: 1 } : undefined;
 }
 
 function fmt(n: number) {
@@ -166,7 +165,7 @@ export class SunSDKClient {
 
   /**
    * 看广告换道具（init 之后有；大厅没给这个游戏开时是 undefined）。
-   * items 里的道具不花 Sun：requestSpend() 会让大厅放一条视频，看完才返回 ok。
+   * items 里的道具：Sun 购买次数用完（sunUsed）后，requestSpend() 会让大厅放一条视频，看完才返回 ok。
    */
   getItemAds(): ItemAdsInfo | undefined {
     return this.ads;
@@ -362,17 +361,27 @@ export class SunSDKClient {
    * 请求花 Sun 买道具。不会抛异常。
    * 确认弹窗由大厅显示（mock 模式下由 SDK 显示）。
    */
-  async requestSpend(item: SunItem, opts: { level?: number } = {}): Promise<SpendOutcome> {
+  async requestSpend(
+    item: SunItem,
+    opts: { level?: number; sunUsed?: boolean; adUsed?: boolean } = {},
+  ): Promise<SpendOutcome> {
     if (!this.mode) return { ok: false, reason: 'error' };
     if (this.spending) return { ok: false, reason: 'error' };
     this.spending = true;
     try {
       const clientOrderId = `${this.gameId}-${randomId()}`;
-      if (this.mode === 'mock') return await this.mockSpend(item, opts.level, clientOrderId);
+      if (this.mode === 'mock')
+        return await this.mockSpend(item, opts.level, clientOrderId, opts.sunUsed === true);
 
       const res = await this.request(
         'spend',
-        { item, level: opts.level, clientOrderId },
+        {
+          item,
+          level: opts.level,
+          clientOrderId,
+          ...(opts.sunUsed ? { sunUsed: true } : {}),
+          ...(opts.adUsed ? { adUsed: true } : {}),
+        },
         this.env.timeouts?.spend ?? TIMEOUTS.spend,
       );
       if (res.ok) {
@@ -393,6 +402,7 @@ export class SunSDKClient {
     item: SunItem,
     level: number | undefined,
     clientOrderId: string,
+    sunUsed: boolean,
   ): Promise<SpendOutcome> {
     const wallet = this.wallet!;
     const confirm =
@@ -401,7 +411,8 @@ export class SunSDKClient {
         typeof document === 'undefined'
           ? Promise.resolve(true)
           : showMockDialog(document, { ...info, confirmText: 'OK', cancelText: 'Cancel' }));
-    if (this.ads?.items.includes(item)) {
+    const ads = this.ads;
+    if (ads?.items.includes(item) && (sunUsed || !ads.sunPerRun || ads.adOnly?.includes(item))) {
       this.pauseCbs.forEach((cb) => cb({ quiet: true }));
       try {
         const yes = await confirm({

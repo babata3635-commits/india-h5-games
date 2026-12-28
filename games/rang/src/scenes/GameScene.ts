@@ -6,7 +6,7 @@ import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import { getParty } from '../../../_kit/src/party';
 import { continueRace, raceLevelAt, startRace, type RaceCtl } from '../../../_kit/src/race';
-import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK, spendError, canSkip } from '../../../_kit/src/sdk';
 import {
   dim,
   iconButton,
@@ -19,7 +19,7 @@ import {
   toast,
 } from '../../../_kit/src/ui';
 import { Board, CAP, topRun } from '../logic/sort';
-import { LEVELS, clearedCount, recordWin } from '../levels';
+import { LEVELS, clearedCount, loadProgress, recordWin } from '../levels';
 import { addBackground } from './art';
 
 /** 每关最多加几个空瓶（和 prices.json 的 limits.perRun 一致） */
@@ -474,7 +474,7 @@ export class GameScene extends Phaser.Scene {
     const r = await spend('hint', this.levelId);
     this.busy = false;
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError());
       return;
     }
     Sfx.play('sun_spend');
@@ -513,7 +513,7 @@ export class GameScene extends Phaser.Scene {
     const r = await spend('extra_moves', this.levelId);
     this.busy = false;
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError());
       return;
     }
     this.clearHintMarks();
@@ -529,16 +529,20 @@ export class GameScene extends Phaser.Scene {
 
   private async buySkip() {
     if (this.busy || this.ended) return;
+    if (!canSkip(this.levelId, (n) => loadProgress().stars[n])) {
+      toast(this, t('spend.skipNeedStar'));
+      return;
+    }
     this.busy = true;
     const r = await spend('skip_level', this.levelId);
     this.busy = false;
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError());
       return;
     }
     Sfx.play('sun_spend');
     this.ended = true;
-    recordWin(this.levelId, 1);
+    recordWin(this.levelId, 0); // 跳过的关没有星，下一关就不能再跳
     SunSDK.reportProgress({ level: this.levelId, score: 0, cleared: clearedCount() });
     goto(this, this.levelId < LEVELS.length ? 'Game' : 'Menu', { level: this.levelId + 1 });
   }

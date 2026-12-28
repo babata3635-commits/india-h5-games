@@ -102,7 +102,7 @@ import {
   taskList,
   touchMarks,
 } from './tasks';
-import { claimItemAd, isAdOnly, itemAdInfo, itemAdStats, startItemAd } from './item-ads';
+import { claimItemAd, itemAdInfo, itemAdStats, startItemAd, sunBlocked } from './item-ads';
 import {
   adminClaims,
   adminUpdateClaim,
@@ -994,15 +994,19 @@ export function createApp() {
     const level =
       b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 1, 100000);
     await enforce(c.env.DB, `spend:user:${userId}`, getLimits(c.env).spendPerUser, 60, now);
-    // 开了「看广告换道具」的游戏：除跳关外的道具不能花 Sun 买
-    if (await isAdOnly(c.env.DB, gameId(b.gameId), b.item))
-      throw new ApiError('FORBIDDEN', 'this item is available by ad only');
-    const r = await spend(
-      c.env,
-      userId,
-      { gameId: gameId(b.gameId), item: b.item, level, clientOrderId },
-      now,
-    );
+    // 开了「看广告换道具」的游戏：跳关只能看视频，其他道具每局只能花 Sun 买 sunPerRun 次
+    const gid = gameId(b.gameId);
+    const blocked = await sunBlocked(c.env.DB, userId, {
+      gameId: gid,
+      item: b.item,
+      clientOrderId,
+    });
+    if (blocked === 'ad') throw new ApiError('FORBIDDEN', 'this item is available by ad only');
+    if (blocked === 'limit')
+      throw new ApiError('DAILY_LIMIT', 'no more Sun purchases of this item this run', {
+        scope: 'sun',
+      });
+    const r = await spend(c.env, userId, { gameId: gid, item: b.item, level, clientOrderId }, now);
     return c.json(r);
   });
 

@@ -7,7 +7,7 @@ import { Sfx } from '../../../_kit/src/audio';
 import { INK, goto } from '../../../_kit/src/fx';
 import { bigWin, punch } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
-import { SunSDK, sdkReady, spend } from '../../../_kit/src/sdk';
+import { SunSDK, sdkReady, spend, spendError, canSkip } from '../../../_kit/src/sdk';
 import { STAGE_MAX, loadProgress, recordStage, storeProgress } from '../../../_kit/src/stageui';
 import { fmtBig } from '../../../_kit/src/td';
 import {
@@ -248,7 +248,7 @@ export function showRevive(scene: Phaser.Scene, o: ReviveOpts) {
               close();
               Sfx.play('sun_spend');
               o.onRevive();
-            } else if (r === 'error') toast(scene, t('spend.error'));
+            } else if (r === 'error') toast(scene, spendError());
           });
         },
         { width: 480, height: 110 },
@@ -435,14 +435,18 @@ export function showEnd(scene: Phaser.Scene, o: EndOpts) {
         'skip_level',
         o.stage,
         () => {
+          if (!canSkip(o.stage, (n) => save.stars[n - 1])) {
+            toast(scene, t('spend.skipNeedStar'));
+            return;
+          }
           void spend('skip_level', o.stage).then((r) => {
             if (r === 'ok') {
               Sfx.play('sun_spend');
               const s = loadProgress(gameId);
-              recordStage(s, o.stage, 1);
+              recordStage(s, o.stage, 0); // 跳过的关没有星，下一关就不能再跳
               storeProgress(gameId, s);
               goto(scene, 'Game', { stage: next });
-            } else if (r === 'error') toast(scene, t('spend.error'));
+            } else if (r === 'error') toast(scene, spendError());
           });
         },
         { width: 420, height: 84, fontSize: 28 },

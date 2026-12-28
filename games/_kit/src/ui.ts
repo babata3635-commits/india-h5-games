@@ -10,6 +10,7 @@ import {
   onItemsChange,
   priceOf,
   sdkReady,
+  sunLeft,
   type SunItem,
 } from './sdk';
 import { isMax, setMax } from './max';
@@ -78,7 +79,9 @@ export type ItemTag = { kind: 'free'; left: number } | { kind: 'ad' };
 export function itemTag(item: SunItem): ItemTag | undefined {
   if (!isAdItem(item)) return undefined;
   const left = freeLeft(item);
-  return left > 0 ? { kind: 'free', left } : { kind: 'ad' };
+  if (left > 0) return { kind: 'free', left };
+  // 还能花 Sun 买：按钮上照旧标价格，看视频的选项在确认弹窗里
+  return sunLeft(item) > 0 ? undefined : { kind: 'ad' };
 }
 
 /** 画标签：「Free ×2」是一段字；「▶ Ad」是一个小三角加字。返回的部件从左到右排。 */

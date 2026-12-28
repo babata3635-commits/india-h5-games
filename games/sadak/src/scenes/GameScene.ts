@@ -3,7 +3,7 @@ import { Sfx, sfxReady, vibrate } from '../../../_kit/src/audio';
 import { burst, fadeIn, floatText, FONT, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
 import { loadProgress, showResult, showRevive } from '../../../_kit/src/stageui';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import { iconButton, itemChip, label, sunPill, toast } from '../../../_kit/src/ui';
@@ -894,7 +894,7 @@ export class GameScene extends Phaser.Scene {
     this.frozen = false;
     this.acc = 0;
     if (res === 'ok') Sfx.play('sun_spend');
-    else if (res === 'error') toast(this, t('spend.error'));
+    else if (res === 'error') toast(this, spendError());
     return res === 'ok';
   }
 

@@ -180,7 +180,7 @@ export async function festivalState(env: Env, userId: string, now: number) {
       phase,
       startAt: s.startAt || null,
       // 活动不开时，还没处理完的实物奖（等填地址、等发货）仍让玩家进得来
-      pendingClaims: await pendingClaims(db, userId),
+      pendingClaims: await pendingClaims(db, s, userId),
       openClaims: await openClaims(db, userId),
     };
   const u = await getEco(db, userId);
@@ -227,7 +227,7 @@ export async function festivalState(env: Env, userId: string, now: number) {
     canShare: allowed && s.shareHammers > 0 && !c.shared && !full,
     nextAt: d.next,
     /** 我中的实物奖里还没填收货信息的有几个（入口红点、弹窗提醒用） */
-    pendingClaims: await pendingClaims(db, userId),
+    pendingClaims: await pendingClaims(db, s, userId),
     openClaims: await openClaims(db, userId),
     prizes: publicPrizes(s),
     /** 未砸中展示奖品：其余五个蛋里显示的东西（空 = 大厅用奖池里别的奖） */
@@ -445,13 +445,24 @@ export async function festivalDraw(env: Env, userId: string, now: number, ip = '
 
 // ---------- 实物奖：领取记录 ----------
 
-async function pendingClaims(db: D1Database, userId: string) {
+/** 还等着玩家动手的奖品数（入口红点） */
+async function pendingClaims(db: D1Database, s: FestivalSettings, userId: string) {
   try {
     const r = await db
-      .prepare(`SELECT COUNT(*) AS n FROM festival_claims WHERE user_id = ? AND status = 'pending'`)
+      .prepare(
+        `SELECT prize_en AS en, prize_hi AS hi, prize_id AS prizeId, event_id AS eventId,
+                (SELECT d.kind FROM festival_draws d WHERE d.id = festival_claims.id) AS kind
+         FROM festival_claims WHERE user_id = ? AND status = 'pending'`,
+      )
       .bind(userId)
-      .first<{ n: number }>();
-    return r?.n ?? 0;
+      .all<{ en: string; hi: string; prizeId: string; eventId: string; kind: string | null }>();
+    // 只数还要玩家动手的：要填资料的（话费、实物）和配了兑奖链接的。其他线上奖品不用填，等我们发就行
+    return r.results.filter(
+      (c) =>
+        c.kind !== 'digital' ||
+        /recharge|top[\s-]?up|रिचार्ज|रीचार्ज/i.test(`${c.en} ${c.hi}`) ||
+        (c.eventId === s.eventId && !!s.prizes.find((p) => p.id === c.prizeId)?.claimUrl),
+    ).length;
   } catch {
     // 表还没建（迁移 0031 没跑）时当没有：不能因为它让整个活动打不开
     return 0;
