@@ -13,13 +13,17 @@ import {
   H,
   MAX_BOMBS,
   MAX_HP,
+  SUPER_SECS,
+  SUPERS,
   W,
   World,
   type Ev,
   type EnemyKind,
   type PickupKind,
 } from '../logic/world';
-import { makeEndless, makeStage, tune } from '../logic/stage';
+import { CH2_FROM, chapterOf, makeEndless, makeStage, MAX_STAGE, tune } from '../logic/stage';
+import { loadSpace, PREFETCH_FROM, SPACE, spaceFailed, spaceReady } from '../space';
+import { loadJSON, saveJSON } from '../../../_kit/src/storage';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { DEF } from '../def';
 
@@ -45,19 +49,66 @@ const ART_R: Record<Exclude<EnemyKind, 'boss'>, number> = {
   tank: 66,
   mine: 30,
   carrier: 72,
+  rock: 50,
+  shard: 16,
+  warp: 40,
 };
+/** 第二章的图下载失败时，用第一章的哪张图顶上。 */
+const FALLBACK: Record<string, string> = {
+  s_rock: 'e_mine',
+  s_shard: 'chip',
+  s_warp: 'e_diver',
+  boss_raavan: 'boss_kabaad',
+  boss_satellite: 'boss_genset',
+  boss_comet: 'boss_pankha',
+  boss_ufo: 'boss_tanker',
+  boss_golem: 'boss_kabaad',
+  boss_grahan: 'boss_chimney',
+  pod_laser: 'pod_spark',
+  pod_bijli: 'pod_spark',
+  pod_drone: 'pod_rocket',
+  b_laser: 'b_stream',
+  b_orb: 'b_spark',
+  k_w_laser: 'k_w_spark',
+  k_w_bijli: 'k_w_chakri',
+  k_w_drone: 'k_w_rocket',
+  k_bomb2: 'k_bomb',
+  anaar2: 'anaar',
+  drone: 'muzzle',
+  wing: 'jet',
+  sx_orb: 'sx_twin',
+  sx_beam: 'beam',
+  sx_sun: 'beam',
+  sx_hole: 'fx_blast',
+};
+/** 大道具第一次出现时的介绍：记在本地，每档只介绍一次。 */
+const SEEN_KEY = 'jet:superSeen';
 const EB_ART_R = { small: 10, round: 15, big: 23 } as const;
 const PICK_FRAME: Record<PickupKind, string> = {
   p: 'k_p',
   w_spark: 'k_w_spark',
   w_chakri: 'k_w_chakri',
   w_rocket: 'k_w_rocket',
+  w_laser: 'k_w_laser',
+  w_bijli: 'k_w_bijli',
+  w_drone: 'k_w_drone',
   gem: 'gem',
   heart: 'k_heart',
   bomb: 'k_bomb',
+  super: 'k_super_0',
 };
 
 type Img = Phaser.GameObjects.Image;
+/** 图在哪张图集：[图集 key, 帧名]。 */
+type Tex = readonly [string, string];
+
+/** 帧名 → 图集：第二章的图在 jet2（下好了才用，没下好退回第一章的图）。 */
+function texOf(scene: Phaser.Scene, frame: string): Tex {
+  const t = scene.textures;
+  if (t.exists(SPACE) && t.get(SPACE).has(frame)) return [SPACE, frame];
+  if (t.get(A).has(frame)) return [A, frame];
+  return [A, FALLBACK[frame] ?? 'chip'];
+}
 
 /** 按 id 同步精灵的小池子：逻辑里消失的对象自动回收。 */
 class SpritePool {
@@ -75,10 +126,16 @@ class SpritePool {
     this.seen.add(id);
     let im = this.live.get(id);
     if (im) return [im, false];
-    im = this.free.pop() ?? this.scene.add.image(0, 0, A, frame).setDepth(this.depth);
-    im.setFrame(frame).setVisible(true).setAlpha(1).setAngle(0).clearTint();
+    const [key, fr] = texOf(this.scene, frame);
+    im = this.free.pop() ?? this.scene.add.image(0, 0, key, fr).setDepth(this.depth);
+    im.setTexture(key, fr).setVisible(true).setAlpha(1).setAngle(0).setScale(1).clearTint();
     this.live.set(id, im);
     return [im, true];
+  }
+  /** 同一个对象换图（光柱预警 → 开火）。 */
+  setFrame(im: Img, frame: string) {
+    const [key, fr] = texOf(this.scene, frame);
+    if (im.texture.key !== key || im.frame.name !== fr) im.setTexture(key, fr);
   }
   peek(id: number) {
     return this.live.get(id);
@@ -95,8 +152,8 @@ class SpritePool {
 }
 
 /** Jugaad Jet 对局：拖动飞行、自动射击、Boss 战、Sun 道具。 */
-/** 四个时段天空最底下的颜色（长屏手机底部的雾用） */
-const HAZE = [0xf0caab, 0xa9d0e7, 0xd0745e, 0x283a7a];
+/** 四个时段天空最底下的颜色（长屏手机底部的雾用）；后两个是太空背景 */
+const HAZE = [0xf0caab, 0xa9d0e7, 0xd0745e, 0x283a7a, 0x1a1450, 0x141238];
 
 export class GameScene extends Phaser.Scene {
   private w!: World;
@@ -140,6 +197,17 @@ export class GameScene extends Phaser.Scene {
   private bossFill?: Phaser.GameObjects.Rectangle;
   private shotSfx = 0;
   private lastWeapon = '';
+  /** 0 = 城市上空，1 = 太空（决定背景、敌人和武器的图）。 */
+  private chapter: 0 | 1 = 0;
+  private drones: Img[] = [];
+  private orbImgs: Img[] = [];
+  private column?: Img;
+  private hole?: Img;
+  private superBar?: Phaser.GameObjects.Container;
+  private superFill?: Phaser.GameObjects.Rectangle;
+  private bombIcon!: Img;
+  private zaps!: Phaser.GameObjects.Graphics;
+  private zapList: { pts: number[]; big: boolean; at: number }[] = [];
 
   constructor() {
     super('Game');
@@ -165,9 +233,24 @@ export class GameScene extends Phaser.Scene {
     this.flashAt = new Map();
     this.bossBar = undefined;
     this.lastWeapon = '';
+    this.chapter = this.endless ? 0 : chapterOf(this.stageN);
+    this.drones = [];
+    this.orbImgs = [];
+    this.column = undefined;
+    this.hole = undefined;
+    this.superBar = undefined;
+    this.superFill = undefined;
+    this.zapList = [];
   }
 
-  create() {
+  create(data: { stage?: number; endless?: boolean; party?: boolean }) {
+    // 第二章（和第 50 关的大 Boss）的图不在首包：快到了就在后台下，真到了还没下完就先等一下
+    if (!this.endless && this.stageN >= PREFETCH_FROM) loadSpace(this.game);
+    const needSpace = !this.endless && this.stageN >= CH2_FROM - 1;
+    if (needSpace && !spaceReady(this.game) && !spaceFailed()) {
+      this.waitForSpace(data);
+      return;
+    }
     if (!this.party) payEntry(this, { level: this.stageN });
     fadeIn(this);
     if (this.party)
@@ -187,11 +270,13 @@ export class GameScene extends Phaser.Scene {
       ? new World(null, makeEndless(mixSeed(seed, 41)))
       : new World(makeStage(this.stageN));
 
-    // 天空：每关换一个时段；两层云往下滚，营造往前飞的感觉
+    // 天空：每关换一个时段；两层云往下滚，营造往前飞的感觉。
+    // 第二章换成太空：第 51–75 关地球轨道，第 76–100 关接近月球，云换成两层星星
     const SH = this.scale.height;
-    const sky = this.endless ? 3 : (this.stageN - 1) % 4;
+    const space = this.chapter === 1 && this.textures.exists('bg_space_0');
+    const sky = space ? (this.stageN <= 75 ? 4 : 5) : this.endless ? 3 : (this.stageN - 1) % 4;
     this.add
-      .image(W / 2, 0, `bg_jet_${sky}`)
+      .image(W / 2, 0, space ? `bg_space_${sky - 4}` : `bg_jet_${sky}`)
       .setOrigin(0.5, 0)
       .setDisplaySize(W, SH);
     // 长屏手机：对局场地还是 1280 高，天空铺到底。敌机和子弹飞出场地时被一层雾盖住，不会突然消失
@@ -203,7 +288,7 @@ export class GameScene extends Phaser.Scene {
     }
     for (let i = 0; i < 2; i++) {
       const c = this.add
-        .tileSprite(0, 0, W, SH, `clouds_${i}`)
+        .tileSprite(0, 0, W, SH, space ? `stars_${i}` : `clouds_${i}`)
         .setOrigin(0)
         .setTileScale(2)
         .setDepth(1 + i * 0.5);
@@ -217,12 +302,44 @@ export class GameScene extends Phaser.Scene {
     this.beams = new SpritePool(this, 18);
     this.ebullets = new SpritePool(this, 30);
 
+    this.zaps = this.add.graphics().setDepth(19).setBlendMode(Phaser.BlendModes.ADD);
+
     this.buildShip();
     this.buildHud();
     this.bindInput();
     this.syncAll();
     if (this.stageN === 1 && !this.endless)
       this.time.delayedCall(400, () => toast(this, t('jet.tutorial'), 4200));
+    if (this.stageN === CH2_FROM && !this.endless) {
+      this.time.delayedCall(300, () => this.banner(t('jet.ch2'), '#7FF2FF'));
+      this.time.delayedCall(2300, () => toast(this, t('jet.ch2Tip'), 4200));
+    }
+    if (this.stageN === MAX_STAGE && !this.endless)
+      this.time.delayedCall(300, () => this.banner(t('jet.finalStage'), '#FFC93C'));
+  }
+
+  /** 第二章的图还没下完：显示“加载中”，下完（或失败）后重开这一关。 */
+  private waitForSpace(data: { stage?: number; endless?: boolean; party?: boolean }) {
+    this.ended = true;
+    const SH = this.scale.height;
+    this.add.rectangle(0, 0, W, SH, 0x05061a).setOrigin(0);
+    const txt = label(this, W / 2, SH / 2 + 90, t('common.loading'), {
+      size: 34,
+      color: '#FFFFFF',
+    });
+    const jet = this.add.image(W / 2, SH / 2 - 20, A, 'jet').setScale(0.9);
+    this.tweens.add({
+      targets: jet,
+      y: SH / 2 - 50,
+      duration: 600,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
+    this.tweens.add({ targets: txt, alpha: 0.4, duration: 500, yoyo: true, repeat: -1 });
+    loadSpace(this.game, () => {
+      if (this.sys.isActive()) this.scene.restart(data);
+    });
   }
 
   // ───────────────────────── 主角
@@ -262,8 +379,9 @@ export class GameScene extends Phaser.Scene {
     const key = `${type}${level}`;
     if (key === this.lastWeapon) return;
     this.lastWeapon = key;
+    const [pk, fr] = texOf(this, `pod_${type}`);
     this.pods.forEach((p, i) => {
-      p.setFrame(`pod_${type}`).setVisible(level >= (i < 2 ? 4 : 7));
+      p.setTexture(pk, fr).setVisible(level >= (i < 2 ? 4 : 7));
     });
   }
 
@@ -302,12 +420,23 @@ export class GameScene extends Phaser.Scene {
     this.weaponText = label(this, 30, 124, '', { size: 26, color: '#FFC93C' })
       .setOrigin(0, 0.5)
       .setDepth(600);
+    // 大道具剩余时间：武器名下面一条会缩短的彩条
+    const sbBg = this.add
+      .rectangle(0, 0, 200, 14, 0x1d2b53, 0.8)
+      .setOrigin(0, 0.5)
+      .setStrokeStyle(3, 0xffffff, 0.8);
+    this.superFill = this.add.rectangle(2, 0, 196, 8, 0xffc93c).setOrigin(0, 0.5);
+    this.superBar = this.add
+      .container(30, 158, [sbBg, this.superFill])
+      .setDepth(600)
+      .setVisible(false);
 
     // 烟花筒（炸弹）按钮：左下角
     const g = this.add.graphics();
     g.fillStyle(0x1d2b53, 0.78).fillCircle(0, 0, 54);
     g.lineStyle(5, 0xffffff, 0.7).strokeCircle(0, 0, 54);
-    const icon = this.add.image(0, -4, A, 'anaar').setScale(1.2);
+    const [bk, bf] = texOf(this, this.chapter ? 'anaar2' : 'anaar');
+    const icon = (this.bombIcon = this.add.image(0, -4, bk, bf).setScale(1.2));
     this.bombCount = label(this, 34, 34, '', { size: 30, color: '#FFC93C' });
     this.bombBtn = this.add
       .container(78, this.scale.height - 92, [g, icon, this.bombCount])
@@ -335,8 +464,14 @@ export class GameScene extends Phaser.Scene {
     this.scoreText.setText(`${t('common.score')}: ${fmtBig(w.score)}`);
     this.race?.report(w.score);
     this.weaponText.setText(
-      `${t(`jet.w.${w.weapon.type}`)} ${w.weapon.level >= 8 ? 'MAX' : `Lv ${w.weapon.level}`}`,
+      w.superT > 0
+        ? `★ ${t(`jet.super.${w.superTier}`)}`
+        : `${t(`jet.w.${w.weapon.type}`)} ${w.weapon.level >= 8 ? 'MAX' : `Lv ${w.weapon.level}`}`,
     );
+    if (this.superBar && this.superFill) {
+      this.superBar.setVisible(w.superT > 0);
+      if (w.superT > 0) this.superFill.width = 196 * (w.superT / SUPER_SECS);
+    }
     this.bombCount.setText(`×${w.bombs}`);
     this.bombBtn.setAlpha(w.bombs > 0 ? 1 : 0.6);
     this.crateChip?.setEnabled(this.crates < MAX_CRATES && w.bombs < MAX_BOMBS);
@@ -430,13 +565,17 @@ export class GameScene extends Phaser.Scene {
     this.enemies.begin();
     for (const e of w.enemies) {
       const boss = e.kind === 'boss' && w.boss?.id === e.id ? w.boss : null;
-      const frame = boss ? `boss_${boss.arche}` : `e_${e.kind}`;
+      const frame = boss ? `boss_${boss.arche}` : `${this.chapter ? 's' : 'e'}_${e.kind}`;
       const [im, fresh] = this.enemies.get(e.id, frame);
-      const artR = boss ? 96 : ART_R[e.kind as Exclude<EnemyKind, 'boss'>];
+      // Boss 图 260px 对应半径 96；第 50 关和第 100 关的大图是 340px
+      const artR = boss ? (im.width > 300 ? 126 : 96) : ART_R[e.kind as Exclude<EnemyKind, 'boss'>];
       if (fresh) im.setScale((e.r * (boss ? 1.08 : 1.25)) / artR);
       im.setPosition(e.x, e.y);
       if (e.kind === 'diver') im.setRotation(e.angle - Math.PI / 2);
       else if (e.kind === 'spinner' || e.kind === 'mine') im.setRotation(e.age * 1.6);
+      else if (e.kind === 'rock' || e.kind === 'shard')
+        im.setRotation(e.age * (e.kind === 'rock' ? 1.1 : 4));
+      else if (boss?.arche === 'grahan') im.setRotation(Math.sin(e.age * 0.8) * 0.08);
       else if (boss?.arche === 'pankha') im.setRotation(e.age * (1 + boss.phase));
       else im.setRotation(Math.sin(e.age * 3) * 0.06);
       if (boss) im.setAlpha(e.shield ? 0.75 : 1);
@@ -470,19 +609,32 @@ export class GameScene extends Phaser.Scene {
     this.bullets.begin();
     for (const b of w.bullets) {
       const frame =
-        b.kind === 'spark'
-          ? b.r > 7
-            ? 'b_spark2'
-            : 'b_spark'
-          : b.kind === 'chakri'
-            ? 'b_chakri'
-            : b.kind === 'rocket'
-              ? 'b_rocket'
-              : 'b_stream';
+        b.kind === 'sx'
+          ? b.skin
+          : b.kind === 'spark'
+            ? b.r > 7
+              ? 'b_spark2'
+              : 'b_spark'
+            : b.kind === 'chakri'
+              ? 'b_chakri'
+              : b.kind === 'rocket'
+                ? 'b_rocket'
+                : b.kind === 'laser'
+                  ? 'b_laser'
+                  : b.kind === 'orb'
+                    ? 'b_orb'
+                    : 'b_stream';
       const [im, fresh] = this.bullets.get(b.id, frame);
-      if (fresh) im.setScale(b.kind === 'spark' ? 0.9 : b.kind === 'chakri' ? b.r / 7.5 : 0.9);
+      if (fresh)
+        im.setScale(
+          b.kind === 'chakri' || frame === 'b_chakri'
+            ? b.r / 7.5
+            : b.kind === 'laser'
+              ? b.r / 6
+              : 0.9,
+        );
       im.setPosition(b.x, b.y);
-      if (b.kind === 'chakri') im.setRotation(now / 60);
+      if (frame === 'b_chakri' || frame === 'sx_shell') im.setRotation(now / 60);
       else im.setRotation(Math.atan2(b.vy, b.vx) + Math.PI / 2);
     }
     this.bullets.end();
@@ -503,10 +655,19 @@ export class GameScene extends Phaser.Scene {
     // 道具
     this.pickups.begin();
     for (const p of w.pickups) {
-      const [im, fresh] = this.pickups.get(p.id, PICK_FRAME[p.kind]);
+      const sup = p.kind === 'super';
+      const frame = sup
+        ? `k_super_${Math.max(0, w.stage.superTier)}`
+        : p.kind === 'bomb' && this.chapter
+          ? 'k_bomb2'
+          : PICK_FRAME[p.kind];
+      const [im, fresh] = this.pickups.get(p.id, frame);
       if (fresh) im.setScale(p.kind === 'gem' ? 1 : 0.95);
       im.setPosition(p.x, p.y + Math.sin(now / 200 + p.id) * 4);
       if (p.kind === 'gem') im.setRotation(Math.sin(now / 300 + p.id) * 0.4);
+      // 大道具宝箱：一直一胀一缩，带点摇晃，老远就看得到
+      if (sup)
+        im.setScale(1.3 + Math.sin(now / 130) * 0.12).setRotation(Math.sin(now / 180) * 0.15);
     }
     this.pickups.end();
 
@@ -514,7 +675,7 @@ export class GameScene extends Phaser.Scene {
     this.beams.begin();
     for (const b of w.beams) {
       const [im] = this.beams.get(b.id, b.on ? 'beam' : 'warn');
-      im.setFrame(b.on ? 'beam' : 'warn');
+      this.beams.setFrame(im, b.on ? 'beam' : 'warn');
       im.setOrigin(0.5, 0)
         .setPosition(b.x, b.y)
         .setDisplaySize(b.w * (b.on ? 1.15 : 1), this.scale.height - b.y);
@@ -522,8 +683,100 @@ export class GameScene extends Phaser.Scene {
     }
     this.beams.end();
 
+    this.syncSuper(now);
     this.refreshPods();
     this.refreshHud();
+  }
+
+  /** drone 武器的小无人机、大道具的环绕物 / 僚机 / 光柱 / 黑洞、闪电。 */
+  private syncSuper(now: number) {
+    const w = this.w;
+    const pool = (list: Img[], n: number, frame: string, depth: number) => {
+      const [key, fr] = texOf(this, frame);
+      while (list.length < n) list.push(this.add.image(0, 0, key, fr).setDepth(depth));
+      list.forEach((im, i) => {
+        im.setVisible(i < n);
+        if (i < n && (im.texture.key !== key || im.frame.name !== fr)) im.setTexture(key, fr);
+      });
+      return list;
+    };
+    pool(this.drones, w.drones.length, 'drone', 21).forEach((im, i) => {
+      const d = w.drones[i];
+      if (d) im.setPosition(d.x, d.y).setRotation(Math.sin(now / 150 + i) * 0.2);
+    });
+    const tier = w.superT > 0 ? w.superTier : -1;
+    const id = tier >= 0 ? SUPERS[tier]!.id : '';
+    const orbFrame = id === 'squad' ? 'wing' : 'b_chakri';
+    pool(this.orbImgs, w.orbs.length, orbFrame, 21).forEach((im, i) => {
+      const o = w.orbs[i];
+      if (!o) return;
+      im.setPosition(o.x, o.y);
+      if (id === 'squad') im.setScale(0.9).setRotation(0);
+      else im.setScale(2.4).setRotation(now / 50);
+    });
+    // 光柱：从飞机头顶一直通到屏幕顶
+    if (w.column) {
+      const frame = id === 'sunbeam' ? 'sx_sun' : 'sx_beam';
+      const [key, fr] = texOf(this, frame);
+      if (!this.column) this.column = this.add.image(0, 0, key, fr).setOrigin(0.5, 1).setDepth(18);
+      if (this.column.frame.name !== fr) this.column.setTexture(key, fr);
+      const top = -20;
+      const y = w.player.y - 50;
+      this.column
+        .setVisible(true)
+        .setPosition(w.column.x, y)
+        .setDisplaySize(w.column.w * (1.05 + Math.sin(now / 40) * 0.06), y - top)
+        .setAlpha(0.85 + Math.sin(now / 55) * 0.12);
+    } else this.column?.setVisible(false);
+    if (w.hole) {
+      const [key, fr] = texOf(this, 'sx_hole');
+      if (!this.hole) this.hole = this.add.image(0, 0, key, fr).setDepth(17);
+      this.hole
+        .setVisible(true)
+        .setPosition(w.hole.x, w.hole.y)
+        .setScale((w.hole.r * 2.2) / 200)
+        .setRotation(-now / 160);
+    } else this.hole?.setVisible(false);
+
+    // 闪电：每条留 140ms，越来越淡；画两层（外面一圈彩色光、里面白芯）
+    const g = this.zaps;
+    g.clear();
+    this.zapList = this.zapList.filter((z) => now - z.at < 140);
+    for (const z of this.zapList) {
+      const k = 1 - (now - z.at) / 140;
+      const col = z.big ? 0xffe14d : 0x7ff2ff;
+      for (const [width, c, a] of [
+        [z.big ? 16 : 10, col, 0.45 * k],
+        [z.big ? 5 : 3, 0xffffff, k],
+      ] as const) {
+        g.lineStyle(width, c, a);
+        g.beginPath();
+        g.moveTo(z.pts[0]!, z.pts[1]!);
+        for (let i = 2; i < z.pts.length; i += 2) g.lineTo(z.pts[i]!, z.pts[i + 1]!);
+        g.strokePath();
+      }
+    }
+  }
+
+  /** 把一段直线折成闪电的锯齿。 */
+  private jag(pts: number[]) {
+    const out = [pts[0]!, pts[1]!];
+    for (let i = 2; i < pts.length; i += 2) {
+      const x0 = out[out.length - 2]!;
+      const y0 = out[out.length - 1]!;
+      const x1 = pts[i]!;
+      const y1 = pts[i + 1]!;
+      const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 60));
+      for (let k = 1; k < n; k++) {
+        const f = k / n;
+        out.push(
+          x0 + (x1 - x0) * f + Phaser.Math.Between(-18, 18),
+          y0 + (y1 - y0) * f + Phaser.Math.Between(-10, 10),
+        );
+      }
+      out.push(x1, y1);
+    }
+    return out;
   }
 
   // ───────────────────────── 事件 → 音效和特效
@@ -632,7 +885,68 @@ export class GameScene extends Phaser.Scene {
       case 'bossIn': {
         Sfx.play('boss');
         this.showBossBar(e.mini, e.arche);
-        this.cameras.main.shake(500, 0.006);
+        this.cameras.main.shake(e.mini ? 500 : 900, e.mini ? 0.006 : 0.012);
+        if (e.final) this.banner(t('jet.finalBoss'), '#FF4E6A');
+        break;
+      }
+      case 'zap':
+        this.zapList.push({ pts: this.jag(e.pts), big: e.big, at: this.time.now });
+        if (e.big) {
+          Sfx.play('beam', { volume: 0.35, rate: 1.4 + Math.random() * 0.3 });
+          this.cameras.main.flash(60, 255, 250, 200);
+        } else if (++this.shotSfx % 3 === 0) Sfx.play('shoot', { volume: 0.25, rate: 1.5 });
+        break;
+      case 'blast': {
+        Sfx.play('boom', { volume: 0.7, rate: 1.1 });
+        const im = this.add.image(e.x, e.y, A, 'fx_blast').setDepth(44).setScale(0.3);
+        this.tweens.add({
+          targets: im,
+          scale: (e.r * 2.2) / 160,
+          alpha: 0,
+          duration: 380,
+          ease: 'Quad.Out',
+          onComplete: () => im.destroy(),
+        });
+        burst(
+          this,
+          e.x,
+          e.y,
+          'fx-star',
+          14,
+          { tint: [0xffe14d, 0xe84a7f, 0x7fd1f2], speed: { min: 200, max: 600 }, lifespan: 500 },
+          44,
+        );
+        this.cameras.main.shake(120, 0.005);
+        break;
+      }
+      case 'superOn':
+        this.superOn(e.tier);
+        break;
+      case 'superOff':
+        floatText(this, this.w.player.x, this.w.player.y - 90, t('jet.superOff'), {
+          size: 28,
+          color: '#FFF4DC',
+        });
+        break;
+      case 'blink': {
+        const im = this.enemies.peek(e.id);
+        if (im) {
+          im.setScale(im.scaleX * 0.2);
+          this.tweens.add({ targets: im, scale: im.scaleX * 5, duration: 220, ease: 'Back.Out' });
+        }
+        const ring = this.add
+          .image(e.x, e.y, 'fx-ring')
+          .setDepth(15)
+          .setTint(0xb06cff)
+          .setScale(1.6);
+        this.tweens.add({
+          targets: ring,
+          scale: 0.2,
+          alpha: 0,
+          duration: 260,
+          onComplete: () => ring.destroy(),
+        });
+        Sfx.play('dash', { volume: 0.4, rate: 1.4 });
         break;
       }
       case 'bossPhase': {
@@ -674,6 +988,36 @@ export class GameScene extends Phaser.Scene {
         break;
       default:
         break;
+    }
+  }
+
+  /** 吃到大道具：大字报名字，第一次见到这一档再弹一句说明。 */
+  private superOn(tier: number) {
+    Sfx.play('power');
+    Sfx.play('star', { volume: 0.6 });
+    vibrate([20, 30, 40]);
+    this.cameras.main.flash(220, 255, 240, 160);
+    const p = this.w.player;
+    for (let i = 0; i < 3; i++) {
+      const ring = this.add
+        .image(p.x, p.y, 'fx-ring')
+        .setDepth(25)
+        .setTint([0xffc93c, 0xe84a7f, 0x7ff2ff][i]!)
+        .setScale(0.4);
+      this.tweens.add({
+        targets: ring,
+        scale: 5 + i,
+        alpha: 0,
+        delay: i * 90,
+        duration: 520,
+        onComplete: () => ring.destroy(),
+      });
+    }
+    this.banner(t(`jet.super.${tier}`), '#FFE14D');
+    const seen = loadJSON<number[]>(SEEN_KEY, []);
+    if (!seen.includes(tier)) {
+      saveJSON(SEEN_KEY, [...seen, tier]);
+      this.time.delayedCall(900, () => toast(this, t(`jet.superTip.${tier}`), 3600));
     }
   }
 
@@ -739,7 +1083,7 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.flash(300, 255, 250, 220);
     this.cameras.main.shake(450, 0.012);
     const anaar = this.add
-      .image(x, y - 40, A, 'anaar')
+      .image(x, y - 40, this.bombIcon.texture.key, this.bombIcon.frame.name)
       .setDepth(700)
       .setScale(1.4);
     this.tweens.add({
@@ -785,7 +1129,7 @@ export class GameScene extends Phaser.Scene {
   private bossDown(x: number, y: number, mini: boolean) {
     Sfx.play('boom');
     vibrate([60, 40, 90]);
-    for (let i = 0; i < (mini ? 4 : 8); i++)
+    for (let i = 0; i < (mini ? 4 : this.stageN === MAX_STAGE && !this.endless ? 16 : 8); i++)
       this.time.delayedCall(i * 110, () => {
         this.explode(
           x + Phaser.Math.Between(-90, 90),
@@ -842,7 +1186,7 @@ export class GameScene extends Phaser.Scene {
       this.w.useBomb();
       this.tweens.add({ targets: this.bombBtn, scale: 0.85, duration: 80, yoyo: true });
     } else if (sdkReady() && !this.race) void this.buyCrate();
-    else toast(this, t('jet.noBombs'));
+    else toast(this, t(this.chapter ? 'jet.noBombs2' : 'jet.noBombs'));
   }
 
   private async buyCrate() {
@@ -932,6 +1276,7 @@ export class GameScene extends Phaser.Scene {
     showResult(this, {
       gameId: DEF.gameId,
       stage: this.stageN,
+      maxStage: MAX_STAGE,
       endless: this.endless,
       won,
       stars: won ? this.w.stars() : 0,

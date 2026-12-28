@@ -103,6 +103,7 @@ export const HOWTO: Record<string, HowTo> = {
     steps: [
       { gesture: "drag", icon: "✈️", en: "Drag anywhere to fly. Your jet fires fireworks by itself.", hi: "उड़ने के लिए कहीं भी खींचें। जेट अपने-आप आतिशबाज़ी चलाता है।" },
       { gesture: "watch", icon: "🎆", en: "Dodge the pink smog bullets. Grab P orbs to power up and tap Anaar to clear the screen.", hi: "गुलाबी स्मॉग गोलियों से बचें। ताक़त के लिए P गोले पकड़ें, स्क्रीन साफ़ करने के लिए अनार दबाएँ।" },
+      { gesture: "watch", icon: "🎁", en: "Catch the glowing chest for an 8-second super weapon. Every 10 stages it gets stronger.", hi: "चमकता संदूक पकड़ो, 8 सेकंड का सुपर हथियार मिलेगा। हर 10 स्टेज पर और ताक़तवर।" },
       sunTip("Shot down? Use Sun to revive, get +2 Anaar or skip a stage.", "जेट गिर गया? Sun से रिवाइव करें, +2 अनार लें या स्टेज स्किप करें।"),
     ],
   },

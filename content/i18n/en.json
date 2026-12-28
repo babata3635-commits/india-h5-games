@@ -884,7 +884,40 @@
     "w": {
       "spark": "Phuljhadi",
       "chakri": "Chakri",
-      "rocket": "Rocket"
+      "rocket": "Rocket",
+      "laser": "Laser",
+      "bijli": "Bijli",
+      "drone": "Drones"
+    },
+    "noBombs2": "No Tara Bomb left",
+    "superOff": "Power-up over",
+    "ch2": "Chapter 2: Into Space!",
+    "ch2Tip": "New weapons up here: Laser pierces, Bijli chains, Drones circle your jet.",
+    "finalStage": "Final stage!",
+    "finalBoss": "FINAL BOSS!",
+    "super": {
+      "0": "Twin Sparks",
+      "1": "Chakri Cyclone",
+      "2": "Rocket Rain",
+      "3": "Mega Cannon",
+      "4": "Peacock Fan",
+      "5": "Mega Laser",
+      "6": "Thunder Storm",
+      "7": "Drone Squad",
+      "8": "Sun Beam",
+      "9": "Black Hole"
+    },
+    "superTip": {
+      "0": "Grab the glowing chest! A row of giant sparks fires for 8 seconds.",
+      "1": "Six Chakris spin around your jet, grinding enemies and blocking bullets.",
+      "2": "Homing rockets fly out from both wings non-stop.",
+      "3": "Huge firework shells blow up everything around where they hit.",
+      "4": "A wide fan of peacock feathers, and it wipes the bullets off the screen.",
+      "5": "A thick laser burns everything straight above your jet.",
+      "6": "Lightning strikes every enemy on the screen again and again.",
+      "7": "Six wingmen join in a V and fire with you.",
+      "8": "A huge sunbeam that also burns away bullets inside it.",
+      "9": "A black hole drifts up, swallowing bullets and enemies."
     }
   },
   "sadak": {

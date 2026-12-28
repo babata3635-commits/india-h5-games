@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { type StageGameDef } from '../../_kit/src/stageui';
-import { ENDLESS_FROM } from './logic/stage';
+import { ENDLESS_FROM, MAX_STAGE } from './logic/stage';
 
 export const DEF: StageGameDef = {
   gameId: 'jet',
@@ -9,6 +9,7 @@ export const DEF: StageGameDef = {
   title: ['Jugaad', 'Jet'],
   party: true,
   endlessFrom: ENDLESS_FROM,
+  maxStage: MAX_STAGE,
   tagline: 'bottom',
   tint: 0x0e2a5a,
   showcase(scene: Phaser.Scene, y: number) {

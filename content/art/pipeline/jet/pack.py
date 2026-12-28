@@ -14,8 +14,8 @@ def atlas(pack, dst):
         w, h = im.size
         if x + w + pad * 2 > maxw: x = 0; y += rowh; rowh = 0
         pos[n] = (x + pad, y + pad); x += w + pad * 2; rowh = max(rowh, h + pad * 2)
-    H = y + rowh; H2 = 1
-    while H2 < H: H2 *= 2
+    # 高度只取到 8 的倍数（不必是 2 的幂）：显存按实际像素算，2048×600 比 2048×1024 省一半
+    H = y + rowh; H2 = (H + 7) // 8 * 8
     A = Image.new('RGBA', (maxw, H2)); frames = {}
     for n, im in ims:
         A.paste(im, pos[n])
@@ -36,4 +36,16 @@ for i in range(4):
 for i in range(2):  # 云层带透明通道，缩一半省体积，游戏里放大显示
     f = f'{repo}/games/jet/assets/bg/clouds_{i}.webp'
     Image.open(f'{png}/jet_bg/clouds_{i}.png').resize((360, 640)).save(f, 'WEBP', quality=80, method=6)
+    print(f, os.path.getsize(f) // 1024, 'KB')
+
+# 第二章（太空）：单独的图集和背景，打到后半段才下载，不进首次加载
+os.makedirs(f'{repo}/games/jet/assets/space', exist_ok=True)
+atlas('jet2', 'games/jet/assets/space/jet2')
+for i in range(2):
+    f = f'{repo}/games/jet/assets/space/bg_space_{i}.webp'
+    Image.open(f'{png}/jet_bg/bg_space_{i}.png').convert('RGB').save(f, 'WEBP', quality=82, method=6)
+    print(f, os.path.getsize(f) // 1024, 'KB')
+for i in range(2):
+    f = f'{repo}/games/jet/assets/space/stars_{i}.webp'
+    Image.open(f'{png}/jet_bg/stars_{i}.png').resize((360, 640)).save(f, 'WEBP', quality=80, method=6)
     print(f, os.path.getsize(f) // 1024, 'KB')
