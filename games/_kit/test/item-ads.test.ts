@@ -78,6 +78,44 @@ describe('看广告换道具（kit）', () => {
     expect(kit.canGet('skip_level')).toBe(true);
   });
 
+  it('阳光买 1 次：用完送的标价格，买过后标视频；跳关只看视频、不占次数', async () => {
+    const { kit, requestSpend } = await load({
+      items: ['extra_moves', 'revive', 'skip_level'],
+      perRun: 1,
+      adOnly: ['skip_level'],
+      sunPerRun: 1,
+    });
+    kit.setFreeKit('jod', { extra_moves: 1 });
+    await kit.spend('extra_moves'); // 送的
+    expect(kit.sunLeft('extra_moves')).toBe(1);
+    requestSpend.mockResolvedValueOnce({ ok: true, ticket: 't', balance: 1 });
+    expect(await kit.spend('extra_moves')).toBe('ok'); // 花 Sun
+    expect(requestSpend).toHaveBeenLastCalledWith('extra_moves', {
+      level: undefined,
+      sunUsed: false,
+      adUsed: false,
+    });
+    expect([kit.sunLeft('extra_moves'), kit.adsLeft()]).toEqual([0, 1]);
+    expect(kit.sunLeft('revive')).toBe(1); // 每种道具分开算
+    expect(await kit.spend('extra_moves')).toBe('ok'); // 看视频
+    expect(requestSpend.mock.lastCall?.[1]).toMatchObject({ sunUsed: true, adUsed: false });
+    expect(kit.canGet('extra_moves')).toBe(false);
+    expect(kit.canGet('revive')).toBe(true); // 视频用完了，阳光那次还在
+
+    expect(kit.sunLeft('skip_level')).toBe(0);
+    expect(await kit.spend('skip_level', 3)).toBe('ok');
+    expect(kit.adsLeft()).toBe(0);
+    kit.newRun();
+    expect([kit.sunLeft('extra_moves'), kit.adsLeft()]).toEqual([1, 1]);
+  });
+
+  it('跳关：前一关至少一颗星；第 1 关可以跳', async () => {
+    const { kit } = await load(undefined);
+    const stars = [3, 0, 1];
+    const can = (n: number) => kit.canSkip(n, (k) => stars[k - 1]);
+    expect([1, 2, 3, 4, 5].map(can)).toEqual([true, true, false, true, false]);
+  });
+
   it('广告没看完：不算次数，道具不生效', async () => {
     const { kit } = await load(ADS, 'cancelled');
     kit.setFreeKit('jod', {});

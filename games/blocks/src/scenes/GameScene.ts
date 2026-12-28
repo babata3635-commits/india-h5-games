@@ -4,7 +4,7 @@ import { burst, confetti, fadeIn, floatText, goto, hitStop } from '../../../_kit
 import { comboBanner, comboEdge, impact, loseFx } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK, spendError, canGet } from '../../../_kit/src/sdk';
 import {
   dim,
   iconButton,
@@ -603,7 +603,7 @@ export class GameScene extends Phaser.Scene {
     const r = await spend('reroll');
     this.busy = false;
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError());
       return;
     }
     this.rerolls++;
@@ -634,7 +634,7 @@ export class GameScene extends Phaser.Scene {
     const fx = loseFx(this, { ms: 600 });
     this.time.delayedCall(760, () => {
       fx.restore(220);
-      if (sdkReady() && this.revives < MAX_REVIVES) this.showRevive();
+      if (canGet('revive') && this.revives < MAX_REVIVES) this.showRevive();
       else this.showResult();
     });
   }
@@ -675,7 +675,7 @@ export class GameScene extends Phaser.Scene {
             shade.destroy();
             panel.destroy();
             this.doRevive();
-          } else if (r === 'error') toast(this, t('spend.error'));
+          } else if (r === 'error') toast(this, spendError());
         });
       },
       { width: 480, height: 110 },

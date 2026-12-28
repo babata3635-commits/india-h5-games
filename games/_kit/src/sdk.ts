@@ -35,9 +35,13 @@ export function priceOf(item: SunItem, level?: number): number | undefined {
   return info ? SunSDK.getPrice(item, level) : undefined;
 }
 
+/** 最近一次 spend() 的道具：spendError() 不带参数时用它 */
+let lastItem: SunItem = 'extra_moves';
+
 export type SpendOutcome = 'ok' | 'cancelled' | 'insufficient' | 'error';
 
 export async function spend(item: SunItem, level?: number): Promise<SpendOutcome> {
+  lastItem = item;
   if (!info) return 'error';
   if (isAdItem(item)) {
     // 这一局送的还没用完：直接生效，不问大厅
@@ -46,10 +50,16 @@ export async function spend(item: SunItem, level?: number): Promise<SpendOutcome
       changed();
       return 'ok';
     }
-    if (adsLeft() <= 0) return 'error';
-    const r = await SunSDK.requestSpend(item, { level });
+    if (!canGet(item)) return 'error';
+    const r = await SunSDK.requestSpend(item, {
+      level,
+      sunUsed: sunLeft(item) <= 0,
+      adUsed: !isAdOnly(item) && adsLeft() <= 0,
+    });
     if (!r.ok) return r.reason;
-    run.ads++;
+    // 跳关是结束这一关，不占这一局的视频次数
+    if (!r.ad) run.sun[item] = (run.sun[item] ?? 0) + 1;
+    else if (!isAdOnly(item)) run.ads++;
     changed();
     return 'ok';
   }
@@ -59,9 +69,9 @@ export async function spend(item: SunItem, level?: number): Promise<SpendOutcome
 
 // ───────────────────────── 看广告换道具（docs/contracts/item-ads.md） ─────────────────────────
 //
-// 大厅给这个游戏开了这个玩法时（init 里带 ads）：除跳关外的道具不再花 Sun。
-// 每局先送几个（游戏用 setFreeKit 定），用完后 spend() 会让大厅放一条视频，看完才算成功；
-// 每局最多看 perRun 次。没开时下面这些函数都按「花 Sun」回答，游戏不用分两套写。
+// 大厅给这个游戏开了这个玩法时（init 里带 ads）：每局先用送的（游戏用 setFreeKit 定），
+// 送的用完后每种道具可以花 Sun 买 sunPerRun 次（默认 1），再要就得看视频；跳关只能看视频。
+// 每局最多看 perRun 次（跳关不算）。没开时下面这些函数都按「花 Sun」回答，游戏不用分两套写。
 
 export type FreeKit = Partial<Record<SunItem, number>>;
 
@@ -70,10 +80,12 @@ interface RunState {
   free: FreeKit;
   /** 这一局看了几次广告 */
   ads: number;
+  /** 这一局每种道具花 Sun 买了几次 */
+  sun: FreeKit;
 }
 
 let freeKit: FreeKit = {};
-let run: RunState = { free: {}, ads: 0 };
+let run: RunState = { free: {}, ads: 0, sun: {} };
 let runKey = '';
 const listeners = new Set<() => void>();
 
@@ -87,9 +99,20 @@ export function adsOn(): boolean {
   return info !== null && SunSDK.getItemAds() !== undefined;
 }
 
-/** 这个道具是不是走广告（不花 Sun）。跳关永远不是。 */
+/** 这个道具能不能看广告拿。 */
 export function isAdItem(item: SunItem): boolean {
   return info !== null && (SunSDK.getItemAds()?.items.includes(item) ?? false);
+}
+
+/** 只能看广告、不能花 Sun 的道具（跳关）。 */
+export function isAdOnly(item: SunItem): boolean {
+  return isAdItem(item) && (SunSDK.getItemAds()?.adOnly?.includes(item) ?? false);
+}
+
+/** 走广告的道具，这一局还能花 Sun 买几次。 */
+export function sunLeft(item: SunItem): number {
+  if (!isAdItem(item) || isAdOnly(item)) return 0;
+  return Math.max(0, (SunSDK.getItemAds()?.sunPerRun ?? 0) - (run.sun[item] ?? 0));
 }
 
 /**
@@ -103,13 +126,14 @@ export function setFreeKit(gameId: string, kit: FreeKit) {
   run = {
     free: saved?.free && typeof saved.free === 'object' ? { ...saved.free } : {},
     ads: Number.isInteger(saved?.ads) && saved!.ads! >= 0 ? saved!.ads! : 0,
+    sun: saved?.sun && typeof saved.sun === 'object' ? { ...saved.sun } : {},
   };
   listeners.forEach((cb) => cb());
 }
 
 /** 开新的一局：送的道具给满、广告次数清零。payEntry() 会调；不走 payEntry 的开局自己调。 */
 export function newRun() {
-  run = { free: {}, ads: 0 };
+  run = { free: {}, ads: 0, sun: {} };
   changed();
 }
 
@@ -125,16 +149,25 @@ export function adsLeft(): number {
   return a ? Math.max(0, a.perRun - run.ads) : 0;
 }
 
-/** 这个道具现在还拿不拿得到：花 Sun 的一直可以；走广告的要么还有免费的，要么这一局还能看广告。 */
+/** 这个道具现在还拿不拿得到：花 Sun 的一直可以；走广告的要么还有免费的，要么还能花 Sun 或看广告。 */
 export function canGet(item: SunItem): boolean {
   if (!info) return false;
-  return !isAdItem(item) || freeLeft(item) > 0 || adsLeft() > 0;
+  if (!isAdItem(item) || isAdOnly(item)) return true;
+  return freeLeft(item) > 0 || sunLeft(item) > 0 || adsLeft() > 0;
 }
 
-/** spend() 返回 error 时给玩家看的那句话（花 Sun 的和看广告的不一样）。 */
-export function spendError(item: SunItem): string {
+/** spend() 返回 error 时给玩家看的那句话（花 Sun 的和看广告的不一样）。不传 = 刚才 spend() 的那个道具。 */
+export function spendError(item: SunItem = lastItem): string {
   if (!isAdItem(item)) return t('spend.error');
   return canGet(item) ? t('spend.adError') : t('spend.adLimit');
+}
+
+/**
+ * 能不能跳过这一关（用户 2026-12-28 定）：前一关必须自己打过、至少一颗星。第 1 关没有前一关，可以跳。
+ * 跳过的关记 0 星，所以不能连着跳。
+ */
+export function canSkip(stage: number, starsOf: (stage: number) => number | null | undefined) {
+  return stage <= 1 || (starsOf(stage - 1) ?? 0) >= 1;
 }
 
 /** 免费数量、广告次数变了（按钮上的「免费 / 广告」跟着换）。返回取消函数。 */

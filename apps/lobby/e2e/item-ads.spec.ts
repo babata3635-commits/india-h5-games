@@ -3,7 +3,7 @@ import { gameFrame, type GameWindow } from './helpers';
 
 /**
  * 看广告换道具（真 sun-api，docs/contracts/item-ads.md）：Jugaad Jet 每局送 1 个补给箱，
- * 第 2 个起要看一条任务大厅的视频。视频地址用拦截返回的小文件，不连外网。
+ * 第 2 个起弹窗里选花一次 Sun 或看一条任务大厅的视频。视频地址用拦截返回的小文件，不连外网。
  * 只给 jet 开（别的用例不玩这款），所以不影响并行跑的其他用例。
  */
 const API = process.env.SUN_API_E2E ?? '';
@@ -59,7 +59,9 @@ const jet = (frame: Frame) => ({
   start: () =>
     frame.evaluate(() => {
       const g = (window as unknown as GameWindow).__game;
-      (g.scene as unknown as { start(k: string, d: unknown): void }).start('Game', { stage: 1 });
+      const m = g.scene as unknown as { start(k: string, d: unknown): void; stop(k: string): void };
+      m.stop('Menu'); // 不停掉的话，点大厅弹窗会同时点到后面菜单的开始按钮，又开一局
+      m.start('Game', { stage: 1 });
     }),
   /** 点补给箱（不等它结束：看广告时会一直挂着） */
   buy: () =>
@@ -101,8 +103,13 @@ test('item ads: one free crate per run, then a video; leaving early gives nothin
   await page.goto('/game/jet');
   const frame = await gameFrame(page);
   const g = jet(frame);
-  // 详情页的道具条：走广告的道具不标 Sun 价
+  // 详情页的道具条：标明 Sun 买过一次后要看视频（手机上游戏下面的内容不显示，但仍在页面里）
   await expect(page.getByTestId('sun-item-ad').first()).toContainText('watch a video');
+  const watch = async () => {
+    await expect(page.getByTestId('spend-modal')).toBeVisible();
+    await expect(page.getByTestId('spend-cancel')).toHaveCount(0);
+    await page.getByTestId('spend-watch').click();
+  };
 
   const tried: string[] = [];
   let okWorks = true;
@@ -125,8 +132,9 @@ test('item ads: one free crate per run, then a video; leaving early gives nothin
   await expect(ad).toHaveCount(0);
   expect(tried).toEqual([]);
 
-  // 第 2 个要看视频：前两条放不出来自动换，游戏停住并静音
+  // 第 2 个选看视频（弹窗左边）：前两条放不出来自动换，游戏停住并静音
   await g.buy();
+  await watch();
   await expect(ad).toBeVisible();
   await expect.poll(() => tried.at(-1), { timeout: 30_000 }).toBe('ok');
   await expect(page.getByTestId('item-ad-left')).toBeVisible({ timeout: 30_000 });
@@ -152,6 +160,7 @@ test('item ads: one free crate per run, then a video; leaving early gives nothin
 
   // 再看一条，中途离开：什么都没有
   await g.buy();
+  await watch();
   await expect(page.getByTestId('item-ad-left')).toBeVisible({ timeout: 30_000 });
   await page.getByTestId('item-ad-close').click();
   await page.getByTestId('item-ad-quit').click();
@@ -159,14 +168,14 @@ test('item ads: one free crate per run, then a video; leaving early gives nothin
   await expect.poll(async () => (await g.state()).frozen).toBe(false);
   expect((await g.state()).crates).toBe(2);
 
-  // 阳光买不了走广告的道具（只能跳关）
+  // 跳关只能看视频，阳光买不了
   const token = await page.evaluate(() => localStorage.getItem('k24_sun_token'));
   const spend = await fetch(`${API}/v1/spend`, {
     method: 'POST',
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({
       gameId: 'jet',
-      item: 'extra_moves',
+      item: 'skip_level',
       clientOrderId: `e2e-${Date.now()}`,
     }),
   });
@@ -181,10 +190,12 @@ test('item ads: one free crate per run, then a video; leaving early gives nothin
   await g.buy();
   await expect.poll(async () => (await g.state()).crates).toBe(1);
   await g.buy();
+  await watch();
   await expect(page.getByTestId('item-ad-done')).toBeVisible({ timeout: 60_000 });
   await expect(ad).toHaveCount(0);
   await expect.poll(async () => (await g.state()).crates).toBe(2);
   await g.buy();
+  await watch();
   const failed = page.getByTestId('item-ad-failed');
   await expect(failed).toBeVisible({ timeout: 60_000 });
   await failed.getByRole('button', { name: 'Close' }).click();

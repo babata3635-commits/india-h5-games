@@ -3,7 +3,7 @@
 // 活动在后台「节日活动」里开关；关着时入口不渲染，页面和平时完全一样。接口见 docs/contracts/festival.md。
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import FestivalPrizes, { Gift } from "@/components/FestivalPrizes";
+import FestivalPrizes, { Gift, needsDetails } from "@/components/FestivalPrizes";
 import { EggBelt, EggHat, HammerTrim, ModalSnow, StageDecor } from "@/components/FestivalXmas";
 import { SunMark } from "@/components/SunMark";
 import { useBackClose } from "@/lib/back-close";
@@ -22,11 +22,12 @@ const TEXT = {
     won: "You won:", congrats: "Badhaai Ho!", inWallet: "Added to your Sun wallet", claim: "Claim Now", details: "Fill in my details", again: (n: number) => `Smash again (${n} left)`, more: "Get more hammers", ok: "OK", ends: (t: string) => `Ends in ${t}`,
     rPlay: (n: number, sec: number, cap: number, first = false) => `${first && n > 1 ? `Your 1st game, then every ${n} games` : `Finish ${n} game${n === 1 ? "" : "s"}`}${sec > 0 ? ` (${sec}s+ each)` : ""}: 1 hammer${cap > 0 ? `, up to ${cap} a day` : ""}`,
     rVideo: (v: number, cap: number) => `Watch ${v === 1 ? "a video" : `${v} videos`} in Tasks: 1 hammer${cap > 0 ? `, up to ${cap} a day` : ""}`,
-    rShare: (k: number) => `Share with friends: ${k} hammer${k === 1 ? "" : "s"}, once a day`,
-    share: (k: number) => `Share +${k}`, shareText: "Smash the Golden Egg on SunQQ and win prizes! 🥚🔨", shared: (k: number) => `Thanks for sharing! +${k} hammer${k === 1 ? "" : "s"}`,
+    howTitle: "How to get hammers",
+    rShare: (k: number) => `Share on WhatsApp: ${k} hammer${k === 1 ? "" : "s"}, once a day`,
+    share: (k: number) => `Share on WhatsApp +${k}`, shareText: "Smash the Golden Egg on SunQQ and win prizes! 🥚🔨", shared: (k: number) => `Thanks for sharing! +${k} hammer${k === 1 ? "" : "s"}`,
     device: "Another account on this phone already played today.", busy: "Please try again.", error: "Something went wrong. Try again.", retry: "Try again",
     test: "Test mode: only test accounts can see this",
-    mine: "My prizes", addAddress: "Add delivery details", addAccount: "Add account details", later: "Later", itemHint: "We will send it to you. Tell us where.", digitalHint: "Tell us which account or number to top up.",
+    mine: "My prizes", addAddress: "Add delivery details", addAccount: "Add account details", later: "Later", itemHint: "We will send it to you. Tell us where.", digitalHint: "Tell us which number to recharge.", autoHint: "Nothing to fill in. We will send it to you in My prizes.",
   },
   hi: {
     close: "बंद करें", tap: "कोई भी अंडा चुनें और फोड़ें!", hammers: (n: number) => `${n} हथौड़ा`,
@@ -35,11 +36,12 @@ const TEXT = {
     won: "आपने जीता:", congrats: "बधाई हो!", inWallet: "आपके Sun वॉलेट में जुड़ गया", claim: "इनाम लें", details: "मेरी जानकारी भरें", again: (n: number) => `फिर फोड़ें (${n} बाकी)`, more: "और हथौड़े पाएँ", ok: "ठीक है", ends: (t: string) => `${t} में ख़त्म`,
     rPlay: (n: number, sec: number, cap: number, first = false) => `${first && n > 1 ? `पहला गेम, फिर हर ${n} गेम` : `${n} गेम पूरा करें`}${sec > 0 ? ` (हर गेम ${sec} सेकंड+)` : ""}: 1 हथौड़ा${cap > 0 ? `, रोज़ ${cap} तक` : ""}`,
     rVideo: (v: number, cap: number) => `टास्क में ${v} वीडियो देखें: 1 हथौड़ा${cap > 0 ? `, रोज़ ${cap} तक` : ""}`,
-    rShare: (k: number) => `दोस्तों को शेयर करें: ${k} हथौड़ा, रोज़ एक बार`,
-    share: (k: number) => `शेयर करें +${k}`, shareText: "SunQQ पर सुनहरा अंडा फोड़ें और इनाम जीतें! 🥚🔨", shared: (k: number) => `शेयर के लिए धन्यवाद! +${k} हथौड़ा`,
+    howTitle: "हथौड़े कैसे पाएँ",
+    rShare: (k: number) => `WhatsApp पर शेयर करें: ${k} हथौड़ा, रोज़ एक बार`,
+    share: (k: number) => `WhatsApp पर शेयर +${k}`, shareText: "SunQQ पर सुनहरा अंडा फोड़ें और इनाम जीतें! 🥚🔨", shared: (k: number) => `शेयर के लिए धन्यवाद! +${k} हथौड़ा`,
     device: "इस फ़ोन पर आज दूसरा अकाउंट खेल चुका है।", busy: "फिर कोशिश करें।", error: "कुछ गड़बड़ हुई। फिर कोशिश करें।", retry: "फिर कोशिश करें",
     test: "टेस्ट मोड: सिर्फ़ टेस्ट अकाउंट को दिखता है",
-    mine: "मेरे इनाम", addAddress: "डिलीवरी की जानकारी भरें", addAccount: "अकाउंट की जानकारी भरें", later: "बाद में", itemHint: "हम इसे आपके पास भेजेंगे। बताएँ कहाँ।", digitalHint: "बताएँ कि किस अकाउंट या नंबर पर रिचार्ज करना है।",
+    mine: "मेरे इनाम", addAddress: "डिलीवरी की जानकारी भरें", addAccount: "अकाउंट की जानकारी भरें", later: "बाद में", itemHint: "हम इसे आपके पास भेजेंगे। बताएँ कहाँ।", digitalHint: "बताएँ कि किस नंबर पर रिचार्ज करना है।", autoHint: "कुछ भरना नहीं है। इनाम “मेरे इनाम” में मिलेगा।",
   },
 };
 function useTx() {
@@ -123,6 +125,14 @@ function Egg({ part = "whole", className = "" }: { part?: "whole" | "top" | "bot
         </g>
       </g>
       {part !== "bottom" && <EggHat />}
+    </svg>
+  );
+}
+
+function WhatsAppIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+      <path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.53.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.91-2.2-.24-.59-.49-.5-.67-.51l-.57-.01c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.42.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.34M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.9-9.88a9.83 9.83 0 0 1 6.99 2.9 9.83 9.83 0 0 1 2.89 7c0 5.44-4.44 9.87-9.89 9.87m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.69 1.45c6.55 0 11.89-5.34 11.89-11.9a11.82 11.82 0 0 0-3.48-8.41" />
     </svg>
   );
 }
@@ -239,16 +249,10 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
       busy.current = false;
     }
   };
-  // 转发：手机用系统分享面板，电脑打开 WhatsApp 分享页；点了就算，今天第一次多给几把锤子
+  // 转发：按钮是直接打开 WhatsApp 的链接；点了就算，今天第一次多给几把锤子
+  const shareUrl = typeof window === "undefined" ? "" : `https://wa.me/?text=${encodeURIComponent(`${tx.shareText} ${location.origin}/?utm_source=share&utm_medium=festival`)}`;
   const share = async () => {
     if (!live?.canShare) return;
-    const url = `${location.origin}/?utm_source=share&utm_medium=festival`;
-    try {
-      if (navigator.share) await navigator.share({ text: tx.shareText, url });
-      else window.open(`https://wa.me/?text=${encodeURIComponent(`${tx.shareText} ${url}`)}`, "_blank", "noopener");
-    } catch {
-      return; // 玩家取消了分享面板
-    }
     const k = live.shareHammers ?? 0;
     if (await shareFestival()) ui.toast(tx.shared(k));
   };
@@ -269,6 +273,8 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
   const title = onlyClaims ? tx.mine : live ? ((hi ? live.titleHi : live.titleEn) || live.titleEn) : noAccount ? ((hi ? flag?.titleHi : flag?.titleEn) || flag?.titleEn || "") : "";
   // 只认 https 链接（服务端也校验过）
   const claimLink = prize?.claimUrl && /^https:\/\//.test(prize.claimUrl) ? prize.claimUrl : "";
+  // 只有话费充值要填手机号、实物要填收货地址；其他奖品什么都不用填
+  const fill = !!prize && !!claimId && needsDetails(prize.kind === "digital" ? "digital" : "item", prize);
   // 贺卡上的「继续砸」：还有锤子就接着砸；没有但今天还能再拿，就回到金蛋那页看怎么拿；今天真的没了才是 OK
   const canGetMore = !!live && live.drawn < live.perDay && (live.playsToNext > 0 || (live.videosToNext ?? 0) > 0 || !!live.canShare);
   const nextLabel = !live ? tx.ok : live.hammers > 0 ? tx.again(live.hammers) : canGetMore ? tx.more : tx.ok;
@@ -389,16 +395,16 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
                       </div>
                       {/* 领奖：后台给这个奖配了兑奖链接就打开链接；没配的实物、线上奖品打开填写表单；阳光已经自动到账 */}
                       {prize.kind === "sun" && <p className="mt-1 text-sm font-bold text-[#d7c8ff]">{tx.inWallet}</p>}
-                      {prize.kind !== "sun" && claimId && !claimLink && <p className="mt-3 text-sm font-bold text-white">{prize.kind === "digital" ? tx.digitalHint : tx.itemHint}</p>}
+                      {prize.kind !== "sun" && claimId && !claimLink && <p data-testid="festival-hint" className="mt-3 text-sm font-bold text-white">{!fill ? tx.autoHint : prize.kind === "digital" ? tx.digitalHint : tx.itemHint}</p>}
                       {claimLink ? (
                         <a href={claimLink} target="_blank" rel="noopener noreferrer" data-testid="festival-claim-link" className="mt-3 block w-full rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-6 py-3 text-center font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px]"><span className="text-base font-black">{tx.claim}</span></a>
-                      ) : prize.kind !== "sun" && claimId ? (
+                      ) : fill ? (
                         <button onClick={fillNow} data-testid="festival-fill" className="mt-3 block w-full rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-6 py-3 text-center font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px]"><span className="text-base font-black">{tx.claim}</span></button>
                       ) : null}
-                      {claimLink && prize.kind !== "sun" && claimId && (
+                      {claimLink && fill && (
                         <div><button onClick={fillNow} data-testid="festival-fill" className="mt-2 px-4 py-1 text-[#ffe58a] underline"><span className="text-sm font-bold">{tx.details}</span></button></div>
                       )}
-                      {claimLink || (prize.kind !== "sun" && claimId) ? (
+                      {claimLink || fill ? (
                         <button onClick={nextAct} data-testid="festival-next" className="mt-3 w-full rounded-full border-2 border-[#ffc93c]/80 px-6 py-2.5 font-black text-[#ffe58a] active:translate-y-[1px]"><span className="text-base font-black">🔨 {nextLabel}</span></button>
                       ) : (
                         <button onClick={nextAct} data-testid="festival-next" className="mt-4 w-full rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-8 py-3 font-black text-[#4a2500] shadow-[0_4px_0_#a85a00] active:translate-y-[2px]">
@@ -444,17 +450,24 @@ export default function FestivalModal({ onClose }: { onClose: () => void }) {
             {/* 转发拿锤子：今天还没转过时一直放着 */}
             {stage === "idle" && live.canShare && (
               <div className="relative z-10 mt-3 text-center">
-                <button type="button" onClick={() => void share()} data-testid="festival-share" className="rounded-full border-2 border-[#7dff9a]/70 bg-[#0f3b2a]/60 px-5 py-2 font-black text-[#b8ffcb]">
-                  <span className="text-sm font-black">📤 {tx.share(live.shareHammers ?? 0)} 🔨</span>
-                </button>
+                <a href={shareUrl} target="_blank" rel="noopener noreferrer" onClick={() => void share()} data-testid="festival-share" className="inline-flex items-center gap-2 rounded-full bg-[#25d366] px-6 py-2.5 text-[#063d1c] shadow-[0_4px_0_#128c4a] active:translate-y-[2px]">
+                  <WhatsAppIcon className="h-5 w-5 shrink-0" />
+                  <span className="text-sm font-black">{tx.share(live.shareHammers ?? 0)} 🔨</span>
+                </a>
               </div>
             )}
-            {/* 怎么得锤子：玩游戏、看视频、转发各一行 */}
-            <ul className="mt-4 space-y-1 rounded-2xl bg-black/25 px-4 py-2.5 text-left text-xs leading-snug text-[#c9d2f0]" data-testid="festival-how">
+            {/* 怎么得锤子：玩游戏、看视频、转发各一行。默认收起，点标题展开（用户 2026-12-28 定） */}
+            <details className="group mt-4 rounded-2xl bg-black/25 text-left text-xs leading-snug text-[#c9d2f0]" data-testid="festival-how">
+              <summary data-testid="festival-how-toggle" className="flex cursor-pointer list-none items-center justify-center gap-1.5 px-4 py-2.5 font-bold [&::-webkit-details-marker]:hidden">
+                {tx.howTitle}
+                <span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▼</span>
+              </summary>
+              <ul className="space-y-1 px-4 pb-2.5">
               <li>🎮 {tx.rPlay(live.playsPerHammer, live.minPlaySec ?? 0, live.playHammersPerDay ?? 0, !!live.firstPlayHammer)}</li>
               {(live.videosPerHammer ?? 0) > 0 && <li>📺 {tx.rVideo(live.videosPerHammer ?? 0, live.videoHammersPerDay ?? 0)}</li>}
-              {(live.shareHammers ?? 0) > 0 && <li>📤 {tx.rShare(live.shareHammers ?? 0)}</li>}
-            </ul>
+              {(live.shareHammers ?? 0) > 0 && <li><WhatsAppIcon className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-[#25d366]" />{tx.rShare(live.shareHammers ?? 0)}</li>}
+              </ul>
+            </details>
           </>
         )}
       </div>

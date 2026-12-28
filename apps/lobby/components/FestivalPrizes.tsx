@@ -13,7 +13,7 @@ const TEXT = {
     mine: "My prizes", back: "Back", empty: "No prizes yet.", retry: "Try again", error: "Something went wrong. Try again.",
     pending: "Tell us where to send it", submitted: "Details received. We will send it soon.", shipped: "Sent", rejected: "Not approved",
     claim: "Claim", claimed: "Claimed", review: "Under review", tracking: "Tracking", add: "Add delivery details", edit: "Edit details", form: "Delivery details",
-    dPending: "Tell us which account to top up", dSubmitted: "Details received. We will top it up soon.", dShipped: "Done", code: "Code", dAdd: "Add account details", dForm: "Account details",
+    dPending: "Tell us which number to recharge", dAuto: "Nothing to fill in. We will send it here.", dSubmitted: "Details received. We will top it up soon.", dShipped: "Done", code: "Code", dAdd: "Add account details", dForm: "Account details",
     mobile: "Mobile number to recharge (10 digits after +91)", badMobile: "Please enter a valid 10-digit Indian mobile number.", jio: "Jio numbers are supported right now. Recharge on other operators may not go through. Sorry for the inconvenience.",
     account: "Account ID, phone number or email to top up", remark: "Note (optional), e.g. Jio prepaid", badAccount: "Please enter the account, phone number or email.", badRemark: "The note is too long.", dSaved: "Saved. We will top it up soon.",
     name: "Full name", phone: "Phone number", line1: "House no., street", line2: "Area, landmark (optional)", city: "City", state: "State", pin: "PIN code",
@@ -25,7 +25,7 @@ const TEXT = {
     mine: "मेरे इनाम", back: "वापस", empty: "अभी कोई इनाम नहीं।", retry: "फिर कोशिश करें", error: "कुछ गड़बड़ हुई। फिर कोशिश करें।",
     pending: "बताएँ कि इसे कहाँ भेजना है", submitted: "जानकारी मिल गई। हम इसे जल्द भेजेंगे।", shipped: "भेज दिया गया", rejected: "मंज़ूर नहीं हुआ",
     claim: "इनाम लें", claimed: "मिल गया", review: "जाँच जारी है", tracking: "ट्रैकिंग", add: "डिलीवरी की जानकारी भरें", edit: "जानकारी बदलें", form: "डिलीवरी की जानकारी",
-    dPending: "बताएँ कि किस अकाउंट पर रिचार्ज करना है", dSubmitted: "जानकारी मिल गई। हम जल्द रिचार्ज करेंगे।", dShipped: "हो गया", code: "कोड", dAdd: "अकाउंट की जानकारी भरें", dForm: "अकाउंट की जानकारी",
+    dPending: "बताएँ कि किस नंबर पर रिचार्ज करना है", dAuto: "कुछ भरना नहीं है। इनाम यहीं मिलेगा।", dSubmitted: "जानकारी मिल गई। हम जल्द रिचार्ज करेंगे।", dShipped: "हो गया", code: "कोड", dAdd: "अकाउंट की जानकारी भरें", dForm: "अकाउंट की जानकारी",
     mobile: "रिचार्ज के लिए मोबाइल नंबर (+91 के बाद 10 अंक)", badMobile: "सही 10 अंकों का भारतीय मोबाइल नंबर लिखें।", jio: "अभी Jio नंबर पर रिचार्ज होता है। दूसरे ऑपरेटर पर रिचार्ज सफल होने की गारंटी नहीं है। असुविधा के लिए क्षमा करें।",
     account: "रिचार्ज के लिए अकाउंट ID, फ़ोन नंबर या ईमेल", remark: "नोट (वैकल्पिक), जैसे Jio प्रीपेड", badAccount: "अकाउंट, फ़ोन नंबर या ईमेल लिखें।", badRemark: "नोट बहुत लंबा है।", dSaved: "सेव हो गया। हम जल्द रिचार्ज करेंगे।",
     name: "पूरा नाम", phone: "फ़ोन नंबर", line1: "मकान नं., गली", line2: "इलाक़ा, लैंडमार्क (वैकल्पिक)", city: "शहर", state: "राज्य", pin: "पिन कोड",
@@ -71,6 +71,9 @@ const GOLD = "rounded-full bg-[linear-gradient(180deg,#ffd95a,#ff9f1c)] px-8 py-
 /** 线上奖品（会员、话费）：只要一个充值账号和一句可选备注。 */
 /** 话费充值类的奖（名字里带 recharge / top-up / रिचार्ज）：填写页只要手机号 */
 export const isRecharge = (c: { prizeEn: string; prizeHi: string }) => /recharge|top[\s-]?up|रिचार्ज|रीचार्ज/i.test(`${c.prizeEn} ${c.prizeHi}`);
+/** 这个奖要不要玩家填资料：话费充值要手机号，实物要收货地址，其他都不用填（用户 2026-12-28 定） */
+export const needsDetails = (kind: "item" | "digital" | null | undefined, c: { prizeEn?: string; prizeHi?: string; nameEn?: string; nameHi?: string }) =>
+  kind !== "digital" || isRecharge({ prizeEn: c.prizeEn ?? c.nameEn ?? "", prizeHi: c.prizeHi ?? c.nameHi ?? "" });
 /** 印度手机号：去掉空格、横线和 +91 / 0 前缀后是 6–9 开头的 10 位数。不对返回空串 */
 export function indianMobile(s: string): string {
   const d = s.replace(/[\s().-]/g, "").replace(/^(\+?91|0)(?=\d{10}$)/, "");
@@ -228,14 +231,14 @@ export default function FestivalPrizes({ focus, onBack }: { focus?: { id: string
                 <Gift className="h-10 w-10 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-extrabold text-[#ffe58a]">{(hi ? c.prizeHi : c.prizeEn) || c.prizeEn}</div>
-                  <div className={`text-xs font-bold ${c.status === "shipped" ? "text-[#7dff9a]" : c.status === "rejected" ? "text-[#ff9db5]" : "text-[#d7c8ff]"}`}>{c.kind === "digital" && c.status !== "rejected" ? { pending: tx.dPending, submitted: tx.dSubmitted, shipped: tx.dShipped }[c.status] : tx[c.status]}</div>
+                  <div className={`text-xs font-bold ${c.status === "shipped" ? "text-[#7dff9a]" : c.status === "rejected" ? "text-[#ff9db5]" : "text-[#d7c8ff]"}`}>{c.kind === "digital" && c.status !== "rejected" ? { pending: needsDetails(c.kind, c) ? tx.dPending : link(c) ? "" : tx.dAuto, submitted: tx.dSubmitted, shipped: tx.dShipped }[c.status] : tx[c.status]}</div>
                 </div>
                 {/* 右边的小按钮：没兑换是金色「兑换」；后台标记发放后变灰色「已兑换」。点链接不算兑换完成，以后台标记为准 */}
                 {c.status === "shipped" ? (
                   <span data-testid="festival-claim-done" aria-disabled className="shrink-0 cursor-default rounded-full bg-white/10 px-4 py-1.5 text-xs font-black text-white/45">✓ {tx.claimed}</span>
                 ) : c.status === "rejected" ? null : link(c) ? (
                   <a href={link(c)} target="_blank" rel="noopener noreferrer" data-testid="festival-claim-link" className={`shrink-0 ${SMALL}`}><span className="text-xs font-black">{tx.claim}</span></a>
-                ) : c.status === "pending" ? (
+                ) : c.status === "pending" && needsDetails(c.kind, c) ? (
                   <button type="button" onClick={() => setEditing(c)} data-testid="festival-claim-edit" className={`shrink-0 ${SMALL}`}><span className="text-xs font-black">{tx.claim}</span></button>
                 ) : (
                   <span data-testid="festival-claim-review" className="shrink-0 rounded-full border border-[#ffc93c]/50 px-3 py-1.5 text-xs font-bold text-[#ffe58a]">{tx.review}</span>
@@ -245,7 +248,7 @@ export default function FestivalPrizes({ focus, onBack }: { focus?: { id: string
               {c.status === "rejected" && c.note && <p className="mt-2 text-xs text-white">{c.note}</p>}
               {c.status === "submitted" && <p className="mt-2 text-xs leading-relaxed text-[#b9c3e6]">{[c.name, c.phone, c.line1, c.line2, c.city, c.state, c.pin].filter(Boolean).join(", ")}</p>}
               {/* 已填过资料可以改；配了链接又还没填资料的，也能在站内留资料 */}
-              {(c.status === "submitted" || (c.status === "pending" && link(c))) && (
+              {needsDetails(c.kind, c) && (c.status === "submitted" || (c.status === "pending" && link(c))) && (
                 <button type="button" onClick={() => setEditing(c)} data-testid="festival-claim-edit" className="mt-2 rounded-full border border-[#ffc93c]/60 px-4 py-1.5 font-bold text-[#ffe58a]">
                   <span className="text-xs font-bold">{c.status === "pending" ? (c.kind === "digital" ? tx.dAdd : tx.add) : tx.edit}</span>
                 </button>

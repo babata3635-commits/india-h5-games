@@ -111,7 +111,14 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
       channel,
       wallet: getWalletBackend(),
       ui: {
-        confirmSpend: async (p) => ((await onBeforeSpendRef.current?.(p)) ?? true) && uiRef.current.confirmSpend(p),
+        confirmSpend: async (p) => {
+          // 能看视频拿的道具：先让玩家选，选了花 Sun 才要求游客注册；看视频不用注册
+          if (p.ad) {
+            const choice = await uiRef.current.confirmSpend(p);
+            return choice === true ? ((await onBeforeSpendRef.current?.(p)) ?? true) : choice;
+          }
+          return ((await onBeforeSpendRef.current?.(p)) ?? true) && uiRef.current.confirmSpend(p);
+        },
         promptRedeem: (p) => onOutOfSunRef.current?.(p) ?? uiRef.current.promptRedeem(p),
         openRedeem: () => { if (!onOutOfSunRef.current?.(null)) uiRef.current.openRedeem(); },
         share: (req) => uiRef.current.share(req),

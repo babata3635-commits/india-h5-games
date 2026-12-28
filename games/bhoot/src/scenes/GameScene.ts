@@ -17,7 +17,7 @@ import {
 import { num, t } from '../../../_kit/src/i18n';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK, spendError, canSkip } from '../../../_kit/src/sdk';
 import { showRevive } from '../../../_kit/src/stageui';
 import { fmtBig } from '../../../_kit/src/td';
 import { waveBanner } from '../../../_kit/src/tdui';
@@ -1756,7 +1756,7 @@ export class GameScene extends Phaser.Scene {
     const r = await spend(item);
     this.frozen = false;
     this.acc = 0;
-    if (r === 'error') toast(this, t('spend.error'));
+    if (r === 'error') toast(this, spendError());
     if (r === 'ok') Sfx.play('sun_spend');
     return r === 'ok';
   }
@@ -1977,12 +1977,16 @@ export class GameScene extends Phaser.Scene {
           'skip_level',
           this.stageN,
           () => {
+            if (!canSkip(this.stageN, (n) => save.stars[n - 1])) {
+              toast(this, t('spend.skipNeedStar'));
+              return;
+            }
             void spend('skip_level', this.stageN).then((r) => {
-              if (r === 'error') toast(this, t('spend.error'));
+              if (r === 'error') toast(this, spendError());
               if (r !== 'ok') return;
               Sfx.play('sun_spend');
               const s = loadSave();
-              settle(s, this.stageN, true, 1, 1);
+              settle(s, this.stageN, true, 0, 1); // 跳过的关没有星，下一关就不能再跳
               storeSave(s);
               if (next <= MAX_STAGE) goto(this, 'Game', { stage: next });
               else goto(this, 'Menu');

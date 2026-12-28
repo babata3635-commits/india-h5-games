@@ -378,7 +378,7 @@ export interface AccessSettings {
 
 /**
  * 看广告换道具（docs/contracts/item-ads.md，用户 2026-12-26 定：阳光只能跳关，其余道具免费的用完后看广告）。
- * 名单里的游戏：除跳关外的道具不再花 Sun，每局先送几个（数量在游戏里定），用完看一条视频拿一个。
+ * 名单里的游戏：每局先送几个（数量在游戏里定），用完后每种道具可以花 Sun 买 sunPerRun 次，再要就看一条视频拿一个。
  * 视频用任务大厅那一批（tasks.videos 里启用的）。
  */
 export interface ItemAdSettings {
@@ -386,6 +386,8 @@ export interface ItemAdSettings {
   enabled: boolean;
   /** 开了这个玩法的游戏 */
   games: string[];
+  /** 每局每种道具最多花 Sun 买几次；0 = 只能看广告。跳关不管这个，永远只能看广告 */
+  sunPerRun: number;
   /** 每局最多看几次广告 */
   perRun: number;
   /** 每个账号每天最多看几次 */
@@ -444,9 +446,28 @@ export const DEFAULTS = {
     inviteBlockSameIp: false,
     inviteBlockSameDevice: true,
   } as TaskSettings,
+  // 用户 2026-12-28 定：所有自研闯关 / 对战游戏默认开（竞猜游戏没有道具）
   itemAds: {
-    enabled: false,
-    games: [],
+    enabled: true,
+    games: [
+      'match3',
+      'diya',
+      'blocks',
+      'rang',
+      'jod',
+      'shaadi',
+      'kancha',
+      'bazaar',
+      'bhoot',
+      'jet',
+      'sadak',
+      'carrom',
+      'goti',
+      'qila',
+      'bagh',
+      'chakka',
+    ],
+    sunPerRun: 1,
     perRun: 3,
     perDay: 30,
     maxSec: 30,
@@ -881,6 +902,7 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
     return {
       enabled: boolOf(o.enabled, 'enabled'),
       games: [...new Set(games as string[])],
+      sunPerRun: intIn(o.sunPerRun, 'sunPerRun', 0, 20),
       perRun: intIn(o.perRun, 'perRun', 1, 20),
       perDay: intIn(o.perDay, 'perDay', 1, 1000),
       maxSec: intIn(o.maxSec, 'maxSec', 5, 120),

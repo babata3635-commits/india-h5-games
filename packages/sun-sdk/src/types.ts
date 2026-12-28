@@ -41,11 +41,15 @@ export interface PriceItem {
 
 /**
  * 看广告换道具（docs/contracts/item-ads.md）。大厅给这个游戏开了这个玩法时，init 里带给游戏。
- * items 里的道具不再花 Sun：游戏每局先送几个，用完后 requestSpend() 会让大厅放一条视频，看完才算成功。
+ * items 里的道具：每局先用送的，再可以花 Sun 买 sunPerRun 次，之后 requestSpend() 只能看视频，看完才算成功。
  */
 export interface ItemAdsInfo {
-  /** 走广告的道具；不在里面的（跳关）照旧花 Sun */
+  /** 能看广告拿的道具；不在里面的照旧花 Sun */
   items: SunItem[];
+  /** 其中只能看广告、完全不能花 Sun 的（跳关） */
+  adOnly?: SunItem[];
+  /** 每局每种道具最多花 Sun 买几次；不给 = 0（只能看广告） */
+  sunPerRun?: number;
   /** 每局最多看几次 */
   perRun: number;
 }

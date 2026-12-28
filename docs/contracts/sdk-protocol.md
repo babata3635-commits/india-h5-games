@@ -52,13 +52,13 @@ interface Envelope {
 
 ### 游戏 → 大厅
 
-| type       | payload                           | 需要响应 | 超时                                 |
-| ---------- | --------------------------------- | -------- | ------------------------------------ |
-| `init`     | `{ gameId, sdkVersion }`          | 是       | 5 秒                                 |
-| `spend`    | `{ item, level?, clientOrderId }` | 是       | 300 秒（含玩家看弹窗、看视频的时间） |
-| `progress` | `{ level, score, cleared? }`      | 否       | —                                    |
-| `gameOver` | `{ level, score }`                | 否       | —                                    |
-| `step`     | `{ step }`                        | 否       | —                                    |
+| type       | payload                                              | 需要响应 | 超时                                 |
+| ---------- | ---------------------------------------------------- | -------- | ------------------------------------ |
+| `init`     | `{ gameId, sdkVersion }`                             | 是       | 5 秒                                 |
+| `spend`    | `{ item, level?, clientOrderId, sunUsed?, adUsed? }` | 是       | 300 秒（含玩家看弹窗、看视频的时间） |
+| `progress` | `{ level, score, cleared? }`                         | 否       | —                                    |
+| `gameOver` | `{ level, score }`                                   | 否       | —                                    |
+| `step`     | `{ step }`                                           | 否       | —                                    |
 
 ### 大厅 → 游戏
 
@@ -141,6 +141,6 @@ SDK 把 `spend` 的结果转换成 `{ ok:true, ticket, balance }` / `{ ok:false,
 
 ## 7. 看广告换道具（可选，约定见 `item-ads.md`）
 
-- `init` 的结果可能带 `ads: { items, perRun }`：这些道具不再花 Sun。游戏照旧发 `spend`，大厅改为放一条视频，看完返回成功（`result.ad = true`，`ticket`、`orderId` 为空，余额不变）；失败时 `error.message` 为 `ad_limit`（次数用完）或 `ad_error`。
+- `init` 的结果可能带 `ads: { items, perRun, adOnly?, sunPerRun? }`：这些道具可以看视频拿。游戏照旧发 `spend`（带上这一局阳光次数、视频次数是不是用完了），大厅弹窗让玩家选阳光或视频，`adOnly` 的直接放视频；看完返回成功（`result.ad = true`，`ticket`、`orderId` 为空，余额不变）；失败时 `error.message` 为 `ad_limit`（次数用完）或 `ad_error`。
 - 放视频时的 `pause` 带 payload `{ quiet: true }`：游戏除了暂停还要静音，`resume` 时恢复。其他情况的 `pause` 没有 payload。
 - `gameOver` 可以多带 `won`（布尔）：这一局过没过关。大厅用它记通过率。

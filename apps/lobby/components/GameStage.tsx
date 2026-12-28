@@ -284,10 +284,11 @@ export default function GameStage({ game }: { game: GameDefinition }) {
 header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#0c1530!important}
 .k24-theater .k24-hide-theater{display:none!important}
 .k24-theater .k24-stage-wrap{max-width:100%!important;padding-left:0!important;padding-right:0!important}
+@media (max-width:767.98px){[data-site-footer]{display:none}}
 html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-behavior:none}
 .k24-theater .k24-stage-box{border-radius:0!important;border-left:none!important;border-right:none!important}
 `}</style>
-      <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-0 pb-4 sm:px-6 lg:px-0">
+      <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-0 pb-1 sm:px-6 md:pb-4 lg:px-0">
         {/* 自研游戏在游戏里通过阳光 SDK 花 Sun，不显示站外道具栏。
             接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
         {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
@@ -323,7 +324,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
           <div className={`flex items-stretch justify-center gap-6 ${full ? "min-h-0 flex-1" : ""}`}>
           {sideOn && <ScreenAd slides={sideSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="side" testId="ad-side-left" onClose={closeAds} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}
           {/* 手机端竖屏游戏：高度 = 屏幕高度减去页头和广告栏那一行，进游戏不用滑动 */}
-          <div className={`relative w-full overflow-hidden bg-black touch-none overscroll-none ${full ? "h-full" : portrait ? "h-[calc(100dvh-150px)] rounded-2xl sm:h-[calc(100dvh-184px)] md:aspect-[9/16] md:h-auto md:max-h-[82dvh] md:w-auto md:max-w-[420px]" : "aspect-video rounded-2xl"}`}>
+          <div className={`relative w-full overflow-hidden bg-black touch-none overscroll-none ${full ? "h-full" : portrait ? "h-[calc(100dvh-158px)] rounded-2xl sm:h-[calc(100dvh-184px)] md:aspect-[9/16] md:h-auto md:max-h-[82dvh] md:w-auto md:max-w-[420px]" : "aspect-video rounded-2xl"}`}>
             {!loaded && (
               <div className="absolute inset-0 z-10 grid place-items-center" style={{ background: `linear-gradient(rgba(10,7,15,.92),rgba(10,7,15,.96)), url("${poster}") center/cover` }}>
                 <div className="w-56 text-center">
@@ -343,7 +344,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
         </div>
       </div>
       {/* 玩法说明从游戏框顶栏挪到游戏下面（第一次进游戏仍会自动弹出） */}
-      {guided && <div className="mx-auto flex w-full max-w-6xl justify-end px-3 sm:px-6 lg:px-0"><HowToButton onClick={() => setHowto(true)} /></div>}
+      {guided && <div className="mx-auto hidden w-full max-w-6xl justify-end px-3 sm:px-6 md:flex lg:px-0"><HowToButton onClick={() => setHowto(true)} /></div>}
       {ad && promo?.ads.enabled && <PopupAd cfg={promo.ads} onClose={closeAd} />}
     </>
   );

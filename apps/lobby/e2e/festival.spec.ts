@@ -238,23 +238,29 @@ test('次数规则写在弹窗里；点转发后多 2 把锤子', async ({ page 
       json: { ...before, hammers: 2, shared: true, canShare: false },
     });
   });
-  // 不真的打开系统分享面板或新窗口
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'share', {
-      value: () => Promise.resolve(),
-      configurable: true,
-    });
-  });
+  // 不真的连 WhatsApp：新窗口拦下来，只看打开的地址
+  await page
+    .context()
+    .route('https://wa.me/**', (r) => r.fulfill({ contentType: 'text/html', body: 'wa' }));
   await page.reload();
   await page.getByTestId('festival-entry').click();
+  // 玩法说明默认收起，点开才看得到
   const how = page.getByTestId('festival-how');
+  await expect(how.locator('li').first()).toBeHidden();
+  await page.getByTestId('festival-how-toggle').click();
+  await expect(how.locator('li').first()).toBeVisible();
   await expect(how).toContainText('Finish 2 games (15s+ each): 1 hammer, up to 5 a day');
   await expect(how).toContainText('Watch a video in Tasks: 1 hammer, up to 3 a day');
-  await expect(how).toContainText('Share with friends: 2 hammers, once a day');
+  await expect(how).toContainText('Share on WhatsApp: 2 hammers, once a day');
   await expect(page.getByTestId('festival-status')).toContainText(
     'Play 2 more games or watch 1 more video or share to get a hammer',
   );
-  await page.getByTestId('festival-share').click();
+  const share = page.getByTestId('festival-share');
+  await expect(share).toContainText('Share on WhatsApp +2');
+  const [popup] = await Promise.all([page.waitForEvent('popup'), share.click()]);
+  await popup.waitForURL(/wa\.me/);
+  expect(decodeURIComponent(popup.url())).toContain('utm_source=share');
+  await popup.close();
   await expect(page.getByTestId('festival-hammers')).toContainText('2');
   await expect(page.getByTestId('festival-share')).toHaveCount(0);
   expect(shares).toBe(1);
@@ -490,7 +496,7 @@ test('印地语：实物和表单都是印地语', async ({ page }) => {
   await expect(page.getByTestId('festival-address')).toContainText('पिन कोड');
 });
 
-test('线上奖品（会员、话费）：只填充值账号，发放后看到兑换码', async ({ page }) => {
+test('线上奖品（不是话费）：什么都不用填，发放后看到兑换码', async ({ page }) => {
   const card = { ...TOY, id: 'prime', nameEn: 'Prime 1 month', kind: 'digital' };
   const st = await claims(page, [
     { ...CLAIM, kind: 'digital', prizeEn: card.nameEn },
@@ -511,20 +517,14 @@ test('线上奖品（会员、话费）：只填充值账号，发放后看到�
   await page.getByTestId('festival-entry').click();
   await page.getByTestId('festival-egg').first().click();
   await expect(page.getByTestId('festival-prize')).toContainText('Prime 1 month');
-  await expect(page.getByTestId('festival-fill')).toHaveText('Claim Now');
-  await page.getByTestId('festival-fill').click();
-  // 不问地址，只有账号和备注
-  await expect(page.getByTestId('festival-address')).toHaveCount(0);
-  const form = page.getByTestId('festival-account');
-  await expect(form.locator('input')).toHaveCount(2);
-  await page.getByTestId('festival-addr-save').click();
-  await expect(page.getByTestId('festival-addr-error')).toBeVisible();
-  expect(st.sent).toBeNull();
-  await page.getByTestId('festival-addr-account').fill('9876543210');
-  await page.getByTestId('festival-addr-remark').fill('Jio prepaid');
-  await page.getByTestId('festival-addr-save').click();
+  await expect(page.getByTestId('festival-hint')).toContainText('Nothing to fill in');
+  await expect(page.getByTestId('festival-fill')).toHaveCount(0);
+  await page.getByTestId('festival-next').click();
+  await page.getByTestId('festival-mine').click();
   await expect(page.getByTestId('festival-claim')).toHaveCount(2);
-  expect(st.sent).toEqual({ account: '9876543210', remark: 'Jio prepaid' });
+  await expect(page.getByTestId('festival-claims')).toContainText('Nothing to fill in');
+  await expect(page.getByTestId('festival-claim-edit')).toHaveCount(0);
+  expect(st.sent).toBeNull();
   await expect(page.getByTestId('festival-claims')).toContainText('CODE-1234');
 });
 
@@ -604,6 +604,25 @@ test('中了话费：贺卡有继续砸按钮；填写页是手机号栏，检�
 });
 
 // ---------- 游戏页 ----------
+
+test('手机游戏页：游戏下面什么都没有，一屏放下；电脑端照旧', async ({ page }, info) => {
+  await open(page, { path: '/game/bazaar', festival: { active: false } });
+  await dismissHowTo(page);
+  const below = page.getByTestId('below-stage');
+  const footer = page.locator('[data-site-footer]');
+  if (info.project.name !== 'mobile') {
+    await expect(below).toBeVisible();
+    await expect(footer).toBeVisible();
+    return;
+  }
+  await expect(below).toBeHidden();
+  await expect(footer).toBeHidden();
+  const [doc, view] = await page.evaluate(() => [
+    document.documentElement.scrollHeight,
+    window.innerHeight,
+  ]);
+  expect(doc).toBeLessThanOrEqual(view + 1);
+});
 
 test('游戏页也有金蛋入口，能砸；全屏时入口收起，退出后回来', async ({ page }, info) => {
   await open(page, {
@@ -685,9 +704,10 @@ test('兑奖链接：后台给奖品配了链接时，贺卡上的领奖按钮�
   await expect(a).toHaveText('इनाम लें');
   await expect(a).toHaveAttribute('href', link);
   await expect(a).toHaveAttribute('target', '_blank');
-  // 仍然可以在站内留账号；我的奖品里也有同一个链接
-  await page.getByTestId('festival-fill').click();
-  await page.getByTestId('festival-claims-back').click();
+  // 不是话费，不用填资料；我的奖品里也有同一个链接
+  await expect(page.getByTestId('festival-fill')).toHaveCount(0);
+  await page.getByTestId('festival-next').click();
+  await page.getByTestId('festival-mine').click();
   await expect(
     page.getByTestId('festival-claim').getByTestId('festival-claim-link'),
   ).toHaveAttribute('href', link);

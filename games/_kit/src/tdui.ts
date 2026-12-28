@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Sfx } from './audio';
 import { burst, confetti, fadeIn, floatText, goto, INK } from './fx';
 import { num, t } from './i18n';
-import { SunSDK, sdkReady, spend, spendError } from './sdk';
+import { SunSDK, canGet, canSkip, sdkReady, spend, spendError } from './sdk';
 import { loadJSON, saveJSON } from './storage';
 import { roomFromUrl } from './party';
 import { autoJoin, openFriendsBattle } from './partyui';
@@ -459,6 +459,10 @@ export interface OutcomeOpts {
 
 /** 失败时先问要不要复活（花 Sun），不复活再结算。 */
 export function showRevive(scene: Phaser.Scene, o: OutcomeOpts) {
+  if (!canGet('revive')) {
+    showResult(scene, o);
+    return;
+  }
   const { width: W, height: H } = scene.scale;
   const shade = dim(scene, 0.55).setDepth(800);
   const panel = scene.add.container(W / 2, H / 2).setDepth(801);
@@ -639,14 +643,18 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
       'skip_level',
       o.stage,
       () => {
+        if (!canSkip(o.stage, (n) => save.stars[n - 1])) {
+          toast(scene, t('spend.skipNeedStar'));
+          return;
+        }
         void spend('skip_level', o.stage).then((r) => {
           if (r === 'ok') {
             Sfx.play('sun_spend');
             const s = loadSave(o.def.gameId);
-            settleStage(s, o.stage, true, 1, 1);
+            settleStage(s, o.stage, true, 0, 1); // 跳过的关没有星，下一关就不能再跳
             storeSave(o.def.gameId, s);
             goto(scene, 'Game', { stage: next });
-          } else if (r === 'error') toast(scene, t('spend.error'));
+          } else if (r === 'error') toast(scene, spendError());
         });
       },
       { width: 420, height: 84, fontSize: 28 },

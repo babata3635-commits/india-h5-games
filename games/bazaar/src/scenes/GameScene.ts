@@ -29,11 +29,11 @@ import {
 import { num, t } from '../../../_kit/src/i18n';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, priceOf, sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, priceOf, sdkReady, spend, spendError, canGet } from '../../../_kit/src/sdk';
 import { loadProgress } from '../../../_kit/src/stageui';
 import { loadJSON, saveJSON } from '../../../_kit/src/storage';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
-import { iconButton, label, sunPill } from '../../../_kit/src/ui';
+import { iconButton, itemTag, label, sunPill } from '../../../_kit/src/ui';
 import { Sfx } from '../../../_kit/src/audio';
 import { COMBO_WINDOW, TRAY_CAP, Bazaar, type BazaarSave, type Ev } from '../logic/board';
 import { makeStage, refill, stageSeed, startEndless } from '../logic/stage';
@@ -1011,6 +1011,7 @@ export class GameScene extends Phaser.Scene {
         const k = b.tool as Stockable;
         const free = freeCount(k);
         if (free > 0) badge = String(free);
+        else if (itemTag(SUN_ITEM[k])?.kind === 'ad') price = `▶ ${t('spend.ad')}`;
         else if (sdkReady()) {
           const p = priceOf(SUN_ITEM[k], k === 'revive' ? this.revives + 1 : undefined);
           if (p !== undefined) price = p >= 1000 ? `${+(p / 1000).toFixed(1)}K` : String(p);
@@ -1019,6 +1020,7 @@ export class GameScene extends Phaser.Scene {
         if (b.tool !== 'revive') {
           enabled &&= this.blockReason(b.tool) === null;
           enabled &&= this.uses[k] < PER_RUN[k];
+          enabled &&= free > 0 || !sdkReady() || canGet(SUN_ITEM[k]);
         }
       }
       b.enabled = enabled || b.tool === 'revive';
@@ -1128,7 +1130,7 @@ export class GameScene extends Phaser.Scene {
         Sfx.play('sun_spend');
         // 等确认弹窗的时候局面不会变，但保险起见再查一次
         if (this.blockReason(tool) === null) this.applyTool(k);
-      } else if (r === 'error') this.say(t('spend.error'));
+      } else if (r === 'error') this.say(spendError());
       this.syncInteract();
       this.refreshItems();
     });
@@ -1695,7 +1697,7 @@ export class GameScene extends Phaser.Scene {
     this.time.delayedCall(1000, () => {
       fx.restore(260);
       const free = freeCount('revive') > 0;
-      const canPay = sdkReady();
+      const canPay = canGet('revive');
       if (this.revives < PER_RUN.revive && (free || canPay)) {
         this.time.delayedCall(280, () =>
           showRevive(this, {

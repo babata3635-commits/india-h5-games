@@ -17,7 +17,15 @@ import { num, t } from '../../../_kit/src/i18n';
 import { getParty } from '../../../_kit/src/party';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend, SunSDK, type SunItem } from '../../../_kit/src/sdk';
+import {
+  payEntry,
+  sdkReady,
+  spend,
+  SunSDK,
+  type SunItem,
+  spendError,
+  canSkip,
+} from '../../../_kit/src/sdk';
 import {
   dim,
   iconButton,
@@ -41,7 +49,7 @@ import {
   type Tile,
   type TurnResult,
 } from '../logic/board';
-import { LEVELS, clearedCount, recordWin } from '../levels';
+import { LEVELS, clearedCount, loadProgress, recordWin } from '../levels';
 
 const CELL = 92;
 const TILE_SCALE = 0.7;
@@ -942,7 +950,7 @@ export class GameScene extends Phaser.Scene {
     this.busy = true;
     const r = await spend('extra_moves', this.levelId);
     if (r === 'ok') this.grantMoves();
-    else if (r === 'error') toast(this, t('spend.error'));
+    else if (r === 'error') toast(this, spendError());
     this.busy = false;
   }
 
@@ -962,17 +970,21 @@ export class GameScene extends Phaser.Scene {
     if (r === 'ok') {
       Sfx.play('sun_spend');
       this.showHint(this.board.bestMove(), true);
-    } else if (r === 'error') toast(this, t('spend.error'));
+    } else if (r === 'error') toast(this, spendError());
     this.busy = false;
   }
 
   private async buySkip() {
+    if (!canSkip(this.levelId, (n) => loadProgress().stars[n])) {
+      toast(this, t('spend.skipNeedStar'));
+      return;
+    }
     this.busy = true;
     const r = await spend('skip_level', this.levelId);
     if (r === 'ok') {
       Sfx.play('sun_spend');
       this.ended = true;
-      recordWin(this.levelId, 1);
+      recordWin(this.levelId, 0); // 跳过的关没有星，下一关就不能再跳
       SunSDK.reportProgress({
         level: this.levelId,
         score: this.board.score,
@@ -981,7 +993,7 @@ export class GameScene extends Phaser.Scene {
       goto(this, this.levelId < LEVELS.length ? 'Game' : 'Menu', { level: this.levelId + 1 });
       return;
     }
-    if (r === 'error') toast(this, t('spend.error'));
+    if (r === 'error') toast(this, spendError());
     this.busy = false;
   }
 
@@ -1114,7 +1126,7 @@ export class GameScene extends Phaser.Scene {
               this.grantMoves();
               this.busy = false;
               this.armIdle();
-            } else if (r === 'error') toast(this, t('spend.error'));
+            } else if (r === 'error') toast(this, spendError());
           });
         },
         { width: 480, height: 110 },
