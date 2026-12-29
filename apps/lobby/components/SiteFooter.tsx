@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
 import { LEGAL_VALUES, SUPPORT_MAILTO } from "@/data/legal/config";
 
-// 全站页脚：法律页面入口 + 18+ / Sun 无现金价值的提示
+// 全站页脚：法律页面入口 + Sun 无现金价值的提示
 export default function SiteFooter() {
   const { t } = useI18n();
   const year = new Date().getFullYear();
@@ -26,10 +26,7 @@ export default function SiteFooter() {
           </span>
           <span className="shrink-0 text-xs font-black text-[#ffc93c] sm:text-sm">{LEGAL_VALUES.SUPPORT_EMAIL}</span>
         </a>
-        <p className="mt-4 flex items-start gap-2 leading-relaxed">
-          <span className="shrink-0 rounded-md border border-[#ff8a1f]/50 px-1.5 py-0.5 text-[10px] font-black text-[#ff8fd3]">18+</span>
-          <span>{t("footerNote")}</span>
-        </p>
+        <p className="mt-4 leading-relaxed">{t("footerNote")}</p>
         {/* 页面是提前生成的，跨年后年份和浏览器算出来的不同；不放过这处差异，React 会整页重画，把 <html> 上的 data-xmas / data-app 抹掉 */}
         <p suppressHydrationWarning className="mt-3 text-[11px] text-[#7183ad]">{`© ${year} SunQQ`}</p>
       </div>
