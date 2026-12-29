@@ -2,6 +2,7 @@
 // em = [图集帧, 左(-1)/右(1), 高度, 角度]；LAMP / TUBE 是拼出来的油灯和瓶子。
 const THEME={
  qila:{w:['Qila','Guard'],hi:'क़िला गार्ड',a:['#fffdf0','#ffe9b0','#f3b64a'],b:['#ffe27a','#ffb21f','#e0660f'],em:[['qila/w_cannon_7',-1,118],['qila/w_archer_7',1,118]]},
+ bagh:{w:['Bagh','Bachao'],hi:'बाग़ बचाओ',a:['#fffdf0','#dff7b0','#7cc34a'],b:['#ffe27a','#ffb21f','#e0660f'],em:[['bagh/p_kaddu_5',-1,112],['bagh/p_mirchi_5',1,112]]},
  jet:{w:['Jugaad','Jet'],hi:'जुगाड़ जेट',a:['#fffdf0','#dff2ff','#8cc6f2'],b:['#ffe27a','#ffb21f','#e0660f'],em:[['jet/jet',1,120,28]]},
  sadak:{w:['Sadak','Rush'],hi:'सड़क रश',a:['#fffdf0','#ffe9b0','#f3b64a'],b:['#ff9a6a','#f2542d','#b3202a'],em:[['sadak/bike0_l',1,118,8]]},
  kancha:{w:['Kancha','Blast'],hi:'कंचा ब्लास्ट',a:['#fffdf0','#e8dcff','#b79af0'],b:['#ffe27a','#ffb21f','#e0660f'],em:[['kancha/marble_1',-1,72],['kancha/sling',1,112,10]]},

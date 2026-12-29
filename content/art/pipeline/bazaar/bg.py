@@ -21,6 +21,13 @@ MOODS = {
     'fest': dict(sky=['#FF9FBF', '#FFC8C0', '#FFE8B0'], far='#C890B8', far2='#E0A8C0', haze='#FFE0E0', sun=('#FFF6C0', 130, 80, 38),
                  wall=['#FFB07A', '#F78AAA', '#FFD06A', '#C890E0'], awn=['#FF9F1C', '#FFF4DC', '#E84A7F', '#5BBA47'], rug='#8E1A6A', rug2='#C2308A',
                  border='#FFC93C', ground='#E8B88A', ground2='#D89A7A', light=.5, shade=.0, tint=None),
+    # 第二章：夜晚庙会（51–100 关）。mela 紫夜 + 摩天轮；mela2 更深的午夜 + 烟花
+    'mela': dict(sky=['#140A3A', '#3A1A6E', '#7A2E8A', '#C2508A'], far='#3A2466', far2='#4A2E78', haze='#9A4A9A', sun=('#FFF4D0', 120, 70, 24),
+                 wall=['#6A3A8A', '#5A2E7A', '#7A4A9A', '#4A2E6E'], awn=['#E0103A', '#FFE0B0', '#1FA398', '#FFC93C'], rug='#4A1060', rug2='#7A1A8A',
+                 border='#FFC93C', ground='#4A2E5E', ground2='#3A2450', light=1, shade=.3, tint='#2A0E4A'),
+    'mela2': dict(sky=['#060824', '#141A50', '#2A2070', '#4A2A7A'], far='#1E1E50', far2='#2A2860', haze='#5A3A8A', sun=('#F4F0D8', 600, 60, 22),
+                  wall=['#3E3A7A', '#34306A', '#4A4486', '#2A2660'], awn=['#FF4A9A', '#C8E0FF', '#7B4FC9', '#FFC93C'], rug='#10205E', rug2='#1E3A8A',
+                  border='#FFC93C', ground='#2E2E58', ground2='#24244A', light=1, shade=.36, tint='#0A0A36'),
 }
 
 
@@ -233,6 +240,27 @@ def fg_corner(rnd, side, m):
     return s
 
 
+def ferris(cx, cy, r, alt=False):
+    """庙会摩天轮（远景，亮着灯）：轮圈 + 辐条 + 小吊厢 + 三角支架。"""
+    out = f'<g opacity=".92">'
+    out += f'<circle cx="{cx}" cy="{cy}" r="{r * 1.25}" fill="#FF9AF8" opacity=".14" filter="url(#glowbig)"/>'
+    out += f'<path d="M{cx - r * .7} {cy + r * 1.6} L{cx} {cy} L{cx + r * .7} {cy + r * 1.6}" stroke="#1D1440" stroke-width="10" fill="none"/>'
+    out += f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="#2A1E5A" stroke-width="9"/>'
+    out += f'<circle cx="{cx}" cy="{cy}" r="{r * .55}" fill="none" stroke="#2A1E5A" stroke-width="4"/>'
+    cols = ['#FFD84A', '#FF7A9A', '#7FE0FF', '#9AF07A']
+    for i in range(12):
+        a = i * math.pi / 6 + (.26 if alt else 0)
+        x, y = cx + math.cos(a) * r, cy + math.sin(a) * r
+        out += f'<path d="M{cx} {cy} L{x:.0f} {y:.0f}" stroke="#2A1E5A" stroke-width="3"/>'
+        out += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="7" fill="{cols[i % 4]}" filter="url(#glowsm)"/><circle cx="{x:.0f}" cy="{y:.0f}" r="3.5" fill="#fff"/>'
+        out += f'<rect x="{x - 9:.0f}" y="{y + 6:.0f}" width="18" height="14" rx="4" fill="{["#E0103A", "#1FA398", "#FFC93C", "#7B4FC9"][i % 4]}" stroke="#1D1440" stroke-width="2.5"/>'
+    for i in range(24):
+        a = i * math.pi / 12 + .13
+        out += f'<circle cx="{cx + math.cos(a) * r:.0f}" cy="{cy + math.sin(a) * r:.0f}" r="2.4" fill="#FFF4C0"/>'
+    out += f'<circle cx="{cx}" cy="{cy}" r="10" fill="#FFC93C" stroke="#1D1440" stroke-width="3"/></g>'
+    return out
+
+
 def scene(mood):
     m = MOODS[mood]
     rnd = random.Random(sum(map(ord, mood)))
@@ -260,7 +288,15 @@ def scene(mood):
         for cx, cy, c in [(560, 60, '#FFC93C'), (400, 80, '#E84A7F'), (280, 50, '#7FD1F2')]:
             s.add(''.join(f'<path d="M{cx} {cy} L{cx + math.cos(a) * 40:.0f} {cy + math.sin(a) * 40:.0f}" stroke="{c}" stroke-width="3" stroke-linecap="round" opacity=".85"/>' for a in [i * math.pi / 8 for i in range(16)]))
             s.add(f'<circle cx="{cx}" cy="{cy}" r="6" fill="#fff"/>')
+    if mood.startswith('mela'):
+        s.add(''.join(f'<circle cx="{rnd.uniform(0, W):.0f}" cy="{rnd.uniform(0, 170):.0f}" r="{rnd.uniform(.8, 2.4):.1f}" fill="#fff" opacity="{rnd.uniform(.4, 1):.2f}"/>' for _ in range(80)))
+        if mood == 'mela2':
+            for cx, cy, c in [(140, 70, '#FF4A9A'), (330, 40, '#FFE14D'), (520, 96, '#7FE0FF')]:
+                s.add(''.join(f'<path d="M{cx + math.cos(a) * 10:.0f} {cy + math.sin(a) * 10:.0f} L{cx + math.cos(a) * 46:.0f} {cy + math.sin(a) * 46:.0f}" stroke="{c}" stroke-width="3" stroke-linecap="round" opacity=".9"/>' for a in [i * math.pi / 9 for i in range(18)]))
+                s.add(f'<circle cx="{cx}" cy="{cy}" r="60" fill="{c}" opacity=".18" filter="url(#glowbig)"/>')
     s.add(far_city(rnd, m))
+    if mood.startswith('mela'):
+        s.add(ferris(560 if mood == 'mela' else 150, 112, 96, mood == 'mela2'))
     # 中景：一排摊位
     cols_pairs = [(m['awn'][0], m['awn'][1]), (m['awn'][2], m['awn'][1]), (m['awn'][3], m['awn'][0])]
     x = -40
@@ -277,8 +313,8 @@ def scene(mood):
     s.add(rug(m))
     # 近景：顶部大遮阳棚边 + 彩旗 + 灯/灯笼 + 两侧花串 + 底角筐
     s.add(bunting(10, 26, [m['awn'][0], '#FFC93C', '#1FA398', '#E84A7F', '#7B4FC9', '#FF9F1C'], 26))
-    glow = mood in ('night', 'dusk', 'fest')
-    if mood in ('night', 'fest', 'dusk'):
+    glow = mood in ('night', 'dusk', 'fest', 'mela', 'mela2')
+    if glow:
         s.add(string_lights(-10, W + 10, 96, 20, ['#FFD84A', '#FF7A7A', '#7FE0FF', '#9AF07A'], glow))
     lc = ['#E0222E', '#FF9F1C', '#E84A7F', '#1FA398']
     for k, lx in enumerate((70, 650) if mood != 'fest' else (70, 230, 490, 650)):
@@ -295,3 +331,8 @@ def scene(mood):
 def build():
     for i, mood in enumerate(('day', 'dusk', 'night', 'fest')):
         scene(mood).save('bg', f'bg_bazaar_{i}')
+
+
+def build_mela():
+    for i, mood in enumerate(('mela', 'mela2')):
+        scene(mood).save('bg_mela', f'bg_mela_{i}')
