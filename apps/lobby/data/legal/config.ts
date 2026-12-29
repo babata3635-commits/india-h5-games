@@ -18,7 +18,7 @@ export const LEGAL_VALUES = {
   /** 申诉官邮箱（用已开通转发的客服邮箱） */
   GRIEVANCE_EMAIL: "support@sunqq.app",
   /** 生效日期 / 最后更新日期 */
-  UPDATED: "26 December 2026",
+  UPDATED: "29 December 2026",
   /** 发 Key 的短剧合作平台 */
   PARTNER: "Dramapx",
   /** 加密货币支付服务商 */

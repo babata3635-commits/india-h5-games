@@ -2,9 +2,10 @@
 import type { GameDefinition } from "@/data/games";
 import { GAME_ART } from "@/lib/game-art";
 import type { AdCreative } from "@/lib/promo";
+import type { PartnerPixel } from "@/lib/partner-pixel";
 
 export type Slide =
-  | { kind: "image"; id: string; image: string; link: string }
+  | { kind: "image"; id: string; image: string; link: string; pixel?: PartnerPixel }
   | { kind: "game"; id: string; title: string; tagline: string; image: string; href: string };
 
 export function houseSlides(all: GameDefinition[], current: string, art: "banner" | "poster", hi: boolean): Slide[] {
@@ -21,7 +22,7 @@ export function houseSlides(all: GameDefinition[], current: string, art: "banner
 
 export function slidesFor(custom: AdCreative[], fallback: Slide[]): Slide[] {
   const imgs = custom.filter((c) => c.enabled !== false && c.image);
-  if (imgs.length) return imgs.map((c) => ({ kind: "image" as const, id: c.id, image: c.image, link: c.link }));
+  if (imgs.length) return imgs.map((c) => ({ kind: "image" as const, id: c.id, image: c.image, link: c.link, pixel: c.pixel }));
   return fallback;
 }
 

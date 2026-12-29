@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { api, fmt } from '../api';
 import { Status, useLoad, type PageProps } from './common';
+import { PixelFields, type PartnerPixel } from './PixelFields';
 
 // 任务大厅：看视频、邀请好友的奖励和次数，以及看视频用的视频列表。
 // 存在 sun-api 的 app_settings 表（key = tasks），保存后立即生效。约定见 docs/contracts/tasks.md。
@@ -18,6 +19,7 @@ interface Video {
   perUser?: number;
   enabled: boolean;
   advertiser?: string;
+  pixel?: PartnerPixel;
 }
 
 interface Tasks {
@@ -228,77 +230,91 @@ export function TaskSettings({ conn }: PageProps) {
                 </thead>
                 <tbody>
                   {t.videos.map((v, i) => (
-                    <tr key={v.id}>
-                      <td>
-                        <input
-                          value={v.title}
-                          onChange={(e) => setVideo(i, { title: e.target.value })}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          value={v.url}
-                          onChange={(e) => setVideo(i, { url: e.target.value.trim() })}
-                          onBlur={() => void detect(v.id, v.url)}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          inputMode="numeric"
-                          style={{ width: 70 }}
-                          value={v.sec}
-                          onChange={(e) => setVideo(i, { sec: num(e.target.value) })}
-                        />
-                        <span className="muted small">
-                          {v.sec >= t.videoMinSec ? fmt(t.videoReward) : fmt(t.videoShortReward)}{' '}
-                          Sun
-                        </span>
-                      </td>
-                      <td>
-                        <input
-                          inputMode="numeric"
-                          style={{ width: 70 }}
-                          value={v.perUser ?? 0}
-                          onChange={(e) => setVideo(i, { perUser: num(e.target.value) })}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          value={v.poster}
-                          onChange={(e) => setVideo(i, { poster: e.target.value.trim() })}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          value={v.link}
-                          onChange={(e) => setVideo(i, { link: e.target.value.trim() })}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          style={{ width: 110 }}
-                          placeholder="自家广告"
-                          value={v.advertiser ?? ''}
-                          onChange={(e) => setVideo(i, { advertiser: e.target.value })}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={v.enabled}
-                          onChange={(e) => setVideo(i, { enabled: e.target.checked })}
-                        />
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="link"
-                          onClick={() => setT({ ...t, videos: t.videos.filter((_, j) => j !== i) })}
-                        >
-                          删除
-                        </button>
-                      </td>
-                    </tr>
+                    <Fragment key={v.id}>
+                      <tr>
+                        <td>
+                          <input
+                            value={v.title}
+                            onChange={(e) => setVideo(i, { title: e.target.value })}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            value={v.url}
+                            onChange={(e) => setVideo(i, { url: e.target.value.trim() })}
+                            onBlur={() => void detect(v.id, v.url)}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            inputMode="numeric"
+                            style={{ width: 70 }}
+                            value={v.sec}
+                            onChange={(e) => setVideo(i, { sec: num(e.target.value) })}
+                          />
+                          <span className="muted small">
+                            {v.sec >= t.videoMinSec ? fmt(t.videoReward) : fmt(t.videoShortReward)}{' '}
+                            Sun
+                          </span>
+                        </td>
+                        <td>
+                          <input
+                            inputMode="numeric"
+                            style={{ width: 70 }}
+                            value={v.perUser ?? 0}
+                            onChange={(e) => setVideo(i, { perUser: num(e.target.value) })}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            value={v.poster}
+                            onChange={(e) => setVideo(i, { poster: e.target.value.trim() })}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            value={v.link}
+                            onChange={(e) => setVideo(i, { link: e.target.value.trim() })}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            style={{ width: 110 }}
+                            placeholder="自家广告"
+                            value={v.advertiser ?? ''}
+                            onChange={(e) => setVideo(i, { advertiser: e.target.value })}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={v.enabled}
+                            onChange={(e) => setVideo(i, { enabled: e.target.checked })}
+                          />
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="link"
+                            onClick={() =>
+                              setT({ ...t, videos: t.videos.filter((_, j) => j !== i) })
+                            }
+                          >
+                            删除
+                          </button>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td colSpan={20}>
+                          <PixelFields
+                            placement="video"
+                            id={v.id}
+                            value={v.pixel}
+                            onChange={(pixel) => setVideo(i, { pixel })}
+                          />
+                        </td>
+                      </tr>
+                    </Fragment>
                   ))}
                 </tbody>
               </table>

@@ -8,7 +8,7 @@ import { Status, useLoad, type PageProps } from './common';
 
 interface Row {
   advertiser: string;
-  placement: 'popup' | 'bar' | 'side' | 'video';
+  placement: 'popup' | 'bar' | 'side' | 'video' | 'badge';
   creativeId: string;
   views: number;
   viewers: number;
@@ -27,6 +27,7 @@ const PLACE: Record<string, string> = {
   bar: '游戏页横幅（手机）',
   side: '游戏页竖幅（电脑）',
   video: '视频（任务大厅/换道具）',
+  badge: '过关面板按钮',
 };
 const istDay = (offsetDays = 0) =>
   new Date(Date.now() + 5.5 * 3_600_000 - offsetDays * 86_400_000).toISOString().slice(0, 10);

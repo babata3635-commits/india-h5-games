@@ -8,6 +8,7 @@ import type { ItemAdOutcome, ItemAdRequest } from "@khelo/sun-sdk";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { useBackClose } from "@/lib/back-close";
 import { claimItemAd, markItemAdFailed, resetItemAdFailed, startItemAd, type ItemAdStart } from "@/lib/item-ads";
+import { videoPlaying } from "@/lib/promo-stats";
 import { ITEM_ICON, ITEM_LABEL } from "@/components/SpendConfirmModal";
 
 const TEXT: Record<Lang, {
@@ -228,6 +229,7 @@ export default function ItemAdModal({ req, onClose }: { req: ItemAdRequest; onCl
             playsInline
             loop
             preload="auto"
+            onPlaying={() => videoPlaying(ad.video.id, ad.adId, ad.video.pixel)}
             onTimeUpdate={onTime}
             onError={onFail}
             onSeeking={() => { last.current = null; }}

@@ -73,6 +73,7 @@ const privacy: LegalDoc = {
             "**{{OTP_PROVIDER}}** — to send login codes by email.",
             "**Google** — to confirm your account, only if you choose to sign in with Google.",
             "**Advertising measurement partners** — Meta (Facebook/Instagram), Google (Google Analytics and Google Ads) and TikTok, only when we run ads with them. When you arrive from one of our ads, sign up or redeem a Key, we send them a pseudonymous ID (a scrambled form of your account ID), your IP address, browser details, the ad click ID and, for a Key, the amount of Sun it added, so they can tell us which ads work. We do not send your name, phone number, email or wallet balance.",
+            "**Advertisers on the Platform** — when you see or tap an ad, your browser may tell that advertiser (or the measurement service it uses, such as Meta) that the ad was shown or tapped. They receive your IP address, browser details, any cookies they have already set, and which ad it was. When you tap an ad, the link carries a random click ID. We do not send them your account ID, name, phone number, email or wallet balance.",
             "**Government and law enforcement** — where required by law or a valid legal order, or to protect the rights and safety of users and the Platform.",
             "**A buyer or successor** — if our business is merged, sold or restructured, subject to this policy.",
           ],

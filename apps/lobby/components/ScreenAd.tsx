@@ -3,7 +3,7 @@
 // 多张按间隔轮播（淡入淡出），页面不在前台时不轮播。后台配的广告图点了在新窗口打开；自家游戏图点了进那款游戏。
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { newScope, promoHref, reportSeen } from "@/lib/promo-stats";
+import { newScope, promoHref, reportSeen, reportTap } from "@/lib/promo-stats";
 import { useI18n } from "@/lib/i18n";
 import { useAfterGameLoad } from "@/components/DeferImg";
 import type { Slide } from "@/lib/screen-ads";
@@ -31,7 +31,7 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
     if (!ready || curSlide?.kind !== "image") return;
     const el = box.current;
     if (!el || !el.getClientRects().length || document.visibilityState !== "visible") return;
-    reportSeen(variant, curSlide.id, scope);
+    reportSeen(variant, curSlide.id, scope, curSlide.pixel);
   }, [ready, curSlide, variant, scope]);
   if (n === 0) return null;
   const cur = i % n;
@@ -48,7 +48,7 @@ export default function ScreenAd({ slides, rotateSec, variant, className = "", t
         if (s.kind === "image") {
           const img = near(k) ? <img src={s.image} alt={t("adLabel")} loading="lazy" draggable={false} className="h-full w-full object-cover" /> : null;
           return s.link ? (
-            <a key={s.id} href={promoHref(variant, s.id, s.link)} target="_blank" rel="noopener noreferrer sponsored" tabIndex={show ? 0 : -1} aria-hidden={!show} className={cls}>{img}</a>
+            <a key={s.id} href={promoHref(variant, s.id, s.link)} onClick={() => reportTap(variant, s.id, s.pixel)} target="_blank" rel="noopener noreferrer sponsored" tabIndex={show ? 0 : -1} aria-hidden={!show} className={cls}>{img}</a>
           ) : (
             <div key={s.id} aria-hidden={!show} className={cls}>{img}</div>
           );

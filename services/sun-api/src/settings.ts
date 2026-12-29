@@ -18,6 +18,23 @@ export interface BonusSettings {
   pwSignupPerIp: number;
 }
 
+/**
+ * 商家自己的像素：这条广告的展示、点击由大厅用图片请求发到商家那边（apps/lobby/lib/partner-pixel.ts，
+ * docs/contracts/promo-stats.md「商家像素」）。都可以空着。
+ */
+export interface PartnerPixel {
+  /** Meta 像素 ID */
+  meta: string;
+  /** 事件名，空 = 默认（SunQQAdView / SunQQAdClick） */
+  viewEvent: string;
+  clickEvent: string;
+  /** 附带的参数 key=value&key2=value2 */
+  params: string;
+  /** 其他平台：商家给的展示 / 点击追踪网址 */
+  viewUrl: string;
+  clickUrl: string;
+}
+
 export interface AdCreative {
   id: string;
   /** 图片地址（https） */
@@ -28,6 +45,7 @@ export interface AdCreative {
   enabled: boolean;
   /** 投放这条广告的商家（后台填的名字，用来按商家汇总展示/点击给商家报数；空 = 自家广告） */
   advertiser?: string;
+  pixel?: PartnerPixel;
 }
 
 export interface AdSettings {
@@ -354,6 +372,7 @@ export interface TaskVideo {
   perUser?: number;
   /** 投放这条视频的商家（见 AdCreative.advertiser） */
   advertiser?: string;
+  pixel?: PartnerPixel;
   enabled: boolean;
 }
 
@@ -420,7 +439,8 @@ export interface ItemAdSettings {
 
 /**
  * 过关面板上的「注册好礼」按钮（docs/contracts/promo.md）：只给游客看，每过 every 关在「下一关」下方出现一次。
- * 按钮上的金额不在这里填，大厅直接用 bonus.register（真正会发的数）。
+ * link 空着 = 点了注册 SunQQ 账号；填了 = 点了打开这个网址（用户 12-29 定）。
+ * 第二行里的 {sun} 换成 bonus.register（真正会发的数）；跳外部网址时我们发不了 Sun，带 {sun} 的那行不显示。
  */
 export const SIGNUP_BADGE_LOOKS = ['gift', 'neon', 'ticket', 'rotate'] as const;
 export interface SignupBadgeSettings {
@@ -429,10 +449,21 @@ export interface SignupBadgeSettings {
   every: number;
   /** 样式：红色礼盒 / 霓虹跑灯 / 礼券；rotate = 三种轮着出 */
   look: (typeof SIGNUP_BADGE_LOOKS)[number];
+  /** 点击打开的网址（https），空 = 注册 SunQQ 账号 */
+  link: string;
+  /** 下面三项只在填了 link（商家广告）时有用 */
+  advertiser: string;
+  /** 注册用户也看得到（注册 SunQQ 的按钮永远只给游客看） */
+  showToRegistered: boolean;
+  pixel?: PartnerPixel;
   /** 按钮上的字，三种语言各一句 */
   textHl: string;
   textEn: string;
   textHi: string;
+  /** 第二行小字，可以空着（不显示） */
+  subHl: string;
+  subEn: string;
+  subHi: string;
 }
 
 /**
@@ -540,6 +571,12 @@ export const DEFAULTS = {
     textHl: 'Sign up karo, gift pao!',
     textEn: 'Sign up & get a gift!',
     textHi: 'साइन अप करें, गिफ्ट पाएं!',
+    link: '',
+    advertiser: '',
+    showToRegistered: true,
+    subHl: '+{sun} Sun',
+    subEn: '+{sun} Sun',
+    subHi: '+{sun} Sun',
   } as SignupBadgeSettings,
   popups: { howto: false, guestGate: false } as PopupSettings,
   hype: {
@@ -707,6 +744,38 @@ const httpsUrl = (v: unknown, name: string, optional = false) => {
   throw bad(`${name} must be an https URL`);
 };
 
+/** 商家像素：没填的都是空字符串 */
+function pixelOf(v: unknown, at: string): PartnerPixel {
+  const x = (v ?? {}) as Record<string, unknown>;
+  const str = (k: string, max: number) => {
+    const s = x[k] ?? '';
+    if (typeof s !== 'string' || s.trim().length > max)
+      throw bad(`${at}.${k} must be text up to ${max} characters`);
+    return s.trim();
+  };
+  const meta = str('meta', 20);
+  if (meta && !/^\d{6,20}$/.test(meta))
+    throw bad(`${at}.meta must be a Meta pixel ID (digits only)`);
+  const event = (k: string) => {
+    const s = str(k, 50);
+    if (s && !/^[A-Za-z][A-Za-z0-9_]*$/.test(s))
+      throw bad(`${at}.${k} must be an event name (letters, digits, _)`);
+    return s;
+  };
+  const params = str('params', 300);
+  for (const p of params ? params.split('&') : [])
+    if (!/^[A-Za-z0-9_]{1,40}=[^=]*$/.test(p))
+      throw bad(`${at}.params must look like key=value&key2=value2`);
+  return {
+    meta,
+    viewEvent: event('viewEvent'),
+    clickEvent: event('clickEvent'),
+    params,
+    viewUrl: httpsUrl(x.viewUrl, `${at}.viewUrl`, true),
+    clickUrl: httpsUrl(x.clickUrl, `${at}.clickUrl`, true),
+  };
+}
+
 function parseCreatives(list: unknown): AdCreative[] {
   if (!Array.isArray(list) || list.length > 50) throw bad('creatives must be a list (max 50)');
   return list.map((c, i) => {
@@ -718,6 +787,7 @@ function parseCreatives(list: unknown): AdCreative[] {
       weight: intIn(x.weight ?? 1, `creatives[${i}].weight`, 1, 100),
       enabled: x.enabled === undefined ? true : boolOf(x.enabled, `creatives[${i}].enabled`),
       advertiser: advertiserOf(x.advertiser, `creatives[${i}].advertiser`),
+      pixel: pixelOf(x.pixel, `creatives[${i}].pixel`),
     };
   });
 }
@@ -756,6 +826,7 @@ function parseVideos(list: unknown): TaskVideo[] {
       perUser: intIn(x.perUser ?? 0, `videos[${i}].perUser`, 0, 500),
       enabled: x.enabled === undefined ? true : boolOf(x.enabled, `videos[${i}].enabled`),
       advertiser: advertiserOf(x.advertiser, `videos[${i}].advertiser`),
+      pixel: pixelOf(x.pixel, `videos[${i}].pixel`),
     };
   });
 }
@@ -1048,6 +1119,12 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
         throw bad(`${name} must be text up to 32 characters`);
       return v.trim() || DEFAULTS.signupBadge[name]; // 清空 = 用默认的
     };
+    const sub = (name: 'subHl' | 'subEn' | 'subHi') => {
+      const v = o[name];
+      if (typeof v !== 'string' || [...v.trim()].length > 32)
+        throw bad(`${name} must be text up to 32 characters`);
+      return v.trim(); // 清空 = 不显示这一行
+    };
     const look = SIGNUP_BADGE_LOOKS.find((x) => x === o.look);
     if (!look) throw bad(`look must be one of ${SIGNUP_BADGE_LOOKS.join(', ')}`);
     return {
@@ -1057,6 +1134,13 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       textHl: text('textHl'),
       textEn: text('textEn'),
       textHi: text('textHi'),
+      link: httpsUrl(o.link, 'link', true),
+      advertiser: advertiserOf(o.advertiser, 'advertiser'),
+      showToRegistered: boolOf(o.showToRegistered, 'showToRegistered'),
+      pixel: pixelOf(o.pixel, 'pixel'),
+      subHl: sub('subHl'),
+      subEn: sub('subEn'),
+      subHi: sub('subHi'),
     };
   }
   if (key === 'hype') {
@@ -1182,10 +1266,21 @@ export async function publicAds(db: D1Database) {
   };
 }
 
+/**
+ * 过关按钮当商家广告时的广告编号（统计和报数用）：换了商家或链接就是另一条广告，数据分开算。
+ * 只要稳定、不重复就行，不是安全用途。
+ */
+export function badgeAdId(s: Pick<SignupBadgeSettings, 'link' | 'advertiser'>): string {
+  let h = 0x811c9dc5;
+  for (const ch of `${s.advertiser}\n${s.link}`)
+    h = Math.imul(h ^ ch.codePointAt(0)!, 0x01000193) >>> 0;
+  return `btn-${h.toString(36)}`;
+}
+
 /** 给大厅的注册好礼按钮：关掉时只回 enabled:false。 */
 export async function publicSignupBadge(db: D1Database) {
   const s = await getSetting(db, 'signupBadge');
-  return s.enabled ? s : { enabled: false };
+  return s.enabled ? { ...s, id: badgeAdId(s) } : { enabled: false };
 }
 
 /** 给大厅的人气展示配置：关掉时只回 enabled:false。 */
