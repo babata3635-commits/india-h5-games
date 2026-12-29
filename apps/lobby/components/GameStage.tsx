@@ -111,16 +111,19 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const [loaded, setLoaded] = useState(game.component !== undefined); // internal games need no iframe load gate
   const poster = game.thumb || POSTERS[game.slug];
   const portrait = game.orientation !== "landscape";
-  // 首次游戏指引：这台设备第一次打开这款游戏时自动弹出
+  // 首次游戏指引：后台开了「自动弹玩法说明」时，这台设备第一次打开这款游戏自动弹出（默认关，用户 2026-12-29 定）
+  const promo = usePromo();
   const guided = hasHowTo(game.slug);
   const [howto, setHowto] = useState(false);
+  const autoHowto = NO_AUTO_HOWTO.has(game.slug) ? false : promo ? !!promo.popups?.howto : null; // null = 后台配置还没到
+  const played = useRef(""); // 已经在玩的游戏：配置来得晚也不再盖住画面
   useEffect(() => {
-    if (!guided || hasSeenHowTo(game.slug)) return;
-    if (!NO_AUTO_HOWTO.has(game.slug)) { setHowto(true); return; }
-    // 投流游戏不自动弹：当作已经看过，新玩家漏斗（开始第一局、走第 1 步…）从这里起算
+    if (!guided || autoHowto === null || hasSeenHowTo(game.slug)) return;
+    if (autoHowto && played.current !== game.slug) { setHowto(true); return; }
+    // 不自动弹：当作已经看过，新玩家漏斗（开始第一局、走第 1 步…）从这里起算
     beginSteps(game.slug);
     markHowToSeen(game.slug);
-  }, [guided, game.slug]);
+  }, [guided, autoHowto, game.slug]);
   const closeHowto = useCallback(() => { if (!hasSeenHowTo(game.slug)) beginSteps(game.slug); markHowToSeen(game.slug); setHowto(false); }, [game.slug]);
 
   // 游客注册提示（见 lib/guest-gate.ts）
@@ -144,8 +147,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const gatedRef = useRef(gated);
   gatedRef.current = gated;
 
-  // 弹窗广告（后台「运营设置」）：进游戏时、一局结束时，按频率限制弹出
-  const promo = usePromo();
+  // 弹窗广告（后台「运营设置」）：进游戏时、一局结束时，按频率限制弹出（用上面的 promo）
   // 游戏界面挂屏广告：手机端游戏上方横幅、电脑端竖屏游戏左侧竖幅、右侧其他游戏卡片。所有游戏页（含竞猜）都放；只给游客看时注册用户不显示；全屏时不显示
   const banner = useBanner();
   // 玩家点广告上的 X：这次进游戏不再放广告，并自动全屏（支持全屏 API 的用真全屏；iPhone Safari 不支持普通元素全屏，用页面内铺满）
@@ -155,7 +157,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   // 正在玩一局：金蛋收到顶上的窄条里；进游戏的主页和一局结束时是画面右上方的大金蛋（用户 2026-12-28 定）
   const [phase, setPhase] = useState<"menu" | "play" | "over">("menu");
   const playing = phase === "play";
-  const onPlayStart = useCallback(() => { setPhase("play"); setBadge(null); }, []);
+  const onPlayStart = useCallback(() => { played.current = game.slug; setPhase("play"); setBadge(null); }, [game.slug]);
   // 游戏结算面板右上角的位置（游戏报来的；面板关了是 null）：有面板时金蛋挂在那儿。
   // 不看是否在玩：有的游戏"步数用完"之类的面板出来时这一局还没报结束
   const [corner, setCorner] = useState<PanelCornerPayload | null>(null);
@@ -227,10 +229,11 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   }, []);
   const closeAd = useCallback(() => setAd(false), []);
 
+  const autoGate = !!promo?.popups?.guestGate; // 后台「自动弹窗 → 游客注册提示」，默认关
   const modalRef = useRef(modalOpen);
   modalRef.current = modalOpen;
   useEffect(() => {
-    if (!guest || gated || mode !== "time" || !loaded) return;
+    if (!guest || gated || mode !== "time" || !loaded || !autoGate) return;
     const id = window.setInterval(() => {
       if (skipped.current || document.visibilityState !== "visible" || modalRef.current || adRef.current) return;
       const n = addGuestSeconds(game.slug, 1);
@@ -238,9 +241,9 @@ export default function GameStage({ game }: { game: GameDefinition }) {
       if (n >= GUEST_SECONDS) setHit("time");
     }, 1000);
     return () => window.clearInterval(id);
-  }, [guest, gated, mode, loaded, game.slug]);
+  }, [guest, gated, mode, loaded, autoGate, game.slug]);
   const onProgress = useCallback((p: ProgressPayload) => {
-    if (guestRef.current && checkLevelProgress(game.slug, p) && !skipped.current && !badgeOn(promoRef.current)) setHit("levels"); // 开了注册好礼按钮就不再弹整屏提示，免得两个注册提示叠在一起
+    if (guestRef.current && checkLevelProgress(game.slug, p) && !skipped.current && promoRef.current?.popups?.guestGate && !badgeOn(promoRef.current)) setHit("levels"); // 后台开了才弹；开了注册好礼按钮就不弹，免得两个注册提示叠在一起
   }, [game.slug]);
   // 游客要花 Sun 时余额不够（送的 Sun 花完了）：挡住要求注册，不直接弹兑换窗口。
   // 游戏那边的扣费先挂着：注册/登录后（拿到注册奖励）当作"可能够了"让游戏再试一次；
@@ -319,7 +322,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   // 游客第一次启动游戏：领见面礼（服务端按 IP 限制），领到先放动画；然后看要不要弹进场广告
   const enteredRef = useRef("");
   useEffect(() => {
-    if (!loaded || howto || enteredRef.current === game.slug) return; // 等首次指引关掉再说
+    if (!loaded || howto || !promo || enteredRef.current === game.slug) return; // 等后台配置到了、首次指引关掉再说
     enteredRef.current = game.slug;
     let timer = 0;
     void (isGuest ? claimGuestStartBonus() : Promise.resolve(false)).then((granted) => {
@@ -329,7 +332,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
       }, granted ? 3300 : 800);
     });
     return () => window.clearTimeout(timer);
-  }, [loaded, howto, isGuest, game.slug, sdk, tryAd]);
+  }, [loaded, howto, promo, isGuest, game.slug, sdk, tryAd]);
 
   useEffect(() => {
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -368,7 +371,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8a9bc4] mr-auto`}>Live stage</span>
             {TOP_BANNER && bannerOn && <ScreenAd slides={barSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="bar" testId="ad-banner" onClose={closeAds} className={`min-w-0 flex-1 md:max-w-[440px] ${sideOn ? "lg:hidden" : ""}`} />}
             <div className="flex shrink-0 items-center gap-2">
-              {guest && mode === "time" && !gated && left !== null && left > 0 && left <= 120 && (() => {
+              {guest && autoGate && mode === "time" && !gated && left !== null && left > 0 && left <= 120 && (() => {
                 const clock = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, "0")}`;
                 const label = t("gateLeft").replace("{m}:{s}", clock);
                 return <span title={label} aria-label={label} className="whitespace-nowrap rounded-full bg-[#3a2408] px-3 py-1.5 text-xs font-black tabular-nums text-[#ffc93c]" data-testid="guest-timer">⏳ {clock}</span>;
@@ -418,7 +421,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
           </div>
         </div>
       </div>
-      {/* 玩法说明从游戏框顶栏挪到游戏下面（第一次进游戏仍会自动弹出） */}
+      {/* 玩法说明从游戏框顶栏挪到游戏下面（后台可以开第一次进游戏自动弹出） */}
       {guided && <div className="mx-auto hidden w-full max-w-6xl justify-end px-3 sm:px-6 md:flex lg:px-0"><HowToButton onClick={() => setHowto(true)} /></div>}
       {ad && promo?.ads.enabled && <PopupAd cfg={promo.ads} onClose={closeAd} />}
     </>

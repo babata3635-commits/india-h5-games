@@ -535,13 +535,14 @@ export function createApp() {
     c.header('cache-control', 'public, max-age=60');
     // 这些配置同时查（以前一项一项查，要等五次数据库往返）
     const db = c.env.DB;
-    const [b, ads, hype, tracking, banner, signupBadge, festival] = await Promise.all([
+    const [b, ads, hype, tracking, banner, signupBadge, popups, festival] = await Promise.all([
       getSetting(db, 'bonus'),
       publicAds(db),
       publicHype(db),
       publicTracking(db),
       publicBanner(db),
       publicSignupBadge(db),
+      getSetting(db, 'popups'),
       // 节日活动出任何错都当没有活动，不能连累奖励和广告配置
       publicFestival(db, Date.now()).catch(() => ({ active: false, testers: false })),
     ]);
@@ -552,6 +553,7 @@ export function createApp() {
       tracking,
       banner,
       signupBadge,
+      popups,
       festival,
     });
   });

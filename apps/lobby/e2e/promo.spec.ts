@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dismissHowTo, gameFrame } from './helpers';
+import { gameFrame } from './helpers';
 
 /**
  * 新人奖励动画和弹窗广告（后台「运营设置」）。只在服务端钱包模式下有（见 server-wallet.spec.ts 的启动方法）。
@@ -43,12 +43,10 @@ test('游客第一次启动游戏：送的 Sun 动态加到余额上，只领一
       : r.fulfill({ headers: CORS, json: { balance: 10000, stars: 0 } }),
   );
   await page.goto('/game/sun-runner');
-  await dismissHowTo(page);
   await expect(page.getByTestId('coin-burst')).toContainText('10,000');
   await expect(page.getByTestId('header-balance')).toHaveAttribute('title', '10,000');
   expect(calls).toBe(1);
   await page.reload();
-  await dismissHowTo(page);
   await expect(page.getByTestId('game-frame')).toHaveCount(1);
   await page.waitForTimeout(1500);
   expect(calls).toBe(1); // 这台设备问过了，不再问
@@ -146,18 +144,18 @@ test('弹窗广告：进游戏弹出，几秒后才能关，关掉后按间隔�
     code: '',
   });
   await page.goto('/game/sun-runner');
-  await dismissHowTo(page);
   const ad = page.getByTestId('popup-ad');
   await expect(ad).toBeVisible({ timeout: 30_000 });
   // 点击先经过 sun-api 计数再跳商家链接（商家广告统计，见 lib/promo-stats.ts）
   await expect(ad.locator('a[href*="/v1/go?p=popup&c=a&"] img')).toBeVisible();
   await expect(page.getByTestId('popup-ad-close')).toBeDisabled();
   await expect(page.getByTestId('popup-ad-close')).toBeEnabled({ timeout: 5_000 });
+  // 先按个没用的键：玩家没碰过的页面，浏览器的返回会跳过弹窗那一步、直接退出。不点关闭按钮，慢机器上它可能已经能点了
+  await page.keyboard.press('a');
   await page.goBack(); // 能关了以后，手机返回键等于点关闭
   await expect(ad).toHaveCount(0);
   await expect(page).toHaveURL(/\/game\/sun-runner$/);
   await page.reload();
-  await dismissHowTo(page);
   await expect(page.getByTestId('game-frame')).toHaveCount(1);
   await page.waitForTimeout(2500);
   await expect(ad).toHaveCount(0);
@@ -178,7 +176,6 @@ test('第三方广告代码放在沙箱 iframe 里', async ({ page }) => {
     code: '<div id="ad">AD CODE</div><script>document.getElementById("ad").textContent = String(typeof parent.localStorage)</script>',
   });
   await page.goto('/game/sun-runner');
-  await dismissHowTo(page);
   const frame = page.getByTestId('popup-ad').locator('iframe');
   await expect(frame).toHaveAttribute(
     'sandbox',
@@ -195,7 +192,6 @@ test('挂屏广告：退出全屏后电脑端左侧放自家游戏；顶部小�
 }, info) => {
   await mockPromo(page, { enabled: false }); // 不带 banner = 默认（开着、没配图）
   await page.goto('/game/sun-runner');
-  await dismissHowTo(page);
   const mobile = info.project.name === 'mobile';
   const slot = page.getByTestId('ad-side-left');
   await expect(slot).toHaveCount(0); // 默认全屏：没有广告
@@ -251,7 +247,6 @@ test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和
     },
   );
   await page.goto('/game/sun-runner');
-  await dismissHowTo(page);
   const mobile = info.project.name === 'mobile';
   await page.getByTestId('exit-fullscreen').click();
   const slot = page.getByTestId('ad-side-left');
@@ -275,7 +270,6 @@ test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和
   // 竞猜游戏页也放（用户 12-21 定：所有游戏页统一显示）
   await page.goto('/game/hilo');
   await expect(page.locator('#k24-stage')).toBeVisible();
-  await dismissHowTo(page);
   await page.getByTestId('exit-fullscreen').click();
   await expect(page.getByTestId('stage-home')).toBeVisible();
   await expect(slot).toBeVisible({ visible: !mobile });
@@ -295,7 +289,6 @@ for (const ios of [false, true]) {
       });
     await mockPromo(page, { enabled: false });
     await page.goto('/game/sun-runner');
-    await dismissHowTo(page);
     const mobile = info.project.name === 'mobile';
     const slot = page.getByTestId('ad-side-left');
     await expect(page.locator('#k24-stage')).toHaveCSS('position', 'fixed'); // 进来就是全屏

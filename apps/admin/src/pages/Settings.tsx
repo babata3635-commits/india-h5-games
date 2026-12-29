@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, fmt } from '../api';
 import { AccessSettings } from './AccessSettings';
 import { BannerSettings } from './BannerSettings';
+import { PopupSettings } from './PopupSettings';
 import { SignupBadgeSettings } from './SignupBadgeSettings';
 import { Status, useLoad, type PageProps } from './common';
 
@@ -71,6 +72,7 @@ export function Settings({ conn }: PageProps) {
   return (
     <>
       <Status {...load} />
+      <PopupSettings conn={conn} />
       {bonus && (
         <section className="card">
           <h2>新人奖励</h2>

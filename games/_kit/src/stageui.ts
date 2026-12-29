@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { Sfx } from './audio';
 import { confetti, fadeIn, goto, INK } from './fx';
 import { num, t } from './i18n';
-import { LOGO, titleLogo } from './levelmap';
+import { titleLogo } from './levelmap';
 import { SunSDK, canGet, canSkip, sdkReady, spend, spendError, type SunItem } from './sdk';
 import { roomFromUrl } from './party';
 import { autoJoin, openFriendsBattle, registerParty } from './partyui';
@@ -71,17 +71,14 @@ export interface StageGameDef {
   bg: string;
   /** 主页（选关页）单独用的背景；画得更满的那种，只盖一层很淡的底色。没有就用 bg。 */
   menuBg?: string;
-  title: [string, string];
   endlessFrom: number;
   /** 主页标题下方的展示（合成链、弹珠……），y 是可用区域的中线。 */
   showcase: (scene: Phaser.Scene, y: number) => void;
   /** 主页底色上再盖一层的颜色。 */
   tint?: number;
-  /** 一句话介绍放哪里：默认在标题下面；展示区很高、会压到字的游戏放屏幕最下面 */
-  tagline?: 'top' | 'bottom';
   /** 能开好友比分房间（主页多一个 Friends Battle 按钮；场景表里要有 PartyScene、RaceScene） */
   party?: boolean;
-  /** 用图集里的标志图代替两行文字标题（新一批精品游戏用；width 是显示宽度） */
+  /** 标志图画在游戏自己图集里的游戏（Bazaar）用这个，不载统一标题牌；width 是显示宽度 */
   logo?: { atlas: string; frame: string; width: number };
   /** 一共几关（默认 STAGE_MAX = 999）。 */
   maxStage?: number;
@@ -119,9 +116,9 @@ export function makeStageMenu(def: StageGameDef) {
       const save = loadProgress(def.gameId, MAX);
       this.pick = Math.min(MAX, save.cleared + 1);
 
-      // 载了统一标题牌（BootScene 里的 LOGO）就用它，不再写一句话介绍；没换的游戏照旧
-      if (this.textures.exists(LOGO)) titleLogo(this);
-      else this.oldTitle(W, H);
+      // 统一标题牌（BootScene 里载入的 LOGO）；Bazaar 的标志图在自己图集里
+      if (def.logo) this.atlasLogo(def.logo);
+      else titleLogo(this);
 
       this.panelY = H - 500;
       def.showcase(this, (400 + this.panelY - 130) / 2);
@@ -196,34 +193,24 @@ export function makeStageMenu(def: StageGameDef) {
       audioButtons(this, W - 62, 62, 76);
     }
 
-    private oldTitle(W: number, H: number) {
+    private atlasLogo(logo: NonNullable<StageGameDef['logo']>) {
+      const W = this.scale.width;
       const title = this.add.container(W / 2, 220);
-      if (def.logo) {
-        const img = this.add.image(0, -14, def.logo.atlas, def.logo.frame);
-        img.setScale(def.logo.width / img.width);
-        title.add(img);
-      } else {
-        title.add(
-          label(this, 0, -54, def.title[0], { size: 108, color: '#FFFFFF', strokeThickness: 16 }),
-        );
-        title.add(
-          label(this, 0, 52, def.title[1], { size: 108, color: '#FFC93C', strokeThickness: 16 }),
-        );
-      }
-      title.setScale(0).setAngle(def.logo ? 0 : -3);
+      const img = this.add.image(0, -14, logo.atlas, logo.frame);
+      title.add(img.setScale(logo.width / img.width));
+      title.setScale(0);
       this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
-      // 标志图闲置时轻轻呼吸（规范 6：物件要"活着"）
-      if (def.logo)
-        this.tweens.add({
-          targets: title,
-          scale: 1.025,
-          delay: 650,
-          duration: 1400,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.InOut',
-        });
-      label(this, W / 2, def.tagline === 'bottom' ? H - 48 : 350, t(`games.${def.gameId}.short`), {
+      // 闲置时轻轻呼吸（规范 6：物件要"活着"）
+      this.tweens.add({
+        targets: title,
+        scale: 1.025,
+        delay: 650,
+        duration: 1400,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
+      label(this, W / 2, 350, t(`games.${def.gameId}.short`), {
         size: 30,
         color: '#FFF4DC',
         maxWidth: W - 90,

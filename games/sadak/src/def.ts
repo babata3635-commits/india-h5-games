@@ -7,7 +7,6 @@ export const DEF: StageGameDef = {
   atlas: 'sadak',
   bg: 'bg_fields',
   menuBg: 'bg_sadak_menu',
-  title: ['Sadak', 'Rush'],
   party: true,
   endlessFrom: ENDLESS_FROM,
   maxStage: MAX_STAGE,

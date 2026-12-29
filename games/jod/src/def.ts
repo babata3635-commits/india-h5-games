@@ -7,7 +7,6 @@ export const DEF: StageGameDef = {
   gameId: 'jod',
   atlas: 'jod',
   bg: 'bg_jod',
-  title: ['Laddu', 'Jod'],
   party: true,
   endlessFrom: ENDLESS_FROM,
   maxStage: MAX_STAGE,

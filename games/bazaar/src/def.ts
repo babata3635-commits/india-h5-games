@@ -14,7 +14,6 @@ export const DEF: StageGameDef = {
   gameId: 'bazaar',
   atlas: ATLAS,
   bg: 'bg_bazaar_3',
-  title: ['Bazaar', 'Jodi'],
   logo: { atlas: ATLAS, frame: 'logo', width: 470 },
   party: true,
   endlessFrom: ENDLESS_FROM,

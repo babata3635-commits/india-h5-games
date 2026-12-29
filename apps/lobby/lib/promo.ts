@@ -30,7 +30,9 @@ export const DEFAULT_BANNER: BannerConfig = { enabled: true, showToRegistered: t
 export type FestivalFlag = { active: boolean; testers?: boolean; eventId?: string; titleEn?: string; titleHi?: string; endAt?: number | null };
 /** 过关面板上的注册好礼按钮（后台「运营设置 → 注册好礼按钮」）。金额用 bonus.register */
 export type SignupBadgeConfig = { enabled: false } | { enabled: true; every: number; look: SignupBadgeStyle | "rotate"; textHl: string; textEn: string; textHi: string };
-export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig; tracking?: TrackingConfig; banner?: BannerConfig; festival?: FestivalFlag; signupBadge?: SignupBadgeConfig };
+/** 会自己弹出来的窗口（后台「运营设置 → 自动弹窗」），没有这一项 = 全关 */
+export type PopupsConfig = { howto: boolean; guestGate: boolean };
+export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig; tracking?: TrackingConfig; banner?: BannerConfig; festival?: FestivalFlag; signupBadge?: SignupBadgeConfig; popups?: PopupsConfig };
 
 const EMPTY: Promo = { bonus: { guestStart: 0, register: 0 }, ads: { enabled: false }, hype: { enabled: false } };
 let cached: Promo | null = null;
