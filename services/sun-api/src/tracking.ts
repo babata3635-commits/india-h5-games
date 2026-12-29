@@ -25,6 +25,9 @@ export const CLIENT_EVENTS = [
   'engaged',
   'share',
   'login',
+  // 过关面板的注册好礼按钮：出现、点了
+  'badge_show',
+  'badge_tap',
 ] as const;
 export const SERVER_EVENTS = ['sign_up', 'redeem'] as const;
 export type TrackEvent = (typeof CLIENT_EVENTS)[number] | (typeof SERVER_EVENTS)[number];

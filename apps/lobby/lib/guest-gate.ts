@@ -56,6 +56,20 @@ export function checkLevelProgress(slug: string, p: ProgressPayload): boolean {
   return false;
 }
 
+/** 上报的 level 是不是真正的关卡号 */
+export const hasLevels = (slug: string) => LEVEL_GAMES.has(slug);
+
+/**
+ * 这一局结束后要不要出注册好礼按钮：有关卡的游戏过了第 every、2×every… 关时；没关卡的游戏每玩完 every 局。
+ * 有的游戏不报输赢（won），用"刚打的就是已通关的最后一关"代替。
+ */
+export function badgeDue(slug: string, every: number, p: ProgressPayload, rounds: number): boolean {
+  if (every < 1) return false;
+  if (!hasLevels(slug)) return rounds > 0 && rounds % every === 0;
+  const won = p.won ?? p.level === p.cleared;
+  return won && p.level > 0 && p.level % every === 0;
+}
+
 export function guestSeconds(slug: string): number {
   const n = Number(read(TIME(slug)));
   return Number.isFinite(n) && n > 0 ? n : 0;

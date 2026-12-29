@@ -53,6 +53,8 @@ export interface PanelCornerPayload {
   x: number;
   y: number;
   size: number;
+  /** 面板中线和最下面那颗按钮下方的空位（大厅把注册好礼按钮放在那儿）：中心点，同样是比例。老游戏包不报 */
+  under?: { x: number; y: number };
 }
 export interface ProgressPayload {
   level: number;

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   GUEST_SECONDS,
   addGuestSeconds,
+  badgeDue,
   checkLevelProgress,
   gateMode,
   guestLimitReached,
@@ -50,5 +51,22 @@ describe('游客试玩限制', () => {
     addGuestSeconds('gm-1', 1);
     expect(guestLimitReached('gm-1', false)).toBe(true);
     expect(guestLimitReached('gm-2', false)).toBe(false);
+  });
+});
+
+describe('注册好礼按钮什么时候出', () => {
+  const p = (level: number, cleared: number, won?: boolean) => ({ level, score: 1, cleared, won });
+  it('有关卡的游戏：过第 2、4、6 关', () => {
+    const due = [1, 2, 3, 4, 5, 6].filter((n) => badgeDue('jet', 2, p(n, n, true), n));
+    expect(due).toEqual([2, 4, 6]);
+    expect(badgeDue('jet', 2, p(2, 1, false), 2)).toBe(false); // 第 2 关失败
+    expect(badgeDue('jet', 2, p(2, 8, true), 1)).toBe(true); // 重玩旧关也算过关
+  });
+  it('不报输赢的游戏：按已通关数判断', () => {
+    expect(badgeDue('match3', 2, p(4, 4), 1)).toBe(true);
+    expect(badgeDue('match3', 2, p(4, 3), 1)).toBe(false);
+  });
+  it('没关卡的游戏：每玩完两局', () => {
+    expect([1, 2, 3, 4].filter((n) => badgeDue('carrom', 2, p(0, 0), n))).toEqual([2, 4]);
   });
 });
