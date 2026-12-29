@@ -272,7 +272,7 @@ export default function ProfilePage() {
   }
 
   const tabs: [Tab, string, number | null][] = SERVER_WALLET
-    ? [["favs", t("tabFavs"), favs.length], ["history", t("tabHistory"), history.length], ["tx", t("tabAllTx"), null], ["keys", t("tabKeys"), null], ["recharges", t("tabRecharges"), null]]
+    ? [["favs", t("tabFavs"), favs.length], ["history", t("tabHistory"), history.length], ["tx", t("tabAllTx"), null], ["keys", t("tabKeys"), null], ...(PAY_ENABLED ? [["recharges", t("tabRecharges"), null] as [Tab, string, null]] : [])]
     : [["favs", t("tabFavs"), favs.length], ["history", t("tabHistory"), history.length], ["tx", t("tabTx"), txs.length]];
   const methodLabel = user.method === "phone" ? t("viaPhone") : user.method === "email" ? t("viaEmail") : user.method === "google" ? t("viaGoogle") : user.method === "id" ? t("viaId") : t("guestBadge");
 
@@ -344,7 +344,7 @@ export default function ProfilePage() {
               <div className="text-[10px] font-bold uppercase tracking-widest text-[#8a9bc4]">{t("balance")}</div>
               <div className="text-2xl font-black text-[#ffc93c]" data-testid="profile-balance"><SunMark /> {balance.toLocaleString("en-IN")}</div>
               <div className="mt-1 flex gap-3 text-xs font-black">{PAY_ENABLED && <Link href="/recharge" className="text-[#ff6ec7]">{t("recharge")}</Link>}<button onClick={openRedeem} className="text-[#ffc93c]">🎁 {t("redeemNow")}</button></div>
-              {SERVER_WALLET && <Link href="/friends" data-testid="profile-friends" className="mt-1 block text-xs font-black text-[#7ee2a8]">🤝 {friendsText(lang).send}</Link>}
+              {SERVER_WALLET && <Link href="/friends" data-testid="profile-friends" className="mt-1 block text-xs font-black text-[#7ee2a8]">🤝 {friendsText(lang).menu}</Link>}
             </div>
             {SERVER_WALLET && (
               <div className="rounded-2xl border border-[#2f4a82] bg-[#0c1530]/60 px-4 py-3">

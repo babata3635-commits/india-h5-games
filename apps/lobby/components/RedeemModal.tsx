@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { redeemKeyAsync } from "@/lib/store";
+import { PAY_ENABLED } from "@/lib/pay-flag";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import { KEY_PLACEHOLDER, redeemErrorText } from "@/lib/redeem-text";
 import { celebrate } from "@/components/CoinBurst";
@@ -55,7 +56,7 @@ export default function RedeemModal({ onClose, need }: { onClose: (redeemed: boo
         </form>
         {msg && <p data-testid={msg.ok ? "redeem-ok" : "redeem-error"} className={`mt-3 text-xs font-bold ${msg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}><SunText text={msg.text} /></p>}
         <p data-testid="redeem-sun-note" className="mt-4 text-[11px] leading-4 text-[#a8b5d6]">{t("sunNote")}</p>
-        <Link href="/recharge#redeem" onClick={close} className="mt-5 block text-center text-xs font-bold text-[#a8b5d6] hover:text-white">{t("openRechargeCenter")}</Link>
+        {PAY_ENABLED && <Link href="/recharge#redeem" onClick={close} className="mt-5 block text-center text-xs font-bold text-[#a8b5d6] hover:text-white">{t("openRechargeCenter")}</Link>}
       </div>
     </div>
   );

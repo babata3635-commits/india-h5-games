@@ -7,7 +7,7 @@
 ## 0. 总开关（默认关闭）
 
 - sun-api：`PAY_ENABLED`，只有 `"true"` 才开放。关闭时 `GET /v1/pay/packages` 返回 `{ enabled: false, methods: [], packages: [] }`，下单返回 `PAY_UNAVAILABLE`，回调地址和模拟收银台都是 404。
-- 大厅：构建变量 `NEXT_PUBLIC_PAY_ENABLED`，只有 `"true"` 才显示充值入口（页头充值按钮、菜单、首充横幅、个人中心链接、充值档位）。关闭时 `/recharge` 只剩 Game Key 兑换，道具栏的 Top up 变成 Get Sun（跳到兑换）。
+- 大厅：构建变量 `NEXT_PUBLIC_PAY_ENABLED`，只有 `"true"` 才显示充值入口（页头充值按钮、菜单、首充横幅、个人中心链接、充值档位）。关闭时 `/recharge` 只剩 Game Key 兑换，道具栏的 Top up 变成 Get Sun（跳到兑换）。 关闭时 `/recharge` 临时跳到 `/profile`（`next.config.ts`），个人中心的充值记录标签和兑换窗口里的充值中心链接也不显示；打开后自动恢复。
 - 两边都要打开才能充值。数字货币同样受这个开关控制。重新开放前要先过法务（见第 4 节）。
 
 ## 1. 渠道组合（推荐）

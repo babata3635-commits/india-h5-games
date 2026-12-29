@@ -98,13 +98,12 @@ test('first-party game page lists Sun items with prices', async ({ page }, info)
   await expect(strip).toContainText('5,000');
 });
 
-test('top-ups are closed by default: no recharge entry, only Game Key redemption', async ({
-  page,
-}) => {
-  await page.goto('/recharge');
-  await expect(page.locator('#redeem')).toBeVisible();
-  await expect(page.getByTestId('recharge-tier')).toHaveCount(0);
-  await expect(page.locator('a[href="/recharge"]')).toHaveCount(0);
+test('top-ups are closed by default: no recharge page or entry', async ({ page }) => {
+  await page.goto('/recharge'); // 没有充值页：旧链接跳到个人中心
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByTestId('page-close')).toBeVisible();
+  await expect(page.locator('a[href^="/recharge"]')).toHaveCount(0);
+  await expect(page.getByText(/recharge|top.?up/i)).toHaveCount(0);
 });
 
 test('profile page has a back bar on top (phones and the installed app have no browser back button)', async ({
