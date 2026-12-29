@@ -67,7 +67,10 @@ export function makeBootScene(hooks: BootHooks) {
       // 钱包请求先好，所以等得比以前（1.5 秒）久一点；不在大厅里打开时 init 立刻失败，不会白等。
       const timeout = new Promise((r) => setTimeout(r, 4000));
       void Promise.all([Promise.race([initSdk(hooks.gameId), timeout]), whenFontsReady()]).then(
-        () => this.scene.start(hooks.next),
+        () => {
+          SunSDK.reportStep('ready'); // 菜单出来、能玩了（大厅统计打开速度）
+          this.scene.start(hooks.next);
+        },
       );
     }
   };

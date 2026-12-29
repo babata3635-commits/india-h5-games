@@ -5,7 +5,9 @@ import type { PlayStep } from "@khelo/sun-sdk";
 import { track, type TrackName } from "@/lib/track";
 
 const KEY = "k24_steps";
-const EVENTS: Record<PlayStep, TrackName> = { play: "step_play", move1: "step_move1", move5: "step_move5" };
+/** ready（菜单出来了）不属于这个漏斗，见 lib/visit.ts */
+export type FunnelStep = Exclude<PlayStep, "ready">;
+const EVENTS: Record<FunnelStep, TrackName> = { play: "step_play", move1: "step_move1", move5: "step_move5" };
 type State = { game: string; done: string[] };
 
 function read(): State | null {
@@ -22,7 +24,7 @@ export function beginSteps(game: string) {
   track("howto_done", { game });
 }
 
-export function recordStep(game: string, step: PlayStep) {
+export function recordStep(game: string, step: FunnelStep) {
   const s = read();
   if (!s || s.game !== game || s.done.includes(step)) return;
   if (write({ game, done: [...s.done, step] })) track(EVENTS[step], { game });

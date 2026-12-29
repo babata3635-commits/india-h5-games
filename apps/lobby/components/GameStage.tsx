@@ -29,6 +29,7 @@ import { recordAdShown, recordRoundDone, shouldShowAd, type AdTrigger } from "@/
 import { track } from "@/lib/track";
 import { newScope, promoHref, reportSeen, reportTap } from "@/lib/promo-stats";
 import { beginSteps, recordStep } from "@/lib/play-steps";
+import { startVisit, type Visit } from "@/lib/visit";
 import { NO_AUTO_HOWTO } from "@/data/howto";
 import { markGameLoaded } from "@/components/DeferImg";
 
@@ -94,6 +95,13 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [loaded, setLoaded] = useState(game.component !== undefined); // internal games need no iframe load gate
   const poster = game.thumb;
+  // 这次打开的加载、停留时间（见 lib/visit.ts）。放在最前面：后面的 effect 会往里记步骤
+  const visit = useRef<Visit | null>(null);
+  useEffect(() => {
+    const v = startVisit(game.slug);
+    visit.current = v;
+    return () => { v.end(); visit.current = null; };
+  }, [game.slug]);
   const portrait = game.orientation !== "landscape";
   // 首次游戏指引：后台开了「自动弹玩法说明」时，这台设备第一次打开这款游戏自动弹出（默认关，用户 2026-12-29 定）
   const promo = usePromo();
@@ -139,7 +147,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   // 进游戏默认就是全屏（页面内铺满，不用玩家点）：用户 2026-12-28 定，手机电脑、所有游戏都一样
   const [immersive, setImmersive] = useState(true);
   const [phase, setPhase] = useState<"menu" | "play" | "over">("menu");
-  const onPlayStart = useCallback(() => { played.current = game.slug; setPhase("play"); setBadge(null); }, [game.slug]);
+  const onPlayStart = useCallback(() => { played.current = game.slug; visit.current?.mark("play"); setPhase("play"); setBadge(null); }, [game.slug]);
   // 游戏结算面板右上角的位置（游戏报来的；面板关了是 null），注册好礼按钮挂在它下面
   const [corner, setCorner] = useState<PanelCornerPayload | null>(null);
   // 注册好礼按钮：每过几关，结算面板上出现一次；开新的一局就收起。rounds、shown 是这次进游戏的局数、出现次数
@@ -294,7 +302,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     if (partner && badgeCfg?.id) reportSeen("badge", badgeCfg.id, badgeScope.current, badgeCfg.pixel);
   }, [showBadge, game.slug, partner, badgeCfg?.id, badgeCfg?.pixel]);
 
-  const onStep = useCallback((s: PlayStep) => recordStep(game.slug, s), [game.slug]);
+  const onStep = useCallback((s: PlayStep) => { if (s === "ready") visit.current?.mark("ready"); else recordStep(game.slug, s); }, [game.slug]);
 
   // 游戏加载好了：页面上被按住的图片（挂屏广告、更多游戏的封面）可以开始下载了
   useEffect(() => { if (loaded) return markGameLoaded(); }, [loaded]);
@@ -304,6 +312,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   useEffect(() => {
     if (!loaded || startedRef.current === game.slug) return;
     startedRef.current = game.slug;
+    visit.current?.mark("load");
     track("game_start", { game: game.slug });
   }, [loaded, game.slug]);
 

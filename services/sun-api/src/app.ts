@@ -139,6 +139,7 @@ import {
   trackingReport,
   type TrackEvent,
 } from './tracking';
+import { parseVisit, saveVisit, visitReport } from './visits';
 import {
   advertisers,
   checkReportSig,
@@ -632,6 +633,16 @@ export function createApp() {
   });
 
   // ---------- 埋点与归因（见 src/tracking.ts） ----------
+
+  /** 大厅上报一次打开游戏页的加载、停留时间（同一次会报好几次，按 id 合并，见 visits.ts）。token 可以不带。 */
+  app.post('/v1/visit', async (c) => {
+    const now = Date.now();
+    await enforce(c.env.DB, `visit:ip:${ip(c)}`, 1200, 600, now);
+    const v = parseVisit(await body(c));
+    const who = await readAuth(c);
+    await saveVisit(c.env.DB, v, who?.userId ?? null, now);
+    return c.json({ ok: true });
+  });
 
   /**
    * 大厅上报埋点，可带归因（落地参数、像素 cookie）。token 可以不带：没 token 只计数（来源用请求里的归因），
@@ -1633,6 +1644,17 @@ export function createApp() {
       items: await trackingReport(c.env.DB, c.req.query('from') ?? '', c.req.query('to') ?? '', by),
     });
   });
+
+  app.get('/v1/admin/tracking/visits', async (c) =>
+    c.json(
+      await visitReport(
+        c.env.DB,
+        c.req.query('from') ?? '',
+        c.req.query('to') ?? '',
+        c.req.query('ads') === '1',
+      ),
+    ),
+  );
 
   app.get('/v1/admin/tracking/conversions', async (c) =>
     c.json({
