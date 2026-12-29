@@ -106,5 +106,5 @@ html:not([data-xmas]) .xmas-only { display:none !important; }
    装饰动画停在当前画面，一碰就接着动。轮播、通知滚动、弹窗这些有用的动画不在名单里，照常走。
    新加的常驻装饰动画请写进这个名单；并且只对 HTML 元素（或整张 <svg>）做 transform / opacity 动画，
    不要给 filter、background-position 或 SVG 里面的图形做动画，那些每一帧都要主线程重画。 */
-html[data-calm] :is(.xmas-flake,.xmas-glow,.xmas-bauble,.xmas-swing,.k24-logo,.k24-sun-img,.k24-sun-glow,.k24-sun-peek,.k24-sun-rays,.k24-sun-eyes,.k24-cloud-cta,.fz-entry-egg,.animate-pulse,.vip-sheen,.vip-glow,.vip-spin,.vip-ring-spin,.vip-spin-rev,.vip-twinkle,.vip-tag-sheen),
+html[data-calm] :is(.xmas-flake,.xmas-glow,.xmas-bauble,.xmas-swing,.k24-logo,.k24-sun-img,.k24-sun-glow,.k24-sun-peek,.k24-sun-rays,.k24-sun-eyes,.k24-cloud-cta,.animate-pulse,.vip-sheen,.vip-glow,.vip-spin,.vip-ring-spin,.vip-spin-rev,.vip-twinkle,.vip-tag-sheen),
 html[data-calm] .k24-shimmer::after { animation-play-state:paused !important; }

@@ -5,7 +5,7 @@ test('terms and privacy pages render in English and Hindi', async ({ page }) => 
   await page.goto('/terms');
   await expect(page.getByRole('heading', { level: 1, name: 'Terms of Service' })).toBeVisible();
   await expect(page.locator('#refunds')).toBeVisible();
-  await expect(page.locator('#prediction')).toContainText('only with Sun');
+  await expect(page.locator('#responsible')).toContainText('Sun cannot be turned back into money');
 
   await page.evaluate(() => localStorage.setItem('k24_lang', 'hi'));
   await page.goto('/privacy');

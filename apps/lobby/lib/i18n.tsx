@@ -180,7 +180,7 @@ const en = {
   vipMaxed: "Top level reached. You are the Sun King!",
   vipBonus: "+{p}% bonus Sun on every Game Key",
   vipNoBonus: "Reach VIP2 to get bonus Sun on Game Keys",
-  vipHow: "Every Sun you spend in games counts toward your VIP level (including every prediction bet, win or lose). There are 10 levels and VIP10 needs ☀ 10 Cr spent. Higher levels earn more Sun from online play in our Originals and more bonus Sun on every Game Key. VIP10 is the Sun King, with a dark-gold badge and frame. Only logged-in players have VIP levels.",
+  vipHow: "Every Sun you spend in games counts toward your VIP level. There are 10 levels and VIP10 needs ☀ 10 Cr spent. Higher levels earn more Sun from online play in our Originals and more bonus Sun on every Game Key. VIP10 is the Sun King, with a dark-gold badge and frame. Only logged-in players have VIP levels.",
   vipPerks: "Your perks",
   vipPlayBonus: "+{p}% Sun from online play",
   vipPlayBase: "Base Sun from online play",
@@ -289,7 +289,6 @@ const en = {
   logoutConfirm: "Log out of this device?",
   savedPwHint: "auto-created, write it down or change it",
   redeemNow: "Redeem a Key",
-  catPrediction: "Prediction",
   tabId: "Username",
   loginIdLabel: "Your player ID",
   loginPh: "Username or 8-digit ID",
@@ -510,7 +509,7 @@ const hi: Dict = {
   vipMaxed: "सबसे ऊँचा लेवल! आप सन सम्राट हैं!",
   vipBonus: "हर Game Key पर +{p}% बोनस Sun",
   vipNoBonus: "Game Key पर बोनस Sun पाने के लिए VIP2 तक पहुँचें",
-  vipHow: "गेम में खर्च किया हर Sun आपके VIP लेवल में गिना जाता है (प्रेडिक्शन गेम की हर बोली भी, चाहे जीतें या हारें)। कुल 10 लेवल हैं, VIP10 के लिए ☀ 10 करोड़ खर्च करने होते हैं। ऊँचे लेवल पर हमारे ओरिजिनल गेम ऑनलाइन खेलने से ज़्यादा Sun और हर Game Key पर ज़्यादा बोनस Sun मिलता है। VIP10 सन सम्राट है, गहरे सुनहरे बैज और फ्रेम के साथ। VIP लेवल सिर्फ़ लॉग इन किए खिलाड़ियों के लिए है।",
+  vipHow: "गेम में खर्च किया हर Sun आपके VIP लेवल में गिना जाता है। कुल 10 लेवल हैं, VIP10 के लिए ☀ 10 करोड़ खर्च करने होते हैं। ऊँचे लेवल पर हमारे ओरिजिनल गेम ऑनलाइन खेलने से ज़्यादा Sun और हर Game Key पर ज़्यादा बोनस Sun मिलता है। VIP10 सन सम्राट है, गहरे सुनहरे बैज और फ्रेम के साथ। VIP लेवल सिर्फ़ लॉग इन किए खिलाड़ियों के लिए है।",
   vipPerks: "आपके फ़ायदे",
   vipPlayBonus: "ऑनलाइन खेलने पर +{p}% Sun",
   vipPlayBase: "ऑनलाइन खेलने पर बेस Sun",
@@ -619,7 +618,6 @@ const hi: Dict = {
   logoutConfirm: "इस डिवाइस से लॉग आउट करें?",
   savedPwHint: "अपने आप बना है, लिख लें या बदल दें",
   redeemNow: "Key रिडीम करें",
-  catPrediction: "अनुमान",
   tabId: "यूज़रनेम",
   loginIdLabel: "आपकी प्लेयर ID",
   loginPh: "यूज़रनेम या 8 अंकों की ID",
@@ -673,7 +671,7 @@ const hi: Dict = {
 
 const DICTS: Record<Lang, Dict> = { en, hi, hl };
 export const CATEGORY_KEYS: Record<string, TKey> = {
-  All: "catAll", Cricket: "catCricket", "Ludo & Board": "catBoard", Action: "catAction", Racing: "catRacing", Puzzle: "catPuzzle", Shooting: "catShooting", Prediction: "catPrediction",
+  All: "catAll", Cricket: "catCricket", "Ludo & Board": "catBoard", Action: "catAction", Racing: "catRacing", Puzzle: "catPuzzle", Shooting: "catShooting",
 };
 
 type Ctx = {

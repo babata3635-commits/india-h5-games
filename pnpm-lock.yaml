@@ -60,9 +60,6 @@ importers:
 
   apps/lobby:
     dependencies:
-      '@khelo/sun-rounds':
-        specifier: workspace:*
-        version: link:../../packages/sun-rounds
       '@khelo/sun-sdk':
         specifier: workspace:*
         version: link:../../packages/sun-sdk

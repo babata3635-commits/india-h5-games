@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { attributionGap, parseLanding, quietPath } from "./track";
+import { attributionGap, parseLanding } from "./track";
 
 const NOW = 1_766_300_000_000;
 const HOST = "sunqq.app";
@@ -22,16 +22,6 @@ describe("parseLanding", () => {
   it("direct visits and our own pages are not a new source", () => {
     expect(parseLanding("https://sunqq.app/", "", NOW, HOST)).toBeNull();
     expect(parseLanding("https://sunqq.app/game/x", "https://sunqq.app/", NOW, HOST)).toBeNull();
-  });
-});
-
-describe("quietPath", () => {
-  it("is true only on prediction game pages", () => {
-    expect(quietPath("/game/hilo")).toBe(true);
-    expect(quietPath("/hi/game/hilo")).toBe(true);
-    expect(quietPath("/game/chakka")).toBe(false);
-    expect(quietPath("/r/mines")).toBe(true);
-    expect(quietPath("/")).toBe(false);
   });
 });
 
