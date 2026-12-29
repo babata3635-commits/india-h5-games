@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import uiAtlas from '../../../content/art/ui/ui.json';
 import uiImage from '../../../content/art/ui/ui.webp';
 import { Sfx, loadSfxInBackground, queueCommonAudio } from './audio';
-import { whenFontsReady } from './boot';
+import { loadLateFonts, whenFontsReady } from './boot';
 import { FONT, makeFxTextures } from './fx';
 import { t } from './i18n';
 import { SunSDK, initSdk, setFreeKit, type FreeKit } from './sdk';
@@ -69,6 +69,7 @@ export function makeBootScene(hooks: BootHooks) {
       void Promise.all([Promise.race([initSdk(hooks.gameId), timeout]), whenFontsReady()]).then(
         () => {
           SunSDK.reportStep('ready'); // 菜单出来、能玩了（大厅统计打开速度）
+          loadLateFonts();
           this.scene.start(hooks.next);
         },
       );

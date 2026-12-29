@@ -68,7 +68,7 @@ const TOP_BANNER = false;
 function ExitBar({ onExit, label, home, homeLabel }: { onExit: () => void; label: string; home: string; homeLabel: string }) {
   return (
     <div className="flex h-7 shrink-0 items-center justify-end gap-2 px-1.5">
-      <Link href={home} aria-label={homeLabel} data-testid="bar-home" className="grid h-7 w-10 shrink-0 place-items-center rounded-full text-base font-black text-[#ffc93c]">←</Link>
+      <Link href={home} prefetch={false} aria-label={homeLabel} data-testid="bar-home" className="grid h-7 w-10 shrink-0 place-items-center rounded-full text-base font-black text-[#ffc93c]">←</Link>
       <SiteNotice place="bar" />
       <button type="button" onClick={onExit} data-testid="exit-fullscreen" className="ml-auto flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[#c2cce2]">
         <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
@@ -362,7 +362,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
           <div className={`mb-2 items-center justify-between gap-2 sm:mb-3 ${full ? "hidden" : "flex"}`}>
             {/* 全屏时这一行整行收起，换成一条窄的退出条，把高度让给游戏（否则 iPhone 上游戏左右留缝） */}
             {/* 返回主页；手机端这一行是：返回 · 挂屏广告 · 玩法说明（搜索、Theater、全屏只在电脑端） */}
-            <Link href={href("/")} aria-label={t("backHome")} data-testid="stage-home" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1e3160] text-base font-black text-[#ffc93c] hover:bg-[#243a6e] md:flex md:w-auto md:gap-1 md:px-3 md:text-xs">←<span className="hidden md:inline">{t("backHome")}</span></Link>
+            <Link href={href("/")} prefetch={false} aria-label={t("backHome")} data-testid="stage-home" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1e3160] text-base font-black text-[#ffc93c] hover:bg-[#243a6e] md:flex md:w-auto md:gap-1 md:px-3 md:text-xs">←<span className="hidden md:inline">{t("backHome")}</span></Link>
             <span className={`shrink-0 text-xs font-black uppercase tracking-widest text-[#8a9bc4] mr-auto`}>Live stage</span>
             {TOP_BANNER && bannerOn && <ScreenAd slides={barSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="bar" testId="ad-banner" onClose={closeAds} className={`min-w-0 flex-1 md:max-w-[440px] ${sideOn ? "lg:hidden" : ""}`} />}
             <div className="flex shrink-0 items-center gap-2">

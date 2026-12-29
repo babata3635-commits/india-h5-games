@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Bot, botEndless, botPlay } from '../src/logic/bot';
 import {
@@ -12,6 +13,7 @@ import {
 import {
   ENDLESS_FROM,
   INTRO,
+  LATE_FREE_STAGES,
   MAX_STAGE,
   bossAt,
   makeEndless,
@@ -899,5 +901,41 @@ describe('黄金战机试驾', () => {
     expect(on).toBeLessThan(12);
     expect(off - on).toBeCloseTo(15, 0);
     expect(w.ship).toBe('truck');
+  });
+});
+
+describe('头两关只用首包里的图', () => {
+  const frames = (f: string) =>
+    Object.keys(
+      (
+        JSON.parse(readFileSync(new URL(`../assets/${f}`, import.meta.url), 'utf8')) as {
+          frames: Record<string, unknown>;
+        }
+      ).frames,
+    );
+  const early = new Set(frames('jet.json'));
+  const late = new Set(frames('late/jet1b.json'));
+
+  it('两张图集没有重名的帧，后台那张里只有 Boss 和敌机', () => {
+    expect(late.size).toBeGreaterThan(0);
+    for (const f of late) {
+      expect(early.has(f)).toBe(false);
+      expect(f).toMatch(/^(boss|e)_/);
+    }
+    // 菜单画面和“加载中”要用的图必须在首包
+    for (const f of ['boss_chimney', 'e_puff', 'e_zig', 'e_gunner', 'e_diver', 'jet', 'chip'])
+      expect(early.has(f)).toBe(true);
+  });
+
+  it(`第 1–${LATE_FREE_STAGES} 关不出 Boss，也不出后台那张图集里的敌机`, () => {
+    for (let n = 1; n <= LATE_FREE_STAGES; n++) {
+      const s = makeStage(n);
+      expect(s.boss).toBeNull();
+      expect(s.chapter).toBe(0);
+      for (const w of s.waves) {
+        expect(early.has(`e_${w.kind}`)).toBe(true);
+        expect(late.has(`e_${w.kind}`)).toBe(false);
+      }
+    }
   });
 });

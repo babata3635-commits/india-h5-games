@@ -5,28 +5,55 @@ import { I18nProvider, useI18n, type Lang } from "@/lib/i18n";
 import { UICtx, type AuthOpen } from "@/lib/ui";
 import { serverMe, startAccountSync } from "@/lib/account";
 import { useStore } from "@/lib/store";
-import AuthModal from "@/components/AuthModal";
-import RedeemModal from "@/components/RedeemModal";
 import CoinBurst from "@/components/CoinBurst";
 import PopupLayer from "@/components/PopupLayer";
 import PlayerCardHost from "@/components/PlayerCardHost";
-import SpendConfirmModal from "@/components/SpendConfirmModal";
-import ShareSheet, { type ShareOpen } from "@/components/ShareSheet";
+import type { ShareOpen } from "@/components/ShareSheet";
 import TelegramBridge from "@/components/TelegramBridge";
 import Tracking from "@/components/Tracking";
 import type { EndPlayResult, ItemAdOutcome, ItemAdRequest, OutOfSunInfo, SpendPrompt } from "@khelo/sun-sdk";
-import OutOfSunModal from "@/components/OutOfSunModal";
-import ItemAdModal from "@/components/ItemAdModal";
-import TaskHallModal from "@/components/TaskHall";
 import { captureInvite } from "@/lib/tasks";
 import { TASK_HALL } from "@/lib/features";
 import { SERVER_WALLET, refreshWallet } from "@/lib/server-wallet";
 import { usePathname } from "next/navigation";
 import { musicPlaying, useLobbyMusic } from "@/lib/music";
 import { SunText } from "@/components/SunMark";
-import InstallGuide from "@/components/InstallGuide";
 import RegionGate from "@/components/RegionGate";
 import { takeInstallPrompt } from "@/lib/install";
+import dynamic from "next/dynamic";
+import { useAfterGameLoad } from "@/components/DeferImg";
+
+// 弹窗只在打开时才用得到：各自单独成块，不放进首屏脚本（游戏页首屏少下几十 KB，和游戏引擎抢网速的东西更少）。
+// 进页面几秒后（游戏页是游戏加载完之后）在后台把它们提前下好，真要弹出来时不用现等。
+const LAZY = {
+  AuthModal: () => import("@/components/AuthModal"),
+  RedeemModal: () => import("@/components/RedeemModal"),
+  SpendConfirmModal: () => import("@/components/SpendConfirmModal"),
+  OutOfSunModal: () => import("@/components/OutOfSunModal"),
+  ItemAdModal: () => import("@/components/ItemAdModal"),
+  TaskHallModal: () => import("@/components/TaskHall"),
+  InstallGuide: () => import("@/components/InstallGuide"),
+  ShareSheet: () => import("@/components/ShareSheet"),
+};
+const AuthModal = dynamic(LAZY.AuthModal, { ssr: false });
+const RedeemModal = dynamic(LAZY.RedeemModal, { ssr: false });
+const SpendConfirmModal = dynamic(LAZY.SpendConfirmModal, { ssr: false });
+const OutOfSunModal = dynamic(LAZY.OutOfSunModal, { ssr: false });
+const ItemAdModal = dynamic(LAZY.ItemAdModal, { ssr: false });
+const TaskHallModal = dynamic(LAZY.TaskHallModal, { ssr: false });
+const InstallGuide = dynamic(LAZY.InstallGuide, { ssr: false });
+const ShareSheet = dynamic(LAZY.ShareSheet, { ssr: false });
+
+/** 空闲时把弹窗的脚本提前下好 */
+function WarmModals() {
+  const ready = useAfterGameLoad();
+  useEffect(() => {
+    if (!ready) return;
+    const t = window.setTimeout(() => { for (const load of Object.values(LAZY)) void load().catch(() => undefined); }, 8000);
+    return () => window.clearTimeout(t);
+  }, [ready]);
+  return null;
+}
 
 /** 注册账号保存过语言偏好时，换设备登录后自动切过去。 */
 function AccountLangSync() {
@@ -100,6 +127,7 @@ export default function Providers({ children }: { children: ReactNode }) {
       <UICtx.Provider value={{ openAuth, openRedeem, openTasks, install, toast, confirmSpend, promptRedeem, outOfSun, watchItemAd, playEnded, share, modalOpen }}>
         {children}
         <TelegramBridge />
+        <WarmModals />
         <Tracking />
         {SERVER_WALLET && <AccountLangSync />}
         <PopupLayer>

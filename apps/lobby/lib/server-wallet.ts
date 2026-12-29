@@ -5,6 +5,7 @@
 //
 // 这个文件不能 import lib/store.ts（store 要 import 它）。
 import { HttpWallet, WalletError, type WalletErrorCode, type WalletInfo } from "@khelo/sun-sdk";
+import { takeEarlyBoot } from "@/lib/early-boot";
 
 export const SUN_API = (process.env.NEXT_PUBLIC_SUN_API ?? "").replace(/\/$/, "");
 /** true：钱包走服务端；false：沿用浏览器本地钱包（仅供本地开发，没有后端时用） */
@@ -50,6 +51,8 @@ export function getHttpWallet(): HttpWallet {
     baseUrl: SUN_API,
     deviceId: deviceId(),
     tokenStore: { get: () => ls.get(TOKEN), set: (t) => ls.set(TOKEN, t) },
+    // 游戏页 HTML 里的抢跑脚本已经把登录、余额、价格这些请求发出去了（lib/early-boot.ts）：直接用它们的结果
+    early: takeEarlyBoot(),
     onUnauthorized: (t) => {
       try { localStorage.removeItem(TOKEN); } catch { /* ignore */ }
       if (t?.startsWith("v2.") && typeof window !== "undefined") window.dispatchEvent(new CustomEvent(ACCOUNT_LOST));
@@ -208,6 +211,8 @@ export async function sunApi<T>(method: "GET" | "POST", path: string, body?: unk
   const w = getHttpWallet();
   for (let attempt = 0; ; attempt++) {
     if (!ls.get(TOKEN) || attempt > 0) await w.getWallet();
+    // 写请求会改余额：页面打开时抢跑拿到的那份余额不能再用了
+    if (method !== "GET") w.dropEarly();
     const res = await fetch(`${SUN_API}/v1${path}`, {
       method,
       headers: { authorization: `Bearer ${ls.get(TOKEN) ?? ""}`, ...(body === undefined ? {} : { "content-type": "application/json" }) },

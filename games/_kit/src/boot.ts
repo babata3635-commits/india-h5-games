@@ -115,9 +115,15 @@ function loadFont(name: keyof typeof FONT_FILES | string): Promise<void> {
  */
 export function loadFonts(lang = getLang()): Promise<unknown> {
   const names = ['mark', 'display', 'latin', ...(lang === 'hi' ? ['display-hi', 'hi'] : [])];
-  // 英语界面偶尔也会出现天城文（比如印地语的名字）：Baloo 2 的天城文那份照样下，只是不等它
-  if (lang !== 'hi') void loadFont('display-hi');
+  // 英语/Hinglish 界面偶尔也会出现天城文（比如印地语的名字）：Baloo 2 的天城文那份（114KB）照样下，
+  // 但等菜单出来以后（loadLateFonts），不和开局要用的图抢网速；10 秒兜底，给不走公共加载场景的情况
+  if (lang !== 'hi') setTimeout(loadLateFonts, 10_000);
   return Promise.allSettled(names.map(loadFont));
+}
+
+/** 菜单出来以后调：把不急用的字体补上（见 loadFonts 里的说明）。印地语界面一开始就全下了，这里什么都不做。 */
+export function loadLateFonts() {
+  void loadFont('display-hi');
 }
 
 let fontsReady: Promise<unknown> = Promise.resolve();

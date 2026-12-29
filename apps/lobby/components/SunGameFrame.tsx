@@ -6,6 +6,7 @@
 import { useEffect, useRef } from "react";
 import { SunHost, iframeChannel, isEnvelope, type Channel, type PanelCornerPayload, type PlayStep, type ProgressPayload, type SpendPrompt } from "@khelo/sun-sdk";
 import { earlyFrameScript, gameFrameUrl, takeEarlyFrame } from "@/lib/game-frame";
+import { earlyBootScript } from "@/lib/early-boot";
 import { useI18n } from "@/lib/i18n";
 import { getBalance, useStore } from "@/lib/store";
 import { saveScope } from "@/lib/save-scope";
@@ -191,6 +192,8 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
       />
       {/* 抢跑：HTML 一到就开始加载游戏。只在直接打开游戏页时起作用（站内跳转时 React 不执行内联脚本，走上面的老路） */}
       {!DEV && <script dangerouslySetInnerHTML={{ __html: earlyFrameScript(iframeUrl) }} />}
+      {/* 抢跑（二）：登录、余额、价格这几趟后台请求也现在就发（见 lib/early-boot.ts） */}
+      {!DEV && earlyBootScript(gameId) && <script dangerouslySetInnerHTML={{ __html: earlyBootScript(gameId) }} />}
     </>
   );
 }
