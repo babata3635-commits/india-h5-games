@@ -35,6 +35,8 @@ test.beforeAll(async () => {
       url: `https://video.e2e.test/${id}.webm`,
       title: `E2E ${id}`,
       sec: 7,
+      link: `https://shop.example.com/${id}`,
+      pixel: { meta: id === 'ok' ? '333333333333' : '444444444444' },
     })),
   });
 });
@@ -64,6 +66,17 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   await expect(page.getByTestId('invite-link')).toContainText('inv=');
   await page.getByTestId('task-daily').getByRole('button').click();
   await expect(page.getByTestId('task-daily')).toContainText(/Claimed|ले लिया/);
+
+  // 商家像素：放不出来的不算展示，放出来的那条只发到自己的像素
+  const hits: string[] = [];
+  await page.context().route(/facebook\.com/, (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    hits.push(`${q.get('id')} ${q.get('ev')}`);
+    return r.fulfill({ status: 204 });
+  });
+  await page
+    .context()
+    .route('**/v1/go?*', (r) => r.fulfill({ contentType: 'text/html', body: 'ok' }));
 
   // 全都放不出来：逐条换过去，最后给提示，能重试
   const tried: string[] = [];
@@ -107,6 +120,10 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   const result = page.getByTestId('task-video-result');
   await expect(result).toContainText('+10,000', { timeout: 20_000 });
   await expect(page.getByTestId('task-video-progress')).toHaveText('Today 1/30');
+  expect(hits).toEqual(['333333333333 SunQQAdView']);
+  await result.locator('a[href*="/v1/go?p=video&c=ok&"]').click();
+  await expect.poll(() => hits.slice(1)).toEqual(['333333333333 SunQQAdClick']);
+  await page.bringToFront();
   await result.getByRole('button', { name: 'Back to tasks' }).click();
   await expect(page.getByTestId('task-video-count')).toHaveText('Today 1/30');
   await expect(page.getByTestId('task-goal-5')).toContainText('1/5');

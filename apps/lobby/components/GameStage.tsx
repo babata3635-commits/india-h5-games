@@ -32,7 +32,7 @@ import { track } from "@/lib/track";
 import { newScope, promoHref, reportSeen, reportTap } from "@/lib/promo-stats";
 import { beginSteps, recordStep } from "@/lib/play-steps";
 import { NO_AUTO_HOWTO } from "@/data/howto";
-import { GAME_LOADED_EVENT } from "@/components/DeferImg";
+import { markGameLoaded } from "@/components/DeferImg";
 
 const FS_TIP_KEY = "k24_fs_tip_seen";
 function dismissFsTip(set: (v: boolean) => void) {
@@ -320,7 +320,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const onStep = useCallback((s: PlayStep) => recordStep(game.slug, s), [game.slug]);
 
   // 游戏加载好了：页面上被按住的图片（挂屏广告、更多游戏的封面）可以开始下载了
-  useEffect(() => { if (loaded) window.dispatchEvent(new Event(GAME_LOADED_EVENT)); }, [loaded]);
+  useEffect(() => { if (loaded) return markGameLoaded(); }, [loaded]);
 
   // 埋点：游戏加载好算开始一局（每次打开游戏页记一次）
   const startedRef = useRef("");
