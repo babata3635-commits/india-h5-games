@@ -52,6 +52,11 @@ main {
   display: grid;
   gap: 16px;
 }
+/* 网格里的整页表单默认按内容撑宽：手机上有宽表格的页（任务大厅）会把整页撑出屏幕。让它跟着屏幕宽，宽表格在卡片里自己横向滑 */
+main > *,
+main > form > * {
+  min-width: 0;
+}
 h1 {
   font-size: 20px;
   margin: 0 0 8px;
