@@ -741,7 +741,9 @@ export class GameScene extends Phaser.Scene {
       return;
     }
     // 真的在操控：拖着飞机飞，或按着方向键
-    if (this.target && !this.demo && realPlay.add(dtReal)) SunSDK.reportStep('real');
+    // 用真实时间算：delta 在进游戏后的头 120 帧被 Phaser 压到最多 1/60 秒，手机掉帧时会少算一大半
+    if (this.target && !this.demo && realPlay.add(this.game.loop.rawDelta / 1000))
+      SunSDK.reportStep('real');
     this.acc += dtReal;
     let steps = 0;
     while (this.acc >= DT && steps < 6) {

@@ -348,7 +348,8 @@ export function track(name: TrackName, p: Params = {}) {
   pixelEvent(name, p, id);
   if (name === "sign_up" || name === "redeem") return;
   queue.push({ name, game: p.game, value: p.value, id, url: location.href.slice(0, 300) });
-  if (queue.length >= 20) flush();
+  // real_play 是投广告看的主要数字，马上发：等 2 秒的话，刚玩够就关页面的人会漏掉
+  if (queue.length >= 20 || name === "real_play") flush();
   else timer ??= window.setTimeout(flush, 2000);
   if (name === "game_start") {
     const n = Number(ls.get(PLAYS_KEY) ?? "0") + 1;
