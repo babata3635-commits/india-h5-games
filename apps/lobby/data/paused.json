@@ -1,0 +1,4 @@
+{
+  "_": "暂时下架、以后可能恢复的游戏 slug（12-29 起）。只给 next.config.ts（旧网址 307 临时跳回首页）和 scripts/collect-games.mjs（不发布）用，不进大厅前端代码。恢复：从这里删掉 slug，并从 git 历史找回 data/games.ts 里的条目等。",
+  "games": ["hilo", "rally", "mines", "drop"]
+}

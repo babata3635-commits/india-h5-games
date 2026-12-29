@@ -7,7 +7,6 @@
 // - 埋点：track(name) 同时发给像素和 sun-api。注册、兑换 Key 服务端自己也会记并回传广告平台，
 //   像素和服务端用同一个 event_id，平台会去重。
 // - 竞猜游戏页面不发任何像素事件（广告平台对博彩类很敏感，避免账户被判成博彩站）。
-import { getGame } from "@/data/games";
 import { SUN_API, currentToken } from "@/lib/server-wallet";
 
 export type TrackingConfig =
@@ -206,16 +205,10 @@ export function identify(userId: string | null | undefined) {
   win.ttq?.identify({ external_id: userId });
 }
 
-/** 竞猜游戏的页面：不发像素 */
-export function quietPath(path: string): boolean {
-  const m = /^(?:\/hi)?\/(?:game|r)\/([^/?#]+)/.exec(path);
-  return !!m && getGame(decodeURIComponent(m[1]!))?.category === "Prediction";
-}
-
 let lastPage = "";
 export function trackPage(path: string) {
   lastPage = path;
-  if (!started || !cfg.enabled || quietPath(path)) return;
+  if (!started || !cfg.enabled) return;
   const win = w();
   // 这一页的 Meta PageView 抢跑脚本已经发过了：不重复发（只抵一次，之后换页照常发）
   if (win.__k24pv === path) win.__k24pv = undefined;
@@ -235,13 +228,11 @@ const newId = (name: string) => `${name}-${Date.now().toString(36)}${Math.random
 const early: (() => void)[] = [];
 
 function pixelEvent(name: TrackName, p: Params, eventId: string) {
-  if (quietPath(location.pathname)) return;
   if (!started) {
     if (early.length < 20) early.push(() => pixelEvent(name, p, eventId));
     return;
   }
   if (!cfg.enabled) return;
-  if (p.game && getGame(p.game)?.category === "Prediction") return;
   const win = w();
   const meta = (ev: string, data: Record<string, unknown> = {}, custom = false) =>
     win.fbq?.(custom ? "trackCustom" : "track", ev, data, { eventID: eventId });

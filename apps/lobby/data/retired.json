@@ -1,11 +1,5 @@
 {
-  "_": "已下架游戏的 slug：站内不再出现，旧网址在 next.config.ts 里 308 跳回首页。external 是 12-22 删掉的 50 款 GameMonetize 外接游戏。paused 是暂时下架（12-29 四款竞猜游戏，广告审核按赌博类拒登）：和 games 一样不出现、不发布，旧网址临时 307 跳回首页（不用 308，免得浏览器记住），恢复时从 paused 删掉即可。",
-  "paused": [
-    "hilo",
-    "rally",
-    "mines",
-    "drop"
-  ],
+  "_": "已下架游戏的 slug：站内不再出现，旧网址在 next.config.ts 里 308 跳回首页。external 是 12-22 删掉的 50 款 GameMonetize 外接游戏。",
   "games": [
     "sun-runner",
     "runner",

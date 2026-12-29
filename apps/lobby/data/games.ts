@@ -1,4 +1,4 @@
-export type GameCategory = "Cricket" | "Ludo & Board" | "Action" | "Racing" | "Puzzle" | "Shooting" | "Prediction";
+export type GameCategory = "Cricket" | "Ludo & Board" | "Action" | "Racing" | "Puzzle" | "Shooting";
 export type GameDefinition = {
   slug: string;
   title: string;
@@ -11,7 +11,7 @@ export type GameDefinition = {
   description: string;
   hindiDescription: string;
   type: "internal" | "external" | "local";
-  component?: "super-six-cricket" | "2048" | "super-over-predictor";
+  component?: "super-six-cricket" | "2048";
   provider?: "GameMonetize" | "GameDistribution" | "Local" | "SunQQ";
   iframeUrl?: string;
   views?: string;
@@ -104,98 +104,6 @@ const exclusiveGames: GameDefinition[] = [
     taglineHl: "Shot time karo. Target chase karo. Ball gully ke paar!",
     orientation: "portrait",
     compliance: "Exclusive · Sun",
-    exclusive: true,
-  },
-  {
-    slug: "hilo",
-    title: "Patang Hi-Lo",
-    hindiTitle: "पतंग हाई-लो",
-    category: "Prediction",
-    emoji: "🪁",
-    accent: "#ff9f1c",
-    thumb: "/covers/hilo.webp",
-    description: "It's kite festival on the rooftops! Each kite shows a number from 1 to 13 — guess if the next one is higher or lower. Every right guess grows your pot; collect any time, or keep flying for more. 18+. Sun is for in-game fun only and can't be withdrawn.",
-    hindiDescription: "छतों पर पतंग का त्योहार! हर पतंग पर 1 से 13 तक का नंबर है — अंदाज़ा लगाएँ अगला बड़ा होगा या छोटा। हर सही अंदाज़े पर इनाम बढ़ता है; कभी भी ले लें या और उड़ाएँ। 18+। Sun सिर्फ़ खेल के लिए है, निकाला नहीं जा सकता।",
-    type: "local",
-    provider: "SunQQ",
-    iframeUrl: "/games/hilo/index.html",
-    devUrl: "http://localhost:5186/",
-    sdkGameId: "hilo",
-    views: "New",
-    tags: ["prediction", "kites", "exclusive", "18+"],
-    tagline: "Higher or lower? Keep flying, or collect!",
-    taglineHl: "Higher ya lower? Udate raho, ya collect karo!",
-    orientation: "portrait",
-    compliance: "18+ · Sun only · No cash value",
-    exclusive: true,
-  },
-  {
-    slug: "rally",
-    title: "Rickshaw Rally",
-    hindiTitle: "रिक्शा रैली",
-    category: "Prediction",
-    emoji: "🛺",
-    accent: "#2e9e4f",
-    thumb: "/covers/rally.webp",
-    description: "Four autos, one bazaar street, one finish line. Check each driver's form, pick a winner, a top-2 finish or the exact 1-2, and watch the race. Up to 4 bets per race. 18+. Sun is for in-game fun only and can't be withdrawn.",
-    hindiDescription: "चार ऑटो, एक बाज़ार की सड़क, एक फ़िनिश लाइन। हर ड्राइवर की फ़ॉर्म देखें, विजेता, टॉप-2 या सही 1-2 क्रम चुनें और रेस देखें। एक रेस में 4 दांव तक। 18+। Sun सिर्फ़ खेल के लिए है, निकाला नहीं जा सकता।",
-    type: "local",
-    provider: "SunQQ",
-    iframeUrl: "/games/rally/index.html",
-    devUrl: "http://localhost:5185/",
-    sdkGameId: "rally",
-    views: "New",
-    tags: ["prediction", "racing", "exclusive", "18+"],
-    tagline: "Back your auto. Watch the race!",
-    taglineHl: "Apna auto chuno. Race dekho!",
-    orientation: "portrait",
-    compliance: "18+ · Sun only · No cash value",
-    exclusive: true,
-  },
-  {
-    slug: "mines",
-    title: "Mithai Box",
-    hindiTitle: "मिठाई बॉक्स",
-    category: "Prediction",
-    emoji: "🍬",
-    accent: "#e84a7f",
-    thumb: "/covers/mines.webp",
-    description: "25 gift boxes at the sweet shop, and a few hide fiery chillies. Pick how many chillies, then open boxes one by one: every sweet grows your prize, a chilli takes it all. Collect any time. Golden laddoos multiply the whole prize. 18+. Sun is for in-game fun only and can't be withdrawn.",
-    hindiDescription: "मिठाई की दुकान में 25 डिब्बे, कुछ में तीखी मिर्च छिपी है। मिर्चों की संख्या चुनें और एक-एक डिब्बा खोलें: हर मिठाई इनाम बढ़ाती है, मिर्च सब ले जाती है। कभी भी इनाम ले लें। सुनहरा लड्डू पूरा इनाम कई गुना कर देता है। 18+। Sun सिर्फ़ खेल के लिए है, निकाला नहीं जा सकता।",
-    type: "local",
-    provider: "SunQQ",
-    iframeUrl: "/games/mines/index.html",
-    devUrl: "http://localhost:5187/",
-    sdkGameId: "mines",
-    views: "New",
-    tags: ["prediction", "sweets", "exclusive", "18+"],
-    tagline: "Find the sweets, dodge the chillies!",
-    taglineHl: "Mithai dhoondo, mirchi se bacho!",
-    orientation: "portrait",
-    compliance: "18+ · Sun only · No cash value",
-    exclusive: true,
-  },
-  {
-    slug: "drop",
-    title: "Gulal Drop",
-    hindiTitle: "गुलाल ड्रॉप",
-    category: "Prediction",
-    emoji: "🎨",
-    accent: "#7b4fc9",
-    thumb: "/covers/drop.webp",
-    description: "It's Holi! Drop colour balls from the pichkari, watch them bounce through the pegs and splash into a pot. Choose low, medium or high risk, drop up to 5 balls at once, and hope for a golden ball. 18+. Sun is for in-game fun only and can't be withdrawn.",
-    hindiDescription: "होली है! पिचकारी से रंग की गेंदें गिराएँ, कीलों से उछलकर मटके में गिरते देखें। कम, मध्यम या ज़्यादा जोखिम चुनें, एक बार में 5 गेंदें तक गिराएँ और सुनहरी गेंद की उम्मीद रखें। 18+। Sun सिर्फ़ खेल के लिए है, निकाला नहीं जा सकता।",
-    type: "local",
-    provider: "SunQQ",
-    iframeUrl: "/games/drop/index.html",
-    devUrl: "http://localhost:5188/",
-    sdkGameId: "drop",
-    views: "New",
-    tags: ["prediction", "holi", "exclusive", "18+"],
-    tagline: "Drop the colour ball, hit the big pot!",
-    taglineHl: "Rang ki ball girao, bade matke mein daalo!",
-    orientation: "portrait",
-    compliance: "18+ · Sun only · No cash value",
     exclusive: true,
   },
   {
@@ -578,8 +486,7 @@ const withArt = (g: GameDefinition): GameDefinition => {
 // 已下架的自研游戏（data/retired.json）：站内入口、sitemap、分类页都不出现，旧网址在 next.config.ts 里跳回首页。
 // 12-22 改版：Tiffin Dash（runner）、Gully Sixes（cricket）下架；50 款 GameMonetize 外接游戏整批删除，目录里只剩自研游戏。
 // sun-runner 是早期演示游戏，网页自动化测试还拿它当样例：构建时设 NEXT_PUBLIC_DEMO_GAME=on 才保留（CI 的 e2e 就这样设）。
-// 12-29 四款竞猜游戏（hilo/rally/mines/drop）暂时下架，放在 retired.paused；服务端 wager_games 也已关掉开局。
-export const RETIRED_SLUGS: readonly string[] = [...retired.games, ...retired.paused];
+export const RETIRED_SLUGS: readonly string[] = retired.games;
 export const DEMO_SLUG = "sun-runner";
 const keepDemo = process.env.NEXT_PUBLIC_DEMO_GAME === "on";
 export const games: GameDefinition[] = exclusiveGames

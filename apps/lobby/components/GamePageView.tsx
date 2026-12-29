@@ -5,15 +5,12 @@ import GameStage from "@/components/GameStage";
 import DeferImg from "@/components/DeferImg";
 import GameInfoBlock from "@/components/GameInfoBlock";
 import { GameRecordBoard } from "@/components/RecordBoardSlots";
-import AppShellGuard from "@/components/AppShellGuard";
-import { isWager } from "@/lib/app-shell";
 import { gameJsonLd, hasHindi, isIndexable, type SeoLang } from "@/lib/seo";
 import { categoryPageFor } from "@/lib/categories";
 
-/** 自研优先、同类其次的相关游戏（竞猜类只和竞猜类互相推荐） */
+/** 自研优先、同类其次的相关游戏 */
 function related(game: GameDefinition, n = 8) {
-  const wager = (g: GameDefinition) => g.category === "Prediction";
-  const pool = allGames.filter((g) => g.slug !== game.slug && wager(g) === wager(game));
+  const pool = allGames.filter((g) => g.slug !== game.slug);
   const score = (g: GameDefinition) => (g.exclusive ? 2 : 0) + (g.category === game.category ? 1 : 0);
   return [...pool].sort((a, b) => score(b) - score(a)).slice(0, n);
 }
@@ -28,7 +25,6 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
       {gameJsonLd(game, lang).map((ld, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       ))}
-      {isWager(game) && <AppShellGuard hi={hi} />}
 
       {/* First screen: items bar + stage — playable without scrolling.
           Everything else (back link, copy, poster, actions, FAQ) sits below. */}

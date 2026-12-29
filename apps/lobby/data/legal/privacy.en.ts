@@ -22,7 +22,7 @@ const privacy: LegalDoc = {
           ul: [
             "**Account data:** a user ID (UID), a random device or guest ID created by your browser, your nickname, avatar and bio, and the login method you used (username and password, email code or Google). Passwords are stored only in hashed form.",
             "**Contact data:** your email address, if you sign in with an email code or with Google, and the one-time codes (OTPs) we send to verify it. If we offer mobile sign-in, this also covers the mobile number you give us.",
-            "**Wallet and game data:** your Sun balance and transaction history, Game Keys you redeem, items you use (such as revives or level skips), prediction game entries and results, game progress, scores, play time, favourites and recently played games.",
+            "**Wallet and game data:** your Sun balance and transaction history, Game Keys you redeem, items you use (such as revives or level skips), game progress, scores, play time, favourites and recently played games.",
             "**Payment data (only if purchases are open and you buy something):** order ID, amount, currency, payment method, status and the reference returned by the payment provider. For cryptocurrency payments, the wallet address and transaction hash. We do **not** receive or store your full card number, CVV, card PIN or UPI PIN.",
             "**Technical data:** IP address, browser and device type, operating system, language setting, approximate location derived from your IP (country or region), and logs of requests made to our servers.",
             "**Communications:** messages you send us, for example support, refund or grievance requests.",
@@ -41,7 +41,7 @@ const privacy: LegalDoc = {
           ul: [
             "to create and secure your account and keep you logged in;",
             "to keep an accurate Sun wallet, redeem Game Keys and deliver purchases;",
-            "to run games, including working out prediction game results on our servers;",
+            "to run games;",
             "to process payments and refunds and keep the records required by tax and accounting laws;",
             "to detect and prevent fraud, cheating, Key abuse and multiple accounts, including by rate-limiting requests by IP address and device;",
             "to answer your questions, complaints and requests;",

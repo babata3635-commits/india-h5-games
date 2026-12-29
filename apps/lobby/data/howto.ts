@@ -3,7 +3,7 @@
 // gesture 决定步骤图标上的手势动画：tap 点击、swipe 滑动、drag 拖动、watch 观看、sun 阳光。
 export type Gesture = "tap" | "swipe" | "drag" | "watch" | "sun";
 export type HowToStep = { gesture: Gesture; icon: string; en: string; hi: string; hl: string };
-export type HowTo = { steps: HowToStep[]; wager?: boolean };
+export type HowTo = { steps: HowToStep[] };
 
 /**
  * 投流落地的游戏：后台开了自动弹，这几款第一次打开也不弹玩法说明，直接看到游戏（少点一次，用户 12-26 定）。
@@ -156,38 +156,6 @@ export const HOWTO: Record<string, HowTo> = {
       sunTip("Crashed? Revive on the spot with Sun and keep running.", "टकरा गए? Sun से वहीं रिवाइव करें और दौड़ते रहें।", "Crash ho gaye? Sun se wahin revive karo aur daudte raho."),
     ],
   },
-  hilo: {
-    wager: true,
-    steps: [
-      { gesture: "tap", icon: "🪁", en: "Pick your bet, then guess: will the next kite be Higher or Lower?", hi: "दांव चुनें, फिर अंदाज़ा लगाएँ: अगली पतंग ऊँची होगी या नीची?", hl: "Bet chuno, phir guess karo: agli patang Higher hogi ya Lower?" },
-      { gesture: "watch", icon: "📈", en: "Each right guess grows your pot. A wrong guess loses it.", hi: "हर सही अंदाज़े से पॉट बढ़ता है। ग़लत अंदाज़े पर पॉट चला जाता है।", hl: "Har sahi guess se pot badhta hai. Galat guess par pot chala jaata hai." },
-      { gesture: "tap", icon: "💰", en: "Tap Collect any time after one right guess to keep your pot.", hi: "एक सही अंदाज़े के बाद कभी भी Collect दबाकर पॉट ले लें।", hl: "Ek sahi guess ke baad kabhi bhi Collect tap karke apna pot rakh lo." },
-    ],
-  },
-  rally: {
-    wager: true,
-    steps: [
-      { gesture: "watch", icon: "🛺", en: "Check each auto's form. Better form means lower odds.", hi: "हर ऑटो का फ़ॉर्म देखें। अच्छा फ़ॉर्म = कम ऑड्स।", hl: "Har auto ka form dekho. Better form matlab kam odds." },
-      { gesture: "tap", icon: "🎟️", en: "Pick a bet size, then tap the odds: Winner, Top 2 or the exact 1-2.", hi: "दांव चुनें, फिर ऑड्स पर टैप करें: विजेता, टॉप 2 या सही 1-2।", hl: "Bet size chuno, phir odds tap karo: Winner, Top 2 ya exact 1-2." },
-      { gesture: "tap", icon: "🏁", en: "Press Race! and watch the autos go.", hi: "Race! दबाएँ और ऑटो की दौड़ देखें।", hl: "Race! dabao aur autos ki race dekho." },
-    ],
-  },
-  mines: {
-    wager: true,
-    steps: [
-      { gesture: "tap", icon: "🌶️", en: "Pick your bet and how many chillies hide in the 25 boxes.", hi: "दांव चुनें और 25 डिब्बों में कितनी मिर्चें छिपी हों, यह चुनें।", hl: "Bet chuno, aur ye bhi ki 25 boxes mein kitni mirchi chhupi hon." },
-      { gesture: "tap", icon: "🍬", en: "Open boxes one by one. A sweet grows your prize, a chilli takes it all.", hi: "एक-एक करके डिब्बे खोलें। मिठाई इनाम बढ़ाती है, मिर्च सब ले जाती है।", hl: "Ek ek karke boxes kholo. Mithai prize badhati hai, mirchi sab le jaati hai." },
-      { gesture: "tap", icon: "💰", en: "Tap Collect any time after your first sweet to keep the prize.", hi: "पहली मिठाई के बाद कभी भी Collect दबाकर इनाम ले लें।", hl: "Pehli mithai ke baad kabhi bhi Collect tap karke prize rakh lo." },
-    ],
-  },
-  drop: {
-    wager: true,
-    steps: [
-      { gesture: "tap", icon: "🎚️", en: "Pick your bet and the risk: low, medium or high.", hi: "दांव और जोखिम चुनें: कम, मध्यम या ज़्यादा।", hl: "Bet aur risk chuno: low, medium ya high." },
-      { gesture: "tap", icon: "🎨", en: "Drop 1, 3 or 5 colour balls from the pichkari.", hi: "पिचकारी से 1, 3 या 5 रंग की गेंदें गिराएँ।", hl: "Pichkari se 1, 3 ya 5 colour balls girao." },
-      { gesture: "watch", icon: "🏺", en: "Each ball lands in a pot. The number on the pot is your multiplier.", hi: "हर गेंद एक मटके में गिरती है। मटके पर लिखा नंबर आपका गुणक है।", hl: "Har ball ek matke mein girti hai. Matke ka number tumhara multiplier hai." },
-    ],
-  },
 };
 
 export const HOWTO_TEXT = {
@@ -196,10 +164,6 @@ export const HOWTO_TEXT = {
     play: "Let's play!",
     reopen: "How to play",
     sunNote: "Items cost Sun. You always see the price and confirm first.",
-    wagerNote: "18+ only. Sun is for in-game fun and can't be withdrawn.",
-    // 竞猜游戏第一次进入的 18+ 确认，和游戏里那道提示（content/i18n 的 wager.gate*）同文，改一处要同步另一处
-    gate: ["18+ only. You must be at least 18 to play.", "Sun is an in-game currency. It cannot be withdrawn, exchanged for money or transferred to anyone.", "Take breaks. Stop when it stops being fun."],
-    gateOk: "I am 18+ — Let's play",
     step: "Step",
   },
   hi: {
@@ -207,9 +171,6 @@ export const HOWTO_TEXT = {
     play: "चलो खेलें!",
     reopen: "कैसे खेलें",
     sunNote: "आइटम Sun से मिलते हैं। Sun ख़र्च होने से पहले कीमत दिखती है और आप पुष्टि करते हैं।",
-    wagerNote: "सिर्फ़ 18+ के लिए। Sun सिर्फ़ खेल के मज़े के लिए है, निकाला नहीं जा सकता।",
-    gate: ["केवल 18+। खेलने के लिए आपकी उम्र कम से कम 18 साल होनी चाहिए।", "सन खेल के अंदर की मुद्रा है। इसे निकाला, पैसों में बदला या किसी और को भेजा नहीं जा सकता।", "बीच-बीच में ब्रेक लें। मज़ा न आए तो रुक जाएँ।"],
-    gateOk: "मेरी उम्र 18+ है — खेलें",
     step: "चरण",
   },
   hl: {
@@ -217,9 +178,6 @@ export const HOWTO_TEXT = {
     play: "Chalo khelein!",
     reopen: "Kaise khelein",
     sunNote: "Items Sun se milte hain. Pehle price dikhta hai aur tum confirm karte ho.",
-    wagerNote: "Sirf 18+. Sun sirf game ke fun ke liye hai, withdraw nahi ho sakta.",
-    gate: ["Sirf 18+. Khelne ke liye tumhari age kam se kam 18 honi chahiye.", "Sun ek in-game currency hai. Ise withdraw, paise mein exchange ya kisi ko transfer nahi kiya ja sakta.", "Break lete raho. Jab maza na aaye, ruk jao."],
-    gateOk: "Main 18+ hoon — Chalo khelein",
     step: "Step",
   },
 } as const;

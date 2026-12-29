@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { allGames } from "@/data/games";
-import { attributionGap, parseLanding, quietPath } from "./track";
+import { attributionGap, parseLanding } from "./track";
 
 const NOW = 1_766_300_000_000;
 const HOST = "sunqq.app";
@@ -23,20 +22,6 @@ describe("parseLanding", () => {
   it("direct visits and our own pages are not a new source", () => {
     expect(parseLanding("https://sunqq.app/", "", NOW, HOST)).toBeNull();
     expect(parseLanding("https://sunqq.app/game/x", "https://sunqq.app/", NOW, HOST)).toBeNull();
-  });
-});
-
-describe("quietPath", () => {
-  // 12-29 起竞猜游戏暂时下架（data/retired.json 的 paused），目录里没有竞猜游戏时只测普通页面
-  const wager = allGames.find((g) => g.category === "Prediction")?.slug;
-  it("is true only on prediction game pages", () => {
-    if (wager) {
-      expect(quietPath(`/game/${wager}`)).toBe(true);
-      expect(quietPath(`/hi/game/${wager}`)).toBe(true);
-      expect(quietPath(`/r/${wager}`)).toBe(true);
-    }
-    expect(quietPath("/game/chakka")).toBe(false);
-    expect(quietPath("/")).toBe(false);
   });
 });
 

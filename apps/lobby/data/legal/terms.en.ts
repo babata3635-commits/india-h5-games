@@ -18,7 +18,7 @@ const terms: LegalDoc = {
       id: "eligibility",
       title: "2. Who can use SunQQ",
       body: [
-        "You must be **at least 18 years old** to use the Platform. SunQQ is not intended for children, and we do not knowingly allow anyone under 18 to create an account, buy Sun or take part in prediction games.",
+        "You must be **at least 18 years old** to use the Platform. SunQQ is not intended for children, and we do not knowingly allow anyone under 18 to create an account or buy Sun.",
         "The Platform is mainly intended for users in India, and we may limit access by country or region. You are responsible for making sure that your use of the Platform is lawful where you live.",
         "By using the Platform you confirm that you are 18 or older and legally able to enter into these Terms.",
       ],
@@ -43,8 +43,8 @@ const terms: LegalDoc = {
       id: "sun",
       title: "4. Sun (virtual currency)",
       body: [
-        "**Sun** is a virtual in-game currency that can only be used on SunQQ, for example to revive, skip a level, get extra moves or other items in SunQQ Original games, and to take part in Sun-only prediction games.",
-        "You can get Sun only by: (a) redeeming a Game Key issued through our short-drama partner {{PARTNER}} or through our own promotions; (b) buying Sun on the Platform, if purchases are open (see section 6); or (c) as rewards, bonuses or prediction game results credited by the Platform.",
+        "**Sun** is a virtual in-game currency that can only be used on SunQQ, for example to revive, skip a level, get extra moves or other items in SunQQ Original games.",
+        "You can get Sun only by: (a) redeeming a Game Key issued through our short-drama partner {{PARTNER}} or through our own promotions; (b) buying Sun on the Platform, if purchases are open (see section 6); or (c) as rewards or bonuses credited by the Platform.",
         "**Sun has no monetary value.** In particular:",
         {
           ul: [
@@ -112,41 +112,8 @@ const terms: LegalDoc = {
       ],
     },
     {
-      id: "prediction",
-      title: "8. Prediction games",
-      body: [
-        "Some SunQQ games let you predict an outcome using Sun. These games are for entertainment only.",
-        {
-          ul: [
-            "Prediction games can be played **only with Sun**. You cannot pay money, cryptocurrency or anything else to enter.",
-            "Any reward is paid **only in Sun**, which has no monetary value and cannot be withdrawn, cashed out or transferred (see section 4). No cash, prizes or other monetary enrichment are offered.",
-            "Results are worked out on our servers using the rules shown in each game. We do not change results for individual players.",
-            "If a game is interrupted, cancelled or settled wrongly because of a technical fault, we may cancel the round and return the Sun used to enter it, or correct the result.",
-            "We do not offer online money games, betting or gambling. We may change, limit or remove prediction games at any time, including to comply with the Promotion and Regulation of Online Gaming Act, 2025 and rules made under it.",
-          ],
-        },
-      ],
-    },
-    {
-      id: "events",
-      title: "9. Events and prizes",
-      body: [
-        "From time to time we run events in which registered players can win Sun or listed prizes, such as a membership or a mobile recharge. The dates, prizes and chances shown in the event on the Platform apply together with these Terms.",
-        {
-          ul: [
-            "Entries are earned by playing games or watching videos, as shown in the event. Entries **cannot be bought with money**, and prediction games do not count towards them.",
-            "Each person may take part with one account and one device only, within the daily limits shown in the event.",
-            "Listed prizes are limited in number. If a prize has run out, you receive Sun instead.",
-            "To receive a prize, add your delivery or account details under **My prizes**. Prizes cannot be transferred to another person or exchanged for cash.",
-            "We may refuse a prize if we reasonably find cheating, multiple accounts or another breach of these Terms. We may change or end an event early.",
-            "Unless we say otherwise, the companies whose products are offered as prizes do not sponsor or run our events.",
-          ],
-        },
-      ],
-    },
-    {
       id: "responsible",
-      title: "10. Responsible play",
+      title: "8. Responsible play",
       body: [
         "Games should be fun. Please play in moderation.",
         {
@@ -162,7 +129,7 @@ const terms: LegalDoc = {
     },
     {
       id: "third-party",
-      title: "11. Third-party ads and links",
+      title: "9. Third-party ads and links",
       body: [
         "All games on the Platform are made by SunQQ. The Platform may show advertisements and links to third-party websites or services, which may collect information as described in their own terms and privacy policies.",
         "We do not control and are not responsible for third-party ads, websites or services, including their content, availability or data practices.",
@@ -170,7 +137,7 @@ const terms: LegalDoc = {
     },
     {
       id: "conduct",
-      title: "12. Rules of conduct",
+      title: "10. Rules of conduct",
       body: [
         "You agree not to:",
         {
@@ -188,7 +155,7 @@ const terms: LegalDoc = {
     },
     {
       id: "ip",
-      title: "13. Intellectual property",
+      title: "11. Intellectual property",
       body: [
         "The Platform, SunQQ Original games, artwork, music, text, logos and software are owned by us or our licensors and are protected by law. We give you a limited, personal, non-exclusive, non-transferable, revocable licence to use them for personal, non-commercial play under these Terms.",
         "Some parts of the Platform use open-source software and assets under their own licences. Third-party game names and trademarks belong to their owners.",
@@ -196,7 +163,7 @@ const terms: LegalDoc = {
     },
     {
       id: "suspension",
-      title: "14. Suspension and closing accounts",
+      title: "12. Suspension and closing accounts",
       body: [
         "We may suspend or close your account, cancel Sun or Keys, or limit features if you break these Terms, if we reasonably suspect fraud or misuse, or if the law requires it. Where reasonable we will tell you why and give you a chance to respond.",
         "You can stop using the Platform at any time and delete a registered account in My Profile, or ask us to delete your account at {{PRIVACY_EMAIL}}. Unused Sun is forfeited when an account is deleted.",
@@ -205,7 +172,7 @@ const terms: LegalDoc = {
     },
     {
       id: "liability",
-      title: "15. Disclaimers and limitation of liability",
+      title: "13. Disclaimers and limitation of liability",
       body: [
         "The Platform is provided \"as is\" and \"as available\". We try to keep it running smoothly, but we do not promise that it will always be available, error-free or secure, or that any game or feature will always be offered.",
         "To the extent permitted by law, we are not liable for any indirect or consequential loss, loss of data or loss of virtual items caused by events outside our reasonable control. Our total liability to you for any claim relating to the Platform is limited to the amount you paid us in the 6 months before the claim.",
@@ -214,14 +181,14 @@ const terms: LegalDoc = {
     },
     {
       id: "changes",
-      title: "16. Changes to these Terms",
+      title: "14. Changes to these Terms",
       body: [
         "We may update these Terms from time to time. We will post the new version on this page with a new \"Last updated\" date and, for important changes, tell you on the Platform before they take effect. If you keep using the Platform after the changes take effect, you accept the updated Terms.",
       ],
     },
     {
       id: "law",
-      title: "17. Governing law and disputes",
+      title: "15. Governing law and disputes",
       body: [
         "These Terms are governed by the laws of India. Please contact us first so we can try to resolve any problem. Subject to that, the competent courts in India have jurisdiction, without affecting your right to approach a consumer commission under the Consumer Protection Act, 2019.",
         "These Terms are available in English and Hindi. If there is any difference between the two, the English version applies.",
@@ -229,7 +196,7 @@ const terms: LegalDoc = {
     },
     {
       id: "grievance",
-      title: "18. Grievance Officer and contact",
+      title: "16. Grievance Officer and contact",
       body: [
         "In line with the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 and the Consumer Protection (E-Commerce) Rules, 2020, our Grievance Officer is:",
         {
