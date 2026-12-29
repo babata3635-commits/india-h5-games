@@ -66,8 +66,8 @@ export interface ProgressPayload {
   /** 可选：这一局赢了没有（过关 = true），只在 gameOver 里报。大厅记进这一局的 cleared，用来算真实通过率 */
   won?: boolean;
 }
-/** 新玩家走到了哪一步（只做统计）：play 开始第一局，move1 / move5 自己走完第 1 / 5 步 */
-export const PLAY_STEPS = ['play', 'move1', 'move5'] as const;
+/** 走到了哪一步（只做统计）：ready 加载完、菜单出来了（每次打开都报）；新玩家的 play 开始第一局，move1 / move5 自己走完第 1 / 5 步 */
+export const PLAY_STEPS = ['ready', 'play', 'move1', 'move5'] as const;
 export type PlayStep = (typeof PLAY_STEPS)[number];
 export interface StepPayload {
   step: PlayStep;

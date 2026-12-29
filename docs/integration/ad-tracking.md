@@ -54,6 +54,17 @@ https://sunqq.app/game/chakka?utm_source=facebook&utm_medium=paid_social&utm_cam
 - **竞猜游戏（Prediction 分类）页面不发任何像素事件**，避免广告账户被判成博彩站。
 - 建议在 Meta 用 CompleteRegistration、在 Google Ads 用“注册”转化做优化目标；量大以后可以改用“玩满 3 局”，更接近留存。
 
+## 打开速度和停留时间
+
+每次打开游戏页在 `game_visits` 记一行（迁移 `0036_game_visits.sql`，只留 90 天）。大厅 `lib/visit.ts` 报到 `POST /v1/visit`，
+服务端 `src/visits.ts` 按 id 合并。只进自己的报表（后台「投放数据」→ 打开速度和停留），不发广告平台。
+
+- `load_ms` 打开网页到游戏页加载好（和 game_start、Meta 的 ViewContent 同一时刻）；`ready_ms` 到菜单出来、能玩了；`play_ms` 到第一次点开始。没走到是 NULL。
+- 从浏览器开始打开网页算起，不含在 Facebook 里点广告到浏览器开始跳转那一小段。站内跳转进来的（`landing = 0`）从进入游戏页算起，不算进打开秒数。
+- `stay_ms` 是页面在前台的时间，切到后台不算。App 直接杀掉页面时收不到离开事件，这时只能知道至少待到 10 / 30 / 60 秒中的哪一档，所以停留可能偏短。
+- `ad_id` 是网址里的 `utm_id`：真实投放时 Meta 会带上，审核抓取没有，报表勾「只看广告点击」就是按它筛。
+- 网页脚本还没跑起来就走的人记不到。
+
 ## 归因口径
 
 - 浏览器记最近一次带来源的落地（90 天有效）。服务端把账号的**首次来源**记进 `attribution`（只给 7 天内新建的账号记，老用户换设备不会被算到新广告上）。

@@ -23,6 +23,25 @@ interface ReportRow {
   campaign: string;
   events: Record<string, { count: number; value: number }>;
 }
+interface Summary {
+  n: number;
+  median: number | null;
+  avg: number | null;
+}
+interface VisitReport {
+  items: {
+    source: string;
+    campaign: string;
+    game: string;
+    visits: number;
+    load: Summary;
+    ready: Summary;
+    readyCount: number;
+    playCount: number;
+    stay: Summary;
+  }[];
+  truncated: boolean;
+}
 interface ConvLog {
   items: {
     at: number;
@@ -66,6 +85,8 @@ const cell = (r: ReportRow, key: string) => {
 };
 const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : '—');
 
+const secs = (s: Summary) => (s.n ? `${s.median} / ${s.avg}` : '—');
+
 const FIELDS: { key: keyof TrackingCfg; name: string; hint: string }[] = [
   { key: 'metaPixelId', name: 'Meta 像素 ID', hint: '纯数字，事件管理工具 → 数据源' },
   { key: 'ga4Id', name: 'GA4 衡量 ID', hint: 'G-XXXXXXX' },
@@ -92,6 +113,11 @@ export function Tracking({ conn }: PageProps) {
   const report = useLoad<{ items: ReportRow[] }>(
     conn,
     `/admin/tracking/report?from=${from}&to=${to}&by=${by}`,
+  );
+  const [adsOnly, setAdsOnly] = useState(true);
+  const visits = useLoad<VisitReport>(
+    conn,
+    `/admin/tracking/visits?from=${from}&to=${to}${adsOnly ? '&ads=1' : ''}`,
   );
   const log = useLoad<ConvLog>(conn, '/admin/tracking/conversions');
 
@@ -193,6 +219,67 @@ export function Tracking({ conn }: PageProps) {
               </tbody>
             </table>
             {!rows.length && <p className="muted">这段时间还没有数据。</p>}
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>打开速度和停留</h2>
+        <p className="muted small">
+          日期用上面选的。秒数是“中位数 /
+          平均数”，从打开网页算起；停留只算页面在前台的时间。“能玩”是游戏菜单出来了，
+          “点开始”是真的开了一局。同一个人打开几次算几次。
+        </p>
+        <div className="row">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={adsOnly}
+              onChange={(e) => setAdsOnly(e.target.checked)}
+            />{' '}
+            只看广告点击（排除 Meta 审核访问）
+          </label>
+          <button onClick={() => void visits.reload()}>刷新</button>
+        </div>
+        <Status {...visits} />
+        {visits.data && (
+          <div className="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>来源</th>
+                  <th>广告系列</th>
+                  <th>游戏</th>
+                  <th>打开次数</th>
+                  <th>加载好（秒）</th>
+                  <th>能玩（秒）</th>
+                  <th>等到能玩</th>
+                  <th>点开始</th>
+                  <th>停留（秒）</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visits.data.items.map((r) => (
+                  <tr key={`${r.source}|${r.campaign}|${r.game}`}>
+                    <td>{r.source}</td>
+                    <td>{r.campaign || '—'}</td>
+                    <td>{r.game}</td>
+                    <td className="num">{fmt(r.visits)}</td>
+                    <td className="num">{secs(r.load)}</td>
+                    <td className="num">{secs(r.ready)}</td>
+                    <td className="num">
+                      {fmt(r.readyCount)}（{pct(r.readyCount, r.visits)}）
+                    </td>
+                    <td className="num">
+                      {fmt(r.playCount)}（{pct(r.playCount, r.visits)}）
+                    </td>
+                    <td className="num">{secs(r.stay)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!visits.data.items.length && <p className="muted">这段时间还没有数据。</p>}
+            {visits.data.truncated && <p className="muted">数据太多，只算了最近 20,000 次打开。</p>}
           </div>
         )}
       </section>
