@@ -113,6 +113,7 @@ export const HOWTO: Record<string, HowTo> = {
     steps: [
       { gesture: "tap", icon: "🏍️", en: "Hold the left or right side of the screen to steer around the traffic.", hi: "ट्रैफ़िक से बचने के लिए स्क्रीन का बायाँ या दायाँ हिस्सा दबाए रखें।", hl: "Traffic se bachne ke liye screen ka left ya right side dabaye rakho." },
       { gesture: "tap", icon: "⚡", en: "Pass close to vehicles and ride behind rivals to fill nitro, then tap NITRO. Finish in the top 3!", hi: "गाड़ियों के पास से निकलें और राइडर्स के पीछे चलकर नाइट्रो भरें, फिर NITRO दबाएँ। टॉप 3 में आएँ!", hl: "Gaadiyon ke paas se niklo aur rivals ke peeche chalkar nitro bharo, phir NITRO dabao. Top 3 mein aao!" },
+      { gesture: "tap", icon: "🧨", en: "Items you pick up are saved on the right. Tap to use one, then it needs time to recharge. Beat the boss every 10 stages!", hi: "उठाए गए आइटम दाईं ओर जमा होते हैं। इस्तेमाल के लिए टैप करें, फिर उसे तैयार होने में समय लगता है। हर 10 स्टेज पर बॉस को हराएँ!", hl: "Uthaye hue items right side par jama hote hain. Use karne ko tap karo, phir recharge hone mein time lagta hai. Har 10 stage par Boss ko haraao!" },
       sunTip("Use Sun for a crash shield, a full nitro tank, more time in Endless or a skip.", "Sun से क्रैश शील्ड, पूरा नाइट्रो, एंडलेस में ज़्यादा समय या स्किप लें।", "Sun se crash shield, full nitro tank, Endless mein zyada time ya skip lo."),
     ],
   },

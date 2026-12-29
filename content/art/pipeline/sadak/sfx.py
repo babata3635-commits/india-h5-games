@@ -58,6 +58,15 @@ S = {
     'check': (seq(*[(i * .07, bell(f, .4)) for i, f in enumerate([1047, 1319, 1568, 2093])]), .6),
     'tick': (seq((0, tone(1800, .05, None, 'tri', .04))), .35),
     'skid': (noise(.4, .95, .35) * (1 + .5 * np.sin(2 * np.pi * 40 * t(.4))), .3),
+    # 100 关版新增
+    'pickup': (seq((0, bell(1568, .18)), (.05, bell(2093, .2)), (.1, bell(2637, .3) * .7)), .45),
+    'boom': (seq((0, noise(.6, .35, .5)), (0, tone(110, .5, 40, 'sine', .45)), *[(.05 + i * .04, noise(.03, .95, .02) * .6) for i in range(8)]), .8),
+    'zap': (seq((0, noise(.35, .98, .3) * (1 + np.sign(np.sin(2 * np.pi * 60 * t(.35))))), (0, tone(2400, .3, 600, 'tri', .25) * .4)), .6),
+    'splash': (seq((0, noise(.6, .3, .55)), *[(.05 + i * .06, tone(900 + i * 300, .08, 400, 'sine', .07) * .4) for i in range(5)]), .55),
+    'boss': (seq((0, tone(110, .7, 98, 'tri', .7) + tone(165, .7, 147, 'tri', .7) * .7), (0, drum(70, .5))), .7),
+    'warn': (seq(*[(i * .14, tone(1200, .09, None, 'tri', .08)) for i in range(3)]), .45),
+    'bleat': (seq((0, tone(520, .45, 480, 'tri', .4) * (1 + .6 * np.sin(2 * np.pi * 18 * t(.45))))), .35),
+    'ram': (seq((0, noise(1.0, .7, .9) * .6), (0, tone(200, 1.0, 600, 'tri', .9) * .5), (0, tone(300, 1.0, 900, 'tri', .9) * .3)), .6),
 }
 for k, (y, g) in S.items():
     save(k, y, g)

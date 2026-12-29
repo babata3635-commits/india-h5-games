@@ -10,6 +10,18 @@
 import { makeRng, type Rng } from '../../../_kit/src/td';
 import { CENTRIFUGAL, DT, Race, STEER_RATE, VMAX, type Input, type Result } from './race';
 import { MAX_STAGE, makeEndless, makeStage } from './stage';
+import type { PickKind } from './things';
+
+const ITEM_ORDER: PickKind[] = [
+  'helmet',
+  'bubble',
+  'patakha',
+  'bijli',
+  'rocket',
+  'mirchi',
+  'battery',
+  'chai',
+];
 
 const DECIDE_EVERY = 5;
 
@@ -24,6 +36,8 @@ export interface BotOpts {
   margin?: number;
   /** 往前看多少秒。 */
   look?: number;
+  /** 用不用捡到的道具（默认用）。 */
+  items?: boolean;
 }
 
 export class Bot {
@@ -42,6 +56,7 @@ export class Bot {
   private noise: number;
   private margin: number;
   private look: number;
+  private items: boolean;
 
   constructor(seed: number, o: BotOpts = {}) {
     this.rng = makeRng(seed);
@@ -50,6 +65,20 @@ export class Bot {
     this.noise = o.noise ?? 0.25;
     this.margin = o.margin ?? 0.35;
     this.look = o.look ?? 2.5;
+    this.items = o.items ?? true;
+  }
+
+  /** 背包里的道具什么时候用（像个普通玩家：有就用，但不浪费）。 */
+  private pickUse(r: Race): PickKind | undefined {
+    if (!this.items || this.tick % 20 !== 0) return undefined;
+    for (const k of ITEM_ORDER) {
+      if (!r.canUse(k)) continue;
+      if ((k === 'helmet' || k === 'bubble') && r.shield > 0) continue;
+      if ((k === 'chai' || k === 'battery') && r.nitro > 1.6) continue;
+      if ((k === 'mirchi' || k === 'rocket') && (r.nitroOn || r.player.crashed > 0)) continue;
+      return k;
+    }
+    return undefined;
   }
 
   /** 每步调一次，返回这一步交给 Race.step 的输入。 */
@@ -76,6 +105,7 @@ export class Bot {
     const want = (this.goal - p.x * tr.halfW) * 5 + fling;
     this.out.steer = Math.max(-1, Math.min(1, want / STEER_RATE));
     this.out.nitro = this.canNitro && r.charges >= 1 && !r.nitroOn && p.crashed <= 0 && !p.offroad;
+    this.out.use = this.pickUse(r);
     return this.out;
   }
 
@@ -109,6 +139,7 @@ export class Bot {
       );
       const near = 1 - Math.min(t, look) / look;
       cost += 500 * near * near;
+      if (!shoulder && this.items && r.scanPickup(p, cx, look)) cost -= 8;
       if (cost < best) {
         best = cost;
         bestX = cx;

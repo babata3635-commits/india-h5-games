@@ -1,0 +1,68 @@
+{
+  "sadak2": {
+    "ch1": "Chapter 1: Gaon ki sadak",
+    "ch2": "Chapter 2: City Rush",
+    "ch3": "Chapter 3: Coast Highway",
+    "ch4": "Chapter 4: Ghat ke mod",
+    "ch5": "Chapter 5: Registaan Highway",
+    "ch6": "Chapter 6: Monsoon toofan",
+    "ch7": "Chapter 7: Aadhi raat ki sadak",
+    "ch8": "Chapter 8: Barf wala pass",
+    "ch9": "Chapter 9: Diwali ki galiyan",
+    "ch10": "Chapter 10: Neon Expressway",
+    "chapterTip": "Nayi sadak, naye traps, naye items!",
+    "phase": "Phase {n}",
+    "noTarget": "Aage range mein koi nahi",
+    "full": "Bag full",
+    "item": {
+      "chai": "Chai",
+      "helmet": "Helmet",
+      "mirchi": "Mirchi Rush",
+      "patakha": "Patakha",
+      "battery": "Battery",
+      "bubble": "Bubble Shield",
+      "rocket": "Rocket Rush",
+      "bijli": "Bijli"
+    },
+    "tipItem": "Items tumhare bag mein jaate hain (right side). Use karne ko tap karo. Har item ko recharge hone mein time lagta hai.",
+    "tipBreaker": "Speed breaker! Aaram se paar karne ko 108 km/h se neeche aao.",
+    "tipGoon": "Gang wala! Peeche se thok do, gir jayega aur uska item tumhara.",
+    "slip": "Phisal gaye!",
+    "move": {
+      "hay": "Bhusa aa raha!",
+      "oil": "Oil gira!",
+      "coconut": "Nariyal!",
+      "rock": "Pathar gir rahe!",
+      "barrel": "Barrel aa rahe!",
+      "puddle": "Aage paani!",
+      "nails": "Keele!",
+      "ice": "Barf!",
+      "snowball": "Snowball!",
+      "blast": "Rocket aa rahe!",
+      "laser": "Laser gate!",
+      "swipe": "Side se attack!",
+      "block": "Raasta rok raha!",
+      "splash": "Paani ki chhapak!",
+      "flash": "Headlight ki chamak!",
+      "burst": "Boss ka nitro!"
+    },
+    "tier": {
+      "mini": "BOSS",
+      "big": "BIG BOSS",
+      "final": "FINAL BOSS"
+    },
+    "boss": {
+      "toofan": "Peeche bhuse ke gatthe girata hai. Uski lane se bach ke raho!",
+      "bijli": "Side se takkar maarti hai. Laal chamak dekho!",
+      "sher": "Peeche nariyal phenkta hai. Left-right bacho!",
+      "guru": "Pathar girwata hai. Parchhai se hat jao!",
+      "dhoom": "Bada tanker. Barrel phenkta hai, oil girata hai, raasta rokta hai.",
+      "barish": "Muh pe paani udaata hai. Uske theek peeche mat chalo!",
+      "saaya": "Keele phenkta hai aur light maarta hai. Aankhein khuli rakho!",
+      "barf": "Snowball phenkti hai aur barf chhodti hai. Aaram se mudo!",
+      "patakha": "Sadak pe rocket chalata hai. Laal circle se bahar niklo!",
+      "sultan": "Sabse tez rider. Laser, rocket, har trick. Usko haraao!"
+    },
+    "bossWon": "{name} tumse aage nikal gaya. Stage paar karne ko Boss ko haraao!"
+  }
+}
