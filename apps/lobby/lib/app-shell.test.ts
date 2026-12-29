@@ -9,7 +9,8 @@ describe("android app shell", () => {
     expect(shown.length + APP_HIDDEN_SLUGS.length).toBe(allGames.length);
     expect(forShell(allGames, false)).toBe(allGames);
   });
-  it("css hides links to each hidden game", () => {
+  // 12-29 起竞猜游戏暂时下架，没有竞猜游戏时这条不适用
+  it.skipIf(APP_HIDDEN_SLUGS.length === 0)("css hides links to each hidden game", () => {
     expect(APP_HIDDEN_SLUGS.length).toBeGreaterThan(0);
     for (const s of APP_HIDDEN_SLUGS) expect(APP_SHELL_CSS).toContain(`a[href$="/game/${s}"]`);
   });

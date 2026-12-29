@@ -578,7 +578,8 @@ const withArt = (g: GameDefinition): GameDefinition => {
 // 已下架的自研游戏（data/retired.json）：站内入口、sitemap、分类页都不出现，旧网址在 next.config.ts 里跳回首页。
 // 12-22 改版：Tiffin Dash（runner）、Gully Sixes（cricket）下架；50 款 GameMonetize 外接游戏整批删除，目录里只剩自研游戏。
 // sun-runner 是早期演示游戏，网页自动化测试还拿它当样例：构建时设 NEXT_PUBLIC_DEMO_GAME=on 才保留（CI 的 e2e 就这样设）。
-export const RETIRED_SLUGS: readonly string[] = retired.games;
+// 12-29 四款竞猜游戏（hilo/rally/mines/drop）暂时下架，放在 retired.paused；服务端 wager_games 也已关掉开局。
+export const RETIRED_SLUGS: readonly string[] = [...retired.games, ...retired.paused];
 export const DEMO_SLUG = "sun-runner";
 const keepDemo = process.env.NEXT_PUBLIC_DEMO_GAME === "on";
 export const games: GameDefinition[] = exclusiveGames

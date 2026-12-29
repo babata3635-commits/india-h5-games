@@ -18,6 +18,8 @@ import { useI18n } from "@/lib/i18n";
 import { recordPlay } from "@/lib/store";
 import { featuredFirst } from "@/lib/game-art";
 
+// 竞猜类全部下架时（12-29 起）不显示 Prediction 分类
+const hasWager = allGames.some((g) => g.category === "Prediction");
 const categories = ["All", "Prediction", "Cricket", "Ludo & Board", "Action", "Racing", "Puzzle", "Shooting"] as const;
 
 const ICONS: Record<string, ReactNode> = {
@@ -126,7 +128,7 @@ export default function Home() {
       {/* 分类：吸顶，随时切换 */}
       <nav id="games" aria-label="Categories" style={{ top: headerH, scrollMarginTop: headerH }} className="sticky z-30 -mx-3 mt-3 bg-[#0c1530]/80 px-3 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:flex lg:items-center lg:gap-4">
         <div className="hide-scrollbar flex gap-2 overflow-x-auto lg:min-w-0 lg:gap-1.5 xl:gap-2 lg:flex-1 lg:pb-1">
-          {categories.filter((c) => !(inApp && c === "Prediction")).map((c) => (
+          {categories.filter((c) => c !== "Prediction" || (!inApp && hasWager)).map((c) => (
             <button key={c} onClick={() => pick(c)} aria-pressed={category === c} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition-colors lg:px-3 lg:text-[13px] xl:px-3.5 ${category === c ? "k24-candy !text-xs lg:!text-[13px]" : "bg-[#172850] text-[#b5c1de] ring-1 ring-[#2f4a82] hover:text-white"}`}>
               <CatIcon name={c} />{cat(c)}
             </button>

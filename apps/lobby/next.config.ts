@@ -13,7 +13,13 @@ const nextConfig: NextConfig = {
     return [...retired.games, ...retired.external].filter((slug) => !(keepDemo && slug === "sun-runner")).flatMap((slug) => [
       { source: `/game/${slug}`, destination: "/", permanent: true },
       { source: `/hi/game/${slug}`, destination: "/hi", permanent: true },
-    ]);
+    ]).concat(
+      // 暂时下架（retired.paused）：临时跳转，恢复后浏览器不会还记着跳首页
+      retired.paused.flatMap((slug) => [
+        { source: `/game/${slug}`, destination: "/", permanent: false },
+        { source: `/hi/game/${slug}`, destination: "/hi", permanent: false },
+      ]),
+    );
   },
 };
 export default nextConfig;
