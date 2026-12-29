@@ -1,5 +1,5 @@
 /**
- * 主页选飞机：主角飞机左右两个箭头，下面是名牌。没解锁的也完整显示，名牌上带锁。
+ * 主页选飞机：主角飞机左右各停着另外两架，点哪架换哪架，下面是名牌。没解锁的也完整显示，名牌上带锁。
  * 点没解锁的 Garuda（飞机本身、名牌，或者选着它点开始）弹出「看广告解锁新型战机」，看完当场解锁并选中。
  * Titli 过第 10 关自动解锁。
  */
@@ -95,6 +95,7 @@ export function shipPicker(
       .strokeRoundedRect(W / 2 - w / 2, py - 21, w, 42, 21);
     lock.setVisible(!open).setPosition(W / 2 - name.displayWidth / 2 - 6, py);
     if (open) selectShip(cur);
+    paintBays();
     jet.setAlpha(1);
   };
   const step = (d: number) => {
@@ -102,6 +103,13 @@ export function shipPicker(
     cur = SHIP_IDS[(i + d + SHIP_IDS.length) % SHIP_IDS.length]!;
     show();
     toast(scene, t(`jet.shipTip.${cur}`), 1800);
+    for (const { im } of bays)
+      scene.tweens.add({
+        targets: im,
+        scale: { from: 0.22, to: 0.36 },
+        duration: 240,
+        ease: 'Back.Out',
+      });
     scene.tweens.add({
       targets: jet,
       scale: { from: 0.6 * k, to: 0.85 * k },
@@ -109,13 +117,46 @@ export function shipPicker(
       ease: 'Back.Out',
     });
   };
-  const left = iconButton(scene, W / 2 - 165, y, 'btn_play', () => step(-1), 76).setDepth(7);
-  left.setFlipX(true);
-  const right = iconButton(scene, W / 2 + 165, y, 'btn_play', () => step(1), 76).setDepth(7);
-  // 箭头等飞机飞上来再出现
-  left.setAlpha(0);
-  right.setAlpha(0);
-  scene.tweens.add({ targets: [left, right], alpha: 1, delay: 700, duration: 300 });
+  // 左右各停一架别的飞机，点哪架换哪架。不用箭头：下面选关卡和开始按钮已经是绿色箭头，会分不清
+  // 停机位在名牌上沿之上，矮屏手机上名牌长也不会叠在一起
+  const bayY = Math.min(y, py - 21 - 8 - 36);
+  const bays = [-1, 1].map((d) => {
+    const plate = scene.add.graphics();
+    const im = scene.add.image(0, 0, A, 'jet').setScale(0.36);
+    const bayLock = scene.add.image(26, 25, A, 'ui_lock').setScale(0.5);
+    const box = scene.add
+      .container(W / 2 + d * 180, bayY, [plate, im, bayLock])
+      .setDepth(7)
+      .setAlpha(0)
+      .setSize(116, 116)
+      .setInteractive({ useHandCursor: true });
+    box.on('pointerup', () => {
+      Sfx.play('tap');
+      step(d);
+    });
+    return { d, plate, im, bayLock, box };
+  });
+  const paintBays = () => {
+    for (const { d, plate, im, bayLock } of bays) {
+      const id = SHIP_IDS[(SHIP_IDS.indexOf(cur) + d + SHIP_IDS.length) % SHIP_IDS.length]!;
+      im.setFrame(shipLook(id).body);
+      bayLock.setVisible(!isUnlocked(id));
+      plate.clear();
+      plate.fillStyle(0x1d2b53, 0.5).fillCircle(0, 0, 36);
+      plate.lineStyle(3, 0xffffff, 0.9).strokeCircle(0, 0, 36);
+    }
+  };
+  // 轻轻一胀一缩，看得出能点
+  scene.tweens.add({
+    targets: bays.map((b) => b.box),
+    scale: 1.07,
+    duration: 900,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.InOut',
+  });
+  // 等主角飞上来再出现
+  scene.tweens.add({ targets: bays.map((b) => b.box), alpha: 1, delay: 700, duration: 300 });
 
   const ensure = () => {
     if (isUnlocked(cur)) return true;

@@ -955,7 +955,7 @@
     "unlockBtn": "▶ Watch ad & unlock",
     "adNone": "No ad available right now. Try again in a bit.",
     "unlocked": "{name} unlocked!",
-    "shipAdTag": "▶ Ad",
+    "shipAdTag": "Watch ad",
     "shipStageTag": "Stage {n}",
     "goldOn": "Golden Fighter!",
     "goldOff": "Test flight over",
