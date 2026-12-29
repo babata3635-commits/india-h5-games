@@ -11,9 +11,11 @@ export type FestivalState =
   | { active: false; phase?: string; /** 等填地址的实物奖 */ pendingClaims?: number; /** 还没完结（或刚发货）的实物奖，>0 时活动关了入口也留着 */ openClaims?: number }
   | {
       active: true; test?: boolean; eventId: string; titleEn: string; titleHi: string; endAt: number | null; serverNow: number;
-      registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; /** 当天第 1 局先给 1 把 */ firstPlayHammer?: boolean; playsToNext: number; /** 旧服务端没有这两项 */ videosPerHammer?: number; videosToNext?: number; nextAt: number;
+      registered: boolean; allowed: boolean; hammers: number; drawn: number; perDay: number; playsPerHammer: number; /** 当天第 1 局先给 1 把 */ firstPlayHammer?: boolean; /** 每天靠玩游戏、看视频各最多几把（0 = 不限）；一局至少几秒才算 */ playHammersPerDay?: number; videoHammersPerDay?: number; minPlaySec?: number; /** 转发一次给几把；今天转过没有；现在转发还能不能多拿 */ shareHammers?: number; shared?: boolean; canShare?: boolean; playsToNext: number; /** 旧服务端没有这两项 */ videosPerHammer?: number; videosToNext?: number; nextAt: number;
       pendingClaims?: number; openClaims?: number;
       prizes: FestivalPrize[];
+      /** 未砸中展示奖品：砸开后其余五个蛋里显示的东西（后台填；空或旧服务端没有时用奖池里别的奖） */
+      showcase?: { kind: "sun" | "gift"; nameEn: string; nameHi: string; amount: number }[];
     };
 export type DrawResult =
   | { ok: true; prize: FestivalPrize; /** 中了实物时的领奖记录 */ claimId?: string | null; balance: number; hammers: number; drawn: number; perDay: number }
@@ -72,6 +74,19 @@ export async function drawFestival(): Promise<DrawResult> {
   return r;
 }
 
+/** 告诉服务端我点了转发：今天第一次会多给几把锤子。失败不打扰玩家。 */
+export async function shareFestival(): Promise<FestivalState | null> {
+  if (!SERVER_WALLET || !currentToken() || !cache?.active || !cache.canShare) return null;
+  try {
+    const s = await sunApi<FestivalState>("POST", "/festival/share", {});
+    set(s);
+    return s;
+  } catch (e) {
+    console.warn("[sunqq] festival share failed", e);
+    return null;
+  }
+}
+
 /** 我中过的实物奖（活动结束后也能看）。 */
 export async function fetchClaims(): Promise<FestivalClaim[]> {
   return (await sunApi<{ items: FestivalClaim[] }>("GET", "/festival/claims")).items;
@@ -103,7 +118,7 @@ export function useFestivalState(staleSec = 20): FestivalState | null {
  * 活动关着但后台填了测试账号：登录的人去问一下，只有测试账号拿到 active。
  * 活动结束了但我还有没完结的实物奖：入口留着，点开只有「我的奖品」。
  */
-export function useFestivalEntry(): { show: false } | { show: true; titleEn: string; titleHi: string; hammers: number; claims: number } {
+export function useFestivalEntry(): { show: false } | { show: true; titleEn: string; titleHi: string; hammers: number; claims: number; /** 只剩「我的奖品」：名字由界面按语言写 */ onlyClaims?: boolean } {
   const flag = usePromo()?.festival;
   const need = SERVER_WALLET && !!flag && (flag.active || !!flag.testers);
   const [s, setS] = useState<FestivalState | null>(cache);
@@ -125,6 +140,6 @@ export function useFestivalEntry(): { show: false } | { show: true; titleEn: str
   if (!need) return { show: false };
   if (s?.active) return { show: true, titleEn: s.titleEn, titleHi: s.titleHi, hammers: s.hammers, claims: s.pendingClaims ?? 0 };
   if (flag.active) return { show: true, titleEn: flag.titleEn ?? "", titleHi: flag.titleHi ?? "", hammers: 0, claims: 0 };
-  if (s && (s.openClaims ?? 0) > 0) return { show: true, titleEn: "My prizes", titleHi: "मेरे इनाम", hammers: 0, claims: s.pendingClaims ?? 0 };
+  if (s && (s.openClaims ?? 0) > 0) return { show: true, titleEn: "", titleHi: "", hammers: 0, claims: s.pendingClaims ?? 0, onlyClaims: true };
   return { show: false };
 }

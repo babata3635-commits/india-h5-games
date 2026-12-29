@@ -19,6 +19,14 @@ const TEXT: Record<Lang, Record<Code, string>> = {
     NETWORK: "नेटवर्क की समस्या। फिर कोशिश करें।",
     UNKNOWN: "कुछ गड़बड़ हुई। फिर कोशिश करें।",
   },
+  hl: {
+    KEY_INVALID: "Ye Key valid nahi hai. Check karke phir try karo.",
+    KEY_USED: "Ye Key pehle hi use ho chuki hai.",
+    RATE_LIMITED: "Bahut zyada attempts. Kuch minute ruko.",
+    ACCOUNT_BANNED: "Tumhara account restricted hai. Details profile mein dekho.",
+    NETWORK: "Network problem. Phir try karo.",
+    UNKNOWN: "Kuch gadbad ho gayi. Phir try karo.",
+  },
 };
 
 /** Key 兑换失败时给玩家看的话。 */

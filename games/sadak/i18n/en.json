@@ -1,0 +1,68 @@
+{
+  "sadak2": {
+    "ch1": "Chapter 1: Village Roads",
+    "ch2": "Chapter 2: City Rush",
+    "ch3": "Chapter 3: Coast Highway",
+    "ch4": "Chapter 4: Ghat Roads",
+    "ch5": "Chapter 5: Desert Highway",
+    "ch6": "Chapter 6: Monsoon Storm",
+    "ch7": "Chapter 7: Midnight Road",
+    "ch8": "Chapter 8: Snow Pass",
+    "ch9": "Chapter 9: Diwali Streets",
+    "ch10": "Chapter 10: Neon Expressway",
+    "chapterTip": "New road, new traps, new items!",
+    "phase": "Phase {n}",
+    "noTarget": "Nobody in range ahead",
+    "full": "Bag full",
+    "item": {
+      "chai": "Chai",
+      "helmet": "Helmet",
+      "mirchi": "Mirchi Rush",
+      "patakha": "Patakha",
+      "battery": "Battery",
+      "bubble": "Bubble Shield",
+      "rocket": "Rocket Rush",
+      "bijli": "Bijli"
+    },
+    "tipItem": "Items go in your bag (right side). Tap to use. Each one needs time to recharge.",
+    "tipBreaker": "Speed breaker! Slow down below 108 km/h to cross smoothly.",
+    "tipGoon": "Gang rider! Hit him from behind to knock him over and grab his item.",
+    "slip": "Slipping!",
+    "move": {
+      "hay": "Hay bales!",
+      "oil": "Oil spill!",
+      "coconut": "Coconuts!",
+      "rock": "Rockfall!",
+      "barrel": "Barrels!",
+      "puddle": "Water ahead!",
+      "nails": "Nails!",
+      "ice": "Ice!",
+      "snowball": "Snowballs!",
+      "blast": "Rockets incoming!",
+      "laser": "Laser gate!",
+      "swipe": "Side attack!",
+      "block": "Blocking you!",
+      "splash": "Splash!",
+      "flash": "Headlight flash!",
+      "burst": "Boss nitro!"
+    },
+    "tier": {
+      "mini": "BOSS",
+      "big": "BIG BOSS",
+      "final": "FINAL BOSS"
+    },
+    "boss": {
+      "toofan": "Drops hay bales behind him. Stay out of his lane!",
+      "bijli": "Charges at you from the side. Watch for the red flash!",
+      "sher": "Rolls coconuts back at you. Dodge left and right!",
+      "guru": "Starts rockfalls. Move away from the shadows!",
+      "dhoom": "A monster tanker. Rolls barrels, spills oil and blocks your way.",
+      "barish": "Splashes water in your face. Don't ride right behind him!",
+      "saaya": "Throws nails and flashes his lights. Keep your eyes open!",
+      "barf": "Rolls snowballs and leaves ice. Steer gently!",
+      "patakha": "Fires rockets at the road. Get out of the red circles!",
+      "sultan": "The fastest rider of all. Lasers, rockets and every trick. Beat him!"
+    },
+    "bossWon": "{name} finished ahead of you. Beat the boss to clear!"
+  }
+}

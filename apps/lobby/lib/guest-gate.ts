@@ -1,9 +1,10 @@
 "use client";
 // 游客注册提示：没登录（游客）玩到一定程度后弹出，说明不注册会少什么。可以一键注册，也可以继续以游客身份玩。
 // - 有关卡的游戏：通关第 2 关后（游戏报"已通关 2 关"或"开始第 3 关"）提示，每次进游戏最多提示一次。
-//   提示过之后游客要用道具（花 Sun）就要先注册（items）。
+//   到了这一步之后，不管提示有没有弹，游客要用道具（花 Sun）就要先注册（items）。
 // - 所有自研游戏：游客要花 Sun 但余额不够时提示；不注册就当作取消这次花费，游戏接着玩。
 // - 外部游戏（不经阳光 SDK）：每款游戏累计玩 5 分钟后提示，每次进游戏最多提示一次。
+// 按关卡、按时长这两种是自己弹出来的，后台「运营设置 → 自动弹窗」开了才弹（默认关，用户 2026-12-29 定）。
 // 注册后（游客升级成注册账号，余额和存档都保留）游戏接着玩。
 // 只在浏览器本地计数，是拉新提示，不是安全限制。构建时设 NEXT_PUBLIC_GUEST_GATE=off 可整体关闭。
 import type { ProgressPayload } from "@khelo/sun-sdk";
@@ -54,6 +55,20 @@ export function checkLevelProgress(slug: string, p: ProgressPayload): boolean {
     return true;
   }
   return false;
+}
+
+/** 上报的 level 是不是真正的关卡号 */
+export const hasLevels = (slug: string) => LEVEL_GAMES.has(slug);
+
+/**
+ * 这一局结束后要不要出注册好礼按钮：有关卡的游戏过了第 every、2×every… 关时；没关卡的游戏每玩完 every 局。
+ * 有的游戏不报输赢（won），用"刚打的就是已通关的最后一关"代替。
+ */
+export function badgeDue(slug: string, every: number, p: ProgressPayload, rounds: number): boolean {
+  if (every < 1) return false;
+  if (!hasLevels(slug)) return rounds > 0 && rounds % every === 0;
+  const won = p.won ?? p.level === p.cleared;
+  return won && p.level > 0 && p.level % every === 0;
 }
 
 export function guestSeconds(slug: string): number {

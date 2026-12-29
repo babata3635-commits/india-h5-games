@@ -34,6 +34,42 @@ describe('SunSDK <-> SunHost', () => {
     expect(sdk.getPrice('revive')).toBe(5_000);
   });
 
+  it('openGames asks the lobby to show the game list; hosts without it ignore the message', async () => {
+    const openGames = vi.fn();
+    const { sdk } = setup({ ui: { openGames } });
+    await sdk.init({ gameId: 'demo' });
+    sdk.openGames();
+    await vi.waitFor(() => expect(openGames).toHaveBeenCalledTimes(1));
+
+    const old = setup();
+    await old.sdk.init({ gameId: 'demo' });
+    expect(() => old.sdk.openGames()).not.toThrow();
+  });
+
+  it('reportPanelCorner tells the lobby where the result panel corner is; bad numbers become null', async () => {
+    const panelCorner = vi.fn();
+    const { sdk } = setup({ ui: { panelCorner } });
+    await sdk.init({ gameId: 'demo' });
+    sdk.reportPanelCorner({ x: 0.8, y: 0.3, size: 0.1 });
+    await vi.waitFor(() =>
+      expect(panelCorner).toHaveBeenLastCalledWith({ x: 0.8, y: 0.3, size: 0.1 }),
+    );
+    const under = { x: 0.5, y: 0.7 };
+    sdk.reportPanelCorner({ x: 0.8, y: 0.3, size: 0.1, under });
+    await vi.waitFor(() =>
+      expect(panelCorner).toHaveBeenLastCalledWith({ x: 0.8, y: 0.3, size: 0.1, under }),
+    );
+    sdk.reportPanelCorner(null);
+    await vi.waitFor(() => expect(panelCorner).toHaveBeenLastCalledWith(null));
+    sdk.reportPanelCorner({ x: 3, y: 0.3, size: 0.1 });
+    await vi.waitFor(() => expect(panelCorner).toHaveBeenCalledTimes(4));
+    expect(panelCorner).toHaveBeenLastCalledWith(null);
+
+    const old = setup();
+    await old.sdk.init({ gameId: 'demo' });
+    expect(() => old.sdk.reportPanelCorner({ x: 0.5, y: 0.5, size: 0.1 })).not.toThrow();
+  });
+
   it('init fails on gameId mismatch', async () => {
     const { sdk } = setup();
     await expect(sdk.init({ gameId: 'other' })).rejects.toThrow(/game_id_mismatch/);

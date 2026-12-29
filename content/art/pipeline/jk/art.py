@@ -336,5 +336,7 @@ save('kancha_bg', 'bg_kancha', W_, H_,
      '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2a6e"/><stop offset="1" stop-color="#ff8a5c"/></linearGradient>'
      '<radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>')
 
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'art2.py')).read())
+
 json.dump(items, open(f'{out}/manifest.json', 'w'), indent=1)
 print(len(items), 'sprites')

@@ -187,6 +187,8 @@ describe('弹窗广告配置', () => {
       'tasks',
       'itemAds',
       'ads',
+      'signupBadge',
+      'popups',
       'hype',
       'notice',
       'siteNotice',

@@ -35,6 +35,18 @@ common = {
     'lose': (seq(*[(i * .18, tone(f, .5, f * .95, 'tri')) for i, f in enumerate([440, 392, 330, 262])]), .6),
     'star': (seq((0, bell(1568, .4)), (.05, bell(2349, .5) * .6)), .5),
 }
+# 100 关改版：小怪和 Boss（两款共用）
+common.update({
+    'block': (seq((0, glass(1300, .16)), (0, glass(870, .2) * .7)), .5),
+    'gulp': (seq((0, tone(300, .12, 110, 'sine', .1)), (.09, tone(190, .1, 80, 'sine', .09))), .6),
+    'roar': (seq((0, tone(150, .7, 62, 'tri', .6)), (0, tone(97, .7, 48, 'tri', .6) * .8), (0, noise(.6, .12, .5) * .5)), .8),
+    'bosshit': (seq((0, drum(140, .16)), (0, noise(.08, .4, .06) * .6)), .5),
+    'bossdie': (seq(*[(i * .11, noise(.4, .1, .3) * (1 + i * .15)) for i in range(6)], (.7, drum(80, .7) * 1.4), *[(.8 + i * .08, bell(f, .8) * .5) for i, f in enumerate([784, 988, 1175, 1568])]), .85),
+    'item': (seq((0, bell(1319, .3)), (.06, bell(1976, .4))), .45),
+    'use': (seq((0, noise(.22, .5, .2) * np.linspace(.2, 1, int(SR * .22)) * .5), (.05, tone(420, .3, 1300, 'tri', .28))), .5),
+    'alarm': (seq(*[(i * .07, bell(2093 if i % 2 else 1760, .1)) for i in range(8)]), .5),
+    'squeak': (seq((0, tone(1500, .07, 2300, 'sine', .06)), (.08, tone(1900, .08, 1300, 'sine', .07))), .35),
+})
 if which == 'jod':
     common.update({
         'slide': (noise(.12, .12, .1) * np.linspace(.3, 1, int(SR * .12)), .3),

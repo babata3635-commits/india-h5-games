@@ -1,0 +1,73 @@
+{
+  "qila": {
+    "enemy": {
+      "grunt": "Sand Grunt",
+      "runner": "Dasher",
+      "swarm": "Dust Imps",
+      "brute": "Rock Brute",
+      "shield": "Shield Guard",
+      "splitter": "Pot Gremlin",
+      "healer": "Lantern Healer",
+      "digger": "Digger",
+      "kite": "Kite Rider",
+      "bomber": "Cracker Imp",
+      "thief": "Coin Thief",
+      "fogger": "Fog Maker",
+      "dholak": "War Drummer"
+    },
+    "foe": {
+      "grunt": "Marches straight to the gate.",
+      "runner": "Bursts into a sprint every few seconds.",
+      "swarm": "Weak alone, but they come in a crowd.",
+      "brute": "Huge health. Slow and freeze only half work.",
+      "shield": "His shield blocks arrows. Use Cannon, Tesla, Venom or Dhol.",
+      "splitter": "Breaks into 3 Dust Imps when it falls.",
+      "healer": "Heals everyone nearby. Take it down first!",
+      "digger": "Nothing can hit it while it is underground.",
+      "kite": "It flies! Cannon and Venom miss. Archers hit harder.",
+      "bomber": "Explodes when it falls and stuns a weapon.",
+      "thief": "If it reaches the gate it steals 30% of your coins.",
+      "fogger": "Hides others in fog. Tesla, Venom and Dhol still hit.",
+      "dholak": "His beat makes everyone nearby run faster."
+    },
+    "boss": {
+      "ret": "Ret Raja",
+      "pathar": "Pathar Dhol",
+      "aandhi": "Aandhi Rider",
+      "kohra": "Kohra Jaadugar",
+      "garaj": "Garaj Golem",
+      "ghanghor": "Ghanghor"
+    },
+    "item": {
+      "pouch": "Coin Pouch",
+      "josh": "Josh Lamp",
+      "chill": "Ice Jar",
+      "patakha": "Patakha",
+      "bijli": "Bijli Bottle",
+      "dawa": "Dawa",
+      "bori": "Sandbags",
+      "magnet": "Coin Magnet",
+      "scroll": "Upgrade Scroll"
+    },
+    "itemDo": {
+      "pouch": "Coins, right now.",
+      "josh": "All weapons fire faster for 6s.",
+      "chill": "Freezes everyone on the road. Needs enemies.",
+      "patakha": "Blows up the front group. Needs enemies.",
+      "bijli": "Lightning hits 8 enemies. Needs enemies.",
+      "dawa": "Gives back 1 heart. Your hearts are full now.",
+      "bori": "Blocks the road for 4s. Needs enemies.",
+      "magnet": "Double kill coins for 10s.",
+      "scroll": "Levels up one weapon. Needs one below max level."
+    },
+    "trap": {
+      "net": "Net! Tap it 2 times to free the weapon.",
+      "rock": "Rockfall! Tap the rock 3 times to clear the slot.",
+      "storm": "Sandstorm! Drag weapons out of the marked row.",
+      "bolt": "Lightning! Drag the weapon off the red mark.",
+      "fog": "Fog! Archer, Cannon and Frost cannot see inside it.",
+      "mud": "Slippery mud! Enemies slide faster through it."
+    },
+    "itemHint": "New item! Tap its button to use it. Stronger items need longer to recharge."
+  }
+}

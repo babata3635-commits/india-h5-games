@@ -66,6 +66,9 @@ const BASE = () => ({
   hammersPerDay: 3,
   registeredOnly: true,
   firstPlayHammer: false,
+  playHammersPerDay: 0,
+  videoHammersPerDay: 0,
+  shareHammers: 0,
   oneDevice: false,
   dailyBudget: 0,
   testIds: [] as string[],
@@ -185,6 +188,94 @@ describe('锤子', () => {
   it('新装的默认值：游客能砸、首局先给、每 2 局一把', async () => {
     const d = (await t.call('GET', '/admin/settings', { token: ADMIN })).json.festival;
     expect(d).toMatchObject({ registeredOnly: false, firstPlayHammer: true, playsPerHammer: 2 });
+    expect(d).toMatchObject({ prizesPerDay: 1, ipPrizes: 2, ipPrizeDays: 2 });
+    expect(d).toMatchObject({
+      videosPerHammer: 1,
+      playHammersPerDay: 5,
+      videoHammersPerDay: 3,
+      shareHammers: 2,
+      hammersPerDay: 10,
+    });
+  });
+
+  it('未砸中展示奖品：后台填什么大厅拿到什么；默认空；不影响中奖', async () => {
+    await put({ freeHammers: 1 });
+    const g = await registered();
+    expect((await state(g)).json.showcase).toEqual([]);
+    const showcase = [
+      { kind: 'gift', nameEn: 'Amazon Prime', nameHi: 'अमेज़न प्राइम' },
+      { kind: 'sun', nameEn: '', nameHi: '', amount: 500000 },
+    ];
+    expect((await put({ freeHammers: 1, showcase })).status).toBe(200);
+    expect((await state(g)).json.showcase).toEqual([
+      { kind: 'gift', nameEn: 'Amazon Prime', nameHi: 'अमेज़न प्राइम', amount: 0 },
+      { kind: 'sun', nameEn: '', nameHi: '', amount: 500000 },
+    ]);
+    // 中的还是奖池里的奖
+    expect((await draw(g)).json.prize.id).toBe('small');
+    // 礼品要有名字，阳光要有数量，最多 20 条
+    expect((await put({ showcase: [{ kind: 'gift', nameEn: '' }] })).status).toBe(400);
+    expect((await put({ showcase: [{ kind: 'sun', amount: 0 }] })).status).toBe(400);
+    expect((await put({ showcase: Array(21).fill(showcase[0]) })).status).toBe(400);
+  });
+
+  it('次数规则：玩游戏每天最多 5 把、看视频 1 条 1 把每天最多 3 把、转发一次给 2 把', async () => {
+    await put({
+      playsPerHammer: 2,
+      videosPerHammer: 1,
+      playHammersPerDay: 5,
+      videoHammersPerDay: 3,
+      shareHammers: 2,
+      hammersPerDay: 10,
+    });
+    const g = await registered();
+    const watched = async (k: number) => {
+      for (let i = 0; i < k; i++)
+        await t.db
+          .prepare(
+            `INSERT INTO ledger (user_id, type, amount, balance_after, ref, note, created_at)
+             SELECT id, 'bonus', 100, balance + 100, ?2, 'task-video', ?3 FROM users WHERE id = ?1`,
+          )
+          .bind(g.userId, `task-video:${g.userId}:y:${Math.random()}`, Date.now())
+          .run();
+    };
+    // 开局要扣阳光，先给够
+    await t.db.prepare(`UPDATE users SET balance = 1000000 WHERE id = ?1`).bind(g.userId).run();
+    // 玩游戏：2 局 1 把；玩再多也只有 5 把
+    await play(g, 4);
+    expect((await state(g)).json).toMatchObject({ hammers: 2, playsToNext: 2, minPlaySec: 15 });
+    await play(g, 10);
+    let st = (await state(g)).json;
+    expect(st).toMatchObject({ hammers: 5, playsToNext: 0, playHammersPerDay: 5 });
+    // 看视频：1 条 1 把，最多 3 把
+    await watched(1);
+    expect((await state(g)).json).toMatchObject({ hammers: 6, videosToNext: 1 });
+    await watched(4);
+    st = (await state(g)).json;
+    expect(st).toMatchObject({ hammers: 8, videosToNext: 0, canShare: true, shared: false });
+    // 转发：给 2 把，一天只算一次
+    const sh = await t.call('POST', '/festival/share', { token: g.token, ip: freshIp() });
+    expect(sh.json).toMatchObject({ hammers: 10, shared: true, canShare: false });
+    await t.call('POST', '/festival/share', { token: g.token, ip: freshIp() });
+    expect((await state(g)).json.hammers).toBe(10);
+    // 别人转发不影响我，也不会被当成同一台设备
+    const other = await registered();
+    expect(
+      (await t.call('POST', '/festival/share', { token: other.token, ip: freshIp() })).json.hammers,
+    ).toBe(2);
+    // 第二天重新算
+    await t.db
+      .prepare(
+        `UPDATE user_marks SET value = replace(value, ?1, ?2) WHERE user_id = ?3 AND value LIKE 'fz-share:%'`,
+      )
+      .bind(`:${g.userId}`, `:old:${g.userId}`, g.userId)
+      .run();
+    expect((await state(g)).json).toMatchObject({ shared: false, canShare: true, hammers: 8 });
+    // 关掉转发奖励
+    await put({ shareHammers: 0, freeHammers: 1, eventId: 'noshare' });
+    const n = await registered();
+    const off = await t.call('POST', '/festival/share', { token: n.token, ip: freshIp() });
+    expect(off.json).toMatchObject({ hammers: 1, shared: false, canShare: false });
   });
 
   it('看视频也给锤子：每看几条一把，和玩游戏的合起来算，设 0 就不给', async () => {
@@ -300,6 +391,88 @@ describe('库存、预算、设备', () => {
     expect((await draw(a)).json.prize.id).toBe('mid');
     expect((await draw(a)).json.prize.id).toBe('small');
     expect((await draw(a)).json.prize.id).toBe('small');
+  });
+
+  it('实物和线上奖品每人每天最多中 1 个（可改），阳光不限，第二天重新算', async () => {
+    const prizes = [
+      { ...sun('prime', 0, 60), kind: 'digital', stock: 50 },
+      { ...sun('toy', 0, 40), kind: 'item', stock: 50 },
+      sun('small', 5000, 0),
+    ];
+    await put({ freeHammers: 4, hammersPerDay: 10, prizes });
+    const a = await registered();
+    const first = (await draw(a)).json;
+    expect(['prime', 'toy']).toContain(first.prize.id);
+    // 今天已经中过 1 个奖品：之后只出保底阳光，阳光照常进钱包
+    const before = await balance(a);
+    for (let i = 0; i < 3; i++) expect((await draw(a)).json.prize.id).toBe('small');
+    expect(await balance(a)).toBe(before + 15_000);
+    // 别人不受影响
+    const b = await registered();
+    expect(['prime', 'toy']).toContain((await draw(b)).json.prize.id);
+    // 把今天的记录挪到昨天 = 到了第二天，又能中
+    await t.db
+      .prepare(`UPDATE festival_draws SET day = day - 1 WHERE user_id = ?1`)
+      .bind(a.userId)
+      .run();
+    expect(['prime', 'toy']).toContain((await draw(a)).json.prize.id);
+
+    // 后台改成 2 个 / 不限
+    await put({ freeHammers: 4, hammersPerDay: 10, prizes, prizesPerDay: 2, eventId: 'cap2' });
+    const c = await registered();
+    const ids = [];
+    for (let i = 0; i < 4; i++) ids.push((await draw(c)).json.prize.id);
+    expect(ids.filter((x) => x !== 'small')).toHaveLength(2);
+    await put({ freeHammers: 4, hammersPerDay: 10, prizes, prizesPerDay: 0, eventId: 'cap0' });
+    const e = await registered();
+    for (let i = 0; i < 4; i++) expect((await draw(e)).json.prize.id).not.toBe('small');
+    expect((await put({ prizesPerDay: -1 })).status).toBe(400);
+  });
+
+  it('同一个 IP 最多中 N 个奖品（换账号也算），最后一次中奖满 N 天后重置；阳光不限', async () => {
+    const prizes = [{ ...sun('prime', 0, 100), kind: 'digital', stock: 50 }, sun('small', 5000, 0)];
+    const drawAt = (g: G, ip: string) => t.call('POST', '/festival/draw', { token: g.token, ip });
+    await put({ freeHammers: 1, prizes });
+    const ip = '10.77.1.9';
+    // 默认：2 个
+    expect((await drawAt(await registered(), ip)).json.prize.id).toBe('prime');
+    expect((await drawAt(await registered(), ip)).json.prize.id).toBe('prime');
+    // 这个 IP 已经中了 2 个：别的账号只出阳光，而且照常到账
+    const c = await registered();
+    const before = await balance(c);
+    expect((await drawAt(c, ip)).json.prize.id).toBe('small');
+    expect(await balance(c)).toBe(before + 5000);
+    // 换一个 IP 的人不受影响
+    expect((await draw(await registered())).json.prize.id).toBe('prime');
+
+    const age = (ms: number) =>
+      t.db
+        .prepare(
+          `UPDATE user_marks SET seen_at = seen_at - ?1 WHERE kind = 'ip' AND value LIKE 'fz:%'`,
+        )
+        .bind(ms)
+        .run();
+    // 过了 1 天半：还没到 2 天，仍然只出阳光
+    await age(36 * 3_600_000);
+    expect((await drawAt(await registered(), ip)).json.prize.id).toBe('small');
+    // 最后一次中奖满 2 天：清零，又能中 2 个
+    await age(13 * 3_600_000);
+    expect((await drawAt(await registered(), ip)).json.prize.id).toBe('prime');
+    expect((await drawAt(await registered(), ip)).json.prize.id).toBe('prime');
+    expect((await drawAt(await registered(), ip)).json.prize.id).toBe('small');
+
+    // IPv6 按 /64 算同一个网络；个数可改
+    await put({ freeHammers: 1, prizes, ipPrizes: 1, eventId: 'ip6' });
+    expect((await drawAt(await registered(), '2401:4900:1c2b:55::1')).json.prize.id).toBe('prime');
+    expect((await drawAt(await registered(), '2401:4900:1c2b:55:abcd::9')).json.prize.id).toBe(
+      'small',
+    );
+    // 0 = 不限
+    await put({ freeHammers: 1, prizes, ipPrizes: 0, eventId: 'ip0' });
+    for (let i = 0; i < 3; i++)
+      expect((await drawAt(await registered(), ip)).json.prize.id).toBe('prime');
+    expect((await put({ ipPrizes: -1 })).status).toBe(400);
+    expect((await put({ ipPrizeDays: 0 })).status).toBe(400);
   });
 
   it('同一台设备当天只有一个账号能砸', async () => {

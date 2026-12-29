@@ -7,7 +7,7 @@
 
 ```bash
 cd content/art/pipeline/sadak
-python3 art.py /tmp/sadak/svg
+python3 art2.py /tmp/sadak/svg
 NODE_PATH=$(npm root -g) node render.cjs /tmp/sadak/svg /tmp/sadak/png ../../fonts/Baloo2-Variable.woff2
 python3 pack.py /tmp/sadak/png ../../../..              # → games/sadak/assets/sadak.{webp,json}、bg/*.webp
 python3 sfx.py ../../../../games/sadak/assets/audio     # 音效（程序合成，engine 是循环的引擎声）

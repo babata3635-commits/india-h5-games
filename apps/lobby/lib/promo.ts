@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { SUN_API } from "@/lib/server-wallet";
 import type { HypeConfig } from "@/lib/hype";
 import type { TrackingConfig } from "@/lib/track";
+import type { SignupBadgeStyle } from "@/components/SignupBadge";
 
-export type AdCreative = { id: string; image: string; link: string; weight: number; enabled: boolean };
+export type AdCreative = { id: string; image: string; link: string; weight: number; enabled: boolean; advertiser?: string };
 export type AdsConfig =
   | { enabled: false }
   | {
@@ -27,7 +28,11 @@ export type BannerConfig = { enabled: false } | { enabled: true; showToRegistere
 export const DEFAULT_BANNER: BannerConfig = { enabled: true, showToRegistered: true, rotateSec: 5, creatives: [], side: [] };
 /** 节日活动（后台「节日活动」）：active = 现在开着；testers = 有测试账号，登录的人要再问一次 /v1/festival */
 export type FestivalFlag = { active: boolean; testers?: boolean; eventId?: string; titleEn?: string; titleHi?: string; endAt?: number | null };
-export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig; tracking?: TrackingConfig; banner?: BannerConfig; festival?: FestivalFlag };
+/** 过关面板上的注册好礼按钮（后台「运营设置 → 注册好礼按钮」）。金额用 bonus.register */
+export type SignupBadgeConfig = { enabled: false } | { enabled: true; every: number; look: SignupBadgeStyle | "rotate"; textHl: string; textEn: string; textHi: string };
+/** 会自己弹出来的窗口（后台「运营设置 → 自动弹窗」），没有这一项 = 全关 */
+export type PopupsConfig = { howto: boolean; guestGate: boolean };
+export type Promo = { bonus: { guestStart: number; register: number }; ads: AdsConfig; hype: HypeConfig; tracking?: TrackingConfig; banner?: BannerConfig; festival?: FestivalFlag; signupBadge?: SignupBadgeConfig; popups?: PopupsConfig };
 
 const EMPTY: Promo = { bonus: { guestStart: 0, register: 0 }, ads: { enabled: false }, hype: { enabled: false } };
 let cached: Promo | null = null;

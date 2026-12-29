@@ -5,7 +5,18 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 150_000,
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: 'http://localhost:4173', trace: 'off', screenshot: 'only-on-failure' },
+  use: {
+    baseURL: 'http://localhost:4173',
+    trace: 'off',
+    screenshot: 'only-on-failure',
+    // 用例按英文界面写；默认语言（Hinglish）在 hinglish.spec.ts 里单独测
+    storageState: {
+      cookies: [],
+      origins: [
+        { origin: 'http://localhost:4173', localStorage: [{ name: 'k24_lang', value: 'en' }] },
+      ],
+    },
+  },
   webServer: {
     command: 'pnpm start',
     url: 'http://localhost:4173',

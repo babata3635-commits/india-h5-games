@@ -3,6 +3,8 @@
 // 抢跑脚本直接写在 iframe 后面，浏览器解析到就执行；大厅脚本跑起来后由 SunGameFrame 接手：
 // 地址一样就不重设（重设会让游戏重新加载），并把这段时间游戏发来的消息（init 等）补交给 SunHost。
 
+import type { Lang } from "@/lib/i18n";
+
 /** 抢跑脚本留在 window 上的交接信息 */
 export type EarlyFrame = {
   frame: HTMLIFrameElement;
@@ -16,7 +18,7 @@ export type EarlyFrame = {
 const KEY = "__k24early";
 
 /** 游戏 iframe 的完整地址。抢跑脚本里有一份同样的逻辑（纯 JS），改这里要同步改 earlyFrameScript。 */
-export function gameFrameUrl(iframeUrl: string, origin: string, lang: "en" | "hi", search: string): URL {
+export function gameFrameUrl(iframeUrl: string, origin: string, lang: Lang, search: string): URL {
   const url = new URL(iframeUrl, origin);
   url.searchParams.set("host", origin);
   url.searchParams.set("lang", lang);
@@ -27,11 +29,11 @@ export function gameFrameUrl(iframeUrl: string, origin: string, lang: "en" | "hi
 }
 
 /**
- * 紧跟在游戏 iframe 后面的内联脚本。语言的算法和 I18nProvider 一样：/hi 开头固定印地语，否则用上次选的。
+ * 紧跟在游戏 iframe 后面的内联脚本。语言的算法和 I18nProvider 一样：/hi 开头固定印地语，否则用上次选的，没选过是默认的 Hinglish（hl）。
  * 万一和大厅算出来的地址不一样，SunGameFrame 会按自己的地址重新加载，只是慢一点，不会出错。
  */
 export function earlyFrameScript(iframeUrl: string): string {
-  return `(function(){try{var s=document.currentScript,f=s&&s.previousElementSibling;if(!f||f.tagName!=="IFRAME"||f.getAttribute("src"))return;var o=location.origin,u=new URL(${JSON.stringify(iframeUrl)},o),p=location.pathname,l="en";if(p==="/hi"||p.indexOf("/hi/")===0)l="hi";else{try{if(localStorage.getItem("k24_lang")==="hi")l="hi"}catch(e){}}u.searchParams.set("host",o);u.searchParams.set("lang",l);var r=new URLSearchParams(location.search).get("room");if(r&&/^[A-Za-z0-9]{6}$/.test(r))u.searchParams.set("room",r.toUpperCase());var q=[],on=function(e){var d=e.data;if(e.source===f.contentWindow&&e.origin===u.origin&&d&&typeof d.type==="string"&&d.type.indexOf("khelo24:")===0&&q.length<50)q.push(d)};window.addEventListener("message",on);var st={frame:f,url:u.toString(),q:q,loaded:false,off:function(){window.removeEventListener("message",on)}};f.addEventListener("load",function(){st.loaded=true},{once:true});window.${KEY}=st;f.src=st.url}catch(e){}})();`;
+  return `(function(){try{var s=document.currentScript,f=s&&s.previousElementSibling;if(!f||f.tagName!=="IFRAME"||f.getAttribute("src"))return;var o=location.origin,u=new URL(${JSON.stringify(iframeUrl)},o),p=location.pathname,l="hl";if(p==="/hi"||p.indexOf("/hi/")===0)l="hi";else{try{var v=localStorage.getItem("k24_lang");if(v==="hi"||v==="en")l=v}catch(e){}}u.searchParams.set("host",o);u.searchParams.set("lang",l);var r=new URLSearchParams(location.search).get("room");if(r&&/^[A-Za-z0-9]{6}$/.test(r))u.searchParams.set("room",r.toUpperCase());var q=[],on=function(e){var d=e.data;if(e.source===f.contentWindow&&e.origin===u.origin&&d&&typeof d.type==="string"&&d.type.indexOf("khelo24:")===0&&q.length<50)q.push(d)};window.addEventListener("message",on);var st={frame:f,url:u.toString(),q:q,loaded:false,off:function(){window.removeEventListener("message",on)}};f.addEventListener("load",function(){st.loaded=true},{once:true});window.${KEY}=st;f.src=st.url}catch(e){}})();`;
 }
 
 /**

@@ -7,7 +7,20 @@
  */
 import { makeRng, type Rng } from '../../../_kit/src/td';
 import { MAX_STAGE, makeEndless, makeStage } from './stage';
-import { BODY_HIT, DT, EB_HIT, H, PLAYER_R, W, World, type Enemy } from './world';
+import {
+  BODY_HIT,
+  DT,
+  EB_HIT,
+  GATE_CYCLE,
+  GATE_OFF,
+  H,
+  TRAP_HALF,
+  W,
+  World,
+  gatePhase,
+  type Enemy,
+  type ShipId,
+} from './world';
 
 /** bot 的手速（px/秒）；真人拖动可以更快，但反应没这么稳。 */
 const BOT_SPEED = 800;
@@ -65,6 +78,8 @@ export class Bot {
   /** 每步调一次，返回这一步交给 World.step 的 target。必要时会自己放炸弹。 */
   think(w: World): { x: number; y: number } {
     const p = w.player;
+    if (this.tick % DECIDE_EVERY === 0 && w.canSuper() && (w.boss || w.enemies.length >= 3))
+      w.useSuper();
     if (this.tick++ % DECIDE_EVERY === 0) {
       if (this.sleep > 0) this.sleep--;
       else if (this.rng.next() < this.lapse) this.sleep = 2 + this.rng.int(3);
@@ -84,6 +99,7 @@ export class Bot {
   private decide(w: World) {
     const p = w.player;
     const safe = w.invuln > 0.35;
+    const PLAYER_R = w.pr;
     const threats: Threat[] = [];
     if (!safe) {
       const reach = 340;
@@ -160,6 +176,16 @@ export class Bot {
               break;
             }
           }
+        if (!safe)
+          for (const tr of w.traps) {
+            const ty2 = tr.y + tr.vy * t;
+            if (Math.abs(y - ty2) > TRAP_HALF + PLAYER_R + 8) continue;
+            const on = tr.kind === 'wire' || gatePhase(tr.age + t) >= 1;
+            if (on && (tr.kind === 'gate' || Math.abs(x - tr.gx) > tr.gw / 2 - PLAYER_R - 6)) {
+              hitAt = t;
+              break;
+            }
+          }
         for (let i = 0; i < threats.length && hitAt === Infinity; i++) {
           const th = threats[i]!;
           const ex = th.x + th.vx * t - x;
@@ -193,6 +219,17 @@ export class Bot {
   /** 想去哪：值钱的道具 > 目标敌人正下方 > 场地中间。 */
   private want(w: World): { x: number; y: number; wx: number; wy: number } {
     const p = w.player;
+    // 陷阱压过来了：先管它
+    for (const tr of w.traps) {
+      const dist = p.y - tr.y;
+      if (dist < -20 || dist > 420) continue;
+      if (tr.kind === 'wire') return { x: tr.gx, y: HOME_Y, wx: 0.6, wy: 0.05 };
+      const t = tr.age % GATE_CYCLE;
+      const offLeft = t < GATE_OFF ? GATE_OFF - t : 0;
+      if (offLeft > (Math.abs(dist) + 90) / this.speed + 0.2)
+        return { x: p.x, y: tr.y - 90, wx: 0.02, wy: 0.6 };
+      if (dist > 0) return { x: p.x, y: Math.min(H - 70, tr.y + 200), wx: 0.02, wy: 0.4 };
+    }
     let pick: { x: number; y: number } | null = null;
     let pd = Infinity;
     for (const k of w.pickups) {
@@ -222,7 +259,9 @@ export class Bot {
     }
     if (!tg) return { x: W / 2, y: HOME_Y, wx: 0.08, wy: 0.12 };
     // 火箭自己会找目标，不用对准
-    const wx = w.weapon.type === 'rocket' ? 0.05 : w.weapon.type === 'chakri' ? 0.12 : 0.2;
+    const t = w.weapon.type;
+    const wx =
+      t === 'rocket' || t === 'bijli' || t === 'drone' ? 0.05 : t === 'chakri' ? 0.12 : 0.2;
     return { x: tg.x + tg.vx * 0.15, y: HOME_Y, wx, wy: 0.12 };
   }
 }
@@ -235,8 +274,14 @@ export interface BotRun {
 }
 
 /** 让 bot 打第 n 关的第 attempt 次尝试。 */
-export function botPlay(n: number, attempt: number, opts: BotOpts = {}, maxSecs = 300): BotRun {
-  const w = new World(makeStage(n));
+export function botPlay(
+  n: number,
+  attempt: number,
+  opts: BotOpts = {},
+  maxSecs = 300,
+  ship: ShipId = 'truck',
+): BotRun {
+  const w = new World(makeStage(n), null, ship);
   const bot = new Bot(n * 131 + attempt, opts);
   const maxTicks = maxSecs / DT;
   let ticks = 0;
@@ -245,8 +290,13 @@ export function botPlay(n: number, attempt: number, opts: BotOpts = {}, maxSecs 
 }
 
 /** 让 bot 打无尽模式，直到死掉或超时。 */
-export function botEndless(seed: number, opts: BotOpts = {}, maxSecs = 1200): BotRun {
-  const w = new World(null, makeEndless(seed));
+export function botEndless(
+  seed: number,
+  opts: BotOpts = {},
+  maxSecs = 1200,
+  ship: ShipId = 'truck',
+): BotRun {
+  const w = new World(null, makeEndless(seed), ship);
   const bot = new Bot(seed, opts);
   const maxTicks = maxSecs / DT;
   let ticks = 0;
@@ -269,6 +319,7 @@ export function botCampaign(
   every = 1,
   maxTries = 12,
   opts: BotOpts = {},
+  ship: ShipId = 'truck',
 ) {
   const rows: CampaignRow[] = [];
   for (let n = from; n <= to; n += every) {
@@ -276,7 +327,7 @@ export function botCampaign(
     let r: BotRun;
     do {
       attempts++;
-      r = botPlay(n, attempts, opts);
+      r = botPlay(n, attempts, opts, 300, ship);
     } while (!r.won && attempts < maxTries);
     rows.push({
       stage: n,

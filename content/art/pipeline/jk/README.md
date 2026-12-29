@@ -15,3 +15,13 @@ NODE_PATH=$(npm root -g) node lobby.cjs /tmp/jk/png ../../fonts/Baloo2-Variable.
 ```
 
 大厅图出来是 PNG，转 WebP 后放到 `apps/lobby/public/{covers,banners,posters}/{jod,kancha}.webp`。
+
+## 100 关改版的素材（`art2.py`，由 `art.py` 末尾一起跑）
+
+- `pack.py` 另外打包到 `games/{jod,kancha}/assets/late/`，不进首次下载，由 `_kit/src/latepack.ts` 按关卡后台下：
+  - `{g}_mon`：小怪、陷阱、Boss、道具图标（第 6 关起必须有）；
+  - `{g}_ch2`：第 51 关起的砖块、弹珠、甜点砖和强化 Boss；
+  - `bg_{g}_2/3/4`：第 26、51、76 关起的背景。
+- 每种小怪单独画，不是换色；51 关后的强化 Boss 才是换色加角加光芒。
+- `sfx.py` 新增 block、gulp、roar、bosshit、bossdie、item、use、alarm、squeak。
+- 改完图后重跑两款的 `pnpm test` 不够，要实际开第 6、10、30、55、80、100 关看一眼。

@@ -4,7 +4,7 @@
 // 游戏只报"要买什么道具"，价格由钱包后端决定，确认弹窗和余额不足引导都在大厅完成。
 // 它取代了原来的 GameBridge.tsx + khelo-bridge.js（那一版由游戏自己报 Sun 数额）。
 import { useEffect, useRef } from "react";
-import { SunHost, iframeChannel, isEnvelope, type Channel, type PlayStep, type ProgressPayload, type SpendPrompt } from "@khelo/sun-sdk";
+import { SunHost, iframeChannel, isEnvelope, type Channel, type PanelCornerPayload, type PlayStep, type ProgressPayload, type SpendPrompt } from "@khelo/sun-sdk";
 import { earlyFrameScript, gameFrameUrl, takeEarlyFrame } from "@/lib/game-frame";
 import { useI18n } from "@/lib/i18n";
 import { getBalance, useStore } from "@/lib/store";
@@ -28,6 +28,12 @@ type Props = {
   onOutOfSun?: (prompt: SpendPrompt | null) => Promise<boolean> | null;
   /** 要弹扣费确认前先问大厅：返回 null = 照常确认；Promise = 游客要先注册，true = 已注册，接着确认 */
   onBeforeSpend?: (prompt: SpendPrompt) => Promise<boolean> | null;
+  /** 玩家点了游戏主页上的「更多游戏」 */
+  onOpenGames?: () => void;
+  /** 游戏的结算面板右上角在哪（null = 面板关了），金蛋挂在那儿 */
+  onPanelCorner?: (p: PanelCornerPayload | null) => void;
+  /** 新的一局开始了 */
+  onPlayStart?: () => void;
   /** 大厅要求暂停（例如游客试玩额度用完、弹窗广告） */ paused?: boolean;
 };
 
@@ -40,7 +46,7 @@ function scopeWithToken(): string {
   return (/^v\d+\.[^.]+\./.test(tok) ? "t:" : "n:") + saveScope();
 }
 
-export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, onGameOver, onStep, onOutOfSun, onBeforeSpend, paused = false }: Props) {
+export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad, onProgress, onGameOver, onStep, onOutOfSun, onBeforeSpend, onOpenGames, onPanelCorner, onPlayStart, paused = false }: Props) {
   const ui = useUI();
   const { lang } = useI18n();
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -57,6 +63,12 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   onProgressRef.current = onProgress;
   const onGameOverRef = useRef(onGameOver);
   onGameOverRef.current = onGameOver;
+  const onOpenGamesRef = useRef(onOpenGames);
+  onOpenGamesRef.current = onOpenGames;
+  const onPanelCornerRef = useRef(onPanelCorner);
+  onPanelCornerRef.current = onPanelCorner;
+  const onPlayStartRef = useRef(onPlayStart);
+  onPlayStartRef.current = onPlayStart;
   const onStepRef = useRef(onStep);
   onStepRef.current = onStep;
   const onOutOfSunRef = useRef(onOutOfSun);
@@ -90,7 +102,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe || !reloadKey) return; // 账号还没读出来：等一下再加载，免得游戏加载两次
-    const url = gameFrameUrl(DEV && devUrl ? devUrl : iframeUrl, window.location.origin, langRef.current === "hi" ? "hi" : "en", window.location.search);
+    const url = gameFrameUrl(DEV && devUrl ? devUrl : iframeUrl, window.location.origin, langRef.current, window.location.search);
     // 页面 HTML 里的抢跑脚本可能已经让这个 iframe 开始加载了（见 lib/game-frame.ts）：地址一样就接着用
     const early = takeEarlyFrame(iframe, url.toString());
     const direct = iframeChannel(iframe, url.origin);
@@ -111,15 +123,25 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
       channel,
       wallet: getWalletBackend(),
       ui: {
-        confirmSpend: async (p) => ((await onBeforeSpendRef.current?.(p)) ?? true) && uiRef.current.confirmSpend(p),
+        confirmSpend: async (p) => {
+          // 能看视频拿的道具：先让玩家选，选了花 Sun 才要求游客注册；看视频不用注册
+          if (p.ad) {
+            const choice = await uiRef.current.confirmSpend(p);
+            return choice === true ? ((await onBeforeSpendRef.current?.(p)) ?? true) : choice;
+          }
+          return ((await onBeforeSpendRef.current?.(p)) ?? true) && uiRef.current.confirmSpend(p);
+        },
         promptRedeem: (p) => onOutOfSunRef.current?.(p) ?? uiRef.current.promptRedeem(p),
         openRedeem: () => { if (!onOutOfSunRef.current?.(null)) uiRef.current.openRedeem(); },
+        openGames: () => onOpenGamesRef.current?.(),
+        panelCorner: (p) => onPanelCornerRef.current?.(p),
         share: (req) => uiRef.current.share(req),
         outOfSun: (info) => uiRef.current.outOfSun(info),
         watchItemAd: (req) => uiRef.current.watchItemAd(req),
       },
+      onPlayStart: () => onPlayStartRef.current?.(),
       onPlayEnd: (r) => {
-        uiRef.current.playEnded(r);
+        uiRef.current.playEnded(r, langRef.current);
         // 记录榜（RecordBoard）据此刷新、提示破纪录
         if (r.ok) window.dispatchEvent(new CustomEvent<PlayEndDetail>(PLAY_END_EVENT, { detail: { gameId, best: r.best, leveledUp: r.xp.leveledUp } }));
       },
@@ -145,7 +167,7 @@ export default function SunGameFrame({ gameId, iframeUrl, devUrl, title, onLoad,
 
   // 切换语言时通知游戏
   useEffect(() => {
-    if (loadedRef.current) hostRef.current?.pushLang(lang === "hi" ? "hi" : "en");
+    if (loadedRef.current) hostRef.current?.pushLang(lang);
   }, [lang]);
 
   // 大厅有弹窗（登录、兑换、确认）或要求暂停（游客额度用完）时暂停游戏

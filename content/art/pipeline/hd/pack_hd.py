@@ -5,7 +5,7 @@
   python3 pack_hd.py atlas <1倍图集.json> <2倍png目录> <输出.webp> [质量]
   python3 pack_hd.py image <1倍图.webp> <2倍.png> <输出.webp> [质量]
 """
-import json, os, sys
+import hashlib, json, os, sys
 from PIL import Image
 
 S = 2
@@ -36,6 +36,23 @@ def atlas(js, pngdir, out, q):
         sheet.paste(im.crop((w - 1, 0, w, h)).resize((S, h)), (x + w, y))
         sheet.paste(im, (x, y))
     save(sheet, out, q)
+    remember(out, meta)
+
+
+def layout_hash(meta):
+    """1 倍图集里每帧的位置。games/_kit/test/hdassets.test.ts 用同样的算法核对"""
+    rows = [f"{n}:{f['frame']['x']},{f['frame']['y']},{f['frame']['w']},{f['frame']['h']}" for n, f in sorted(meta['frames'].items())]
+    return hashlib.sha1('\n'.join(rows).encode()).hexdigest()[:12]
+
+
+def remember(out, meta):
+    """记下这张 2 倍图是照哪一版 1 倍图集排的：1 倍图集重新打包后忘了重做 2 倍图，测试会报错"""
+    path = os.path.join(os.path.dirname(out), 'layout.json')
+    known = json.load(open(path)) if os.path.exists(path) else {}
+    known[os.path.basename(out)[:-len('.webp')]] = layout_hash(meta)
+    with open(path, 'w') as f:
+        json.dump(dict(sorted(known.items())), f, indent=2)
+        f.write('\n')
 
 
 def image(src, png, out, q):

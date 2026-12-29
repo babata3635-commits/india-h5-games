@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import uiHd from '../../../content/art/ui/hd/ui.webp?url';
 import { isKnownHighEnd, isSevere } from './hdrules';
+import { LOGO } from './levelstate';
 
 /**
  * 高画质档（先给克朗棋、Bhoot Bhagao 试水，GameDef.hd 打开）。
@@ -355,7 +356,8 @@ class HdController {
   ) {
     this.pref = getPref();
     this.textures = Object.entries({ ui: uiHd, ...hd }).map(([key, url]) => ({
-      key,
+      key: key === 'logo' ? LOGO : key, // 标题牌的文件都叫 logo.webp
+
       url,
       img: null,
       on: false,

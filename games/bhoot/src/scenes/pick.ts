@@ -3,7 +3,7 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, INK } from '../../../_kit/src/fx';
 import { flash, glowPulse, ring, shake } from '../../../_kit/src/fx2';
 import { num, t } from '../../../_kit/src/i18n';
-import { sdkReady, spend } from '../../../_kit/src/sdk';
+import { sdkReady, spend, spendError } from '../../../_kit/src/sdk';
 import { dim, label, makeButton, spendButton, toast } from '../../../_kit/src/ui';
 import {
   EVOS,
@@ -131,7 +131,7 @@ export class PickPanel {
             this.busy = true;
             void spend('reroll', this.hooks.sunRerolls() + 1).then((r) => {
               this.busy = false;
-              if (r === 'error') toast(scene, t('spend.error'));
+              if (r === 'error') toast(scene, spendError());
               if (r !== 'ok' || this.done || !w.reroll(true)) return;
               this.hooks.onSunReroll();
               Sfx.play('sun_spend');

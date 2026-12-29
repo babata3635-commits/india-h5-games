@@ -17,6 +17,7 @@ interface Video {
   /** 每人每天最多看这条几次，0 = 不限 */
   perUser?: number;
   enabled: boolean;
+  advertiser?: string;
 }
 
 interface Tasks {
@@ -218,6 +219,9 @@ export function TaskSettings({ conn }: PageProps) {
                     <th>每人每天最多几次（0 = 不限）</th>
                     <th>封面（可空）</th>
                     <th>看完跳转（可空）</th>
+                    <th title="投放这条广告的商家，用来在「商家广告」页按商家汇总展示和点击、生成报数链接">
+                      商家（可空）
+                    </th>
                     <th>启用</th>
                     <th />
                   </tr>
@@ -268,6 +272,14 @@ export function TaskSettings({ conn }: PageProps) {
                         <input
                           value={v.link}
                           onChange={(e) => setVideo(i, { link: e.target.value.trim() })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          style={{ width: 110 }}
+                          placeholder="自家广告"
+                          value={v.advertiser ?? ''}
+                          onChange={(e) => setVideo(i, { advertiser: e.target.value })}
                         />
                       </td>
                       <td>

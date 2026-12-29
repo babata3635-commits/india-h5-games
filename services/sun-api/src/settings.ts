@@ -26,6 +26,8 @@ export interface AdCreative {
   link: string;
   weight: number;
   enabled: boolean;
+  /** 投放这条广告的商家（后台填的名字，用来按商家汇总展示/点击给商家报数；空 = 自家广告） */
+  advertiser?: string;
 }
 
 export interface AdSettings {
@@ -130,6 +132,20 @@ export interface FestivalPrize {
   big: boolean;
   /** 兑奖链接（可空）：填了的话，中奖贺卡上的「领奖」按钮打开它。只告诉中奖的人，不放进公开的奖品表 */
   claimUrl?: string;
+  /**
+   * 线上奖品用 Bitrefill 发放时的商品（可空）：Bitrefill 商品 id（如 jio-india）和面额
+   * （固定面额填 package_id，如 jio-india<&>199；任意面额的填数字）。只在后台用，不给玩家。
+   */
+  bitrefillProduct?: string;
+  bitrefillPackage?: string;
+}
+/** Bitrefill 商品 id / 面额：空，或不含空白的短字符串 */
+function bitrefillOf(v: unknown, at: string): string {
+  if (v === undefined || v === null || v === '') return '';
+  if (typeof v === 'number' && Number.isFinite(v) && v > 0) return String(v);
+  if (typeof v !== 'string' || v.trim().length > 120 || /\s/.test(v.trim()))
+    throw bad(`${at} must be a Bitrefill id without spaces (up to 120 characters)`);
+  return v.trim();
 }
 /** 兑奖链接：空，或一个 https:// 网址（最长 300 字） */
 function claimUrlOf(v: unknown, at: string): string {
@@ -147,6 +163,18 @@ function claimUrlOf(v: unknown, at: string): string {
   return url;
 }
 
+/**
+ * 未砸中展示奖品：砸开一个蛋后，其余五个暗色的蛋里显示什么。只管展示，不影响中奖结果和概率。
+ * 空着时大厅显示奖池里别的奖。
+ */
+export interface FestivalShow {
+  kind: 'sun' | 'gift';
+  nameEn: string;
+  nameHi: string;
+  /** kind = sun 时的阳光数量 */
+  amount: number;
+}
+
 export interface FestivalSettings {
   enabled: boolean;
   /** 这一期的编号。换一期（换编号）后库存、次数、记录都从头算 */
@@ -162,6 +190,12 @@ export interface FestivalSettings {
   firstPlayHammer: boolean;
   /** 每看完几条任务大厅的视频得一把锤子。0 = 看视频不给 */
   videosPerHammer: number;
+  /** 每天靠玩游戏最多得几把（含首局先给的那把）。0 = 不限 */
+  playHammersPerDay: number;
+  /** 每天靠看视频最多得几把。0 = 不限 */
+  videoHammersPerDay: number;
+  /** 每天转发一次给几把。0 = 转发不给 */
+  shareHammers: number;
   /** 每天白送几把（不用玩） */
   freeHammers: number;
   /** 每人每天最多砸几次 */
@@ -171,9 +205,17 @@ export interface FestivalSettings {
   oneDevice: boolean;
   /** 全站每天最多发多少阳光。到了以后只出保底奖。0 = 不限 */
   dailyBudget: number;
+  /** 每人每天最多中几个实物/线上奖品（加起来算）。中满后当天只出保底阳光。阳光奖不受限。0 = 不限 */
+  prizesPerDay: number;
+  /** 同一个 IP（IPv6 按 /64）最多中几个实物/线上奖品，不管换几个账号。中满后只出保底阳光，直到重置。0 = 不限 */
+  ipPrizes: number;
+  /** 同一个 IP 最后一次中奖品后，过几天把上面的计数清零 */
+  ipPrizeDays: number;
   /** 测试账号（玩家 ID）：活动关着、没到时间也能看到入口并真的砸 */
   testIds: string[];
   prizes: FestivalPrize[];
+  /** 未砸中展示奖品（可空） */
+  showcase: FestivalShow[];
 }
 
 /**
@@ -219,6 +261,22 @@ export interface RecordGame {
 }
 /** 会上报获胜用时的游戏，只有它们能按 time 排 */
 export const TIME_GAMES: readonly string[] = ['carrom', 'sadak'];
+/**
+ * 按关卡排的榜封顶（只改显示和排序，不动 game_bests 里的数据）。
+ * 闯关游戏从 999 关改成 100 关后，老玩家打到 300 关的记录会一直压在榜首；
+ * 加上这一行后，榜上最多显示到封顶值（= 全通关），同样全通关的按先达到的排。
+ * 每款等自己的 100 关上线时，在同一个 PR 里加一行，例如 `qila: 100`。docs/contracts/records.md。
+ */
+export const LEVEL_CAPS: Record<string, number> = {
+  qila: 100,
+  bagh: 100,
+  kancha: 100,
+  jod: 100,
+  bazaar: 100,
+};
+/** 这个榜的关卡封顶值；不按关卡排或没封顶时为 undefined。 */
+export const levelCapOf = (game: RecordGame): number | undefined =>
+  game.by === 'level' ? LEVEL_CAPS[game.id] : undefined;
 export interface RecordsSettings {
   games: RecordGame[];
   /** 每个榜显示前几名 */
@@ -294,6 +352,8 @@ export interface TaskVideo {
   sec: number;
   /** 每人每天最多看这条几次；0 或没有 = 不限（只受 videoPerDay 限制） */
   perUser?: number;
+  /** 投放这条视频的商家（见 AdCreative.advertiser） */
+  advertiser?: string;
   enabled: boolean;
 }
 
@@ -338,7 +398,7 @@ export interface AccessSettings {
 
 /**
  * 看广告换道具（docs/contracts/item-ads.md，用户 2026-12-26 定：阳光只能跳关，其余道具免费的用完后看广告）。
- * 名单里的游戏：除跳关外的道具不再花 Sun，每局先送几个（数量在游戏里定），用完看一条视频拿一个。
+ * 名单里的游戏：每局先送几个（数量在游戏里定），用完后每种道具可以花 Sun 买 sunPerRun 次，再要就看一条视频拿一个。
  * 视频用任务大厅那一批（tasks.videos 里启用的）。
  */
 export interface ItemAdSettings {
@@ -346,6 +406,8 @@ export interface ItemAdSettings {
   enabled: boolean;
   /** 开了这个玩法的游戏 */
   games: string[];
+  /** 每局每种道具最多花 Sun 买几次；0 = 只能看广告。跳关不管这个，永远只能看广告 */
+  sunPerRun: number;
   /** 每局最多看几次广告 */
   perRun: number;
   /** 每个账号每天最多看几次 */
@@ -354,6 +416,34 @@ export interface ItemAdSettings {
   maxSec: number;
   /** 视频都放不出来时，每局最多白送几个（0 = 不送） */
   fallbackFree: number;
+}
+
+/**
+ * 过关面板上的「注册好礼」按钮（docs/contracts/promo.md）：只给游客看，每过 every 关在「下一关」下方出现一次。
+ * 按钮上的金额不在这里填，大厅直接用 bonus.register（真正会发的数）。
+ */
+export const SIGNUP_BADGE_LOOKS = ['gift', 'neon', 'ticket', 'rotate'] as const;
+export interface SignupBadgeSettings {
+  enabled: boolean;
+  /** 每过几关出现一次 */
+  every: number;
+  /** 样式：红色礼盒 / 霓虹跑灯 / 礼券；rotate = 三种轮着出 */
+  look: (typeof SIGNUP_BADGE_LOOKS)[number];
+  /** 按钮上的字，三种语言各一句 */
+  textHl: string;
+  textEn: string;
+  textHi: string;
+}
+
+/**
+ * 游戏页里会自己弹出来的窗口，每处一个开关（用户 12-29 定：先全关，需要再开）。
+ * 弹窗广告的开关在 ads.enabled。玩家自己点开的、花 Sun 时才出现的提示不归这里管。
+ */
+export interface PopupSettings {
+  /** 第一次打开某款游戏时自动弹玩法说明 */
+  howto: boolean;
+  /** 游客过了第 2 关（外部游戏：玩满 5 分钟）自动弹整屏注册提示 */
+  guestGate: boolean;
 }
 
 export const DEFAULTS = {
@@ -404,9 +494,28 @@ export const DEFAULTS = {
     inviteBlockSameIp: false,
     inviteBlockSameDevice: true,
   } as TaskSettings,
+  // 用户 2026-12-28 定：所有自研闯关 / 对战游戏默认开（竞猜游戏没有道具）
   itemAds: {
-    enabled: false,
-    games: [],
+    enabled: true,
+    games: [
+      'match3',
+      'diya',
+      'blocks',
+      'rang',
+      'jod',
+      'shaadi',
+      'kancha',
+      'bazaar',
+      'bhoot',
+      'jet',
+      'sadak',
+      'carrom',
+      'goti',
+      'qila',
+      'bagh',
+      'chakka',
+    ],
+    sunPerRun: 1,
     perRun: 3,
     perDay: 30,
     maxSec: 30,
@@ -424,6 +533,15 @@ export const DEFAULTS = {
     creatives: [],
     code: '',
   } as AdSettings,
+  signupBadge: {
+    enabled: false,
+    every: 2,
+    look: 'gift',
+    textHl: 'Sign up karo, gift pao!',
+    textEn: 'Sign up & get a gift!',
+    textHi: 'साइन अप करें, गिफ्ट पाएं!',
+  } as SignupBadgeSettings,
+  popups: { howto: false, guestGate: false } as PopupSettings,
   hype: {
     enabled: false,
     onlineMin: 800,
@@ -470,14 +588,22 @@ export const DEFAULTS = {
     endAt: 0,
     playsPerHammer: 2,
     firstPlayHammer: true,
-    videosPerHammer: 5,
+    // 12-27 用户定：玩 2 局 1 把每天 5 把、看 1 条视频 1 把每天 3 把、转发给 2 把
+    videosPerHammer: 1,
+    playHammersPerDay: 5,
+    videoHammersPerDay: 3,
+    shareHammers: 2,
     freeHammers: 0,
-    hammersPerDay: 3,
+    hammersPerDay: 10,
     // 12-26 用户定：游客不注册也能砸（留住投流进来的人），大奖发放时人工审核
     registeredOnly: false,
     oneDevice: true,
     dailyBudget: 20_000_000,
+    prizesPerDay: 1,
+    ipPrizes: 2,
+    ipPrizeDays: 2,
     testIds: [],
+    showcase: [],
     prizes: [
       {
         id: 'p1',
@@ -561,6 +687,15 @@ const boolOf = (v: unknown, name: string) => {
   if (typeof v !== 'boolean') throw bad(`${name} must be true or false`);
   return v;
 };
+/** 商家名：去掉首尾空格，最多 40 字，只留字母数字、空格和 _ - . & 以及中文等文字（报数链接里要用） */
+export const advertiserOf = (v: unknown, name: string) => {
+  if (v === undefined || v === null || v === '') return '';
+  if (typeof v !== 'string') throw bad(`${name} is invalid`);
+  const t = v.trim().replace(/\s+/g, ' ');
+  if (t.length > 40 || !/^[\p{L}\p{N} _.&-]*$/u.test(t))
+    throw bad(`${name}: up to 40 letters, digits, spaces or _ . & -`);
+  return t;
+};
 const httpsUrl = (v: unknown, name: string, optional = false) => {
   if (optional && (v === '' || v === undefined || v === null)) return '';
   if (typeof v !== 'string' || v.length > 1000) throw bad(`${name} is invalid`);
@@ -582,6 +717,7 @@ function parseCreatives(list: unknown): AdCreative[] {
       link: httpsUrl(x.link, `creatives[${i}].link`, true),
       weight: intIn(x.weight ?? 1, `creatives[${i}].weight`, 1, 100),
       enabled: x.enabled === undefined ? true : boolOf(x.enabled, `creatives[${i}].enabled`),
+      advertiser: advertiserOf(x.advertiser, `creatives[${i}].advertiser`),
     };
   });
 }
@@ -619,6 +755,32 @@ function parseVideos(list: unknown): TaskVideo[] {
       sec: intIn(x.sec ?? 30, `videos[${i}].sec`, 5, 7200),
       perUser: intIn(x.perUser ?? 0, `videos[${i}].perUser`, 0, 500),
       enabled: x.enabled === undefined ? true : boolOf(x.enabled, `videos[${i}].enabled`),
+      advertiser: advertiserOf(x.advertiser, `videos[${i}].advertiser`),
+    };
+  });
+}
+
+/** 未砸中展示奖品：只管展示，最多 20 条。礼品要有名字，阳光要有数量。 */
+function parseShowcase(list: unknown): FestivalShow[] {
+  if (!Array.isArray(list) || list.length > 20) throw bad('showcase must be a list of up to 20');
+  return list.map((c, i) => {
+    const x = (c ?? {}) as Record<string, unknown>;
+    const at = `showcase[${i}]`;
+    const text = (name: string) => {
+      const v = x[name] ?? '';
+      if (typeof v !== 'string' || v.trim().length > 40)
+        throw bad(`${at}.${name} must be text up to 40 characters`);
+      return v.trim();
+    };
+    const kind = x.kind === undefined ? 'gift' : x.kind;
+    if (kind !== 'sun' && kind !== 'gift') throw bad(`${at}.kind must be sun or gift`);
+    const nameEn = text('nameEn');
+    if (kind === 'gift' && !nameEn) throw bad(`${at}.nameEn: a gift needs a name`);
+    return {
+      kind,
+      nameEn,
+      nameHi: text('nameHi'),
+      amount: kind === 'sun' ? intIn(x.amount, `${at}.amount`, 1, 100_000_000) : 0,
     };
   });
 }
@@ -667,6 +829,10 @@ function parsePrizes(list: unknown): FestivalPrize[] {
       stock,
       big: boolOf(x.big ?? false, `${at}.big`),
       claimUrl: claimUrlOf(x.claimUrl, `${at}.claimUrl`),
+      bitrefillProduct:
+        kind === 'digital' ? bitrefillOf(x.bitrefillProduct, `${at}.bitrefillProduct`) : '',
+      bitrefillPackage:
+        kind === 'digital' ? bitrefillOf(x.bitrefillPackage, `${at}.bitrefillPackage`) : '',
     };
   });
   const total = prizes.reduce((n, p) => n + Math.round(p.pct * 100), 0);
@@ -804,6 +970,7 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
     return {
       enabled: boolOf(o.enabled, 'enabled'),
       games: [...new Set(games as string[])],
+      sunPerRun: intIn(o.sunPerRun, 'sunPerRun', 0, 20),
       perRun: intIn(o.perRun, 'perRun', 1, 20),
       perDay: intIn(o.perDay, 'perDay', 1, 1000),
       maxSec: intIn(o.maxSec, 'maxSec', 5, 120),
@@ -852,13 +1019,44 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       playsPerHammer: intIn(o.playsPerHammer, 'playsPerHammer', 1, 100),
       firstPlayHammer: boolOf(o.firstPlayHammer ?? true, 'firstPlayHammer'),
       videosPerHammer: intIn(o.videosPerHammer, 'videosPerHammer', 0, 500),
+      playHammersPerDay: intIn(o.playHammersPerDay ?? 5, 'playHammersPerDay', 0, 100),
+      videoHammersPerDay: intIn(o.videoHammersPerDay ?? 3, 'videoHammersPerDay', 0, 100),
+      shareHammers: intIn(o.shareHammers ?? 2, 'shareHammers', 0, 20),
       freeHammers: intIn(o.freeHammers, 'freeHammers', 0, 100),
       hammersPerDay: intIn(o.hammersPerDay, 'hammersPerDay', 1, 100),
       registeredOnly: boolOf(o.registeredOnly, 'registeredOnly'),
       oneDevice: boolOf(o.oneDevice, 'oneDevice'),
       dailyBudget: intIn(o.dailyBudget, 'dailyBudget', 0, 100_000_000_000),
+      prizesPerDay: intIn(o.prizesPerDay ?? 1, 'prizesPerDay', 0, 100),
+      ipPrizes: intIn(o.ipPrizes ?? 2, 'ipPrizes', 0, 1000),
+      ipPrizeDays: intIn(o.ipPrizeDays ?? 2, 'ipPrizeDays', 1, 60),
       testIds: [...new Set(ids.map(String))],
       prizes: parsePrizes(o.prizes),
+      showcase: parseShowcase(o.showcase ?? []),
+    };
+  }
+  if (key === 'popups') {
+    return {
+      howto: boolOf(o.howto, 'howto'),
+      guestGate: boolOf(o.guestGate, 'guestGate'),
+    };
+  }
+  if (key === 'signupBadge') {
+    const text = (name: 'textHl' | 'textEn' | 'textHi') => {
+      const v = o[name];
+      if (typeof v !== 'string' || [...v.trim()].length > 32)
+        throw bad(`${name} must be text up to 32 characters`);
+      return v.trim() || DEFAULTS.signupBadge[name]; // 清空 = 用默认的
+    };
+    const look = SIGNUP_BADGE_LOOKS.find((x) => x === o.look);
+    if (!look) throw bad(`look must be one of ${SIGNUP_BADGE_LOOKS.join(', ')}`);
+    return {
+      enabled: boolOf(o.enabled, 'enabled'),
+      every: intIn(o.every, 'every', 1, 50),
+      look,
+      textHl: text('textHl'),
+      textEn: text('textEn'),
+      textHi: text('textHi'),
     };
   }
   if (key === 'hype') {
@@ -982,6 +1180,12 @@ export async function publicAds(db: D1Database) {
     creatives: a.source === 'images' ? a.creatives.filter((c) => c.enabled) : [],
     code: a.source === 'code' ? a.code : '',
   };
+}
+
+/** 给大厅的注册好礼按钮：关掉时只回 enabled:false。 */
+export async function publicSignupBadge(db: D1Database) {
+  const s = await getSetting(db, 'signupBadge');
+  return s.enabled ? s : { enabled: false };
 }
 
 /** 给大厅的人气展示配置：关掉时只回 enabled:false。 */

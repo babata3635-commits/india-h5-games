@@ -24,8 +24,21 @@ export const RUNOFF = 500;
 /** 路肩能开出去多远（米，从路沿算）。 */
 export const SHOULDER = 6;
 
-export type Zone = 'fields' | 'city' | 'coast' | 'ghat' | 'desert' | 'night';
+export type Zone =
+  | 'fields'
+  | 'city'
+  | 'coast'
+  | 'ghat'
+  | 'desert'
+  | 'night'
+  | 'monsoon'
+  | 'snow'
+  | 'diwali'
+  | 'neon';
+/** 第一批六种地貌（无尽模式只用这六种，素材都在首次加载的图集里）。 */
 export const ZONES: Zone[] = ['fields', 'city', 'coast', 'ghat', 'desert', 'night'];
+/** 第 51 关起的新地貌：素材在第二张图集 sadak2 里，按需下载。 */
+export const PART2_ZONES: Zone[] = ['monsoon', 'snow', 'diwali', 'neon'];
 
 export type SpriteKind =
   | 'tree'
@@ -42,7 +55,19 @@ export type SpriteKind =
   | 'dhaba'
   | 'hut'
   | 'building'
-  | 'barrier';
+  | 'barrier'
+  // 第 51 关起（sadak2 图集）
+  | 'banana'
+  | 'stall'
+  | 'pine'
+  | 'snowrock'
+  | 'flags'
+  | 'diyapost'
+  | 'lithouse'
+  | 'lantern'
+  | 'neonsign'
+  | 'neonlamp'
+  | 'tower';
 
 /** 路边物体：w = 碰撞宽度（米，树只算树干），solid = 撞上算不算事故，near / far = 离路沿多远（米）。 */
 export const SPRITES: Record<
@@ -64,6 +89,17 @@ export const SPRITES: Record<
   hut: { w: 4, solid: true, near: 7, far: 14, desc: '小屋' },
   building: { w: 8, solid: true, near: 8, far: 14, desc: '楼房' },
   barrier: { w: 2.4, solid: true, near: 1.6, far: 1.8, desc: '山路外侧的护栏 / 石墩' },
+  banana: { w: 0.7, solid: true, near: 2.5, far: 12, desc: '芭蕉树（季风）' },
+  stall: { w: 5, solid: true, near: 6, far: 10, desc: '搭雨棚的路边茶摊（季风）' },
+  pine: { w: 0.8, solid: true, near: 2.5, far: 14, desc: '雪松（雪山）' },
+  snowrock: { w: 2, solid: true, near: 2.5, far: 9, desc: '积雪的石头（雪山）' },
+  flags: { w: 0.4, solid: true, near: 2, far: 5, desc: '挂经幡的杆子（雪山）' },
+  diyapost: { w: 0.4, solid: true, near: 1.8, far: 2.2, desc: '挂油灯的灯杆（排灯节）' },
+  lithouse: { w: 8, solid: true, near: 8, far: 14, desc: '挂满彩灯的楼（排灯节）' },
+  lantern: { w: 0.4, solid: true, near: 2, far: 5, desc: '挂星形灯笼的杆子（排灯节）' },
+  neonsign: { w: 1.2, solid: true, near: 5, far: 10, desc: '霓虹灯牌（霓虹高速）' },
+  neonlamp: { w: 0.4, solid: true, near: 1.8, far: 2.2, desc: '霓虹路灯（霓虹高速）' },
+  tower: { w: 8, solid: true, near: 9, far: 14, desc: '玻璃大楼（霓虹高速）' },
 };
 
 /** 各主题路边摆什么（权重）和多密（每段每侧出现的概率）。 */
@@ -139,7 +175,53 @@ const SCENERY: Record<Zone, { dens: number; kinds: [SpriteKind, number][]; lamps
       ['sign', 1],
     ],
   },
+  monsoon: {
+    dens: 0.22,
+    lamps: false,
+    kinds: [
+      ['banana', 5],
+      ['tree', 3],
+      ['stall', 1.2],
+      ['bush', 3],
+      ['hut', 1],
+      ['pole', 1],
+    ],
+  },
+  snow: {
+    dens: 0.22,
+    lamps: false,
+    kinds: [
+      ['pine', 6],
+      ['snowrock', 3],
+      ['flags', 1.5],
+      ['barrier', 2],
+      ['sign', 0.6],
+    ],
+  },
+  diwali: {
+    dens: 0.26,
+    lamps: false,
+    kinds: [
+      ['lithouse', 5],
+      ['lantern', 2],
+      ['billboard', 1],
+      ['dhaba', 1],
+      ['tree', 1],
+    ],
+  },
+  neon: {
+    dens: 0.24,
+    lamps: false,
+    kinds: [
+      ['tower', 5],
+      ['neonsign', 2.5],
+      ['barrier', 1],
+      ['sign', 0.6],
+    ],
+  },
 };
+/** 这些地貌的路灯用专门的灯杆。 */
+const LAMP_OF: Partial<Record<Zone, SpriteKind>> = { diwali: 'diyapost', neon: 'neonlamp' };
 
 export interface RoadSprite {
   kind: SpriteKind;
@@ -305,7 +387,9 @@ export class Track {
     if (seg.i % (1000 / SEG_LEN) === 0) put('milestone', -1);
     // 急弯：外侧立箭头牌
     if (Math.abs(seg.curve) >= 3 && seg.i % 4 === 0) put('chevron', seg.curve > 0 ? -1 : 1);
-    if (sc.lamps && seg.i % 8 === 0) put('lamp', seg.i % 16 === 0 ? -1 : 1);
+    const lampKind = LAMP_OF[seg.zone];
+    if ((sc.lamps || lampKind) && seg.i % 8 === 0)
+      put(lampKind ?? 'lamp', seg.i % 16 === 0 ? -1 : 1);
     for (const side of [-1, 1] as const) {
       if (rng.next() >= sc.dens) continue;
       put(sc.kinds[rng.weighted(sc.kinds.map((k) => k[1]))]![0], side);

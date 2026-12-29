@@ -2,6 +2,7 @@
 // 链接形如 /r/blocks?room=ABC234&by=Asha 或 /r/blocks?score=1234&by=Asha，
 // 落地页带 Open Graph 预览（WhatsApp / Telegram / Facebook 聊天里显示游戏封面和标题），再跳到游戏页。
 import type { GameDefinition } from "@/data/games";
+import type { Lang } from "@/lib/i18n";
 
 export type ShareKind = "room" | "score";
 export interface ShareInfo {
@@ -51,11 +52,15 @@ export function shareUrl(origin: string, slug: string, i: ShareInfo, via?: strin
 const fmt = (n: number) => n.toLocaleString("en-IN");
 
 /** 预览卡标题 / 聊天里那句话（英语，印地语界面也用英语：WhatsApp 预览只抓一次，面向所有收件人） */
-export function shareTitle(game: GameDefinition, i: ShareInfo, lang: "en" | "hi" = "en"): string {
+export function shareTitle(game: GameDefinition, i: ShareInfo, lang: Lang = "en"): string {
   const by = cleanName(i.by);
   if (lang === "hi") {
     if (i.kind === "room") return `${by || "दोस्त"} ने आपको ${game.title} मुकाबले में बुलाया है ⚔`;
     return `${by ? `${by} ने` : "मैंने"} ${game.title} में ${fmt(i.score ?? 0)} स्कोर किया — क्या आप हरा सकते हैं?`;
+  }
+  if (lang === "hl") {
+    if (i.kind === "room") return `${by || "Ek dost"} ne tumhe ${game.title} battle mein bulaya hai ⚔`;
+    return `${by ? `${by} ne` : "Maine"} ${game.title} mein ${fmt(i.score ?? 0)} score kiya — kya tum beat kar sakte ho?`;
   }
   if (i.kind === "room") return `${by || "A friend"} invited you to a ${game.title} battle ⚔`;
   return `${by ? `${by} scored` : "I scored"} ${fmt(i.score ?? 0)} in ${game.title} — can you beat it?`;

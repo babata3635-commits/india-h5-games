@@ -2,23 +2,25 @@ import Phaser from 'phaser';
 import { Sfx } from './audio';
 import { confetti, fadeIn, goto, INK } from './fx';
 import { num, t } from './i18n';
-import { SunSDK, sdkReady, spend, spendError, type SunItem } from './sdk';
+import { titleLogo } from './levelmap';
+import { SunSDK, canGet, canSkip, sdkReady, spend, spendError, type SunItem } from './sdk';
 import { roomFromUrl } from './party';
 import { autoJoin, openFriendsBattle, registerParty } from './partyui';
 import { loadJSON, saveJSON } from './storage';
 import { fmtBig } from './td';
 import { addBackground } from './tdui';
 import {
+  cornerButton,
   dim,
   iconButton,
   label,
   makeButton,
   makePanel,
+  moreGamesPill,
   popIn,
-  soundButton,
+  audioButtons,
   spendButton,
   starRow,
-  sunPill,
   toast,
 } from './ui';
 
@@ -38,11 +40,15 @@ export interface StageSave {
 
 const key = (id: string) => `${id}:prog`;
 
-export function loadProgress(id: string): StageSave {
+/**
+ * 读存档。max = 这款游戏一共几关（默认 999）：关卡数改少以后，老存档里超出的部分不算，
+ * 打得比 max 还远的老玩家就是全部通关。
+ */
+export function loadProgress(id: string, max = STAGE_MAX): StageSave {
   const s = loadJSON<Partial<StageSave>>(key(id), {});
   return {
-    cleared: Math.max(0, Math.min(STAGE_MAX, Math.floor(s.cleared ?? 0))),
-    stars: Array.isArray(s.stars) ? s.stars.slice(0, STAGE_MAX) : [],
+    cleared: Math.max(0, Math.min(max, Math.floor(s.cleared ?? 0))),
+    stars: Array.isArray(s.stars) ? s.stars.slice(0, max) : [],
     best: Number.isFinite(s.best) ? Math.max(0, s.best!) : 0,
   };
 }
@@ -63,7 +69,8 @@ export interface StageGameDef {
   gameId: string;
   atlas: string;
   bg: string;
-  title: [string, string];
+  /** 主页（选关页）单独用的背景；画得更满的那种，只盖一层很淡的底色。没有就用 bg。 */
+  menuBg?: string;
   endlessFrom: number;
   /** 主页标题下方的展示（合成链、弹珠……），y 是可用区域的中线。 */
   showcase: (scene: Phaser.Scene, y: number) => void;
@@ -71,8 +78,12 @@ export interface StageGameDef {
   tint?: number;
   /** 能开好友比分房间（主页多一个 Friends Battle 按钮；场景表里要有 PartyScene、RaceScene） */
   party?: boolean;
-  /** 用图集里的标志图代替两行文字标题（新一批精品游戏用；width 是显示宽度） */
+  /** 标志图画在游戏自己图集里的游戏（Bazaar）用这个，不载统一标题牌；width 是显示宽度 */
   logo?: { atlas: string; frame: string; width: number };
+  /** 一共几关（默认 STAGE_MAX = 999）。 */
+  maxStage?: number;
+  /** 点「开始」/「无尽」之前问一句：返回 false 就不开局（比如主页上选中的角色还没解锁，游戏自己弹解锁提示）。 */
+  canPlay?: (scene: Phaser.Scene) => boolean;
 }
 
 export function makeStageMenu(def: StageGameDef) {
@@ -99,42 +110,15 @@ export function makeStageMenu(def: StageGameDef) {
         if (autoJoin(this, roomFromUrl())) return;
       }
       fadeIn(this);
-      addBackground(this, def.bg);
-      this.add.rectangle(0, 0, W, H, def.tint ?? 0x101a36, 0.4).setOrigin(0);
-      const save = loadProgress(def.gameId);
-      this.pick = Math.min(STAGE_MAX, save.cleared + 1);
+      addBackground(this, def.menuBg ?? def.bg);
+      this.add.rectangle(0, 0, W, H, def.tint ?? 0x101a36, def.menuBg ? 0.1 : 0.4).setOrigin(0);
+      const MAX = def.maxStage ?? STAGE_MAX;
+      const save = loadProgress(def.gameId, MAX);
+      this.pick = Math.min(MAX, save.cleared + 1);
 
-      const title = this.add.container(W / 2, 220);
-      if (def.logo) {
-        const img = this.add.image(0, -14, def.logo.atlas, def.logo.frame);
-        img.setScale(def.logo.width / img.width);
-        title.add(img);
-      } else {
-        title.add(
-          label(this, 0, -54, def.title[0], { size: 108, color: '#FFFFFF', strokeThickness: 16 }),
-        );
-        title.add(
-          label(this, 0, 52, def.title[1], { size: 108, color: '#FFC93C', strokeThickness: 16 }),
-        );
-      }
-      title.setScale(0).setAngle(def.logo ? 0 : -3);
-      this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
-      // 标志图闲置时轻轻呼吸（规范 6：物件要"活着"）
-      if (def.logo)
-        this.tweens.add({
-          targets: title,
-          scale: 1.025,
-          delay: 650,
-          duration: 1400,
-          yoyo: true,
-          repeat: -1,
-          ease: 'Sine.InOut',
-        });
-      label(this, W / 2, 350, t(`games.${def.gameId}.short`), {
-        size: 30,
-        color: '#FFF4DC',
-        maxWidth: W - 90,
-      });
+      // 统一标题牌（BootScene 里载入的 LOGO）；Bazaar 的标志图在自己图集里
+      if (def.logo) this.atlasLogo(def.logo);
+      else titleLogo(this);
 
       this.panelY = H - 500;
       def.showcase(this, (400 + this.panelY - 130) / 2);
@@ -148,7 +132,7 @@ export function makeStageMenu(def: StageGameDef) {
       panel.add(back);
       panel.add(iconButton(this, 220, -40, 'btn_play', () => this.move(1, save), 70));
       panel.add(
-        label(this, 0, 64, `${t('td.cleared')}: ${num(save.cleared)} / ${num(STAGE_MAX)}`, {
+        label(this, 0, 64, `${t('td.cleared')}: ${num(save.cleared)} / ${num(MAX)}`, {
           size: 26,
           color: '#5a6690',
           stroke: false,
@@ -161,7 +145,10 @@ export function makeStageMenu(def: StageGameDef) {
         W / 2,
         H - 310,
         t('common.play'),
-        () => goto(this, 'Game', { stage: this.pick }),
+        () => {
+          if (def.canPlay && !def.canPlay(this)) return;
+          goto(this, 'Game', { stage: this.pick });
+        },
         {
           width: 420,
           height: 118,
@@ -187,7 +174,7 @@ export function makeStageMenu(def: StageGameDef) {
         t('td.endless'),
         () => {
           if (locked) toast(this, t('td.endlessLocked', { n: def.endlessFrom }));
-          else goto(this, 'Game', { endless: true });
+          else if (!def.canPlay || def.canPlay(this)) goto(this, 'Game', { endless: true });
         },
         {
           width: def.party ? 260 : 360,
@@ -202,12 +189,36 @@ export function makeStageMenu(def: StageGameDef) {
           size: 26,
           color: '#FFC93C',
         });
-      sunPill(this, 20, 62);
-      soundButton(this, W - 62, 62, 76);
+      moreGamesPill(this, 20, 62);
+      audioButtons(this, W - 62, 62, 76);
+    }
+
+    private atlasLogo(logo: NonNullable<StageGameDef['logo']>) {
+      const W = this.scale.width;
+      const title = this.add.container(W / 2, 220);
+      const img = this.add.image(0, -14, logo.atlas, logo.frame);
+      title.add(img.setScale(logo.width / img.width));
+      title.setScale(0);
+      this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
+      // 闲置时轻轻呼吸（规范 6：物件要"活着"）
+      this.tweens.add({
+        targets: title,
+        scale: 1.025,
+        delay: 650,
+        duration: 1400,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
+      label(this, W / 2, 350, t(`games.${def.gameId}.short`), {
+        size: 30,
+        color: '#FFF4DC',
+        maxWidth: W - 90,
+      });
     }
 
     private move(d: number, save: StageSave) {
-      const max = Math.min(STAGE_MAX, save.cleared + 1);
+      const max = Math.min(def.maxStage ?? STAGE_MAX, save.cleared + 1);
       this.pick = Phaser.Math.Wrap(this.pick - 1 + d, 0, max) + 1;
       this.refresh(save);
     }
@@ -240,6 +251,11 @@ export interface ReviveOpts {
 
 /** 失败时先问要不要花 Sun 复活。 */
 export function showRevive(scene: Phaser.Scene, o: ReviveOpts) {
+  // 这一局复活拿不到了（花 Sun 的 1 次和视频次数都用完）：直接结算
+  if (!canGet(o.item ?? 'revive')) {
+    o.onGiveUp();
+    return;
+  }
   const { width: W, height: H } = scene.scale;
   const shade = dim(scene, 0.55).setDepth(800);
   const panel = scene.add.container(W / 2, H / 2).setDepth(801);
@@ -310,12 +326,17 @@ export interface ResultOpts {
   timeMs?: number;
   /** 失败原因一行字（可选）。 */
   reason?: string;
+  /** 一共几关（默认 STAGE_MAX = 999）。 */
+  maxStage?: number;
+  /** 面板最下面多一个按钮（可选），按下后做什么由游戏定；done() 把按钮收掉。 */
+  extra?: { label: string; onClick: (done: () => void) => void };
 }
 
 /** 结算：记星星和最高分、上报进度、给出下一步。 */
 export function showResult(scene: Phaser.Scene, o: ResultOpts) {
   const { width: W, height: H } = scene.scale;
-  const save = loadProgress(o.gameId);
+  const MAX = o.maxStage ?? STAGE_MAX;
+  const save = loadProgress(o.gameId, MAX);
   let newBest = false;
   if (o.endless) {
     newBest = o.score > save.best;
@@ -339,7 +360,11 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
 
   dim(scene, 0.55).setDepth(800);
   const panel = scene.add.container(W / 2, H / 2).setDepth(801);
-  panel.add(makePanel(scene, 600, 600));
+  const canBuySkip = !o.won && !o.endless && sdkReady();
+  const ph = 600 + (canBuySkip ? 100 : 0) + (o.extra ? 110 : 0);
+  const top = -300; // 面板上沿；有跳关按钮时面板往下加长
+  panel.setY(H / 2 - (ph - 600) / 2);
+  panel.add(makePanel(scene, 600, ph).setY(top + ph / 2));
   const title = o.endless ? t('td.endlessOver') : o.won ? t('td.stageClear') : t('td.failed');
   panel.add(label(scene, 0, -230, title, { size: 54, color: INK, stroke: false, maxWidth: 520 }));
   panel.add(
@@ -366,18 +391,18 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
     }),
   );
 
-  const next = Math.min(STAGE_MAX, o.stage + 1);
-  if (o.won && !o.endless && o.stage < STAGE_MAX) {
+  const next = Math.min(MAX, o.stage + 1);
+  if (o.won && !o.endless && o.stage < MAX) {
     panel.add(
       makeButton(
         scene,
-        -60,
-        140,
+        0,
+        150,
         t('common.next_level'),
         () => goto(scene, 'Game', { stage: next }),
         {
-          width: 380,
-          height: 104,
+          width: 440,
+          height: 108,
           icon: 'btn_play',
         },
       ),
@@ -386,37 +411,53 @@ export function showResult(scene: Phaser.Scene, o: ResultOpts) {
     panel.add(
       makeButton(
         scene,
-        -60,
-        140,
+        0,
+        150,
         t('common.retry'),
         () => goto(scene, 'Game', o.endless ? { endless: true } : { stage: o.stage }),
-        { width: 380, height: 104, icon: 'btn_retry' },
+        { width: 440, height: 108, icon: 'btn_retry' },
       ),
     );
   }
-  panel.add(iconButton(scene, 210, 140, 'btn_home', () => goto(scene, 'Menu'), 84));
-  if (!o.won && !o.endless && sdkReady()) {
+  panel.add(cornerButton(scene, 'left', 600, top, 'btn_home', () => goto(scene, 'Menu')));
+  if (canBuySkip) {
     panel.add(
       spendButton(
         scene,
         0,
-        250,
+        290,
         'skip_level',
         o.stage,
         () => {
+          if (!canSkip(o.stage, (n) => save.stars[n - 1])) {
+            toast(scene, t('spend.skipNeedStar'));
+            return;
+          }
           void spend('skip_level', o.stage).then((r) => {
             if (r === 'ok') {
               Sfx.play('sun_spend');
-              const s = loadProgress(o.gameId);
-              recordStage(s, o.stage, 1);
+              const s = loadProgress(o.gameId, MAX);
+              recordStage(s, o.stage, 0); // 跳过的关没有星，下一关就不能再跳
               storeProgress(o.gameId, s);
               goto(scene, 'Game', { stage: next });
-            } else if (r === 'error') toast(scene, t('spend.error'));
+            } else if (r === 'error') toast(scene, spendError());
           });
         },
-        { width: 420, height: 84, fontSize: 28 },
+        { width: 440, height: 92, fontSize: 30, style: 'secondary' },
       ),
     );
+  }
+  if (o.extra) {
+    const ex = o.extra;
+    const btn = makeButton(
+      scene,
+      0,
+      canBuySkip ? 392 : 280,
+      ex.label,
+      () => ex.onClick(() => btn.destroy()),
+      { width: 480, height: 92, fontSize: 28, style: 'secondary' },
+    );
+    panel.add(btn);
   }
   popIn(scene, panel);
 }

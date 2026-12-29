@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest';
 import { dayStart, duePeriods, settleDue, weekStart } from '../src/leaderboard';
 import { ADMIN, setup, type T } from './helpers';
 
@@ -142,6 +142,62 @@ describe('游戏记录榜', () => {
     expect(e.json.ok).toBe(false);
     const r = await t.call('GET', '/records/kancha', { token: g.token });
     expect(r.json.me).toEqual({ rank: null, value: 0, registered: true });
+  });
+});
+
+describe('关卡封顶（闯关游戏改 100 关）', () => {
+  it('封顶后超过的记录按封顶值显示，同样封顶的先达到的在前；不改数据，去掉封顶就恢复', async () => {
+    const { LEVEL_CAPS } = await import('../src/settings');
+    // 线上 kancha 已封顶：先拿掉，测"加上前后"的差别，测完放回去
+    const live = LEVEL_CAPS.kancha!;
+    expect(live).toBe(100);
+    delete LEVEL_CAPS.kancha;
+    onTestFinished(() => {
+      LEVEL_CAPS.kancha = live;
+    });
+    const a = await registered('Old300');
+    const b = await registered('New100');
+    const c = await registered('Mid60');
+    await play(a, 'kancha', 100, 300);
+    await play(b, 'kancha', 100, 100);
+    await play(c, 'kancha', 100, 60);
+    const before = await t.call('GET', '/records/kancha', { token: a.token });
+    expect(before.json.top.map((e: { value: number }) => e.value)).toEqual([300, 100, 60]);
+
+    LEVEL_CAPS.kancha = 100;
+    try {
+      const r = await t.call('GET', '/records/kancha', { token: a.token });
+      expect(r.json.top.map((e: { name: string; value: number }) => [e.name, e.value])).toEqual([
+        ['Old300', 100],
+        ['New100', 100],
+        ['Mid60', 60],
+      ]);
+      expect(r.json.me).toEqual({ rank: 1, value: 100, registered: true });
+      const rb = await t.call('GET', '/records/kancha', { token: b.token });
+      expect(rb.json.me).toEqual({ rank: 2, value: 100, registered: true });
+      // 虚拟玩家也不超过封顶值
+      const { recordBots } = await import('../src/hype');
+      const bots = recordBots(
+        { recordBots: 10, recordTopLevel: 999 },
+        { id: 'kancha', by: 'level' },
+        Date.now(),
+      );
+      for (const bot of bots) expect(bot.value).toBeLessThanOrEqual(100);
+      // 不按关卡排的榜不受影响
+      LEVEL_CAPS.jet = 5;
+      const jet = await t.call('GET', '/records/jet');
+      expect(jet.status).toBe(200);
+    } finally {
+      delete LEVEL_CAPS.kancha;
+      delete LEVEL_CAPS.jet;
+    }
+    const row = await t.db
+      .prepare(`SELECT best_level FROM game_bests WHERE user_id = ? AND game_id = 'kancha'`)
+      .bind(a.userId)
+      .first<{ best_level: number }>();
+    expect(row?.best_level).toBe(300);
+    const after = await t.call('GET', '/records/kancha', { token: a.token });
+    expect(after.json.top[0].value).toBe(300);
   });
 });
 

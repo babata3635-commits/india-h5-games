@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, goto, INK } from '../../../_kit/src/fx';
+import { titleLogo } from '../../../_kit/src/levelmap';
 import { num, t } from '../../../_kit/src/i18n';
 import { loadJSON } from '../../../_kit/src/storage';
 import { addBackground } from '../../../_kit/src/tdui';
-import { audioButtons, label, makeButton, makePanel, sunPill } from '../../../_kit/src/ui';
+import { audioButtons, label, makeButton, makePanel, moreGamesPill } from '../../../_kit/src/ui';
 import { roomFromUrl } from '../../../_kit/src/party';
 import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import { rankProgress, newSave, type GotiSave } from '../logic/career';
@@ -31,22 +32,7 @@ export class MenuScene extends Phaser.Scene {
     Sfx.music();
     const save = loadSave();
 
-    // 标题 + 王冠
-    const crown = this.add.image(W / 2, 92, ATLAS, 'crown').setScale(0.9);
-    this.tweens.add({
-      targets: crown,
-      y: 84,
-      duration: 1100,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.InOut',
-    });
-    const title = this.add.container(W / 2, 222);
-    title.add(label(this, -112, 0, 'Goti', { size: 112, color: '#FFFFFF', strokeThickness: 16 }));
-    title.add(label(this, 128, 0, 'Raja', { size: 112, color: '#FFC93C', strokeThickness: 16 }));
-    title.setScale(0).setAngle(-3);
-    this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
-    label(this, W / 2, 318, t('games.goti.short'), { size: 28, color: '#FFF4DC', wrap: W - 100 });
+    titleLogo(this);
 
     // 展示：斜放的小棋盘，四色棋子在上面跳
     const top = 380;
@@ -206,7 +192,7 @@ export class MenuScene extends Phaser.Scene {
       fontSize: 36,
     });
 
-    sunPill(this, 20, 62);
-    audioButtons(this, W - 56, 62, 72);
+    moreGamesPill(this, 20, 62);
+    audioButtons(this, W - 62, 62, 76);
   }
 }

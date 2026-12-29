@@ -23,7 +23,7 @@ export function GameCover({ game, className = "", eager = false }: { game: GameD
           decoding="async"
           ref={(el) => { if (el && el.complete && el.naturalWidth === 0) setFailed(true); }}
           onError={() => setFailed(true)}
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
       ) : (
         <span className="absolute inset-0 grid place-items-center text-6xl drop-shadow-lg">{game.emoji}</span>
@@ -63,6 +63,12 @@ export function CardBadges({ game, className = "", end = false }: { game: GameDe
   );
 }
 
+/** 封面上唯一的角标：新上架游戏左上角一个 New，不挡封面上的游戏名。 */
+export function NewCorner({ game, className = "" }: { game: GameDefinition; className?: string }) {
+  if (!isNewGame(game.slug)) return null;
+  return <NewBadge className={`pointer-events-none ${className}`} />;
+}
+
 export function SunIcon({ className = "" }: { className?: string }) {
   return <SunMark className={className} />;
 }
@@ -98,37 +104,35 @@ export default function GameCard({ game, variant = "grid", eager }: Props) {
       <div className="game-card group relative overflow-hidden rounded-2xl bg-[#172850] ring-1 ring-[#ffc93c]/35 shadow-[0_10px_34px_rgba(0,0,0,.45)]">
         <Link href={href} onClick={onPlay} className="block">
           <GameCover game={game} eager={eager} className="aspect-[4/3]" />
-          <div className="flex items-center gap-3 p-3">
-            <div className="min-w-0 flex-1">
-              <h3 className="truncate text-[15px] font-black text-white">{title}</h3>
-              <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] font-semibold text-[#ffc93c]"><SunIcon className="h-3 w-3 shrink-0" /><span className="truncate">{cat(game.category)} · {t("sunPowered")}</span></p>
+          <div className="px-3 pb-3 pt-2.5">
+            <h3 className="truncate pr-8 text-[15px] font-black text-white">{title}</h3>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <p className="flex min-w-0 items-center gap-1 truncate text-[11px] font-semibold text-[#ffc93c]"><SunIcon className="h-3 w-3 shrink-0" /><span className="truncate">{cat(game.category)} · {t("sunPowered")}</span></p>
+              <span className="k24-candy shrink-0 px-4 py-1.5 text-xs">{t("play")}</span>
             </div>
-            <span className="k24-candy shrink-0 px-4 py-1.5 text-xs">{t("play")}</span>
           </div>
         </Link>
-        <CardBadges game={game} className="absolute left-2.5 top-2.5" />
-        <FavButton game={game} className="absolute right-2.5 top-2.5" />
+        <NewCorner game={game} className="absolute left-2.5 top-2.5" />
+        <FavButton game={game} className="absolute bottom-[46px] right-1.5 h-7 w-7 !bg-transparent hover:!bg-white/10" />
       </div>
     );
   }
 
+  // 12-28 美术：封面上自带游戏名艺术字，角标/在玩人数/收藏按钮都挪到下面文字行，封面上只留 New（全站都是自研，Original 角标不再显示）
   return (
     <div className="game-card group relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#1f3466] to-[#172a55] ring-2 ring-[#2f4a82] hover:ring-[#ffc93c]/80">
       <Link href={href} onClick={onPlay} className="block">
-        <span className="relative block">
-          <GameCover game={game} eager={eager} className="aspect-[4/3]" />
-          <PlayingBadge game={game} className="absolute bottom-1.5 left-1.5" />
-        </span>
+        <GameCover game={game} eager={eager} className="aspect-[4/3]" />
         <div className="px-2.5 pb-2.5 pt-2">
-          <h3 className="truncate text-[14px] leading-tight text-white sm:text-[15px]">{title}</h3>
+          <h3 className="truncate pr-7 text-[14px] leading-tight text-white sm:text-[15px]">{title}</h3>
           <div className="mt-1 flex items-center justify-between gap-2">
-            <span className="truncate text-[10px] font-bold uppercase tracking-[.1em] text-[#8a9bc4]">{cat(game.category)}</span>
+            <PlayingBadge game={game} inline fallback={<span className="truncate text-[10px] font-bold uppercase tracking-[.1em] text-[#8a9bc4]">{cat(game.category)}</span>} />
             <span className="k24-candy shrink-0 px-3 py-0.5 text-[11px]">{t("play")}</span>
           </div>
         </div>
       </Link>
-      <CardBadges game={game} className="absolute left-2 top-2" />
-      <FavButton game={game} className="absolute right-2 top-2 h-7 w-7" />
+      <NewCorner game={game} className="absolute left-2 top-2" />
+      <FavButton game={game} className="absolute bottom-[38px] right-1.5 h-7 w-7 !bg-transparent hover:!bg-white/10" />
     </div>
   );
 }

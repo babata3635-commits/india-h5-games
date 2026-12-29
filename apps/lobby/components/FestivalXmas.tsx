@@ -69,13 +69,3 @@ export function StageDecor() {
     </div>
   );
 }
-
-/** 底座上的积雪（盖住红色台面的上半边）。 */
-export function PedestalSnow() {
-  return (
-    <svg viewBox="0 0 150 34" className="xmas-only pointer-events-none absolute bottom-[10px] left-1/2 h-[34px] w-[150px] -translate-x-1/2" aria-hidden>
-      <path d="M1 15C6 4 40 0 75 0s69 4 74 15q-4 8-12 5-6 7-14 3-9 7-19 2-12 6-23 1-12 6-24 0-11 5-19-1-9 4-15-3-9 4-13-1-6 2-9-6Z" fill="#fff" />
-      <path d="M22 9q50-10 106 0" fill="none" stroke="#c9dcf5" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
-}

@@ -2,11 +2,14 @@ import Phaser from 'phaser';
 import { Sfx } from './audio';
 import { burst, confetti, fadeIn, floatText, goto, INK } from './fx';
 import { num, t } from './i18n';
-import { SunSDK, sdkReady, spend, spendError } from './sdk';
+import { titleLogo } from './levelmap';
+import { SunSDK, canGet, canSkip, sdkReady, spend, spendError } from './sdk';
 import { loadJSON, saveJSON } from './storage';
 import { roomFromUrl } from './party';
+import { PREFETCH_FROM, type Chapter2 } from './tdstage';
 import { autoJoin, openFriendsBattle } from './partyui';
 import {
+  CH2_FROM,
   MAX_STAGE,
   UP_MAX,
   buyUpgrade,
@@ -27,7 +30,8 @@ import {
   audioButtons,
   spendButton,
   starRow,
-  sunPill,
+  cornerButton,
+  moreGamesPill,
   toast,
 } from './ui';
 
@@ -41,8 +45,6 @@ export interface TdGameDef {
   /** 图集 key。 */
   atlas: string;
   bg: string;
-  /** 标题两行，第二行用金色。 */
-  title: [string, string];
   /** i18n 前缀（qila / bagh）。 */
   ns: string;
   units: readonly string[];
@@ -55,6 +57,8 @@ export interface TdGameDef {
   decorate?: (scene: Phaser.Scene) => void;
   /** 有好友对战（限时无尽比分）：主页加按钮、邀请链接直接进房间。main.ts 里要 registerParty。 */
   party?: boolean;
+  /** 第二章素材（打过第 50 关后主页也换第二章的背景）。 */
+  chapter2?: Chapter2;
 }
 
 const saveKey = (id: string) => `${id}:save`;
@@ -128,26 +132,16 @@ export function makeMenuScene(def: TdGameDef) {
       if (def.party && autoJoin(this, roomFromUrl())) return;
       const { width: W, height: H } = this.scale;
       fadeIn(this);
-      addBackground(this, def.bg);
+      const save = loadSave(def.gameId);
+      const ch2 = def.chapter2;
+      const late = save.cleared + 1 >= CH2_FROM && !!ch2?.ready(this.game);
+      if (ch2 && save.cleared + 1 >= PREFETCH_FROM) ch2.load(this.game);
+      addBackground(this, late ? ch2!.bg : def.bg);
       this.add.rectangle(0, 0, W, H, 0x101a36, 0.35).setOrigin(0);
       def.decorate?.(this);
-      const save = loadSave(def.gameId);
       this.pick = Math.min(MAX_STAGE, save.cleared + 1);
 
-      const title = this.add.container(W / 2, 210);
-      title.add(
-        label(this, 0, -54, def.title[0], { size: 108, color: '#FFFFFF', strokeThickness: 16 }),
-      );
-      title.add(
-        label(this, 0, 52, def.title[1], { size: 108, color: '#FFC93C', strokeThickness: 16 }),
-      );
-      title.setScale(0).setAngle(-3);
-      this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
-      label(this, W / 2, 340, t(`games.${def.gameId}.short`), {
-        size: 30,
-        color: '#FFF4DC',
-        maxWidth: W - 90,
-      });
+      titleLogo(this);
 
       // 一排合成链展示：同一个单位从 1 级到最高级
       const show = def.units[0]!;
@@ -245,8 +239,8 @@ export function makeMenuScene(def: TdGameDef) {
           size: 24,
           color: '#FFC93C',
         });
-      coinPill(this, 20, 62, [def.atlas, 'coin'], save.gold);
-      sunPill(this, W - 424, 62);
+      moreGamesPill(this, 20, 62);
+      coinPill(this, 268, 62, [def.atlas, 'coin'], save.gold);
       audioButtons(this, W - 62, 62, 76);
     }
 
@@ -459,6 +453,10 @@ export interface OutcomeOpts {
 
 /** 失败时先问要不要复活（花 Sun），不复活再结算。 */
 export function showRevive(scene: Phaser.Scene, o: OutcomeOpts) {
+  if (!canGet('revive')) {
+    showResult(scene, o);
+    return;
+  }
   const { width: W, height: H } = scene.scale;
   const shade = dim(scene, 0.55).setDepth(800);
   const panel = scene.add.container(W / 2, H / 2).setDepth(801);
@@ -558,8 +556,20 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
 
   dim(scene, 0.55).setDepth(800);
   const panel = scene.add.container(W / 2, H / 2).setDepth(801);
-  panel.add(makePanel(scene, 600, 640));
-  const title = o.endless ? t('td.endlessOver') : o.won ? t('td.stageClear') : t('td.failed');
+  const canBuySkip = !o.won && !o.endless && !!o.onSkip && sdkReady();
+  const ph = canBuySkip ? 760 : 660;
+  const top = -320;
+  panel.setY(H / 2 - (ph - 640) / 2);
+  panel.add(makePanel(scene, 600, ph).setY(top + ph / 2));
+  // 第一次打过第 100 关：全部通关
+  const allClear = o.won && !o.endless && o.stage === MAX_STAGE;
+  const title = o.endless
+    ? t('td.endlessOver')
+    : allClear
+      ? t('td.allClear')
+      : o.won
+        ? t('td.stageClear')
+        : t('td.failed');
   panel.add(label(scene, 0, -250, title, { size: 54, color: INK, stroke: false, maxWidth: 520 }));
   panel.add(
     label(
@@ -587,7 +597,12 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
   }).setOrigin(0, 0.5);
   panel.add([coin, gt]);
   panel.add(
-    label(scene, 0, 80, t('td.goldHint'), { size: 24, color: '#5a6690', stroke: false, wrap: 520 }),
+    label(scene, 0, 80, t(allClear ? 'td.allClearBody' : 'td.goldHint'), {
+      size: 24,
+      color: '#5a6690',
+      stroke: false,
+      wrap: 520,
+    }),
   );
 
   const next = Math.min(MAX_STAGE, o.stage + 1);
@@ -595,12 +610,12 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
     panel.add(
       makeButton(
         scene,
-        -60,
-        180,
+        0,
+        170,
         t('common.next_level'),
         () => goto(scene, 'Game', { stage: next }),
         {
-          width: 380,
+          width: 440,
           height: 104,
           icon: 'btn_play',
         },
@@ -610,19 +625,19 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
     panel.add(
       makeButton(
         scene,
-        -60,
-        180,
+        0,
+        170,
         t('common.retry'),
         () => goto(scene, 'Game', o.endless ? { endless: true } : { stage: o.stage }),
         {
-          width: 380,
+          width: 440,
           height: 104,
           icon: 'btn_retry',
         },
       ),
     );
   }
-  panel.add(iconButton(scene, 210, 180, 'btn_home', () => goto(scene, 'Menu'), 84));
+  panel.add(cornerButton(scene, 'left', 600, top, 'btn_home', () => goto(scene, 'Menu')));
   panel.add(
     makeButton(scene, 0, 272, t('td.workshop'), () => goto(scene, 'Workshop'), {
       width: 300,
@@ -631,25 +646,29 @@ export function showResult(scene: Phaser.Scene, o: OutcomeOpts) {
       fontSize: 28,
     }),
   );
-  if (!o.won && !o.endless && o.onSkip && sdkReady()) {
+  if (canBuySkip) {
     const skip = spendButton(
       scene,
       0,
-      360,
+      376,
       'skip_level',
       o.stage,
       () => {
+        if (!canSkip(o.stage, (n) => save.stars[n - 1])) {
+          toast(scene, t('spend.skipNeedStar'));
+          return;
+        }
         void spend('skip_level', o.stage).then((r) => {
           if (r === 'ok') {
             Sfx.play('sun_spend');
             const s = loadSave(o.def.gameId);
-            settleStage(s, o.stage, true, 1, 1);
+            settleStage(s, o.stage, true, 0, 1); // 跳过的关没有星，下一关就不能再跳
             storeSave(o.def.gameId, s);
             goto(scene, 'Game', { stage: next });
-          } else if (r === 'error') toast(scene, t('spend.error'));
+          } else if (r === 'error') toast(scene, spendError());
         });
       },
-      { width: 420, height: 84, fontSize: 28 },
+      { width: 440, height: 92, fontSize: 30, style: 'secondary' },
     );
     panel.add(skip);
   }

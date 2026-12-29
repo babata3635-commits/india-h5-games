@@ -39,3 +39,13 @@ for name in ('fields', 'city', 'coast', 'ghat', 'desert', 'night'):
     f = f'{repo}/games/sadak/assets/bg/bg_{name}.webp'
     Image.open(f'{png}/sadak_bg/bg_{name}.png').convert('RGB').save(f, 'WEBP', quality=82, method=6)
     print(f, os.path.getsize(f) // 1024, 'KB')
+# 第 2–5 章的素材：开局后后台下载（src/packs.ts）
+os.makedirs(f'{repo}/games/sadak/assets/x', exist_ok=True)
+atlas(('sadakx',), 'games/sadak/assets/x/sadakx')
+# 第 51 关起的素材（art2.py 的 sadak2 / sadak_bg2）：单独一张图集 + 四张远景，游戏里按需下载（src/packs.ts）
+os.makedirs(f'{repo}/games/sadak/assets/p2', exist_ok=True)
+atlas(('sadak2',), 'games/sadak/assets/p2/sadak2')
+for name in ('monsoon', 'snow', 'diwali', 'neon'):
+    f = f'{repo}/games/sadak/assets/p2/bg_{name}.webp'
+    Image.open(f'{png}/sadak_bg2/bg_{name}.png').convert('RGB').save(f, 'WEBP', quality=82, method=6)
+    print(f, os.path.getsize(f) // 1024, 'KB')

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { impact, isReducedMotion, ring } from '../../_kit/src/fx2';
 import { type StageGameDef } from '../../_kit/src/stageui';
-import { ENDLESS_FROM, KINDS_PER_THEME, THEMES } from './logic/stage';
+import { ENDLESS_FROM, KINDS_PER_THEME, MAX_STAGE, THEMES } from './logic/stage';
 import { ATLAS, TileView } from './scenes/view';
 
 /** 随机一种货物（12 个主题 × 16 种）。 */
@@ -14,10 +14,10 @@ export const DEF: StageGameDef = {
   gameId: 'bazaar',
   atlas: ATLAS,
   bg: 'bg_bazaar_3',
-  title: ['Bazaar', 'Jodi'],
   logo: { atlas: ATLAS, frame: 'logo', width: 470 },
   party: true,
   endlessFrom: ENDLESS_FROM,
+  maxStage: MAX_STAGE,
   tint: 0x3a1a08,
   /**
    * 主页展示：一小摞货物牌（后排盖布、前排正面），每隔两秒三张同类的牌跳到中间、

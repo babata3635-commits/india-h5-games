@@ -3,13 +3,34 @@ import { Sfx, vibrate } from '../../../_kit/src/audio';
 import { burst, fadeIn, floatText, FONT, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
 import { loadProgress, showResult, showRevive } from '../../../_kit/src/stageui';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import { addBackground } from '../../../_kit/src/tdui';
 import { iconButton, itemChip, label, sunPill, toast } from '../../../_kit/src/ui';
-import { COLS, DT, Field, ROWS, clampAngle, type Brick, type Ev } from '../logic/field';
-import { makeEndless, makeStage } from '../logic/stage';
+import {
+  bossBar,
+  bossDown,
+  introCard,
+  powerBar,
+  timerBadge,
+  type PowerBar,
+  type PowerItem,
+} from '../../../_kit/src/monsterui';
+import {
+  COLS,
+  DT,
+  Field,
+  ROWS,
+  clampAngle,
+  type Boss,
+  type Brick,
+  type Ev,
+  type ItemKind,
+  type Kind,
+} from '../logic/field';
+import { MAX_STAGE, chapterOf, introAt, itemsAt, makeEndless, makeStage } from '../logic/stage';
+import { CH2, LATE, MON, bgOf } from '../late';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { DEF } from '../def';
 
@@ -19,7 +40,17 @@ const JAR_BALLS = 5;
 /** 一回合飞了这么久还没结束就自动 ×2、×3 加速。 */
 const FAST_AFTER = [4, 8];
 
+/** 攒着用的道具和冷却秒数：威力越大冷却越长，最长 20 秒。 */
+const ITEMS: PowerItem<ItemKind>[] = [
+  { kind: 'fire', icon: [MON, 'fire'], cooldown: 8 },
+  { kind: 'pierce', icon: [MON, 'pierce'], cooldown: 12 },
+  { kind: 'freeze', icon: [MON, 'freeze'], cooldown: 15 },
+  { kind: 'blast', icon: [MON, 'blast'], cooldown: 20 },
+];
+const IN_BASE = new Set<string>(['brick', 'bomb', 'plus', 'rowz', 'colz']);
+
 interface BrickView {
+  badge?: ReturnType<typeof timerBadge>;
   c: Phaser.GameObjects.Container;
   img: Phaser.GameObjects.Image;
   tx?: Phaser.GameObjects.Text;
@@ -56,6 +87,22 @@ export class GameScene extends Phaser.Scene {
   private danger!: Phaser.GameObjects.Rectangle;
   private dangerOn = false;
   private unit = 1;
+  private ch2 = false;
+  private bar?: PowerBar<ItemKind>;
+  /** 正在给炸弹选位置。 */
+  private targeting = false;
+  /** 出场卡开着：不接受瞄准。 */
+  private card = false;
+  private bossV?: {
+    c: Phaser.GameObjects.Container;
+    img: Phaser.GameObjects.Image;
+    guard: Phaser.GameObjects.Image;
+    next: Phaser.GameObjects.Image;
+    bubble: Phaser.GameObjects.Arc;
+    rage: ReturnType<typeof timerBadge>;
+  };
+  private bossHud?: ReturnType<typeof bossBar>;
+  private lastBlock = 0;
   /** 好友限时比分：大家打同一个种子的无尽模式 */
   private party = false;
   private race: RaceCtl | null = null;
@@ -69,6 +116,7 @@ export class GameScene extends Phaser.Scene {
     this.race = null;
     this.endless = !!data.endless || this.party;
     this.stageN = Math.max(1, Math.floor(data.stage ?? 1));
+    this.f = undefined as unknown as Field;
     this.views = new Map();
     this.marbles = [];
     this.ended = false;
@@ -79,13 +127,55 @@ export class GameScene extends Phaser.Scene {
     this.flyTime = 0;
     this.speed = 1;
     this.dangerOn = false;
+    this.bar = undefined;
+    this.bossV = undefined;
+    this.bossHud = undefined;
+    this.jarChip = undefined;
+    this.targeting = false;
+    this.card = false;
+    this.lastBlock = 0;
+  }
+
+  /** 这一关要用的图还没下好：先等，下好了重开本场景。 */
+  private waitForArt() {
+    const need = this.endless ? 6 : this.stageN;
+    if (LATE.ready(this.game, need)) {
+      LATE.prefetch(this.game, this.stageN);
+      return false;
+    }
+    addBackground(this, bgOf(this.game, this.stageN));
+    const { width: W, height: H } = this.scale;
+    const tx = label(this, W / 2, H / 2, t('mon.loading'), { size: 38, wrap: W - 120 });
+    const go = () =>
+      LATE.wait(this.game, need, () => {
+        if (!this.scene.isActive()) return;
+        if (LATE.ready(this.game, need)) {
+          this.scene.restart(
+            this.party
+              ? { party: true }
+              : this.endless
+                ? { endless: true }
+                : { stage: this.stageN },
+          );
+          return;
+        }
+        tx.setText(t('mon.netRetry'));
+        this.input.once('pointerup', () => {
+          tx.setText(t('mon.loading'));
+          go();
+        });
+      });
+    go();
+    return true;
   }
 
   create() {
+    if (this.waitForArt()) return;
     if (!this.party) payEntry(this, { level: this.stageN });
     const { width: W, height: H } = this.scale;
     fadeIn(this);
-    addBackground(this, DEF.bg);
+    addBackground(this, bgOf(this.game, this.endless ? 1 : this.stageN));
+    this.ch2 = !this.endless && chapterOf(this.stageN) === 2 && this.textures.exists(CH2);
     if (this.party) this.race = startRace(this, { onStop: () => (this.ended = true) });
     if (this.endless) {
       const seed = this.race ? this.race.seed & 0xffffff : Date.now() & 0xffffff;
@@ -94,7 +184,7 @@ export class GameScene extends Phaser.Scene {
     } else {
       const st = makeStage(this.stageN);
       this.f = new Field(st);
-      this.unit = st.balls * st.power;
+      this.unit = st.unit ?? st.balls * st.power;
     }
     this.skin = (this.stageN - 1) % 6;
 
@@ -105,7 +195,7 @@ export class GameScene extends Phaser.Scene {
     const fw = this.cs * COLS;
     const fh = this.cs * ROWS;
     const g = this.add.graphics();
-    g.fillStyle(0x140c22, 0.75).fillRoundedRect(this.fx0 - 10, this.fy0 - 10, fw + 20, fh + 20, 24);
+    g.fillStyle(0x140c22, 0.8).fillRoundedRect(this.fx0 - 10, this.fy0 - 10, fw + 20, fh + 20, 24);
     g.lineStyle(4, 0xffffff, 0.25).strokeRoundedRect(
       this.fx0 - 10,
       this.fy0 - 10,
@@ -137,8 +227,128 @@ export class GameScene extends Phaser.Scene {
     this.syncBricks(false);
     this.buildHud();
     this.bindInput();
-    if (this.stageN === 1 && !this.endless)
+    this.makeBoss();
+    this.showIntro();
+  }
+
+  /** 第一次见到的东西、Boss 出场。 */
+  private showIntro() {
+    if (this.endless) return;
+    if (this.stageN === 1) {
       this.time.delayedCall(500, () => toast(this, t('kancha.tutorial'), 4200));
+      return;
+    }
+    const boss = this.f.boss;
+    if (boss) {
+      const name = this.bossName(boss);
+      this.card = true;
+      introCard(this, {
+        boss: true,
+        icon: this.bossFrame(boss),
+        name,
+        body: t(`kan.intro.b_${boss.type}.d`),
+        onClose: () => (this.card = false),
+      });
+      return;
+    }
+    const key = introAt(this.stageN);
+    if (!key || loadProgress('kancha', MAX_STAGE).stars[this.stageN - 1]) return;
+    // 头几关只给一行字，不挡着玩
+    if (this.stageN < 6) {
+      this.time.delayedCall(500, () => toast(this, t(`kan.intro.${key}.d`), 3400));
+      return;
+    }
+    const mob = this.textures.get(MON).has(`m_${key}`);
+    this.card = true;
+    introCard(this, {
+      icon: IN_BASE.has(key) ? [DEF.atlas, key] : [MON, mob ? `m_${key}` : key],
+      name: t(`kan.intro.${key}.n`),
+      body: t(`kan.intro.${key}.d`),
+      onClose: () => (this.card = false),
+    });
+  }
+
+  // ───────────────────────── Boss
+
+  private bossName(b: Boss) {
+    const name = t(`kan.intro.b_${b.type}.n`);
+    return b.evolved ? t('kan.evo', { name }) : name;
+  }
+  private bossFrame(b: Boss): [string, string] {
+    const mad = b.phase > 1 || b.rage ? 1 : 0;
+    return b.evolved && this.textures.exists(CH2)
+      ? [CH2, `b_${b.type}_e${mad}`]
+      : [MON, `b_${b.type}_${mad}`];
+  }
+  private bossAt(b: { r: number; c: number; w: number; h: number }) {
+    return { x: this.px(b.c + b.w / 2), y: this.py(b.r + b.h / 2) };
+  }
+
+  private makeBoss() {
+    const b = this.f.boss;
+    if (!b) return;
+    const { x, y } = this.bossAt(b);
+    const size = b.w * this.cs;
+    const img = this.add.image(0, 0, ...this.bossFrame(b));
+    const k = (size * 1.02) / img.width;
+    img.setScale(k);
+    const guard = this.add.image(0, 0, MON, 'guard').setVisible(false);
+    const next = this.add.image(0, 0, MON, 'guard').setVisible(false).setAlpha(0.35);
+    const bubble = this.add
+      .circle(0, 0, size * 0.54, 0x7ff2ff, 0.28)
+      .setStrokeStyle(6, 0xdffcff, 0.95)
+      .setVisible(false);
+    const rage = timerBadge(this, size / 2 - 14, -size / 2 + 14, 20);
+    const c = this.add.container(x, y, [img, next, guard, bubble, rage]).setDepth(20);
+    this.bossV = { c, img, guard, next, bubble, rage };
+    this.tweens.add({
+      targets: img,
+      scaleY: k * 1.035,
+      scaleX: k * 0.985,
+      duration: 700,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
+    this.refreshBoss();
+  }
+
+  private refreshBoss() {
+    const b = this.f.boss;
+    const v = this.bossV;
+    if (!b || !v) return;
+    const [key, frame] = this.bossFrame(b);
+    v.img.setTexture(key, frame);
+    const half = (b.w * this.cs) / 2;
+    const place = (g: Phaser.GameObjects.Image, face: Boss['shieldFace']) => {
+      g.setVisible(!!face);
+      if (!face) return;
+      g.setScale((half * 2 + 8) / g.width);
+      if (face === 'bottom') g.setPosition(0, half - 6).setAngle(180);
+      else if (face === 'left') g.setPosition(-half + 6, 0).setAngle(-90);
+      else g.setPosition(half - 6, 0).setAngle(90);
+    };
+    place(v.guard, b.shieldFace);
+    place(v.next, b.timer <= 1 ? b.nextFace : null);
+    v.bubble.setVisible(b.immune > 0);
+    v.rage.set(b.rageIn > 0 && b.rageIn <= 5 ? b.rageIn : undefined);
+    this.bossHud?.set({
+      hp: b.hp,
+      max: b.max,
+      intent: b.intent ? [MON, `int_${b.intent}`] : null,
+      timer: b.timer,
+    });
+  }
+
+  private bossHop() {
+    const v = this.bossV;
+    if (!v) return;
+    this.tweens.add({
+      targets: v.c,
+      scale: { from: 1.16, to: 1 },
+      duration: 320,
+      ease: 'Back.Out',
+    });
   }
 
   // ───────────────────────── 坐标
@@ -154,7 +364,16 @@ export class GameScene extends Phaser.Scene {
     const x = this.px(this.f.launchX);
     const y = this.py(ROWS);
     this.sling.setPosition(x, y + 18);
-    this.countText.setPosition(x, y + 46).setText(`×${num(this.f.ballCount)}`);
+    this.placeCount(x);
+    this.countText.setText(`×${num(this.f.ballCount)}`);
+  }
+
+  /** 弹珠数写在弹弓旁边（下面是道具栏）。 */
+  private placeCount(x: number) {
+    const right = x < this.scale.width - 130;
+    this.countText
+      .setOrigin(right ? 0 : 1, 0.5)
+      .setPosition(x + (right ? 40 : -40), this.py(ROWS) - 6);
   }
 
   // ───────────────────────── 砖
@@ -168,10 +387,10 @@ export class GameScene extends Phaser.Scene {
     const x = this.px(c + 0.5);
     const y = this.py(r + 0.5);
     const k = (this.cs - 4) / 96;
+    if (b.kind === 'mob' || b.kind === 'alarm' || b.kind === 'steel')
+      return this.makeMob(b, x, y, k);
     if (b.kind === 'brick' || b.kind === 'bomb') {
-      const img = this.add
-        .image(0, 0, DEF.atlas, b.kind === 'bomb' ? 'bomb' : `brick_${this.colorOf(b)}`)
-        .setScale(k);
+      const img = this.add.image(0, 0, ...this.brickFrame(b)).setScale(k);
       const tx = this.add
         .text(0, b.kind === 'bomb' ? 26 * k : 0, fmtBig(b.hp), {
           fontFamily: FONT,
@@ -186,8 +405,14 @@ export class GameScene extends Phaser.Scene {
       const c2 = this.add.container(x, y, [img, tx]).setDepth(10);
       return { c: c2, img, tx };
     }
-    const img = this.add.image(0, 0, DEF.atlas, b.kind).setScale(k);
+    const img = this.add.image(0, 0, IN_BASE.has(b.kind) ? DEF.atlas : MON, b.kind).setScale(k);
     const c2 = this.add.container(x, y, [img]).setDepth(9);
+    if (b.kind === 'well') {
+      // 井口慢慢转，旁边写还能吞几颗
+      const tx = label(this, 0, 4, String(b.hp), { size: 28 });
+      c2.add(tx);
+      return { c: c2, img, tx };
+    }
     const pulse = this.tweens.add({
       targets: img,
       scale: k * 1.12,
@@ -197,6 +422,55 @@ export class GameScene extends Phaser.Scene {
       ease: 'Sine.InOut',
     });
     return { c: c2, img, pulse };
+  }
+
+  private brickFrame(b: Brick): [string, string] {
+    if (b.kind === 'bomb') return [DEF.atlas, 'bomb'];
+    const i = this.colorOf(b);
+    return this.ch2 ? [CH2, `brick2_${i}`] : [DEF.atlas, `brick_${i}`];
+  }
+
+  /** 小怪、闹钟、钢板：各有各的样子和小动作。 */
+  private makeMob(b: Brick, x: number, y: number, k: number): BrickView {
+    const img = this.add.image(0, 0, MON, b.kind === 'mob' ? `m_${b.mob}` : b.kind).setScale(k);
+    const c = this.add.container(x, y, [img]).setDepth(11);
+    if (b.kind === 'steel') return { c, img };
+    const tx = label(this, 0, this.cs * 0.33, fmtBig(b.hp), { size: 29, strokeThickness: 7 });
+    const badge = timerBadge(this, this.cs * 0.36, -this.cs * 0.36, 15);
+    c.add([tx, badge]);
+    this.fitText(tx);
+    const v: BrickView = { c, img, tx, badge };
+    const idle: Record<string, object> = {
+      walker: { angle: { from: -4, to: 4 }, duration: 260 },
+      hopper: { scaleY: k * 0.9, y: 4, duration: 420 },
+      ghost: { y: -5, duration: 900 },
+      splitter: { scaleX: k * 1.06, scaleY: k * 0.95, duration: 480 },
+      splitlet: { scaleX: k * 1.07, scaleY: k * 0.94, duration: 380 },
+      spawner: { angle: { from: -3, to: 5 }, duration: 520 },
+      healer: { scale: k * 1.05, duration: 620 },
+      alarm: { angle: { from: -5, to: 5 }, duration: 90, repeatDelay: 700 },
+    };
+    v.pulse = this.tweens.add({
+      targets: img,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+      delay: Math.random() * 400,
+      ...(idle[b.mob ?? b.kind] ?? { scaleY: k * 1.04, duration: 640 }),
+    });
+    this.tuneMob(b, v);
+    return v;
+  }
+
+  /** 预告（还有几步行动、朝哪边走、是不是透明）跟着逻辑走。 */
+  private tuneMob(b: Brick, v: BrickView) {
+    v.badge?.set(b.timer);
+    if (b.mob === 'walker') v.img.setFlipX(b.dir === -1);
+    if (b.mob === 'ghost') v.c.setAlpha(b.phased ? 0.38 : 1);
+    if (v.tx && b.kind !== 'brick' && b.kind !== 'bomb') {
+      v.tx.setText(b.kind === 'well' ? String(b.hp) : fmtBig(b.hp));
+      this.fitText(v.tx);
+    }
   }
 
   private fitText(tx: Phaser.GameObjects.Text) {
@@ -211,7 +485,7 @@ export class GameScene extends Phaser.Scene {
     for (let r = 0; r < ROWS; r++)
       for (let c = 0; c < COLS; c++) {
         const b = this.f.grid[r]![c];
-        if (!b) continue;
+        if (!b || b.kind === 'boss') continue;
         alive.add(b.id);
         let v = this.views.get(b.id);
         const x = this.px(c + 0.5);
@@ -221,9 +495,22 @@ export class GameScene extends Phaser.Scene {
           this.views.set(b.id, v);
           if (drop) {
             v.c.setY(y - this.cs).setAlpha(0);
-            this.tweens.add({ targets: v.c, y, alpha: 1, duration: 260, ease: 'Quad.Out' });
-          }
-        } else if (v.c.y !== y || v.c.x !== x) {
+            this.tweens.add({
+              targets: v.c,
+              y,
+              alpha: b.phased ? 0.38 : 1,
+              duration: 260,
+              ease: 'Quad.Out',
+            });
+          } else if (this.f.state !== 'aim' || this.f.turn > 0)
+            this.tweens.add({
+              targets: v.c,
+              scale: { from: 0.2, to: 1 },
+              duration: 240,
+              ease: 'Back.Out',
+            });
+        } else if (v.badge || b.kind === 'well') this.tuneMob(b, v);
+        if ((v.c.y !== y && !this.tweens.isTweening(v.c)) || v.c.x !== x) {
           this.tweens.add({ targets: v.c, x, y, duration: 260, ease: 'Quad.Out' });
         }
       }
@@ -248,7 +535,7 @@ export class GameScene extends Phaser.Scene {
     if (!v?.tx) return;
     v.tx.setText(fmtBig(b.hp));
     this.fitText(v.tx);
-    if (b.kind === 'brick') v.img.setFrame(`brick_${this.colorOf(b)}`);
+    if (b.kind === 'brick') v.img.setFrame(this.brickFrame(b)[1]);
     v.img.setTintFill(0xffffff);
     this.time.delayedCall(40, () => v.img.clearTint());
   }
@@ -278,26 +565,47 @@ export class GameScene extends Phaser.Scene {
     this.rowsText = label(this, 30, y, '', { size: 28, color: '#FFC93C' }).setOrigin(0, 0.5);
     this.scoreText = label(this, W - 30, y, '', { size: 28, color: '#FFFFFF' }).setOrigin(1, 0.5);
     this.ballsText = label(this, W / 2, y, '', { size: 28, color: '#7FD1F2' });
+    if (this.f.boss) {
+      const b = this.f.boss;
+      this.rowsText.setVisible(false);
+      this.scoreText.setVisible(false);
+      this.ballsText.setPosition(W - 24, y).setOrigin(1, 0.5);
+      this.bossHud = bossBar(this, 28, y + 2, W - 210, this.bossName(b), { hp: b.hp, max: b.max });
+    }
 
-    const barY = Math.min(H - 70, this.py(ROWS) + 120);
+    const barY = Math.min(H - 62, this.py(ROWS) + 120);
     if (sdkReady() && !this.race)
       this.jarChip = itemChip(
         this,
-        86,
+        66,
         barY - 20,
         'extra_moves',
         undefined,
         () => void this.buyJar(),
-        84,
+        78,
       );
+    // 攒着的道具：只摆这一关会掉的
+    const kinds = new Set<Kind>(this.endless ? [] : itemsAt(this.stageN));
+    const items = ITEMS.filter((it) => kinds.has(it.kind));
+    if (items.length)
+      this.bar = powerBar(this, {
+        x: 122 + (items.length * 90) / 2,
+        y: barY - 14,
+        size: 80,
+        items,
+        count: (k) => this.f.stock[k],
+        enabled: () => this.f.state === 'aim' && !this.ended && !this.card,
+        active: (k) => k !== 'blast' && this.f.fx[k],
+        onPick: (k) => this.pickItem(k),
+      });
     // 收回弹珠：飞太久时点一下立刻结束这一回合
     const rb = this.add.graphics();
-    rb.fillStyle(0x1d2b53, 0.9).fillRoundedRect(-90, -34, 180, 68, 24);
-    rb.lineStyle(4, 0xffffff, 0.6).strokeRoundedRect(-90, -34, 180, 68, 24);
-    const rt = label(this, 0, 0, t('kancha.recall'), { size: 28, color: '#FFFFFF' });
+    rb.fillStyle(0x1d2b53, 0.9).fillRoundedRect(-78, -34, 156, 68, 24);
+    rb.lineStyle(4, 0xffffff, 0.6).strokeRoundedRect(-78, -34, 156, 68, 24);
+    const rt = label(this, 0, 0, t('kancha.recall'), { size: 28, color: '#FFFFFF', maxWidth: 136 });
     this.recallBtn = this.add
-      .container(W - 120, barY, [rb, rt])
-      .setSize(180, 68)
+      .container(W - 94, barY - 14, [rb, rt])
+      .setSize(156, 68)
       .setDepth(500)
       .setVisible(false);
     this.recallBtn.setInteractive({ useHandCursor: true });
@@ -321,6 +629,9 @@ export class GameScene extends Phaser.Scene {
     );
     this.countText.setText(`×${num(this.f.ballCount)}`);
     this.jarChip?.setEnabled(this.jars < MAX_JARS && this.f.state === 'aim');
+    this.bar?.refresh();
+    this.refreshBoss();
+    this.sling.setTint(this.f.fx.fire ? 0xff9a5c : this.f.fx.pierce ? 0x9affc0 : 0xffffff);
     const low = this.f.lowestRow();
     const on = low >= ROWS - 3;
     if (on !== this.dangerOn) {
@@ -343,6 +654,8 @@ export class GameScene extends Phaser.Scene {
       return Math.atan2(ly - p.y, p.x - lx);
     };
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      if (this.card) return;
+      if (this.targeting) return this.drawTarget(p);
       if (this.f.state !== 'aim' || this.ended || p.y > this.py(ROWS) + 20 || p.y < this.fy0 - 40)
         return;
       this.aiming = true;
@@ -350,11 +663,16 @@ export class GameScene extends Phaser.Scene {
       this.drawAim();
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (this.targeting) {
+        if (p.isDown) this.drawTarget(p);
+        return;
+      }
       if (!this.aiming) return;
       this.aimAngle = clampAngle(angleTo(p));
       this.drawAim();
     });
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (this.targeting) return this.dropBlast(p);
       if (!this.aiming) return;
       this.aiming = false;
       this.aimG.clear();
@@ -362,6 +680,83 @@ export class GameScene extends Phaser.Scene {
       if (p.y > this.py(ROWS - 0.3)) return;
       this.shoot(clampAngle(angleTo(p)));
     });
+  }
+
+  // ───────────────────────── 攒着的道具
+
+  private pickItem(k: ItemKind) {
+    if (this.f.state !== 'aim' || this.ended) return;
+    if (k === 'blast') {
+      this.setTargeting(!this.targeting);
+      return;
+    }
+    this.setTargeting(false);
+    this.runItem(k);
+  }
+
+  private setTargeting(on: boolean) {
+    this.targeting = on;
+    this.aiming = false;
+    this.aimG.clear();
+    this.bar?.select(on ? 'blast' : null);
+    if (on) toast(this, t('kan.m.pickSpot'), 2200);
+  }
+
+  private cellAt(p: Phaser.Input.Pointer): [number, number] | null {
+    const c = Math.floor((p.x - this.fx0) / this.cs);
+    const r = Math.floor((p.y - this.fy0) / this.cs);
+    return c < 0 || c >= COLS || r < 0 || r > ROWS - 2 ? null : [r, c];
+  }
+
+  private drawTarget(p: Phaser.Input.Pointer) {
+    this.aimG.clear();
+    const at = this.cellAt(p);
+    if (!at) return;
+    const r0 = Math.max(0, at[0] - 1);
+    const c0 = Math.max(0, at[1] - 1);
+    const w = (Math.min(COLS, at[1] + 2) - c0) * this.cs;
+    const h = (Math.min(ROWS - 1, at[0] + 2) - r0) * this.cs;
+    this.aimG
+      .fillStyle(0xff5e3a, 0.35)
+      .fillRoundedRect(this.px(c0), this.py(r0), w, h, 18)
+      .lineStyle(5, 0xffe14d, 1)
+      .strokeRoundedRect(this.px(c0), this.py(r0), w, h, 18);
+  }
+
+  private dropBlast(p: Phaser.Input.Pointer) {
+    const at = this.cellAt(p);
+    // 点道具按钮本身的那一下抬手不算；点到场外就取消
+    if (!at) {
+      if (p.y < this.py(ROWS) + 20) this.setTargeting(false);
+      this.aimG.clear();
+      return;
+    }
+    this.setTargeting(false);
+    this.runItem('blast', at[0], at[1]);
+  }
+
+  private runItem(k: ItemKind, r?: number, c?: number) {
+    const ev = this.f.useItem(k, r, c);
+    if (!ev) return;
+    Sfx.play('use');
+    this.bar?.used(k);
+    if (k !== 'blast') {
+      const color = { fire: 0xff8a2c, pierce: 0x7bf2a8, freeze: 0x7fd1f2 }[k];
+      const ring = this.add
+        .image(this.sling.x, this.sling.y - 40, 'fx-ring')
+        .setDepth(60)
+        .setTint(color)
+        .setScale(2.6);
+      this.tweens.add({
+        targets: ring,
+        scale: 0.3,
+        duration: 320,
+        ease: 'Cubic.In',
+        onComplete: () => ring.destroy(),
+      });
+    }
+    for (const e of ev) this.onEvent(e);
+    this.refreshHud();
   }
 
   private drawAim() {
@@ -399,7 +794,7 @@ export class GameScene extends Phaser.Scene {
   // ───────────────────────── 每帧
 
   override update(_t: number, delta: number) {
-    if (this.f.state !== 'fly') return;
+    if (!this.f || this.f.state !== 'fly') return;
     const dt = Math.min(0.1, delta / 1000);
     this.flyTime += dt;
     this.speed = 1 + FAST_AFTER.filter((s) => this.flyTime > s).length;
@@ -428,9 +823,15 @@ export class GameScene extends Phaser.Scene {
     const k = (this.cs * 0.34) / 40;
     while (this.marbles.length < live.length)
       this.marbles.push(
-        this.add.image(0, 0, DEF.atlas, `marble_${this.skin}`).setScale(k).setDepth(30),
+        this.add
+          .image(0, 0, this.ch2 ? CH2 : DEF.atlas, `marble${this.ch2 ? 2 : ''}_${this.skin}`)
+          .setScale(k)
+          .setDepth(30),
       );
+    const { fire, pierce } = this.f.fx;
     this.marbles.forEach((m, i) => {
+      m.setTint(fire ? 0xffa25c : pierce ? 0xa8ffc8 : 0xffffff);
+      m.setScale(fire ? k * 1.25 : k);
       const b = live[i];
       if (!b || !b.live) return m.setVisible(false);
       m.setVisible(true).setPosition(this.px(b.x), this.py(b.y));
@@ -460,7 +861,11 @@ export class GameScene extends Phaser.Scene {
           420,
           'chip',
         );
-        floatText(this, x, y, '+10', { size: 26, color: '#FFC93C' });
+        if (e.kind === 'mob') {
+          Sfx.play('squeak', { rate: 0.9 + Math.random() * 0.3 });
+          this.puff(x, y);
+        }
+        floatText(this, x, y, e.kind === 'mob' ? '+20' : '+10', { size: 26, color: '#FFC93C' });
         this.syncBricks(false);
         break;
       }
@@ -523,6 +928,7 @@ export class GameScene extends Phaser.Scene {
         if (e.first) {
           const x = this.px(Math.max(0.5, Math.min(COLS - 0.5, e.x)));
           this.tweens.add({ targets: [this.sling], x, duration: 200, ease: 'Quad.Out' });
+          this.placeCount(x);
         }
         if (Math.random() < 0.35)
           Sfx.play('land', { rate: 0.9 + Math.random() * 0.3, volume: 0.6 });
@@ -530,8 +936,154 @@ export class GameScene extends Phaser.Scene {
       case 'turnEnd':
         this.endTurn();
         break;
+      case 'block':
+        this.spark(e.r, e.c);
+        break;
+      case 'pickup':
+        this.syncBricks(false);
+        this.bar?.flyIn(e.kind as ItemKind, this.px(e.c + 0.5), this.py(e.r + 0.5));
+        break;
+      case 'blast': {
+        const x = this.px(e.c + 0.5);
+        const y = this.py(e.r + 0.5);
+        Sfx.play('boom');
+        vibrate([50, 30, 80]);
+        this.cameras.main.shake(260, 0.012);
+        const ring = this.add.image(x, y, 'fx-ring').setDepth(60).setTint(0xff8a2c).setScale(0.5);
+        this.tweens.add({
+          targets: ring,
+          scale: 5,
+          alpha: 0,
+          duration: 460,
+          onComplete: () => ring.destroy(),
+        });
+        burst(this, x, y, 'fx-star', 30, {
+          tint: [0xff5e3a, 0xffc93c, 0xffffff],
+          speed: { min: 220, max: 640 },
+        });
+        break;
+      }
+      case 'swallow': {
+        Sfx.play('gulp', { volume: 0.6 });
+        const b = this.f.grid[e.r]?.[e.c];
+        const v = b && this.views.get(b.id);
+        if (b && v) this.tuneMob(b, v);
+        break;
+      }
+      case 'wellClose':
+      case 'split':
+      case 'drop':
+        this.syncBricks(false);
+        break;
+      case 'crumble':
+        burst(this, this.px(e.c + 0.5), this.py(e.r + 0.5), 'fx-star', 7, {
+          tint: [0xc9d6e8, 0x8d9bb0],
+        });
+        break;
+      case 'frozen': {
+        const fw = this.cs * COLS;
+        const ice = this.add
+          .rectangle(this.fx0 + fw / 2, this.py(ROWS / 2), fw, this.cs * ROWS, 0x9fe8ff, 0.45)
+          .setDepth(45);
+        this.tweens.add({ targets: ice, alpha: 0, duration: 900, onComplete: () => ice.destroy() });
+        toast(this, t('kan.m.frozen'), 1400);
+        break;
+      }
+      case 'alarmRing':
+        Sfx.play('alarm');
+        this.cameras.main.shake(260, 0.007);
+        toast(this, t('kan.m.alarm'), 1700);
+        break;
+      case 'heal':
+        for (const [r, c] of e.cells)
+          floatText(this, this.px(c + 0.5), this.py(r + 0.5), '+', { size: 40, color: '#7BF2A8' });
+        break;
+      case 'bossHit':
+        this.onBossHit(e.blocked, e.r, e.c);
+        break;
+      case 'bossPhase':
+        Sfx.play('roar');
+        this.cameras.main.shake(300, 0.01);
+        toast(this, t('mon.angry'), 1500);
+        this.refreshBoss();
+        this.bossHop();
+        break;
+      case 'bossAct':
+        this.bossHop();
+        if (e.act === 'rage') {
+          Sfx.play('roar');
+          toast(this, t('kan.m.raging'), 2200);
+        } else if (e.act === 'heal')
+          floatText(this, this.bossV!.c.x, this.bossV!.c.y, '+', { size: 70, color: '#7BF2A8' });
+        // 扔出来、召出来的东西：从 Boss 身上飞到落点
+        for (const [r, c] of e.cells) {
+          const from = this.bossV!.c;
+          const dot = this.add.image(from.x, from.y, 'fx-star').setDepth(58).setTint(0xffe14d);
+          this.tweens.add({
+            targets: dot,
+            x: this.px(c + 0.5),
+            y: this.py(r + 0.5),
+            angle: 360,
+            duration: 280,
+            onComplete: () => dot.destroy(),
+          });
+        }
+        break;
+      case 'bossMove': {
+        const b = this.f.boss!;
+        const { x, y } = this.bossAt({ ...b, r: e.r, c: e.c });
+        const v = this.bossV!;
+        if (e.teleport) {
+          this.puff(v.c.x, v.c.y, 1.8);
+          v.c.setPosition(x, y).setScale(0);
+          this.tweens.add({ targets: v.c, scale: 1, duration: 340, ease: 'Back.Out' });
+          this.puff(x, y, 1.8);
+        } else {
+          this.tweens.add({ targets: v.c, x, y, duration: 300, ease: 'Quad.InOut' });
+          this.tweens.add({
+            targets: v.img,
+            angle: (e.c - e.fc) * 360,
+            duration: 300,
+            onComplete: () => v.img.setAngle(0),
+          });
+        }
+        break;
+      }
       default:
         break;
+    }
+  }
+
+  private puff(x: number, y: number, k = 1) {
+    burst(this, x, y, 'fx-dust', Math.round(8 * k), {
+      speed: { min: 60, max: 220 * k },
+      scale: { start: 1.1 * k, end: 0 },
+      tint: [0xffffff, 0xd8c8ff],
+    });
+  }
+
+  /** 打在盾、钢板上：火花 + 叮一声（限频，几十颗弹珠一起打也不吵）。 */
+  private spark(r: number, c: number) {
+    if (this.time.now - this.lastBlock < 90) return;
+    this.lastBlock = this.time.now;
+    Sfx.play('block', { rate: 0.9 + Math.random() * 0.3, volume: 0.5 });
+    burst(this, this.px(c + 0.5), this.py(r + 0.95), 'fx-star', 4, {
+      tint: [0xdffcff, 0xffffff],
+      speed: { min: 80, max: 240 },
+    });
+  }
+
+  private onBossHit(blocked: boolean, r: number, c: number) {
+    const v = this.bossV;
+    const b = this.f.boss;
+    if (!v || !b) return;
+    if (blocked) return this.spark(r, c);
+    if (this.time.now - this.lastBlock > 70) {
+      this.lastBlock = this.time.now;
+      Sfx.play('bosshit', { rate: 0.9 + Math.random() * 0.25, volume: 0.6 });
+      v.img.setTintFill(0xffffff);
+      this.time.delayedCall(45, () => v.img.clearTint());
+      this.refreshBoss();
     }
   }
 
@@ -552,6 +1104,16 @@ export class GameScene extends Phaser.Scene {
 
   private win() {
     this.ended = true;
+    if (this.bossV) {
+      this.bossV.guard.setVisible(false);
+      this.bossV.next.setVisible(false);
+      this.refreshBoss();
+      bossDown(this, this.bossV.c, this.cs, () => {
+        if (this.stageN === MAX_STAGE) toast(this, t('mon.champion'), 4000);
+        this.finish();
+      });
+      return;
+    }
     Sfx.play('star');
     this.cameras.main.flash(220, 255, 240, 180);
     this.time.delayedCall(600, () => this.finish());
@@ -602,10 +1164,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   private async buyJar() {
-    if (this.jars >= MAX_JARS || this.f.state !== 'aim' || this.ended) return;
+    if (this.jars >= MAX_JARS || this.f.state !== 'aim' || this.ended || this.card) return;
     const r = await spend('extra_moves');
     if (r !== 'ok') {
-      if (r === 'error') toast(this, t('spend.error'));
+      if (r === 'error') toast(this, spendError());
       return;
     }
     Sfx.play('sun_spend');
@@ -634,7 +1196,7 @@ export class GameScene extends Phaser.Scene {
   private finish() {
     this.ended = true;
     const won = this.f.state === 'won';
-    if (this.endless && this.f.score > loadProgress('kancha').best)
+    if (this.endless && this.f.score > loadProgress('kancha', MAX_STAGE).best)
       toast(this, t('common.new_best'));
     showResult(this, {
       gameId: DEF.gameId,
@@ -643,6 +1205,7 @@ export class GameScene extends Phaser.Scene {
       won,
       stars: this.f.stars(),
       score: this.f.finalScore(),
+      maxStage: MAX_STAGE,
       reason: won ? undefined : t('kancha.lost'),
     });
   }

@@ -1,11 +1,20 @@
 import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
+import { reportPanelCorner } from '../../../_kit/src/panelcorner';
 import { burst, confetti, fadeIn, floatText, goto, hitStop } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { getParty } from '../../../_kit/src/party';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
+import {
+  payEntry,
+  sdkReady,
+  spend,
+  SunSDK,
+  spendError,
+  canSkip,
+  canGet,
+} from '../../../_kit/src/sdk';
 import {
   dim,
   iconButton,
@@ -822,7 +831,8 @@ export class GameScene extends Phaser.Scene {
     this.rebowlChip?.setEnabled(false);
     if (this.race) return this.race.finish(m.runs);
     if (m.status === 'won') return this.showWin();
-    if (sdkReady() && (m.canRevive() || m.canRebowl())) return this.showLastChance();
+    if ((m.canRevive() && canGet('revive')) || (m.canRebowl() && canGet('reroll')))
+      return this.showLastChance();
     this.showFail();
   }
 
@@ -830,7 +840,10 @@ export class GameScene extends Phaser.Scene {
     const { width: W, height: H } = this.scale;
     const shade = dim(this).setDepth(1000);
     const c = this.add.container(W / 2, H / 2).setDepth(1001);
-    c.add(makePanel(this, 600, h));
+    const bg = makePanel(this, 600, h);
+    c.add(bg);
+    // 右上角留给大厅的活动金蛋
+    reportPanelCorner(this, bg, () => ({ x: 600 / 2 - 24, y: -h / 2 + 24, size: 84 }));
     popIn(this, c);
     return { c, shade, top: -h / 2 };
   }
@@ -912,8 +925,8 @@ export class GameScene extends Phaser.Scene {
   /** 输掉之前的最后机会：复活（全部出局）和/或重投最后一球。都不要才真正结算。 */
   private showLastChance() {
     const m = this.match;
-    const canRevive = m.canRevive();
-    const canRebowl = m.canRebowl();
+    const canRevive = m.canRevive() && canGet('revive');
+    const canRebowl = m.canRebowl() && canGet('reroll');
     const { c, shade, top } = this.panel(410 + (canRevive ? 120 : 0) + (canRebowl ? 120 : 0));
     const close = () => {
       c.destroy();
@@ -944,6 +957,7 @@ export class GameScene extends Phaser.Scene {
       c.add(
         spendButton(this, 0, y, 'revive', nth, () => {
           void spend('revive', nth).then((r) => {
+            if (r === 'error') toast(this, spendError());
             if (r !== 'ok' || !m.revive()) return;
             close();
             this.state = 'idle';
@@ -981,8 +995,8 @@ export class GameScene extends Phaser.Scene {
     const best = !career && recordSuper(m.runs);
     SunSDK.gameOver(m.sdkScore());
     Sfx.play(career ? 'lose' : 'win');
-    const canSkip = career && sdkReady() && id < LEVELS.length;
-    const { c, top } = this.panel(560 + (canSkip ? 110 : 0));
+    const skipShown = career && sdkReady() && id < LEVELS.length;
+    const { c, top } = this.panel(560 + (skipShown ? 110 : 0));
     const title = career
       ? m.status === 'all_out'
         ? t('chakka.result.allOut')
@@ -1009,7 +1023,7 @@ export class GameScene extends Phaser.Scene {
         icon: 'btn_retry',
       }),
     );
-    if (canSkip) {
+    if (skipShown) {
       y += 110;
       c.add(
         spendButton(
@@ -1019,9 +1033,14 @@ export class GameScene extends Phaser.Scene {
           'skip_level',
           id,
           () => {
+            if (!canSkip(id, (n) => loadSave().stars[n])) {
+              toast(this, t('spend.skipNeedStar'));
+              return;
+            }
             void spend('skip_level', id).then((r) => {
+              if (r === 'error') toast(this, spendError());
               if (r !== 'ok') return;
-              recordWin(id, 1);
+              recordWin(id, 0); // 跳过的关没有星，下一关就不能再跳
               goto(this, 'Game', { mode: 'career', level: id + 1 });
             });
           },

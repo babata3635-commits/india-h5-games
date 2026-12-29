@@ -1,0 +1,110 @@
+{
+  "mon": {
+    "bossTag": "BOSS!",
+    "newTag": "NAYA!",
+    "tapGo": "Aage badhne ke liye tap karo",
+    "loading": "Monsters aa rahe hain…",
+    "netRetry": "Network nahi hai. Phir try karne ke liye tap karo",
+    "angry": "Ab ye gusse mein hai!",
+    "blocked": "Block!",
+    "champion": "Sab 100 stage paar! Tum champion ho!"
+  },
+  "lad": {
+    "m": {
+      "star": "Jis mithai ko ek level badhana hai use tap karo",
+      "bomb": "Jahan bomb girana hai wahan tap karo",
+      "noBomb": "Wahan udane ko kuch nahi hai",
+      "maxed": "Ye aur nahi badh sakti",
+      "useItem": "Phans gaye? Bar se item use karo!",
+      "useClock": "Moves khatam? Clock use karo!",
+      "bossHint": "Boss ke bagal mein merge karo, use chot lagegi"
+    },
+    "intro": {
+      "chuha": {
+        "n": "Chuha",
+        "d": "Har 3 move mein bagal ki mithai kha jata hai. Iske bagal mein merge karke bhagao."
+      },
+      "clock": {
+        "n": "Clock",
+        "d": "Item bar mein jama hoti hai. Jab chaho use karo, extra moves milenge."
+      },
+      "stone": {
+        "n": "Stone Mortar",
+        "d": "Ye hilti nahi. Mithai iske side se slide karo."
+      },
+      "makkhi": {
+        "n": "Makkhi",
+        "d": "Har move ke baad nayi jagah udd jati hai. Bagal mein aaye tab merge karo."
+      },
+      "ice": {
+        "n": "Ice Block",
+        "d": "Iske bagal mein merge karo, toot jayega."
+      },
+      "honey": {
+        "n": "Honey",
+        "d": "Chipchipa! Jo mithai ispe aaye, wahin ruk jati hai."
+      },
+      "chipkali": {
+        "n": "Chipkali",
+        "d": "Bagal ki mithai chipka deti hai. Wo hilti nahi, par unme merge kar sakte ho."
+      },
+      "star": {
+        "n": "Star",
+        "d": "Item bar mein jama hota hai. Mithai chuno, ek level badh jayegi."
+      },
+      "wild": {
+        "n": "Golden Star Sweet",
+        "d": "Kisi bhi mithai ke saath merge ho jati hai."
+      },
+      "kawwa": {
+        "n": "Kawwa",
+        "d": "Har 4 move mein bagal ki sabse badi mithai ko ek level kam kar deta hai."
+      },
+      "chilli": {
+        "n": "Gussail Mirchi",
+        "d": "Trap! Count khatam hone se pehle bagal mein merge karo, warna aas paas ki mithai jala degi."
+      },
+      "cheenti": {
+        "n": "Cheenti",
+        "d": "Mithai ke saath slide hoti hai aur raasta rokti hai."
+      },
+      "bomb": {
+        "n": "Laddu Bomb",
+        "d": "Item bar mein jama hota hai. 3×3 mein monsters ko chot, ice aur stone toot jaate hain."
+      },
+      "pit": {
+        "n": "Gaddha",
+        "d": "Trap! Jo mithai yahan ruke, ek level kam ho jati hai. 3 baar ke baad band."
+      },
+      "makdi": {
+        "n": "Makdi",
+        "d": "Har 4 move mein ek mithai pe jaala daalti hai. Bagal mein merge karo, jaala tootega."
+      },
+      "b_billi": {
+        "n": "Moti Billi",
+        "d": "Apne bagal ki mithai kha jati hai."
+      },
+      "b_chuharaja": {
+        "n": "Chuha Raja",
+        "d": "Aur chuhon ko bulata rehta hai."
+      },
+      "b_makdirani": {
+        "n": "Makdi Rani",
+        "d": "Mithai pe jaala daal deti hai."
+      },
+      "b_kawwakaptaan": {
+        "n": "Kawwa Kaptaan",
+        "d": "Board pe ice blocks girata hai."
+      },
+      "b_daku": {
+        "n": "Bhukkad Daku",
+        "d": "Mithai khata hai, gang bulata hai aur raasta rokta hai."
+      },
+      "b_toofan": {
+        "n": "Toofan Raja",
+        "d": "Final boss! Baarish, hawa aur bijli, sab ek saath."
+      }
+    },
+    "evo": "Super {name}"
+  }
+}

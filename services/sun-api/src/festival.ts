@@ -1,8 +1,10 @@
-import { uuid } from './crypto';
+import { hmacHex, uuid } from './crypto';
 import { dayOf, getEco } from './economy';
 import { type Env } from './env';
+import { bitrefillConfigured, bitrefillRows } from './bitrefill';
 import { ApiError } from './errors';
 import { getSetting, type FestivalPrize, type FestivalSettings } from './settings';
+import { networkOf } from './tasks';
 
 /**
  * 节日活动·砸金蛋（docs/contracts/festival.md）。和其他模块只有三处接触：
@@ -91,7 +93,13 @@ interface Counts {
   plays: number;
   videos: number;
   drawn: number;
+  /** 今天转发过没有 */
+  shared: boolean;
 }
+
+/** 今天转发过的记号：存在 user_marks（kind=dev），值带账号，和设备标记、别人的记号都对不上 */
+const shareMark = (s: FestivalSettings, userId: string, day: number) =>
+  `fz-share:${s.eventId}:${day}:${userId}`;
 
 async function countsToday(
   env: Env,
@@ -103,7 +111,7 @@ async function countsToday(
   const exempt = eco.feeExempt.flatMap((g) => [g, `${g}-max`]);
   const marks = exempt.map(() => '?').join(',');
   const since = Math.max(day.start, s.startAt || 0);
-  const [p, d, v] = await env.DB.batch<{ n: number }>([
+  const [p, d, v, sh] = await env.DB.batch<{ n: number }>([
     env.DB.prepare(
       `SELECT COUNT(*) AS n FROM plays
        WHERE user_id = ? AND ended_at >= ? AND refunded_at IS NULL AND party = 0
@@ -117,8 +125,12 @@ async function countsToday(
       `SELECT COUNT(*) AS n FROM ledger
        WHERE user_id = ? AND type = 'bonus' AND note = 'task-video' AND created_at >= ?`,
     ).bind(userId, since),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM user_marks WHERE user_id = ? AND kind = 'dev' AND value = ?`,
+    ).bind(userId, shareMark(s, userId, day.day)),
   ]);
   return {
+    shared: s.shareHammers > 0 && (sh?.results[0]?.n ?? 0) > 0,
     plays: p?.results[0]?.n ?? 0,
     drawn: d?.results[0]?.n ?? 0,
     videos: s.videosPerHammer > 0 ? (v?.results[0]?.n ?? 0) : 0,
@@ -140,12 +152,19 @@ const playsToNext = (s: FestivalSettings, plays: number) =>
       : s.playsPerHammer - ((plays - 1) % s.playsPerHammer)
     : s.playsPerHammer - (plays % s.playsPerHammer);
 
+const capped = (n: number, cap: number) => (cap > 0 ? Math.min(n, cap) : n);
+/** 今天靠玩游戏、看视频各挣了几把（各有每天上限） */
+const fromPlays = (s: FestivalSettings, c: Counts) =>
+  capped(playHammers(s, c.plays), s.playHammersPerDay);
+const fromVideos = (s: FestivalSettings, c: Counts) =>
+  s.videosPerHammer > 0
+    ? capped(Math.floor(c.videos / s.videosPerHammer), s.videoHammersPerDay)
+    : 0;
+
 const earnedOf = (s: FestivalSettings, c: Counts) =>
   Math.min(
     s.hammersPerDay,
-    s.freeHammers +
-      playHammers(s, c.plays) +
-      (s.videosPerHammer > 0 ? Math.floor(c.videos / s.videosPerHammer) : 0),
+    s.freeHammers + fromPlays(s, c) + fromVideos(s, c) + (c.shared ? s.shareHammers : 0),
   );
 
 /** GET /v1/festival：活动内容、奖池和概率、我今天的锤子。 */
@@ -161,7 +180,7 @@ export async function festivalState(env: Env, userId: string, now: number) {
       phase,
       startAt: s.startAt || null,
       // 活动不开时，还没处理完的实物奖（等填地址、等发货）仍让玩家进得来
-      pendingClaims: await pendingClaims(db, userId),
+      pendingClaims: await pendingClaims(db, s, userId),
       openClaims: await openClaims(db, userId),
     };
   const u = await getEco(db, userId);
@@ -170,9 +189,14 @@ export async function festivalState(env: Env, userId: string, now: number) {
   const earned = earnedOf(s, c);
   const allowed = !!u.registered || !s.registeredOnly;
   const full = earned >= s.hammersPerDay;
-  const toNext = full ? 0 : playsToNext(s, c.plays);
+  const playFull = s.playHammersPerDay > 0 && fromPlays(s, c) >= s.playHammersPerDay;
+  const videoFull = s.videoHammersPerDay > 0 && fromVideos(s, c) >= s.videoHammersPerDay;
+  const toNext = full || playFull ? 0 : playsToNext(s, c.plays);
   const videosToNext =
-    full || s.videosPerHammer <= 0 ? 0 : s.videosPerHammer - (c.videos % s.videosPerHammer);
+    full || videoFull || s.videosPerHammer <= 0
+      ? 0
+      : s.videosPerHammer - (c.videos % s.videosPerHammer);
+  const eco = await getSetting(db, 'economy');
   return {
     active: true as const,
     test,
@@ -193,12 +217,40 @@ export async function festivalState(env: Env, userId: string, now: number) {
     /** 每看几条视频得一把（0 = 看视频不给）；再看几条得下一把 */
     videosPerHammer: s.videosPerHammer,
     videosToNext,
+    /** 每天靠玩游戏、看视频各最多几把（0 = 不限）；一局至少玩几秒才算 */
+    playHammersPerDay: s.playHammersPerDay,
+    videoHammersPerDay: s.videoHammersPerDay,
+    minPlaySec: eco.minPlaySec,
+    /** 转发一次给几把（0 = 不给）；今天转发过没有；现在转发还能不能多拿 */
+    shareHammers: s.shareHammers,
+    shared: c.shared,
+    canShare: allowed && s.shareHammers > 0 && !c.shared && !full,
     nextAt: d.next,
     /** 我中的实物奖里还没填收货信息的有几个（入口红点、弹窗提醒用） */
-    pendingClaims: await pendingClaims(db, userId),
+    pendingClaims: await pendingClaims(db, s, userId),
     openClaims: await openClaims(db, userId),
     prizes: publicPrizes(s),
+    /** 未砸中展示奖品：其余五个蛋里显示的东西（空 = 大厅用奖池里别的奖） */
+    showcase: s.showcase,
   };
+}
+
+/** POST /v1/festival/share：玩家点了转发。每天记一次，给 shareHammers 把锤子。转没转出去验证不了，只认点击。 */
+export async function festivalShare(env: Env, userId: string, now: number) {
+  const db = env.DB;
+  const s = await getSetting(db, 'festival');
+  if (phaseOf(s, now) !== 'live' && !(await isTester(db, s, userId)))
+    throw new ApiError('FORBIDDEN', 'the event is not running');
+  const u = await getEco(db, userId);
+  if (u.status !== 'active') throw new ApiError('FORBIDDEN', 'account is not active');
+  if (s.shareHammers > 0 && (u.registered || !s.registeredOnly))
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO user_marks (user_id, kind, value, seen_at) VALUES (?1, 'dev', ?2, ?3)`,
+      )
+      .bind(userId, shareMark(s, userId, dayOf(env, now).day), now)
+      .run();
+  return festivalState(env, userId, now);
 }
 
 /** 同一台设备今天有没有别的账号砸过 */
@@ -221,6 +273,29 @@ async function deviceUsed(
   return !!r;
 }
 
+/**
+ * 同一个 IP 中奖品的记号前缀。festival_draws 没有 IP 列，不想为此改表，
+ * 所以每中一个实物/线上奖品，往 user_marks 记一条 kind='ip'、值 = 这个前缀 + 砸蛋编号（HMAC 后的值，不存原文）。
+ * 值带 fz: 前缀且每条都不同，不会和普通 IP 标记（邀请防刷用）对上。
+ */
+async function ipTagOf(env: Env, s: FestivalSettings, ip: string) {
+  if (!ip || ip === 'unknown') return '';
+  const h = await hmacHex(env.KEY_PEPPER, `fz-ip|${s.eventId}|${networkOf(ip)}`);
+  return `fz:${h.slice(0, 40)}:`;
+}
+
+/** 这个 IP 最后一次中奖品已经过了 ipPrizeDays 天：把它的记号清掉，重新从 0 算。 */
+async function resetIpMarks(db: D1Database, s: FestivalSettings, ipTag: string, now: number) {
+  if (!ipTag) return;
+  await db
+    .prepare(
+      `DELETE FROM user_marks WHERE kind = 'ip' AND value >= ?1 AND value < ?1 || '~'
+         AND NOT EXISTS (SELECT 1 FROM user_marks WHERE kind = 'ip' AND value >= ?1 AND value < ?1 || '~' AND seen_at > ?2)`,
+    )
+    .bind(ipTag, now - s.ipPrizeDays * 86_400_000)
+    .run();
+}
+
 /** 写一次砸蛋。返回 false = 没写进去（这个次数被并发占了，或库存/预算在这一瞬间用完了）。 */
 async function writeDraw(
   db: D1Database,
@@ -232,6 +307,7 @@ async function writeDraw(
   rolled: string | null,
   guard: boolean,
   now: number,
+  ipTag: string,
 ): Promise<{ balance: number; id: string } | null> {
   const ref = `${NOTE}:${s.eventId}:${userId}:${day}:${seq}`;
   const id = uuid();
@@ -244,7 +320,11 @@ async function writeDraw(
            AND NOT EXISTS (SELECT 1 FROM ledger WHERE type = 'bonus' AND ref = ?13)
            AND (?11 = 0 OR (SELECT COUNT(*) FROM festival_draws WHERE event_id = ?2 AND prize_id = ?6) < ?11)
            AND (?12 = 0 OR (SELECT COALESCE(SUM(amount), 0) FROM festival_draws
-                            WHERE event_id = ?2 AND day = ?4 AND kind = 'sun') + ?8 <= ?12)`,
+                            WHERE event_id = ?2 AND day = ?4 AND kind = 'sun') + ?8 <= ?12)
+           AND (?14 = 0 OR (SELECT COUNT(*) FROM festival_draws
+                            WHERE event_id = ?2 AND user_id = ?3 AND day = ?4 AND kind != 'sun') < ?14)
+           AND (?15 = 0 OR (SELECT COUNT(*) FROM user_marks
+                            WHERE kind = 'ip' AND value >= ?16 AND value < ?16 || '~') < ?15)`,
       )
       .bind(
         id,
@@ -260,6 +340,11 @@ async function writeDraw(
         guard ? prize.stock : 0,
         guard ? s.dailyBudget : 0,
         ref,
+        // 实物、线上奖品：每人每天最多中几个。阳光奖不限
+        guard && prize.kind !== 'sun' ? s.prizesPerDay : 0,
+        // 同一个 IP 最多中几个奖品（过期的记号在砸之前已经清掉）
+        guard && prize.kind !== 'sun' && ipTag ? s.ipPrizes : 0,
+        ipTag,
       ),
     ...(prize.kind !== 'sun'
       ? [
@@ -271,6 +356,16 @@ async function writeDraw(
             )
             .bind(id, s.eventId, userId, prize.id, prize.nameEn, prize.nameHi, now),
           db.prepare(`SELECT balance FROM users WHERE id = ?1 AND changes() = 1`).bind(userId),
+          ...(ipTag
+            ? [
+                db
+                  .prepare(
+                    `INSERT OR IGNORE INTO user_marks (user_id, kind, value, seen_at)
+                     SELECT ?1, 'ip', ?2, ?3 WHERE changes() = 1`,
+                  )
+                  .bind(userId, ipTag + id, now),
+              ]
+            : []),
         ]
       : [
           db
@@ -291,7 +386,7 @@ async function writeDraw(
 }
 
 /** POST /v1/festival/draw：用一把锤子砸一次。 */
-export async function festivalDraw(env: Env, userId: string, now: number) {
+export async function festivalDraw(env: Env, userId: string, now: number, ip = '') {
   const db = env.DB;
   const s = await getSetting(db, 'festival');
   if (phaseOf(s, now) !== 'live' && !(await isTester(db, s, userId)))
@@ -310,17 +405,19 @@ export async function festivalDraw(env: Env, userId: string, now: number) {
   if (s.oneDevice && c.drawn === 0 && (await deviceUsed(db, s, userId, d.day, now)))
     return { ok: false as const, reason: 'device' };
 
+  const ipTag = s.ipPrizes > 0 ? await ipTagOf(env, s, ip) : '';
+  await resetIpMarks(db, s, ipTag, now);
   const rolled = pickPrize(s.prizes, random01());
   const fallback = fallbackPrize(s);
   const seq = c.drawn + 1;
   let prize = rolled;
-  let done = await writeDraw(db, s, userId, d.day, seq, prize, null, true, now);
+  let done = await writeDraw(db, s, userId, d.day, seq, prize, null, true, now, ipTag);
   if (done === null && rolled.id !== fallback.id) {
-    // 没货或超预算：换保底奖再写一次。次数已被并发占掉时这次也写不进去
+    // 没货、超预算，或这个人今天、这个 IP 这几天的奖品次数满了：换保底奖再写一次。次数已被并发占掉时这次也写不进去
     prize = fallback;
-    done = await writeDraw(db, s, userId, d.day, seq, prize, rolled.id, false, now);
+    done = await writeDraw(db, s, userId, d.day, seq, prize, rolled.id, false, now, ipTag);
   } else if (done === null) {
-    done = await writeDraw(db, s, userId, d.day, seq, prize, null, false, now);
+    done = await writeDraw(db, s, userId, d.day, seq, prize, null, false, now, ipTag);
   }
   if (done === null) return { ok: false as const, reason: 'busy' };
   const balance = done.balance;
@@ -348,13 +445,24 @@ export async function festivalDraw(env: Env, userId: string, now: number) {
 
 // ---------- 实物奖：领取记录 ----------
 
-async function pendingClaims(db: D1Database, userId: string) {
+/** 还等着玩家动手的奖品数（入口红点） */
+async function pendingClaims(db: D1Database, s: FestivalSettings, userId: string) {
   try {
     const r = await db
-      .prepare(`SELECT COUNT(*) AS n FROM festival_claims WHERE user_id = ? AND status = 'pending'`)
+      .prepare(
+        `SELECT prize_en AS en, prize_hi AS hi, prize_id AS prizeId, event_id AS eventId,
+                (SELECT d.kind FROM festival_draws d WHERE d.id = festival_claims.id) AS kind
+         FROM festival_claims WHERE user_id = ? AND status = 'pending'`,
+      )
       .bind(userId)
-      .first<{ n: number }>();
-    return r?.n ?? 0;
+      .all<{ en: string; hi: string; prizeId: string; eventId: string; kind: string | null }>();
+    // 只数还要玩家动手的：要填资料的（话费、实物）和配了兑奖链接的。其他线上奖品不用填，等我们发就行
+    return r.results.filter(
+      (c) =>
+        c.kind !== 'digital' ||
+        /recharge|top[\s-]?up|रिचार्ज|रीचार्ज/i.test(`${c.en} ${c.hi}`) ||
+        (c.eventId === s.eventId && !!s.prizes.find((p) => p.id === c.prizeId)?.claimUrl),
+    ).length;
   } catch {
     // 表还没建（迁移 0031 没跑）时当没有：不能因为它让整个活动打不开
     return 0;
@@ -497,13 +605,29 @@ export async function adminClaims(env: Env, status: string | undefined, limit: n
      WHERE (?1 IS NULL OR f.status = ?1) ORDER BY f.created_at DESC LIMIT ?2`,
   )
     .bind(filter, limit)
-    .all();
+    .all<Record<string, unknown>>();
   const n = await env.DB.prepare(
     `SELECT status, COUNT(*) AS n FROM festival_claims GROUP BY status`,
   ).all<{ status: string; n: number }>();
   const counts: Record<string, number> = { pending: 0, submitted: 0, shipped: 0, rejected: 0 };
   for (const x of n.results) counts[x.status] = x.n;
-  return { items: r.results, counts };
+  // Bitrefill：每条线上奖品配没配商品、下过的订单状态
+  const s = await getSetting(env.DB, 'festival');
+  const orders = await bitrefillRows(
+    env,
+    r.results.filter((x) => x.kind === 'digital').map((x) => String(x.id)),
+  );
+  const items = r.results.map((x) => {
+    if (x.kind !== 'digital') return x;
+    const p = x.eventId === s.eventId ? s.prizes.find((q) => q.id === x.prizeId) : undefined;
+    return {
+      ...x,
+      bitrefillProduct: p?.bitrefillProduct ?? '',
+      bitrefillPackage: p?.bitrefillPackage ?? '',
+      bitrefill: orders[String(x.id)] ?? null,
+    };
+  });
+  return { items, counts, bitrefill: bitrefillConfigured(env) };
 }
 
 /**

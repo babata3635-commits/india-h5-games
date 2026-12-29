@@ -87,6 +87,8 @@ export function accessExempt(method: string, path: string, ua: string | undefine
   if (path === '/' || path === '/v1/health' || path === '/v1/access') return true;
   if (path.startsWith('/v1/admin/') || path.startsWith('/v1/partner/')) return true;
   if (path.startsWith('/v1/pay/webhooks/')) return true;
+  // 商家看报数页（商家可能在别的国家）、点广告跳转（只跳去商家网站）
+  if (method === 'GET' && (path === '/v1/report' || path === '/v1/go')) return true;
   if (method === 'GET' && isCrawler(ua)) return true;
   return false;
 }

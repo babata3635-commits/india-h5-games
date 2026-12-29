@@ -1,0 +1,133 @@
+{
+  "bazaar": {
+    "tutorial": "3 same items tap karo, wo pack ho jayenge!",
+    "continue": "Welcome back! Game wahin hai jahan chhoda tha.",
+    "gotIt": "Samjha!",
+    "combo": "COMBO",
+    "rush": "Mela Rush",
+    "rushOver": "Mela khatam",
+    "waveN": "Wave {n}",
+    "waveBonus": "+{n} wave bonus",
+    "fullTitle": "Tray full!",
+    "stuckTitle": "Sab lock hai!",
+    "reviveBody": "3 items Cart mein rakho aur shopping jaari rakho.",
+    "reviveStuck": "Jo locks dikh rahe hain sab kholo aur khelte raho.",
+    "freeRevive": "Free revive",
+    "starTip": "Bina helper jeeto, 3 stars pao",
+    "lockTip": "Locked! {n} aur sets hatao, tab khulega.",
+    "raceTip": "Sabka same bazaar. Sabse zyada clear karo!",
+    "unsolvable": "Shuffle se bhi ye tray nahi bachegi. Cart try karo!",
+    "gift": {
+      "title": "Welcome gift!",
+      "body": "1 Magnet, Shuffle, Cart aur Revive free. Pehle free helpers lagenge, phir Sun.",
+      "starTitle": "{n} stars!",
+      "starBody": "Har 30 stars par ek free helper milta hai."
+    },
+    "teach": {
+      "title": "Bazaar mein naya!",
+      "hidden": "Dhake items par sirf kapda dikhta hai. Upar wale hatao, tab palatenge.",
+      "gold": "Gold items bhi waise hi match hote hain, par +50 bonus dete hain.",
+      "tokri": "Basket ek stack hai: sirf sabse upar wala item uthta hai. Number batata hai kitne baaki hain.",
+      "ice": "Ice par 2 baar tap karo. Pehle tap mein crack hogi.",
+      "lock": "Lock dikhne ke baad, uske number jitne sets clear karo, tab khulega.",
+      "billi": "Billi item rok leti hai. 3 baar tap karo, bhaag jayegi, kabhi helper bhi girayegi!",
+      "kauwa": "Number 0 hote hi kauwa items pe patte girata hai. Kauwe ko tap karke bhagao!",
+      "chuha": "Chuha tray ki ek jagah le leta hai. Tap karke bhagao, par wo phir aa sakta hai!",
+      "bakri": "Aalsi bakri tap se nahi hatti. Uske number jitne sets clear karo, tab jayegi.",
+      "nakli": "₹? tag matlab nakli maal: photo jhooti hai! Asli item tray mein dikhega.",
+      "chain": "Zanjeer wale do items saath mein tray mein jaate hain. 2 jagah khaali rakho!",
+      "fuse": "0 hone se pehle pataakhe wala item utha lo, warna aas paas kaalikh chha jayegi.",
+      "boss": "Har set se boss ko chot lagti hai. Badge = agli chaal kitni der mein. Board saaf karo aur jeeto!",
+      "loot": "Minions aur boss ke giraye helpers free hain, stars nahi katte. Lantern chhupa maal dikhata hai, Cage minions pakadta hai."
+    },
+    "why": {
+      "over": "Ye round khatam",
+      "noUndos": "Is stage ke undo khatam",
+      "undo": "Undo ko kuch nahi",
+      "magnet": "Magnet ke liye kuch nahi hai",
+      "shuffle": "Shuffle ko kuch nahi bacha",
+      "trayEmpty": "Tray khaali hai",
+      "cartFull": "Cart full hai",
+      "revive": "Tray full hone par Revive milega",
+      "limit": "Is stage ke liye khatam",
+      "noSun": "Sun use karne ke liye game lobby se kholo",
+      "cool": "Cooldown: {n}s",
+      "emptyBag": "Minions aur boss ko haraao, tab milega",
+      "lantern": "Abhi kuch chhupa nahi",
+      "cage": "Pakadne ko koi nahi"
+    },
+    "boss": {
+      "billa": {
+        "name": "Billa Ustad",
+        "line": "Meri billiyan tumhare saare maal pe soyengi!"
+      },
+      "rani": {
+        "name": "Kauwa Rani",
+        "line": "Kaw! Jo dikhe hi nahi, use match karke dikhao!"
+      },
+      "jadugar": {
+        "name": "Jadugar Jhumru",
+        "line": "Gili gili chhoo! Asli hai ya nakli?"
+      },
+      "seth": {
+        "name": "Moti Seth",
+        "line": "Yahan ka saara maal mera hai. SOLD!"
+      },
+      "thug": {
+        "name": "Thug Raja",
+        "line": "Ye bazaar mera hai. Hafta do ya niklo!"
+      },
+      "chakri": {
+        "name": "Chakri Chacha",
+        "line": "Diwali jaldi aa gayi! Dhamaka!"
+      },
+      "kathputli": {
+        "name": "Kathputli Maharaja",
+        "line": "Meri dor pe naacho!"
+      },
+      "ullu": {
+        "name": "Ullu Master",
+        "line": "Hoo! Raat meri hai."
+      },
+      "mushak": {
+        "name": "Chuha Raja",
+        "line": "Chee chee! Meri sena tumhari tray le legi!"
+      },
+      "maha": {
+        "name": "Maha Thug",
+        "line": "Mele ki saari chaalein ek saath. Taiyaar?"
+      },
+      "phase": "Round {n}!",
+      "stun": "Cage mein band!",
+      "down": "{name} haar gaya!",
+      "final": "FINAL BOSS",
+      "big": "BIG BOSS",
+      "mini": "BOSS"
+    },
+    "skill": {
+      "billi": "Pakdo, billiyon!",
+      "kauwa": "Kauwe, jao!",
+      "chuha": "Chuhe, tray pe dhaava!",
+      "bakri": "Bakri, wahin so jao!",
+      "leaves": "Sab pe patte!",
+      "nakli": "Nakli maal chalao!",
+      "lock": "SOLD! SOLD! SOLD!",
+      "chain": "Zanjeer se bandho!",
+      "fuse": "Pataakhe jalao!",
+      "dark": "Batti gul!"
+    },
+    "foe": {
+      "bakriTip": "{n} aur sets clear karo, bakri chali jayegi"
+    },
+    "loading": "Mela aa raha hai…",
+    "chapter2": "Chapter 2: Raat ka Mela",
+    "allClear": "Saare 100 stages clear!"
+  },
+  "games": {
+    "bazaar": {
+      "name": "Bazaar Jodi",
+      "short": "3 same items tap karo, bazaar saaf karo!",
+      "store": "Bazaar mein masale, mithai, bangles, toys aur bahut kuch layers mein bhara pada hai. Jo item dhaka na ho use tap karo, wo 7-slot tray mein aa jayega. Teen same items chamak ke saath pack ho jaate hain; bina match ke tray bhar gayi to round khatam. Dhake items, gold items, baskets, ice aur brass locks 999 stages ko fresh rakhte hain, aur har 10th stage Bada Bazaar hai. Stage 10 paar karke Mela Rush kholo aur endless high score banao, ya same bazaar par doston se battle karo. Atak gaye to Magnet, Shuffle aur Cart kaam aate hain, Undo free hai, aur naye players ko har ek 1 baar free milta hai."
+    }
+  }
+}

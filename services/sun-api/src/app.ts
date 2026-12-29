@@ -1,4 +1,4 @@
-import { accessExempt, accessSettings, clearAccessCache, judge } from './access';
+import { accessExempt, accessSettings, clearAccessCache, isCrawler, judge } from './access';
 import { Hono, type Context } from 'hono';
 import { cors } from 'hono/cors';
 import {
@@ -102,12 +102,13 @@ import {
   taskList,
   touchMarks,
 } from './tasks';
-import { claimItemAd, isAdOnly, itemAdInfo, itemAdStats, startItemAd } from './item-ads';
+import { claimItemAd, itemAdInfo, itemAdStats, startItemAd, sunBlocked } from './item-ads';
 import {
   adminClaims,
   adminUpdateClaim,
   festivalDraw,
   festivalDraws,
+  festivalShare,
   festivalState,
   festivalStats,
   myClaims,
@@ -119,6 +120,7 @@ import {
   getSetting,
   publicAds,
   publicBanner,
+  publicSignupBadge,
   publicHype,
   publicNotice,
   publicTracking,
@@ -133,9 +135,21 @@ import {
   saveAttribution,
   sendConversions,
   serverEvent,
+  istDay,
   trackingReport,
   type TrackEvent,
 } from './tracking';
+import {
+  advertisers,
+  checkReportSig,
+  promoDaily,
+  promoStats,
+  recordClick,
+  recordViews,
+  reportSig,
+  siteTraffic,
+} from './promo-stats';
+import { reportPage } from './promo-report';
 import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
 import { enforce, hit, peek } from './ratelimit';
 import {
@@ -148,6 +162,14 @@ import {
 } from './rounds';
 import { endSession, startSession } from './sessions';
 import { partyRoutes } from './party/routes';
+import {
+  bitrefillBuy,
+  bitrefillClear,
+  bitrefillProducts,
+  bitrefillQuote,
+  bitrefillRefresh,
+  bitrefillStatus,
+} from './bitrefill';
 import { getStats } from './stats';
 import { getVip, vipLevels } from './vip';
 import {
@@ -511,14 +533,16 @@ export function createApp() {
   /** 大厅要的公开运营配置：新人奖励金额（文案里显示）、弹窗广告、人气展示。不用登录。 */
   app.get('/v1/promo', async (c) => {
     c.header('cache-control', 'public, max-age=60');
-    // 五项配置同时查（以前一项一项查，要等五次数据库往返）
+    // 这些配置同时查（以前一项一项查，要等五次数据库往返）
     const db = c.env.DB;
-    const [b, ads, hype, tracking, banner, festival] = await Promise.all([
+    const [b, ads, hype, tracking, banner, signupBadge, popups, festival] = await Promise.all([
       getSetting(db, 'bonus'),
       publicAds(db),
       publicHype(db),
       publicTracking(db),
       publicBanner(db),
+      publicSignupBadge(db),
+      getSetting(db, 'popups'),
       // 节日活动出任何错都当没有活动，不能连累奖励和广告配置
       publicFestival(db, Date.now()).catch(() => ({ active: false, testers: false })),
     ]);
@@ -528,6 +552,8 @@ export function createApp() {
       hype,
       tracking,
       banner,
+      signupBadge,
+      popups,
       festival,
     });
   });
@@ -540,6 +566,69 @@ export function createApp() {
       publicNotice(c.env.DB, 'siteNotice'),
     ]);
     return c.json({ home, site });
+  });
+
+  // ---------- 商家广告统计（见 src/promo-stats.ts）。路径不带 ad 字样，免得被广告拦截插件挡掉 ----------
+
+  /** 大厅报广告展示：{ v: 本机统计 ID, items: [{ p: popup|bar|side, c: 广告 id }] }。不用登录。 */
+  app.post('/v1/promo/seen', async (c) => {
+    const now = Date.now();
+    await enforce(c.env.DB, `promo-seen:ip:${ip(c)}`, 300, 600, now);
+    const b = await body(c);
+    // 统计表出错只打日志，不让大厅收到 500（参数不对的 400 照常）
+    const counted = await recordViews(c.env.DB, b.items, b.v, now).catch((e) => {
+      if (e instanceof ApiError) throw e;
+      console.error('promo seen failed', e);
+      return 0;
+    });
+    return c.json({ ok: true, counted });
+  });
+
+  /** 点广告：计点击，302 跳到商家链接（自动带 utm 和点击 ID sqclid）。?p=位置&c=广告 id&v=本机统计 ID */
+  app.get('/v1/go', async (c) => {
+    const now = Date.now();
+    const ua = c.req.header('user-agent');
+    // 限频超了也照样跳，只是不计数
+    const ok = await enforce(c.env.DB, `promo-go:ip:${ip(c)}`, 120, 600, now).then(
+      () => true,
+      () => false,
+    );
+    const to = await recordClick(c.env.DB, {
+      placement: c.req.query('p'),
+      id: c.req.query('c'),
+      viewer: c.req.query('v'),
+      country: country(c) ?? '',
+      isBot:
+        !ok ||
+        isCrawler(ua) ||
+        c.req.header('purpose') === 'prefetch' ||
+        c.req.header('sec-purpose')?.includes('prefetch') === true,
+      now,
+    });
+    c.header('cache-control', 'no-store');
+    c.header('referrer-policy', 'no-referrer');
+    return c.redirect(to ?? 'https://sunqq.app/', 302);
+  });
+
+  /** 商家报数页（HTML）：链接里的签名就是密码，后台「商家广告统计」生成。?a=商家名&k=签名&days=天数 */
+  app.get('/v1/report', async (c) => {
+    const a = c.req.query('a') ?? '';
+    const k = c.req.query('k') ?? '';
+    await enforce(c.env.DB, `promo-report:ip:${ip(c)}`, 60, 600, Date.now());
+    if (!a || !(await checkReportSig(c.env.TOKEN_SECRET, a, k)))
+      return c.html('<!doctype html><meta charset="utf-8"><p>Link is invalid or expired.</p>', 403);
+    const days = Math.min(90, Math.max(1, Number(c.req.query('days')) || 30));
+    const now = Date.now();
+    const to = istDay(now);
+    const from = istDay(now - (days - 1) * 86_400_000);
+    const [rows, daily, traffic] = await Promise.all([
+      promoStats(c.env.DB, from, to, a),
+      promoDaily(c.env.DB, from, to, a),
+      siteTraffic(c.env.DB, from, to),
+    ]);
+    c.header('cache-control', 'private, no-store');
+    c.header('x-robots-tag', 'noindex');
+    return c.html(reportPage({ advertiser: a, k, from, to, days, rows, daily, traffic }));
   });
 
   // ---------- 埋点与归因（见 src/tracking.ts） ----------
@@ -775,7 +864,15 @@ export function createApp() {
     const now = Date.now();
     const userId = c.get('userId');
     await enforce(c.env.DB, `festival:user:${userId}`, 30, 60, now);
-    return c.json(await festivalDraw(c.env, userId, now));
+    return c.json(await festivalDraw(c.env, userId, now, ip(c)));
+  });
+
+  /** 玩家点了转发：今天第一次给锤子 */
+  app.post('/v1/festival/share', async (c) => {
+    const now = Date.now();
+    const userId = c.get('userId');
+    await enforce(c.env.DB, `festival-share:user:${userId}`, 20, 60, now);
+    return c.json(await festivalShare(c.env, userId, now));
   });
 
   /** 我中过的实物奖。活动结束后也能看、能填收货信息。 */
@@ -977,15 +1074,19 @@ export function createApp() {
     const level =
       b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 1, 100000);
     await enforce(c.env.DB, `spend:user:${userId}`, getLimits(c.env).spendPerUser, 60, now);
-    // 开了「看广告换道具」的游戏：除跳关外的道具不能花 Sun 买
-    if (await isAdOnly(c.env.DB, gameId(b.gameId), b.item))
-      throw new ApiError('FORBIDDEN', 'this item is available by ad only');
-    const r = await spend(
-      c.env,
-      userId,
-      { gameId: gameId(b.gameId), item: b.item, level, clientOrderId },
-      now,
-    );
+    // 开了「看广告换道具」的游戏：跳关只能看视频，其他道具每局只能花 Sun 买 sunPerRun 次
+    const gid = gameId(b.gameId);
+    const blocked = await sunBlocked(c.env.DB, userId, {
+      gameId: gid,
+      item: b.item,
+      clientOrderId,
+    });
+    if (blocked === 'ad') throw new ApiError('FORBIDDEN', 'this item is available by ad only');
+    if (blocked === 'limit')
+      throw new ApiError('DAILY_LIMIT', 'no more Sun purchases of this item this run', {
+        scope: 'sun',
+      });
+    const r = await spend(c.env, userId, { gameId: gid, item: b.item, level, clientOrderId }, now);
     return c.json(r);
   });
 
@@ -1445,6 +1546,25 @@ export function createApp() {
     return c.json(await itemAdStats(c.env, days, Date.now()));
   });
 
+  /** 商家广告统计：每条广告的展示/点击/看完、全站每天新访客，以及每个商家的报数链接 */
+  app.get('/v1/admin/promo-stats', async (c) => {
+    const from = c.req.query('from') ?? '';
+    const to = c.req.query('to') ?? '';
+    const [rows, traffic, names] = await Promise.all([
+      promoStats(c.env.DB, from, to),
+      siteTraffic(c.env.DB, from, to),
+      advertisers(c.env.DB),
+    ]);
+    const base = new URL(c.req.url).origin;
+    const links = await Promise.all(
+      names.map(async (n) => ({
+        advertiser: n,
+        reportUrl: `${base}/v1/report?a=${encodeURIComponent(n)}&k=${await reportSig(c.env.TOKEN_SECRET, n)}`,
+      })),
+    );
+    return c.json({ rows, traffic, advertisers: links });
+  });
+
   app.get('/v1/admin/festival/stats', async (c) => c.json(await festivalStats(c.env, Date.now())));
 
   app.get('/v1/admin/festival/draws', async (c) => {
@@ -1464,6 +1584,44 @@ export function createApp() {
     const r = await adminUpdateClaim(c.env, id, b, Date.now());
     // 审计只记动作，不记收货信息
     await audit(c, 'festival.claim', { id, status: r.status });
+    return c.json(r);
+  });
+
+  // ---------- Bitrefill：用余额给线上奖品（话费、礼品卡）下单（docs/integration/bitrefill.md） ----------
+
+  app.get('/v1/admin/bitrefill/status', async (c) => c.json(await bitrefillStatus(c.env)));
+
+  app.get('/v1/admin/bitrefill/products', async (c) =>
+    c.json(
+      await bitrefillProducts(c.env, {
+        q: c.req.query('q'),
+        country: c.req.query('country') ?? 'IN',
+        start: Number(c.req.query('start')) || 0,
+        phoneOnly: c.req.query('phone') === '1',
+      }),
+    ),
+  );
+
+  app.post('/v1/admin/festival/claims/:id/bitrefill/quote', async (c) =>
+    c.json(await bitrefillQuote(c.env, c.req.param('id'), await body(c), Date.now())),
+  );
+
+  app.post('/v1/admin/festival/claims/:id/bitrefill', async (c) => {
+    const id = c.req.param('id');
+    const b = await body(c);
+    // 先记审计再下单：花钱的动作就算后面出错也留痕
+    await audit(c, 'festival.bitrefill.pay', { id, invoiceId: b.invoiceId ?? null });
+    return c.json(await bitrefillBuy(c.env, id, b, Date.now()));
+  });
+
+  app.post('/v1/admin/festival/claims/:id/bitrefill/refresh', async (c) =>
+    c.json(await bitrefillRefresh(c.env, c.req.param('id'), Date.now())),
+  );
+
+  app.delete('/v1/admin/festival/claims/:id/bitrefill', async (c) => {
+    const id = c.req.param('id');
+    const r = await bitrefillClear(c.env, id, Date.now());
+    await audit(c, 'festival.bitrefill.clear', { id });
     return c.json(r);
   });
 

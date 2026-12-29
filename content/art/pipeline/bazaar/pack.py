@@ -40,7 +40,7 @@ def atlas(pack, name, maxw=2048):
         frames[n] = {"frame": {"x": px, "y": py, "w": im.width, "h": im.height}, "rotated": False, "trimmed": False,
                      "spriteSourceSize": {"x": 0, "y": 0, "w": im.width, "h": im.height}, "sourceSize": {"w": im.width, "h": im.height}}
     A.save(f'{OUT}/{name}.webp', 'WEBP', quality=88, method=6)
-    json.dump({"frames": dict(sorted(frames.items())), "meta": {"app": "khelo24 art pipeline (bazaar)", "version": "1", "image": f"{name}.webp",
+    json.dump({"frames": dict(sorted(frames.items())), "meta": {"app": "khelo24 art pipeline (bazaar)", "version": "1", "image": f"{os.path.basename(name)}.webp",
                                                               "format": "RGBA8888", "size": {"w": maxw, "h": H}, "scale": "1"}},
               open(f'{OUT}/{name}.json', 'w'), indent=1)
     print(f'{name}.webp', (maxw, H), len(ims), 'frames', os.path.getsize(f'{OUT}/{name}.webp') // 1024, 'KB')
@@ -49,6 +49,15 @@ def atlas(pack, name, maxw=2048):
 atlas('bazaar', 'bazaar')
 atlas('items_a', 'items_a')
 atlas('items_b', 'items_b')
+atlas('foes', 'foes')
+# 第二章（第 51 关起）单独一个文件夹，游戏第 44 关起后台下载
+os.makedirs(f'{OUT}/mela', exist_ok=True)
+atlas('mela', 'mela/mela')
+for i in items:
+    if i['pack'] == 'bg_mela':
+        f = f"{OUT}/mela/{i['name']}.webp"
+        Image.open(f"{png}/bg_mela/{i['name']}.png").convert('RGB').save(f, 'WEBP', quality=82, method=6)
+        print(f, os.path.getsize(f) // 1024, 'KB')
 for i in items:
     if i['pack'] == 'bg':
         f = f"{OUT}/bg/{i['name']}.webp"

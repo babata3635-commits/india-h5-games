@@ -17,7 +17,7 @@ import {
 import { num, t } from '../../../_kit/src/i18n';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend, SunSDK } from '../../../_kit/src/sdk';
+import { payEntry, sdkReady, spend, SunSDK, spendError, canSkip } from '../../../_kit/src/sdk';
 import { showRevive } from '../../../_kit/src/stageui';
 import { fmtBig } from '../../../_kit/src/td';
 import { waveBanner } from '../../../_kit/src/tdui';
@@ -30,6 +30,7 @@ import {
   makePanel,
   popIn,
   spendButton,
+  cornerButton,
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
@@ -1756,7 +1757,7 @@ export class GameScene extends Phaser.Scene {
     const r = await spend(item);
     this.frozen = false;
     this.acc = 0;
-    if (r === 'error') toast(this, t('spend.error'));
+    if (r === 'error') toast(this, spendError());
     if (r === 'ok') Sfx.play('sun_spend');
     return r === 'ok';
   }
@@ -1837,7 +1838,13 @@ export class GameScene extends Phaser.Scene {
     const best = this.endless && recordBest(score);
     const level = this.endless ? Math.max(1, save.cleared) : this.stageN;
     SunSDK.reportProgress({ level, score, cleared: save.cleared });
-    SunSDK.gameOver({ level, score, cleared: save.cleared });
+    // 闯关报输赢（大厅记进这一局，算真实通过率），和 _kit showResult 一致；无尽模式没有输赢
+    SunSDK.gameOver({
+      level,
+      score,
+      cleared: save.cleared,
+      ...(this.endless ? {} : { won }),
+    });
     Sfx.play(won || best ? 'run_win' : 'run_lose', { volume: 0.8 });
     if (!won && !best) loseFx(this);
 
@@ -1845,7 +1852,11 @@ export class GameScene extends Phaser.Scene {
     dim(this, 0.62).setDepth(800);
     const panel = this.add.container(W / 2, H / 2 + 20).setDepth(801);
     const ph = 820;
-    panel.add(makePanel(this, 640, ph));
+    // 跳关按钮放在面板里：面板往下加长一截
+    const canBuySkip = !won && !this.endless && this.stageN <= save.cleared + 1 && sdkReady();
+    const extra = canBuySkip ? 100 : 0;
+    panel.y -= extra / 2;
+    panel.add(makePanel(this, 640, ph + extra).setY(extra / 2));
     const title = this.endless ? 'td.endlessOver' : won ? 'td.stageClear' : 'td.failed';
     panel.add(
       label(this, 0, -ph / 2 + 74, t(title), {
@@ -1855,7 +1866,10 @@ export class GameScene extends Phaser.Scene {
         maxWidth: 560,
       }),
     );
-    panel.add(
+    // 过关时星星后面有一大团发光的光芒（bigWin，叠加混合），压在米色面板上会把附近的字冲白：
+    // 关卡名、三个数字、合成那行字放到光芒上面一层
+    const over = this.add.container(panel.x, panel.y).setDepth(803);
+    over.add(
       label(
         this,
         0,
@@ -1896,18 +1910,18 @@ export class GameScene extends Phaser.Scene {
       const x = (i - 1) * 196;
       const g = this.add.graphics();
       g.fillStyle(0xffe6b0, 1).fillRoundedRect(x - 90, row - 46, 180, 92, 20);
-      panel.add(g);
-      panel.add(
+      over.add(g);
+      over.add(
         label(this, x, row - 24, k, { size: 23, color: '#7a5a2a', stroke: false, maxWidth: 164 }),
       );
-      panel.add(
+      over.add(
         label(this, x, row + 14, v, { size: 36, color: '#D9481C', stroke: false, maxWidth: 164 }),
       );
     });
 
     // 这局的合成成果
     const my = row + 128;
-    panel.add(
+    over.add(
       label(
         this,
         0,
@@ -1950,7 +1964,7 @@ export class GameScene extends Phaser.Scene {
         }),
       );
     panel.add(
-      makeButton(this, -110, by + 106, t('td.workshop'), () => goto(this, 'Workshop'), {
+      makeButton(this, 0, by + 106, t('td.workshop'), () => goto(this, 'Workshop'), {
         width: 300,
         height: 84,
         style: 'secondary',
@@ -1958,40 +1972,40 @@ export class GameScene extends Phaser.Scene {
       }),
     );
     panel.add(
-      iconButton(
-        this,
-        90,
-        by + 106,
-        'btn_home',
-        () => goto(this, 'Menu', { stage: Math.min(MAX_STAGE, save.cleared + 1) }),
-        80,
+      cornerButton(this, 'left', 640, -ph / 2, 'btn_home', () =>
+        goto(this, 'Menu', { stage: Math.min(MAX_STAGE, save.cleared + 1) }),
       ),
     );
-    if (won) panel.add(iconButton(this, 186, by + 106, 'btn_retry', again, 80));
-    if (!won && !this.endless && this.stageN <= save.cleared + 1 && sdkReady())
+    if (won) panel.add(cornerButton(this, 'left2', 640, -ph / 2, 'btn_retry', again));
+    if (canBuySkip)
       panel.add(
         spendButton(
           this,
           0,
-          ph / 2 + 56,
+          by + 206,
           'skip_level',
           this.stageN,
           () => {
+            if (!canSkip(this.stageN, (n) => save.stars[n - 1])) {
+              toast(this, t('spend.skipNeedStar'));
+              return;
+            }
             void spend('skip_level', this.stageN).then((r) => {
-              if (r === 'error') toast(this, t('spend.error'));
+              if (r === 'error') toast(this, spendError());
               if (r !== 'ok') return;
               Sfx.play('sun_spend');
               const s = loadSave();
-              settle(s, this.stageN, true, 1, 1);
+              settle(s, this.stageN, true, 0, 1); // 跳过的关没有星，下一关就不能再跳
               storeSave(s);
               if (next <= MAX_STAGE) goto(this, 'Game', { stage: next });
               else goto(this, 'Menu');
             });
           },
-          { width: 440, height: 84, fontSize: 28 },
+          { width: 440, height: 88, fontSize: 30, style: 'secondary' },
         ),
       );
     popIn(this, panel);
+    popIn(this, over);
     if (won)
       bigWin(this, {
         stars,

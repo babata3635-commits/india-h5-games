@@ -27,10 +27,10 @@ export function hasHindi(game: GameDefinition) {
 export const hindiGames = () => allGames.filter(hasHindi);
 
 /** 当前路径在另一种语言下的地址；没有对应页面时返回 null */
-export function altPath(pathname: string, to: SeoLang): string | null {
+export function altPath(pathname: string, to: SeoLang | "hl"): string | null {
   const isHi = pathname === "/hi" || pathname.startsWith("/hi/");
   const base = isHi ? pathname.slice(3) || "/" : pathname;
-  if (to === "en") return base;
+  if (to !== "hi") return base; // Hinglish 没有单独的网址，和英文共用
   if (base === "/") return "/hi";
   const m = base.match(/^\/game\/([^/]+)\/?$/);
   if (m) { const g = getGame(decodeURIComponent(m[1])); return g && hasHindi(g) ? `/hi/game/${g.slug}` : null; }

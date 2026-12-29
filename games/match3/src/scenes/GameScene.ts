@@ -17,7 +17,15 @@ import { num, t } from '../../../_kit/src/i18n';
 import { getParty } from '../../../_kit/src/party';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend, SunSDK, type SunItem } from '../../../_kit/src/sdk';
+import {
+  payEntry,
+  sdkReady,
+  spend,
+  SunSDK,
+  type SunItem,
+  spendError,
+  canSkip,
+} from '../../../_kit/src/sdk';
 import {
   dim,
   iconButton,
@@ -27,6 +35,7 @@ import {
   makePanel,
   popIn,
   spendButton,
+  cornerButton,
   sunPill,
   toast,
 } from '../../../_kit/src/ui';
@@ -41,7 +50,7 @@ import {
   type Tile,
   type TurnResult,
 } from '../logic/board';
-import { LEVELS, clearedCount, recordWin } from '../levels';
+import { LEVELS, clearedCount, loadProgress, recordWin } from '../levels';
 
 const CELL = 92;
 const TILE_SCALE = 0.7;
@@ -942,7 +951,7 @@ export class GameScene extends Phaser.Scene {
     this.busy = true;
     const r = await spend('extra_moves', this.levelId);
     if (r === 'ok') this.grantMoves();
-    else if (r === 'error') toast(this, t('spend.error'));
+    else if (r === 'error') toast(this, spendError());
     this.busy = false;
   }
 
@@ -962,17 +971,21 @@ export class GameScene extends Phaser.Scene {
     if (r === 'ok') {
       Sfx.play('sun_spend');
       this.showHint(this.board.bestMove(), true);
-    } else if (r === 'error') toast(this, t('spend.error'));
+    } else if (r === 'error') toast(this, spendError());
     this.busy = false;
   }
 
   private async buySkip() {
+    if (!canSkip(this.levelId, (n) => loadProgress().stars[n])) {
+      toast(this, t('spend.skipNeedStar'));
+      return;
+    }
     this.busy = true;
     const r = await spend('skip_level', this.levelId);
     if (r === 'ok') {
       Sfx.play('sun_spend');
       this.ended = true;
-      recordWin(this.levelId, 1);
+      recordWin(this.levelId, 0); // 跳过的关没有星，下一关就不能再跳
       SunSDK.reportProgress({
         level: this.levelId,
         score: this.board.score,
@@ -981,7 +994,7 @@ export class GameScene extends Phaser.Scene {
       goto(this, this.levelId < LEVELS.length ? 'Game' : 'Menu', { level: this.levelId + 1 });
       return;
     }
-    if (r === 'error') toast(this, t('spend.error'));
+    if (r === 'error') toast(this, spendError());
     this.busy = false;
   }
 
@@ -1011,7 +1024,12 @@ export class GameScene extends Phaser.Scene {
       score: this.board.score,
       cleared: clearedCount(),
     });
-    SunSDK.gameOver({ level: this.levelId, score: this.board.score, cleared: clearedCount() });
+    SunSDK.gameOver({
+      level: this.levelId,
+      score: this.board.score,
+      cleared: clearedCount(),
+      won: true,
+    });
     await this.wait(250);
 
     dim(this, 0.55).setDepth(300);
@@ -1036,20 +1054,15 @@ export class GameScene extends Phaser.Scene {
         206,
         last ? t('common.home') : t('common.next_level'),
         () => goto(this, last ? 'Menu' : 'Game', { level: this.levelId + 1 }),
-        { width: 330, height: 110, icon: last ? 'btn_home' : 'btn_play' },
+        { width: 440, height: 110, icon: last ? 'btn_home' : 'btn_play' },
       ),
     );
     panel.add(
-      iconButton(
-        this,
-        -230,
-        206,
-        'btn_retry',
-        () => goto(this, 'Game', { level: this.levelId }),
-        84,
+      cornerButton(this, 'left2', 600, -320, 'btn_retry', () =>
+        goto(this, 'Game', { level: this.levelId }),
       ),
     );
-    panel.add(iconButton(this, 230, 206, 'btn_home', () => goto(this, 'Menu'), 84));
+    panel.add(cornerButton(this, 'left', 600, -320, 'btn_home', () => goto(this, 'Menu')));
     popIn(this, panel);
     this.time.delayedCall(260, () =>
       bigWin(this, {
@@ -1093,7 +1106,12 @@ export class GameScene extends Phaser.Scene {
     };
     // 真正放弃这一局时才上报结束（买了 +5 步还会继续玩）
     const leave = (key: string) => {
-      SunSDK.gameOver({ level: this.levelId, score: this.board.score, cleared: clearedCount() });
+      SunSDK.gameOver({
+        level: this.levelId,
+        score: this.board.score,
+        cleared: clearedCount(),
+        won: false,
+      });
       goto(this, key, { level: this.levelId });
     };
     if (canSpend && this.movesBought < MAX_EXTRA_MOVES) {
@@ -1114,7 +1132,7 @@ export class GameScene extends Phaser.Scene {
               this.grantMoves();
               this.busy = false;
               this.armIdle();
-            } else if (r === 'error') toast(this, t('spend.error'));
+            } else if (r === 'error') toast(this, spendError());
           });
         },
         { width: 480, height: 110 },
@@ -1149,14 +1167,14 @@ export class GameScene extends Phaser.Scene {
       y += 124;
     }
     panel.add(
-      makeButton(this, -50, y, t('common.retry'), () => leave('Game'), {
-        width: 360,
+      makeButton(this, 0, y, t('common.retry'), () => leave('Game'), {
+        width: 480,
         height: 92,
         style: canSpend ? 'plain' : 'primary',
         icon: 'btn_retry',
       }),
     );
-    panel.add(iconButton(this, 200, y - 2, 'btn_home', () => leave('Menu'), 84));
+    panel.add(cornerButton(this, 'left', 600, -ph / 2, 'btn_home', () => leave('Menu')));
     popIn(this, panel);
   }
 }

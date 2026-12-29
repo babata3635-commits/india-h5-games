@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { fadeIn, goto } from '../../../_kit/src/fx';
+import { titleLogo } from '../../../_kit/src/levelmap';
 import { num, t } from '../../../_kit/src/i18n';
-import { label, makeButton, audioButtons, sunPill } from '../../../_kit/src/ui';
+import { label, makeButton, audioButtons, moreGamesPill } from '../../../_kit/src/ui';
 import { roomFromUrl } from '../../../_kit/src/party';
 import { autoJoin, openFriendsBattle } from '../../../_kit/src/partyui';
 import { SHAPE_BY_ID } from '../logic/blocks';
@@ -57,16 +58,7 @@ export class MenuScene extends Phaser.Scene {
       });
     });
 
-    const title = this.add.container(W / 2, 200);
-    title.add(label(this, 0, -50, 'Rangoli', { size: 118, color: '#FFC93C', strokeThickness: 16 }));
-    title.add(label(this, 0, 60, 'Blocks', { size: 118, color: '#FFFFFF', strokeThickness: 16 }));
-    title.setScale(0).setAngle(-3);
-    this.tweens.add({ targets: title, scale: 1, duration: 550, ease: 'Back.Out' });
-    label(this, W / 2, 330, t('games.blocks.short'), {
-      size: 32,
-      color: '#FFF4DC',
-      maxWidth: W - 100,
-    });
+    titleLogo(this);
 
     const best = loadBest();
     if (best > 0) {
@@ -86,7 +78,7 @@ export class MenuScene extends Phaser.Scene {
       style: 'secondary',
       fontSize: 38,
     });
-    sunPill(this, 20, 62);
+    moreGamesPill(this, 20, 62);
     audioButtons(this, W - 62, 62, 76);
   }
 }

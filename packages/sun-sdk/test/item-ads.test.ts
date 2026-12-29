@@ -3,6 +3,7 @@ import {
   MockWallet,
   SunHost,
   SunSDKClient,
+  WalletError,
   memoryChannelPair,
   type EndPlayRequest,
   type HostUI,
@@ -130,6 +131,72 @@ describe('看广告换道具', () => {
     const t = setup();
     (t.wallet.itemAds as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('down'));
     expect((await t.sdk.init({ gameId: 'jod' })).ads).toBeUndefined();
+  });
+});
+
+describe('阳光买 1 次，再要看视频', () => {
+  const ads: ItemAdsInfo = {
+    items: ['extra_moves', 'revive', 'skip_level'],
+    perRun: 3,
+    adOnly: ['skip_level'],
+    sunPerRun: 1,
+  };
+
+  it('第一次弹窗两个都能选：选阳光照常扣，选视频不扣', async () => {
+    const t = setup({ ads });
+    await t.sdk.init({ gameId: 'jod' });
+    const a = await t.sdk.requestSpend('extra_moves');
+    expect(a).toMatchObject({ ok: true });
+    expect(a).not.toHaveProperty('ad');
+    expect(t.ui.confirmSpend).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ad: { sunUsed: false, adUsed: false } }),
+    );
+    expect(t.wallet.spend).toHaveBeenCalledTimes(1);
+
+    vi.mocked(t.ui.confirmSpend).mockResolvedValueOnce('ad');
+    expect(await t.sdk.requestSpend('extra_moves', { sunUsed: true })).toMatchObject({ ad: true });
+    expect(t.ui.confirmSpend).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ad: { sunUsed: true, adUsed: false } }),
+    );
+    expect(t.wallet.spend).toHaveBeenCalledTimes(1);
+    expect(t.watched).toHaveLength(1);
+  });
+
+  it('阳光次数用完后，就算弹窗回答花阳光也不扣', async () => {
+    const t = setup({ ads });
+    await t.sdk.init({ gameId: 'jod' });
+    expect((await t.sdk.requestSpend('revive', { sunUsed: true })).ok).toBe(false);
+    expect(t.wallet.spend).not.toHaveBeenCalled();
+  });
+
+  it('服务端说这一局买过了：重新弹窗，只留看视频', async () => {
+    const t = setup({ ads });
+    await t.sdk.init({ gameId: 'jod' });
+    vi.mocked(t.wallet.spend).mockRejectedValueOnce(
+      new WalletError('DAILY_LIMIT', 'x', { scope: 'sun' }),
+    );
+    vi.mocked(t.ui.confirmSpend).mockResolvedValueOnce(true).mockResolvedValueOnce('ad');
+    expect(await t.sdk.requestSpend('revive')).toMatchObject({ ok: true, ad: true });
+    expect(t.ui.confirmSpend).toHaveBeenCalledTimes(2);
+  });
+
+  it('阳光不够：先弹窗（可以改看视频），选了花阳光才去兑换', async () => {
+    const t = setup({ ads });
+    t.base.setBalance(10);
+    await t.sdk.init({ gameId: 'jod' });
+    vi.mocked(t.ui.confirmSpend).mockResolvedValueOnce('ad');
+    expect(await t.sdk.requestSpend('revive')).toMatchObject({ ok: true, ad: true });
+    expect(t.ui.promptRedeem).not.toHaveBeenCalled();
+    expect(await t.sdk.requestSpend('revive')).toEqual({ ok: false, reason: 'insufficient' });
+    expect(t.ui.promptRedeem).toHaveBeenCalledTimes(1);
+  });
+
+  it('跳关直接放视频，不弹花阳光的窗', async () => {
+    const t = setup({ ads });
+    await t.sdk.init({ gameId: 'jod' });
+    expect(await t.sdk.requestSpend('skip_level', { level: 5 })).toMatchObject({ ad: true });
+    expect(t.ui.confirmSpend).not.toHaveBeenCalled();
+    expect(t.wallet.spend).not.toHaveBeenCalled();
   });
 });
 

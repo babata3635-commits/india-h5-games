@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dismissHowTo, gameFrame } from './helpers';
+import { gameFrame } from './helpers';
 
 /**
  * 首页通知条：系统通知和人气通知共用一排（lib/notice.ts、components/NoticeBar.tsx）。
@@ -233,9 +233,9 @@ test('site notice in a game: does not resize the game or take taps; in full scre
 }) => {
   await siteOnly(page, [S]);
   await page.goto('/game/sun-runner');
-  await dismissHowTo(page);
   await gameFrame(page);
   const frame = page.getByTestId('game-frame');
+  await page.getByTestId('exit-fullscreen').click(); // 进来默认全屏
   await page.evaluate(() => window.scrollTo(0, 0)); // 点掉指引时页面可能滚下去了
   await expect(site(page)).toHaveCount(1);
   const f = (await frame.boundingBox())!;
@@ -253,7 +253,7 @@ test('site notice in a game: does not resize the game or take taps; in full scre
     Object.defineProperty(document, 'fullscreenEnabled', { value: false });
   });
   await page
-    .getByTestId('ad-banner-close')
+    .getByTestId('stage-fullscreen')
     .or(page.getByTestId('ad-side-left-close'))
     .locator('visible=true')
     .first()

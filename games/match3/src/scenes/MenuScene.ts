@@ -3,7 +3,7 @@ import { Sfx } from '../../../_kit/src/audio';
 import { fadeIn, goto } from '../../../_kit/src/fx';
 import { ambient, punch, ring, vignette } from '../../../_kit/src/fx2';
 import { t } from '../../../_kit/src/i18n';
-import { label, makeButton, audioButtons, sunPill } from '../../../_kit/src/ui';
+import { label, makeButton, audioButtons, moreGamesPill } from '../../../_kit/src/ui';
 import { TILE_NAMES } from '../logic/board';
 import { LEVELS, loadProgress } from '../levels';
 import { roomFromUrl } from '../../../_kit/src/party';
@@ -205,7 +205,7 @@ export class MenuScene extends Phaser.Scene {
       fontSize: 26,
     });
 
-    sunPill(this, 20, 50);
+    moreGamesPill(this, 20, 50);
     audioButtons(this, W - 62, 50, 76);
   }
 }
