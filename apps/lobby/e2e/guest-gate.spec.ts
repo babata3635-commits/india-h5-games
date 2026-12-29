@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { dismissHowTo } from './helpers';
+import { expect, test, type Page } from '@playwright/test';
 
 // 游客注册提示（lib/guest-gate.ts）：可以一键注册，也可以继续以游客身份玩。
 // 本地钱包模式：没登录 = 游客；服务端钱包模式（SUN_API_E2E）：没有注册账号 token = 游客。
@@ -11,10 +10,22 @@ const seed = () => (e: Record<string, string>) => {
   sessionStorage.setItem('seeded', '1');
 };
 
+/** 按关卡的提示默认不弹（后台「自动弹窗」）：这里模拟后台开了。没有服务端的构建拿不到配置，只能关着 */
+const openGate = (page: Page) =>
+  page.route('**/v1/promo', (r) =>
+    r.fulfill({
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      json: {
+        bonus: { guestStart: 0, register: 0 },
+        ads: { enabled: false },
+        popups: { howto: false, guestGate: true },
+      },
+    }),
+  );
+
 test('没关卡的自研游戏不限时间：Sun 不够时挡住，可以用 Key 继续', async ({ page }) => {
   await page.addInitScript(seed(), { 'k24_guest_time:sun-runner': '999' });
   await page.goto('/game/sun-runner');
-  await dismissHowTo(page);
   const frame = page.frameLocator('[data-testid=game-frame]');
   await frame.locator('canvas').first().waitFor({ timeout: 60_000 });
   await expect(page.getByTestId('guest-gate')).toHaveCount(0);
@@ -32,7 +43,6 @@ test('没关卡的自研游戏不限时间：Sun 不够时挡住，可以用 Key
 
 test('Sun 不够时可以不注册接着玩，下次不够还会提示', async ({ page }) => {
   await page.goto('/game/sun-runner');
-  await dismissHowTo(page);
   await page
     .frameLocator('[data-testid=game-frame]')
     .locator('canvas')
@@ -91,8 +101,9 @@ test('登录的玩家不受限制', async ({ page }) => {
 });
 
 test('有关卡的游戏：通关第 2 关时提示，可以接着玩，用道具要注册', async ({ page }) => {
+  test.skip(!API, '后台开关要有 sun-api');
+  await openGate(page);
   await page.goto('/game/jod');
-  await dismissHowTo(page);
   await expect(page.getByTestId('guest-gate')).toHaveCount(0);
   const frame = page.frameLocator('[data-testid=game-frame]');
   await frame.locator('canvas').first().waitFor({ timeout: 60_000 });
@@ -156,7 +167,6 @@ for (const target of ['signup', 'redeem'] as const) {
     page,
   }, info) => {
     await page.goto('/game/sun-runner');
-    await dismissHowTo(page);
     const frame = page.frameLocator('[data-testid=game-frame]');
     await frame.locator('canvas').first().waitFor({ timeout: 60_000 });
     await page.getByTestId('exit-fullscreen').click(); // 默认的全屏是页面内铺满，先退出再进真全屏
@@ -185,8 +195,8 @@ for (const target of ['signup', 'redeem'] as const) {
 
 test('一键注册：自动建号，显示 ID 和密码，关掉后游戏接着玩', async ({ page }) => {
   test.skip(!API, '要有 sun-api 才能建号');
+  await openGate(page);
   await page.goto('/game/jod');
-  await dismissHowTo(page);
   await page
     .frameLocator('[data-testid=game-frame]')
     .locator('canvas')

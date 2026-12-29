@@ -44,18 +44,3 @@ test('a link inside a popup still navigates, and back returns to the page withou
   await expect(page).toHaveURL(/\/profile$/);
   await expect(authDialog(page)).toHaveCount(0);
 });
-
-test('on a game page back closes How to play and keeps the same game running', async ({ page }) => {
-  await page.goto('/terms');
-  await page.goto('/game/diya');
-  const howto = page.getByTestId('howto-play');
-  await expect(howto).toBeVisible();
-  const frame = page.locator('iframe[src*="/games/diya/"]');
-  await frame.evaluate((el) => el.setAttribute('data-same', '1'));
-  await page.goBack();
-  await expect(howto).toHaveCount(0);
-  await expect(page).toHaveURL(/\/game\/diya$/);
-  await expect(page.locator('iframe[data-same="1"]')).toHaveCount(1);
-  await page.goBack();
-  await expect(page).toHaveURL(/\/terms$/);
-});

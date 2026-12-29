@@ -1,12 +1,12 @@
 // 首次游戏指引：每款自研游戏 3 步玩法说明（英语 + 印地语 + Hinglish）。
-// 第一次打开某款游戏时在游戏画面上弹出，之后可点 "How to play" 再看。
+// 点 "How to play" 看；后台「运营设置 → 自动弹窗」开了的话，第一次打开某款游戏时自动弹出（默认关）。
 // gesture 决定步骤图标上的手势动画：tap 点击、swipe 滑动、drag 拖动、watch 观看、sun 阳光。
 export type Gesture = "tap" | "swipe" | "drag" | "watch" | "sun";
 export type HowToStep = { gesture: Gesture; icon: string; en: string; hi: string; hl: string };
 export type HowTo = { steps: HowToStep[]; wager?: boolean };
 
 /**
- * 投流落地的游戏：第一次打开不自动弹玩法说明，直接看到游戏（少点一次，用户 12-26 定）。
+ * 投流落地的游戏：后台开了自动弹，这几款第一次打开也不弹玩法说明，直接看到游戏（少点一次，用户 12-26 定）。
  * 游戏下面的 "How to play" 按钮照旧，想看的自己点。
  */
 export const NO_AUTO_HOWTO: ReadonlySet<string> = new Set(["jet", "carrom", "bhoot", "kancha", "shaadi", "sadak"]);
