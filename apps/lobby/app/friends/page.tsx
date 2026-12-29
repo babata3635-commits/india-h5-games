@@ -140,7 +140,6 @@ export default function FriendsPage() {
       {/* 好友列表 */}
       <section className={`${card} mt-4`}>
         <h2 className="text-sm font-black text-white">{tx.list} {data && <span className="text-[#7183ad]">({data.friends.length})</span>}</h2>
-        {rules && !rules.enabled && <p className="mt-2 rounded-xl bg-[#ff7a9a]/10 p-3 text-xs font-bold text-[#ff7a9a]">{tx.disabled}</p>}
         {rules && rules.enabled && playsLeft > 0 && <p data-testid="gift-need-plays" className="mt-2 rounded-xl bg-[#ffc93c]/10 p-3 text-xs font-bold text-[#ffc93c]">{tx.needPlays(playsLeft)}</p>}
         {rules && rules.enabled && accountWait > 0 && <p className="mt-2 rounded-xl bg-[#ffc93c]/10 p-3 text-xs font-bold text-[#ffc93c]">{tx.newAccount(waitText(accountWait))}</p>}
         {data && data.friends.length === 0 && <p className="mt-3 text-sm text-[#a8b5d6]">{tx.empty}</p>}
@@ -161,10 +160,11 @@ export default function FriendsPage() {
                 ) : (
                   <button className="px-1 text-lg text-[#7183ad] hover:text-white" aria-label={tx.remove} title={tx.remove} onClick={() => setRemoving(f.code)}>×</button>
                 )}
-                {wait > 0 ? (
+                {/* 后台关了好友互转，就完全不显示赠送入口 */}
+                {!rules?.enabled ? null : wait > 0 ? (
                   <span className="shrink-0 text-[11px] font-bold text-[#7183ad]">{tx.waitUntil(waitText(wait))}</span>
                 ) : (
-                  <button data-testid="friend-gift" aria-label={tx.send} title={tx.send} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ffc93c] to-[#ff8a1f] text-xl shadow-[0_0_14px_rgba(255,201,60,.45)] disabled:opacity-40" disabled={!rules?.enabled || playsLeft > 0} onClick={() => setGift(f)}>🎁</button>
+                  <button data-testid="friend-gift" aria-label={tx.send} title={tx.send} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#ffc93c] to-[#ff8a1f] text-xl shadow-[0_0_14px_rgba(255,201,60,.45)] disabled:opacity-40" disabled={playsLeft > 0} onClick={() => setGift(f)}>🎁</button>
                 )}
               </li>
             );
