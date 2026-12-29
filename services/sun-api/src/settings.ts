@@ -272,6 +272,7 @@ export const LEVEL_CAPS: Record<string, number> = {
   bagh: 100,
   kancha: 100,
   jod: 100,
+  bazaar: 100,
 };
 /** 这个榜的关卡封顶值；不按关卡排或没封顶时为 undefined。 */
 export const levelCapOf = (game: RecordGame): number | undefined =>
