@@ -4,10 +4,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameDefinition } from "@/data/games";
 import GameRenderer from "@/components/GameRenderer";
-import { FestivalEntry } from "@/components/Festival";
 import FullscreenButton from "@/components/FullscreenButton";
 import ItemBar from "@/components/ItemBar";
-import { POSTERS } from "@/lib/posters";
 import { getUser, useStore } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
@@ -64,34 +62,17 @@ function useTheater() {
 // 顶部横幅小广告：用户 2026-12-28 定先不放。电脑端左侧竖幅不受影响
 const TOP_BANNER = false;
 
-// 全屏时最顶上的窄条：返回主页、金蛋入口、退出全屏。单独占一条、不盖在游戏上：
+// 全屏时最顶上的窄条：返回主页、退出全屏。单独占一条、不盖在游戏上：
 // 放在画面里（原来的悬浮球）玩的时候容易误按（12-22 用户反馈）
-// 金蛋（12-28 美术调整）：进游戏和玩的时候在这条里，不再盖在游戏画面上（原来的大金蛋会压住各款游戏的标题）。
-// 不在玩的时候是"金蛋 + 活动名"的金色小胶囊，玩的时候缩成一个小蛋，少分心。
-// 结算面板出来时金蛋挂到面板右上角（见 CornerEgg），这条里就不放了；没报面板位置的游戏仍是胶囊。
-function ExitBar({ onExit, label, home, homeLabel, playing, onPanel }: { onExit: () => void; label: string; home: string; homeLabel: string; playing: boolean; onPanel: boolean }) {
+function ExitBar({ onExit, label, home, homeLabel }: { onExit: () => void; label: string; home: string; homeLabel: string }) {
   return (
     <div className="flex h-7 shrink-0 items-center justify-end gap-2 px-1.5">
       <Link href={home} aria-label={homeLabel} data-testid="bar-home" className="grid h-7 w-10 shrink-0 place-items-center rounded-full text-base font-black text-[#ffc93c]">←</Link>
-      {!playing && !onPanel && <FestivalEntry pill />}
-      {playing && !onPanel && <FestivalEntry className="relative !h-7 !w-9 [&_.fz-entry-egg]:!h-[22px] [&_.fz-entry-egg]:!mt-1 [&_.fz-entry-egg]:!w-[19px] [&_[data-testid=festival-dot]]:!right-[-8px] [&_[data-testid=festival-dot]]:!top-[5px]" />}
       <SiteNotice place="bar" />
       <button type="button" onClick={onExit} data-testid="exit-fullscreen" className="ml-auto flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[#c2cce2]">
         <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
         <span className="text-[11px] font-bold leading-none">{label}</span>
       </button>
-    </div>
-  );
-}
-
-/**
- * 挂在游戏结算面板右上角的金蛋，和面板左上角的回主页按钮对称（用户 2026-12-28 定）。
- * 位置是游戏报来的（占游戏画面的比例），比回主页按钮大一圈。
- */
-function CornerEgg({ at }: { at: PanelCornerPayload }) {
-  return (
-    <div className="k24-corner-egg pointer-events-none absolute z-[5] aspect-square" style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%`, width: `${at.size * 125}%` }} data-testid="corner-egg">
-      <FestivalEntry className="pointer-events-auto !h-full !w-full [&_.fz-entry-egg]:!h-[86%] [&_.fz-entry-egg]:!w-[68%] [&_[data-testid=festival-dot]]:!right-[4%] [&_[data-testid=festival-dot]]:!top-[2%]" />
     </div>
   );
 }
@@ -112,7 +93,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const [theater, toggleTheater] = useTheater();
   const [fullscreen, setFullscreen] = useState(false);
   const [loaded, setLoaded] = useState(game.component !== undefined); // internal games need no iframe load gate
-  const poster = game.thumb || POSTERS[game.slug];
+  const poster = game.thumb;
   const portrait = game.orientation !== "landscape";
   // 首次游戏指引：后台开了「自动弹玩法说明」时，这台设备第一次打开这款游戏自动弹出（默认关，用户 2026-12-29 定）
   const promo = usePromo();
@@ -157,14 +138,10 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const [adsClosed, setAdsClosed] = useState(false);
   // 进游戏默认就是全屏（页面内铺满，不用玩家点）：用户 2026-12-28 定，手机电脑、所有游戏都一样
   const [immersive, setImmersive] = useState(true);
-  // 正在玩一局：金蛋收到顶上的窄条里；进游戏的主页和一局结束时是画面右上方的大金蛋（用户 2026-12-28 定）
   const [phase, setPhase] = useState<"menu" | "play" | "over">("menu");
-  const playing = phase === "play";
   const onPlayStart = useCallback(() => { played.current = game.slug; setPhase("play"); setBadge(null); }, [game.slug]);
-  // 游戏结算面板右上角的位置（游戏报来的；面板关了是 null）：有面板时金蛋挂在那儿。
-  // 不看是否在玩：有的游戏"步数用完"之类的面板出来时这一局还没报结束
+  // 游戏结算面板右上角的位置（游戏报来的；面板关了是 null），注册好礼按钮挂在它下面
   const [corner, setCorner] = useState<PanelCornerPayload | null>(null);
-  const onPanel = !!corner;
   // 注册好礼按钮：每过几关，结算面板上出现一次；开新的一局就收起。rounds、shown 是这次进游戏的局数、出现次数
   const [badge, setBadge] = useState<SignupBadgeStyle | null>(null);
   const rounds = useRef(0);
@@ -213,7 +190,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   useEffect(() => { setStart(Math.floor(Math.random() * 1000)); }, [game.slug]);
   const barSlides = rotate(slidesFor(banner.enabled ? banner.creatives : [], houseSlides(allGames, game.slug, "banner", lang === "hi")), start);
   // 右侧"其他游戏"：6 款自研游戏（不含竞猜和当前这款），从随机位置开始
-  const otherGames = allGames.filter((g) => g.exclusive && g.slug !== game.slug && g.category !== "Prediction");
+  const otherGames = allGames.filter((g) => g.exclusive && g.slug !== game.slug);
   const moreGames = rotate(otherGames, start).slice(0, 6);
   const sideSlides = rotate(slidesFor(banner.enabled ? banner.side : [], houseSlides(allGames.filter((g) => !moreGames.includes(g)), game.slug, "poster", lang === "hi")), start);
   const sideOn = bannerOn && portrait;
@@ -365,8 +342,6 @@ header.sticky{backdrop-filter:none!important;-webkit-backdrop-filter:none!import
 .k24-theater .k24-stage-wrap{max-width:100%!important;padding-left:0!important;padding-right:0!important}
 @media (max-width:767.98px){[data-site-footer]{display:none}}
 html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-behavior:none}
-.k24-corner-egg{animation:k24-corner-egg .45s cubic-bezier(.3,1.6,.5,1) both}
-@keyframes k24-corner-egg{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .k24-theater .k24-stage-box{border-radius:0!important;border-left:none!important;border-right:none!important}
 `}</style>
       <div className="k24-stage-wrap mx-auto w-full max-w-6xl px-0 pb-1 sm:px-6 md:pb-4 lg:px-0">
@@ -374,7 +349,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
         {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
         <div id="k24-stage" className={`k24-stage-box mt-1 rounded-3xl border border-[#253a68] bg-[#0f1a38] p-2 sm:mt-3 sm:p-4 ${full ? "flex h-[100dvh] flex-col max-md:!m-0 max-md:!rounded-none max-md:!border-0 max-md:!p-0 max-md:!pt-[env(safe-area-inset-top)]" : ""} ${immersive ? "fixed inset-0 z-[55] !m-0 !rounded-none !border-0 !p-0 !pt-[env(safe-area-inset-top)]" : ""}`}>
-          {full && <ExitBar onExit={exitFull} label={t("exitFullScreen")} home={href("/")} homeLabel={t("backHome")} playing={playing} onPanel={onPanel} />}
+          {full && <ExitBar onExit={exitFull} label={t("exitFullScreen")} home={href("/")} homeLabel={t("backHome")} />}
           <div className={`mb-2 items-center justify-between gap-2 sm:mb-3 ${full ? "hidden" : "flex"}`}>
             {/* 全屏时这一行整行收起，换成一条窄的退出条，把高度让给游戏（否则 iPhone 上游戏左右留缝） */}
             {/* 返回主页；手机端这一行是：返回 · 挂屏广告 · 玩法说明（搜索、Theater、全屏只在电脑端） */}
@@ -387,8 +362,6 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
                 const label = t("gateLeft").replace("{m}:{s}", clock);
                 return <span title={label} aria-label={label} className="whitespace-nowrap rounded-full bg-[#3a2408] px-3 py-1.5 text-xs font-black tabular-nums text-[#ffc93c]" data-testid="guest-timer">⏳ {clock}</span>;
               })()}
-              {/* 节日活动（砸金蛋）入口：后台开着才有。这一行全屏时整行收起，所以全屏时它自动不见 */}
-              {!onPanel && <FestivalEntry className="relative !h-9 !w-9" />}
               <span className="relative md:hidden">
                 <button type="button" onClick={full ? exitFull : tapFull} aria-label={t("fullScreen")} aria-pressed={full} data-testid="stage-fullscreen" className="k24-round-btn">
                   <FullIcon />
@@ -419,7 +392,6 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
             {gated && <GuestGate mode={hit} onSkip={skipGate} onRedeem={hit === "sun" ? gateRedeem : undefined} />}
             <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} onOpenGames={openGames} onPanelCorner={setCorner} onPlayStart={onPlayStart} paused={gated || ad || gamesOpen} />
-            {onPanel && !gated && !gamesOpen && !howto && <CornerEgg at={corner} />}
             {showBadge && corner?.under && badgeCfg && promo && (
               <UnderBadge at={corner.under} size={corner.size} look={showBadge} href={badgeCfg.link ? promoHref("badge", badgeCfg.id ?? "", badgeCfg.link) : undefined} tag={partner ? t("adLabel") : undefined}
                 text={badgeCfg[lang === "hi" ? "textHi" : lang === "en" ? "textEn" : "textHl"]}

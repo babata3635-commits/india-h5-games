@@ -73,26 +73,6 @@ test.describe('后台开了', () => {
     await expect(howto).toHaveCount(0);
   });
 
-  test('竞猜游戏：18+ 确认并在玩法说明里，点一次就行，下一款不再问', async ({ page }) => {
-    await promo(page, { howto: true, guestGate: false });
-    await page.goto('/game/hilo');
-    await expect(page.getByTestId('howto-gate')).toContainText('18+');
-    await expect(page.getByTestId('howto-play')).toContainText('18+');
-    await page.getByTestId('howto-play').click();
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          Object.keys(localStorage).some(
-            (k) => k.endsWith(':khelo:wager-ok-lobby') && localStorage.getItem(k) === '18',
-          ),
-        ),
-      )
-      .toBe(true);
-    await page.goto('/game/mines');
-    await expect(page.getByTestId('howto-play')).toBeVisible();
-    await expect(page.getByTestId('howto-gate')).toHaveCount(0);
-  });
-
   test('游客注册提示：过第 2 关弹', async ({ page }) => {
     await promo(page, { howto: false, guestGate: true });
     await page.goto('/game/jod');

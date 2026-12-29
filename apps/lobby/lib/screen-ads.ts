@@ -9,7 +9,7 @@ export type Slide =
   | { kind: "game"; id: string; title: string; tagline: string; image: string; href: string };
 
 export function houseSlides(all: GameDefinition[], current: string, art: "banner" | "poster", hi: boolean): Slide[] {
-  const list = all.filter((g) => g.exclusive && g.slug !== current && g.category !== "Prediction" && GAME_ART[g.slug]);
+  const list = all.filter((g) => g.exclusive && g.slug !== current && GAME_ART[g.slug]);
   return list.map((g) => ({
     kind: "game" as const,
     id: g.slug,

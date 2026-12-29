@@ -3,7 +3,7 @@ import { allGames as games } from "@/data/games";
 import { SITE_URL, hasHindi, isIndexable } from "@/lib/seo";
 import { CATEGORY_PAGES } from "@/lib/categories";
 
-// 只列能被收录的页面：竞猜类（Prediction）不进 sitemap；自研游戏带印地语版本的 hreflang。
+// 只列能被收录的页面：自研游戏带印地语版本的 hreflang。
 export default function sitemap(): MetadataRoute.Sitemap {
   const u = (p: string) => `${SITE_URL}${p}`;
   const lastModified = new Date();

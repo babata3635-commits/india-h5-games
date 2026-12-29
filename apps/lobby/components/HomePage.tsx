@@ -2,8 +2,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { allGames, type GameDefinition } from "@/data/games";
-import { forShell } from "@/lib/app-shell";
-import { useInApp } from "@/lib/use-in-app";
 import GameCard, { GameCover, NewCorner } from "@/components/GameCard";
 import InstallCloud from "@/components/InstallCloud";
 import { Snowfall, XmasLights } from "@/components/Xmas";
@@ -18,7 +16,7 @@ import { useI18n } from "@/lib/i18n";
 import { recordPlay } from "@/lib/store";
 import { featuredFirst } from "@/lib/game-art";
 
-const categories = ["All", "Prediction", "Cricket", "Ludo & Board", "Action", "Racing", "Puzzle", "Shooting"] as const;
+const categories = ["All", "Cricket", "Ludo & Board", "Action", "Racing", "Puzzle", "Shooting"] as const;
 
 const ICONS: Record<string, ReactNode> = {
   All: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
@@ -27,7 +25,6 @@ const ICONS: Record<string, ReactNode> = {
   Action: <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />,
   Racing: <><path d="M5 21V4" /><path d="M5 5c5-3 8 3 13 0v8c-5 3-8-3-13 0" /></>,
   Puzzle: <path d="M9 4h6v3a2 2 0 1 0 4 0h1v6h-3a2 2 0 1 0 0 4h3v3H4v-6h3a2 2 0 1 0 0-4H4V7h5z" transform="translate(1.5 1.5) scale(.86)" />,
-  Prediction: <><path d="M12 3 4 12l8 9 8-9z" /><path d="M12 3v18M4 12h16" /></>,
   Shooting: <><circle cx="12" cy="12" r="7.5" /><circle cx="12" cy="12" r="2.5" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></>,
 };
 function CatIcon({ name }: { name: string }) {
@@ -68,8 +65,7 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string>("All");
   // 安卓 App 里不列竞猜类游戏
-  const inApp = useInApp();
-  const games = useMemo(() => forShell(allGames, inApp), [inApp]);
+  const games = allGames;
   // 分类条吸在页头下面：页头高度随屏宽变化，量出来
   const [headerH, setHeaderH] = useState(0);
   useEffect(() => {
@@ -126,7 +122,7 @@ export default function Home() {
       {/* 分类：吸顶，随时切换 */}
       <nav id="games" aria-label="Categories" style={{ top: headerH, scrollMarginTop: headerH }} className="sticky z-30 -mx-3 mt-3 bg-[#0c1530]/80 px-3 py-2.5 backdrop-blur-md sm:-mx-6 sm:px-6 lg:flex lg:items-center lg:gap-4">
         <div className="hide-scrollbar flex gap-2 overflow-x-auto lg:min-w-0 lg:gap-1.5 xl:gap-2 lg:flex-1 lg:pb-1">
-          {categories.filter((c) => !(inApp && c === "Prediction")).map((c) => (
+          {categories.map((c) => (
             <button key={c} onClick={() => pick(c)} aria-pressed={category === c} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold transition-colors lg:px-3 lg:text-[13px] xl:px-3.5 ${category === c ? "k24-candy !text-xs lg:!text-[13px]" : "bg-[#172850] text-[#b5c1de] ring-1 ring-[#2f4a82] hover:text-white"}`}>
               <CatIcon name={c} />{cat(c)}
             </button>

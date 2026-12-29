@@ -13,10 +13,9 @@ export type SeoLang = "en" | "hi";
 
 /**
  * 只有自研游戏做 SEO（用户要求）：第三方（GameMonetize）游戏页不进索引、不进 sitemap。
- * 竞猜类（Prediction）也不进：合规还没定（待律师），避免被当成赌博类页面。页面本身照常能玩。
  */
 export function isIndexable(game: GameDefinition) {
-  return !!game.exclusive && game.category !== "Prediction";
+  return !!game.exclusive;
 }
 
 /** 有印地语页面的游戏：自研游戏（有 hindiTitle/hindiDescription） */

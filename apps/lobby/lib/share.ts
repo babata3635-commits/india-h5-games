@@ -14,9 +14,9 @@ export interface ShareInfo {
   detail?: string;
 }
 
-/** 竞猜类游戏不提供分享（合规风险，不主动推广） */
+/** 站内有的游戏才能分享 */
 export function shareable(game: GameDefinition | undefined): game is GameDefinition {
-  return !!game && game.category !== "Prediction";
+  return !!game;
 }
 
 export const cleanName = (s: string | null | undefined) =>

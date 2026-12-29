@@ -64,10 +64,12 @@ test('the catalogue is originals only: no third-party games, retired games are g
   await expect(page.getByTestId('originals').locator('a[href^="/game/gm-"]')).toHaveCount(0);
   await expect(page.getByTestId('external')).toHaveCount(0);
   await expect(page.locator('a[href^="/game/gm-"]')).toHaveCount(0);
-  for (const slug of ['runner', 'cricket'])
+  // 12-29 起四款竞猜游戏暂时下架：首页没有链接、没有 Prediction 分类
+  for (const slug of ['runner', 'cricket', 'hilo', 'rally', 'mines', 'drop'])
     await expect(page.locator(`a[href="/game/${slug}"]`)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Prediction/ })).toHaveCount(0);
   // 旧网址跳回首页
-  for (const slug of ['gm-96088', 'runner', 'cricket']) {
+  for (const slug of ['gm-96088', 'runner', 'cricket', 'hilo', 'drop']) {
     await page.goto(`/game/${slug}`);
     await expect(page).toHaveURL(/\/$/);
   }

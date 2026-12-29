@@ -267,8 +267,8 @@ test('挂屏广告：后台配的图轮播；手机端去掉搜索、Theater 和
     page.getByRole('button', { name: /Full screen/ }).locator('visible=true'),
   ).toHaveCount(1);
   await expect(page.getByTestId('stage-fullscreen')).toBeVisible({ visible: mobile });
-  // 竞猜游戏页也放（用户 12-21 定：所有游戏页统一显示）
-  await page.goto('/game/hilo');
+  // 换一款再看一次（原来是竞猜游戏页 hilo，12-29 竞猜游戏暂时下架）
+  await page.goto('/game/qila');
   await expect(page.locator('#k24-stage')).toBeVisible();
   await page.getByTestId('exit-fullscreen').click();
   await expect(page.getByTestId('stage-home')).toBeVisible();

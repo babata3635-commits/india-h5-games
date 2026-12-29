@@ -13,7 +13,6 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@khelo/sun-rounds": "workspace:*",
     "@khelo/sun-sdk": "workspace:*",
     "@khelo/sun-vip": "workspace:*",
     "next": "~15.5.31",

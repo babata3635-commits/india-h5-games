@@ -23,8 +23,8 @@ import { PAY_ENABLED } from "@/lib/pay-flag";
 import { useBackClose } from "@/lib/back-close";
 
 const AVATARS = ["🏏", "🎮", "🦁", "🐯", "🚀", "👑", "⚡", "🎯", "🏎️", "🥷", "🦚", "🐘"];
-const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎲", win: "🏆", play: "🎮", gift: "🤝" };
-const SERVER_ICON: Record<ServerTxType, string> = { redeem: "🎁", spend: "🛒", adjust: "🧾", bonus: "🎉", purchase: "💳", bet: "🎲", win: "🏆", transfer_out: "🎁", transfer_in: "🤝" };
+const TX_ICON: Record<Transaction["type"], string> = { welcome: "🎉", recharge: "💳", redeem: "🎁", item: "🛒", bet: "🎮", win: "🏆", play: "🎮", gift: "🤝" };
+const SERVER_ICON: Record<ServerTxType, string> = { redeem: "🎁", spend: "🛒", adjust: "🧾", bonus: "🎉", purchase: "💳", bet: "🎮", win: "🏆", transfer_out: "🎁", transfer_in: "🤝" };
 const fmt = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 const card = "rounded-2xl border border-[#253a68] bg-[#14234a]";
 

@@ -45,7 +45,7 @@ export function PlayingBadge({ game, className = "", inline = false, fallback = 
   const hype = useHype();
   const { t } = useI18n();
   const now = useNow(30_000);
-  if (!hype.enabled || !hype.perGame || !now || !game.exclusive || game.category === "Prediction") return <>{fallback}</>;
+  if (!hype.enabled || !hype.perGame || !now || !game.exclusive) return <>{fallback}</>;
   const n = gamePlaying(hype, game.slug, now, FEATURED_SLUGS.includes(game.slug));
   return (
     <span
@@ -65,7 +65,7 @@ export function HypeTicker() {
   const hype = useHype();
   const { t, lang } = useI18n();
   const now = useNow(TICK_MS);
-  const games = useMemo(() => allGames.filter((g) => g.exclusive && g.category !== "Prediction"), []);
+  const games = useMemo(() => allGames.filter((g) => g.exclusive), []);
   if (!hype.enabled || !hype.ticker || !now) return null;
   const slot = Math.floor(now / TICK_MS);
   const e = hypeEvent(slot, games);

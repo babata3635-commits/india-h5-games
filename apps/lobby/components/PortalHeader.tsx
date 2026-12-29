@@ -19,7 +19,6 @@ import { PAY_ENABLED } from "@/lib/pay-flag";
 import { SunMark } from "@/components/SunMark";
 import { SantaHat } from "@/components/Xmas";
 import SunBucket from "@/components/SunBucket";
-import { FestivalEntry } from "@/components/Festival";
 import { walletSun } from "@/lib/compact-sun";
 
 const STYLES = `
@@ -185,7 +184,6 @@ export default function PortalHeader() {
           <span className={`k24-logo text-xl font-black tracking-[-.04em] ${onGamePage ? "hidden sm:block" : ""}`}>SunQQ</span>
         </Link>
         {/* 节日活动入口：后台开着才有。手机上贴在居中的 logo 右边（绝对定位，不挤别的东西）；游戏页的入口在游戏框上面那一行（GameStage） */}
-        {!onGamePage && <FestivalEntry className="absolute left-[calc(50%+62px)] top-1/2 -translate-y-1/2 md:relative md:left-auto md:top-auto md:translate-y-0" />}
         <SearchBox className="mx-1 hidden w-[220px] shrink md:flex" />
         <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
           {/* 电脑端（和手机游戏页）阳光桶、余额在第一行；手机其他页面在第二行，右边跟着搜索和音乐 */}

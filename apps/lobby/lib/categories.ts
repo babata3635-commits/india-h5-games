@@ -1,5 +1,5 @@
 // 分类落地页（/cricket-games、/hi/cricket-games …）的网址和文案。
-// 只列自研游戏（用户要求）；竞猜类（Prediction）不做落地页。文案是给搜索引擎和新访客看的，写真实玩法，不堆关键词。
+// 只列自研游戏（用户要求）。文案是给搜索引擎和新访客看的，写真实玩法，不堆关键词。
 import type { GameCategory } from "@/data/games";
 
 export type CategoryPage = {
