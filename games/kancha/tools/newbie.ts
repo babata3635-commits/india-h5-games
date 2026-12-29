@@ -35,5 +35,11 @@ for (const mode of ['random', 'aimed', 'casual'] as const)
       if (f.state === 'won') w++;
       T += f.turn;
     }
-    console.log(mode.padEnd(7), String(n).padStart(3), `${((w / N) * 100).toFixed(0)}%`.padStart(5), 'turns', (T / N).toFixed(1));
+    console.log(
+      mode.padEnd(7),
+      String(n).padStart(3),
+      `${((w / N) * 100).toFixed(0)}%`.padStart(5),
+      'turns',
+      (T / N).toFixed(1),
+    );
   }

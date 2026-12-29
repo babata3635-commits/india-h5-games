@@ -17,7 +17,7 @@ export interface GameDef {
   scenes: Phaser.Types.Scenes.SceneType[];
   /** 窗口大小变化时可以安全重开的场景（菜单、结算等） */
   resizable?: string[];
-  /** false = 不在 window.top 上听按下/松开（防止大厅里的点击穿进游戏）。默认 true。 */
+  /** true = 让 Phaser 在 window.top（大厅）上也听按下/松开。默认不听：大厅里的点击会穿进游戏。 */
   windowEvents?: boolean;
 }
 
@@ -168,6 +168,23 @@ function releaseOnLeave(game: Phaser.Game) {
   });
 }
 
+/**
+ * 手指 / 鼠标在画布外面松开（画布两侧的留边）也要算松手，不然拖着的东西会粘在手上。
+ * 只听游戏自己这个窗口、只管松开：大厅（window.top）里的点击不归游戏管。
+ * 触屏不受影响：一次触摸的事件始终发给按下时的那个元素（画布）。
+ */
+function releaseOutsideCanvas(game: Phaser.Game) {
+  game.events.once(Phaser.Core.Events.READY, () => {
+    const { mouse, touch } = game.input;
+    const on = (type: string, fn?: unknown) => {
+      if (typeof fn === 'function') window.addEventListener(type, fn as EventListener);
+    };
+    on('mouseup', mouse?.onMouseUpWindow);
+    on('touchend', touch?.onTouchEndWindow);
+    on('touchcancel', touch?.onTouchCancelWindow);
+  });
+}
+
 export async function startGame(def: GameDef) {
   // 字体和 SDK 初始化都要走网络：一开始就发出去，和引擎启动、资源加载并行，
   // Boot 场景结束时一起等（见 scenes.ts）。以前是 字体 → 资源 → SDK 依次等。
@@ -186,12 +203,14 @@ export async function startGame(def: GameDef) {
     // Phaser 默认给「对象特效」（preFX：发光、模糊…）预留二十多块画布大小的显存，每款游戏约 80MB。
     // 我们没有任何地方用 preFX，关掉不影响画面。镜头特效（postFX，见 fx2 的 loseFx）还要用，不能关。
     disablePreFX: true,
-    // windowEvents 默认 true：Phaser 会在 window.top（同源的大厅）上听按下/松开，
-    // 大厅里的点击会被当成游戏里的点击。游戏可以用 def.windowEvents=false 关掉。
-    input: { activePointers: 2, windowEvents: def.windowEvents ?? true },
+    // Phaser 自带的 windowEvents 会在 window.top（同源的大厅）上听按下/松开：大厅里任何弹窗、
+    // 按钮上的点击都会被当成游戏里同一位置的点击（点弹窗的「关闭」等于点了底下的「开始」）。
+    // 所以默认不开，松手改由 releaseOutsideCanvas 只在游戏自己的窗口里听。def.windowEvents=true 可改回去。
+    input: { activePointers: 2, windowEvents: def.windowEvents === true },
     scene: def.scenes,
   });
   Sfx.attach(game);
+  if (def.windowEvents !== true) releaseOutsideCanvas(game);
   releaseOnLeave(game);
   enableGraphicsBake(game);
   fillScreen(game);

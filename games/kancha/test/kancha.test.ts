@@ -1154,3 +1154,34 @@ describe('stages', () => {
     }
   }, 120000);
 });
+
+describe('first two stages are forgiving', () => {
+  it('the wall only comes down every second turn on stages 1 and 2', () => {
+    expect(makeStage(1).dropEvery).toBe(2);
+    expect(makeStage(2).dropEvery).toBe(2);
+    expect(makeStage(3).dropEvery).toBeUndefined();
+    const lowest = (f: Field) => Math.max(...f.grid.map((row, r) => (row.some(isTarget) ? r : -1)));
+    // 砖换成打不掉的，只看墙往下走了几行
+    const def = makeStage(1);
+    const rows = def.rows.map((row) => row.map((c) => (c ? { ...c, hp: 9999 } : c)));
+    const f = new Field({ ...def, rows });
+    const start = lowest(f);
+    f.runTurn(MIN_ANGLE);
+    expect(lowest(f)).toBe(start);
+    f.runTurn(MIN_ANGLE);
+    expect(lowest(f)).toBe(start + 1);
+  });
+  it('a player who fires in random directions still clears them', () => {
+    for (const n of [1, 2]) {
+      let won = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        let s = seed * 7919 + n;
+        const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+        const f = new Field(makeStage(n));
+        while (f.state === 'aim' && f.turn < 80) f.runTurn(Math.PI / 2 + (rnd() * 2 - 1));
+        if (f.state === 'won') won++;
+      }
+      if (won < 36) throw new Error(`stage ${n}: random player won only ${won}/40`);
+    }
+  });
+});
