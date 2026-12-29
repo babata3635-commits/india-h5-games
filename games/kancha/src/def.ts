@@ -9,7 +9,6 @@ export const DEF: StageGameDef = {
   atlas: 'kancha',
   bg: 'bg_kancha',
   menuBg: 'bg_kancha_menu',
-  title: ['Kancha', 'Blast'],
   endlessFrom: ENDLESS_FROM,
   maxStage: MAX_STAGE,
   tint: 0x10081c,
