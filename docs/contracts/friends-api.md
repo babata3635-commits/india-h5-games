@@ -51,3 +51,8 @@ Sun 不能提现、不能换钱。互转只是好友之间免费赠送，只能�
 一次转账在一个 D1 事务里写两笔：转出方 `transfer_out`（负数）、收款方 `transfer_in`（正数），`ref` 都是转账 id，`note` 是对方好友码。
 **注意**：`0008` 重建了 ledger 表来加这两个类型。以后任何迁移再重建 ledger（例如支付的 0005），类型列表必须包含
 `transfer_out`、`transfer_in`，否则复制旧数据会失败。
+
+## 关闭好友互转（2026-12-29 起线上关闭）
+
+- 后台「好友互转」页的开关（`settings.transfers.enabled` = 0）：`POST /v1/transfers` 返回 `TRANSFER_DISABLED`，大厅好友页和资料卡不显示任何赠送入口。加好友、对战照常。
+- 重新打开时，除了拨开关，还要把写死的说明改回来：页脚 `footerNote`、注册提示 `createIdHint`、好友页 `sub`（三种语言），以及条款第 4 节（英语、印地语）。

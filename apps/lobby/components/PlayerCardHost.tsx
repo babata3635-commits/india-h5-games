@@ -37,6 +37,15 @@ function PlayerCardModal({ playerId, onClose }: { playerId: string; onClose: () 
     try { setCard(await getPlayer(playerId)); setErr(""); } catch (e) { setErr(errText(e)); }
   }, [playerId, errText]);
   useEffect(() => { void load(); }, [load]);
+  // 后台关了好友互转就不显示赠送按钮；查到开着才显示
+  const [canGift, setCanGift] = useState(false);
+  const isFriend = card?.relation === "friend";
+  useEffect(() => {
+    if (!isFriend) return;
+    let alive = true;
+    getFriends().then((d) => { if (alive) setCanGift(d.transfer.enabled); }, () => { /* 查不到就不显示 */ });
+    return () => { alive = false; };
+  }, [isFriend]);
 
   async function act(fn: () => Promise<unknown>) {
     if (busy) return;
@@ -89,7 +98,7 @@ function PlayerCardModal({ playerId, onClose }: { playerId: string; onClose: () 
               {card.relation === "friend" && (
                 <>
                   <span className="cursor-default rounded-xl border border-[#2f4a82] px-4 py-2.5 text-sm font-bold text-[#dbe3f4]">🤝 {tx.cardFriend}</span>
-                  {wait > 0 ? (
+                  {!canGift ? null : wait > 0 ? (
                     <span className="self-center text-[11px] font-bold text-[#7183ad]">{tx.waitUntil(waitText(wait))}</span>
                   ) : (
                     <button data-testid="player-card-gift" disabled={busy} onClick={() => void openGift()} className={`${btnMain} flex items-center gap-1.5`} aria-label={tx.send}>

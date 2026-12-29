@@ -119,4 +119,20 @@ test('player card from a friend row shows 🎁 and gifts directly', async ({ bro
   await expect(a.page.getByTestId('gift-modal')).toBeHidden();
   await expect(a.page.getByTestId('player-card-balance')).toHaveText('2,000');
   await expect(a.page.getByTestId('header-balance')).toHaveAttribute('title', '48,000');
+
+  // 后台关了好友互转：列表和资料卡都没有赠送入口，好友本身照常（只改这一页看到的设置，不动共用的后台开关）
+  await a.page.route('**/v1/friends', async (route) => {
+    const res = await route.fetch();
+    const data = await res.json();
+    data.transfer.enabled = false;
+    await route.fulfill({ response: res, json: data });
+  });
+  await a.page.reload();
+  await expect(a.page.getByTestId('friend-row')).toContainText(b.code);
+  await expect(a.page.getByTestId('friend-gift')).toHaveCount(0);
+  const again = a.page.waitForResponse((r) => r.url().endsWith('/v1/friends'));
+  await a.page.getByTestId('friend-open').click();
+  await again;
+  await expect(a.page.getByTestId('player-card')).toContainText('Friends');
+  await expect(a.page.getByTestId('player-card-gift')).toHaveCount(0);
 });
