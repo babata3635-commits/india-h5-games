@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
+import { showHand } from '../../../_kit/src/autostart';
 import { burst, fadeIn, floatText, FONT, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
@@ -708,23 +709,7 @@ export class GameScene extends Phaser.Scene {
 
   /** 自动开局的示范：飞机跟着一只手左右飞，配一句怎么玩。 */
   private showDemo() {
-    const hand = this.add.text(0, 0, '👆', { fontSize: '96px' }).setOrigin(0.4, 0);
-    const ring = this.add.circle(0, 0, 34).setStrokeStyle(6, 0xffffff, 0.9);
-    this.tweens.add({
-      targets: ring,
-      scale: 1.35,
-      alpha: 0.3,
-      duration: 500,
-      yoyo: true,
-      repeat: -1,
-    });
-    this.demoHand = this.add.container(W / 2, H - 130, [ring, hand]).setDepth(610);
-    const tip = label(this, W / 2, H * 0.42, t('jet.tutorial'), {
-      size: 38,
-      color: '#FFFFFF',
-      wrap: W - 120,
-    }).setDepth(610);
-    this.demoHand.once('destroy', () => tip.destroy());
+    this.demoHand = showHand(this, W / 2, H - 130, 'jet.tutorial', H * 0.42);
   }
 
   /** 玩家第一次真的动手：收起示范，从现在起才算开了一局（向大厅报开局、扣开局费）。 */

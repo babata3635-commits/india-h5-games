@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { REAL_PLAY_SECS, RealPlay, autoStart } from '../src/autostart';
+import { REAL_PLAY_SECS, RealPlay } from '../src/autostart';
+import { autoStart } from '../../_kit/src/autorule';
 
 describe('广告新玩家直接开打', () => {
   it('只对带 auto=1、没过第 1 关、不是进好友房间的玩家', () => {

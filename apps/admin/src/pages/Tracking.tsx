@@ -229,7 +229,7 @@ export function Tracking({ conn }: PageProps) {
         <p className="muted small">
           日期用上面选的。秒数是“中位数 /
           平均数”，从打开网页算起；停留只算页面在前台的时间。“能玩”是游戏菜单出来了，
-          “点开始”是真的开了一局；从广告进打飞机会自动开局，玩家动手了才算。同一个人打开几次算几次。
+          “点开始”是真的开了一局；从广告进打飞机、弹珠会自动开局，玩家动手了才算。同一个人打开几次算几次。
         </p>
         <div className="row">
           <label className="check">

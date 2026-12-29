@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { Sfx, vibrate } from '../../../_kit/src/audio';
+import { showHand } from '../../../_kit/src/autostart';
 import { burst, fadeIn, floatText, FONT, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
-import { payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
+import { SunSDK, payEntry, sdkReady, spend, spendError } from '../../../_kit/src/sdk';
 import { loadProgress, showResult, showRevive } from '../../../_kit/src/stageui';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import { addBackground } from '../../../_kit/src/tdui';
@@ -33,6 +34,14 @@ import { MAX_STAGE, chapterOf, introAt, itemsAt, makeEndless, makeStage } from '
 import { CH2, LATE, MON, bgOf } from '../late';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
 import { DEF } from '../def';
+
+/**
+ * 这次打开一共发射几回合算「真的在玩」（像素事件 PlayedGame）。点一下屏幕就会发射，
+ * 误点最多一次；要等弹珠全落下来才能发下一次，所以第 2 次一定是自己在玩。
+ */
+const REAL_SHOTS = 2;
+/** 这次打开发射了几回合（跨局累计） */
+let shots = 0;
 
 const MAX_REVIVES = 2;
 const MAX_JARS = 3;
@@ -105,13 +114,23 @@ export class GameScene extends Phaser.Scene {
   private lastBlock = 0;
   /** 好友限时比分：大家打同一个种子的无尽模式 */
   private party = false;
+  /** 自动开局、玩家还没发射：弹弓自己左右瞄准做示范 */
+  private demo = false;
+  private demoHand?: Phaser.GameObjects.Container;
   private race: RaceCtl | null = null;
 
   constructor() {
     super('Game');
   }
 
-  init(data: { stage?: number; endless?: boolean; party?: boolean }) {
+  init(data: {
+    stage?: number;
+    endless?: boolean;
+    party?: boolean;
+    /** 从广告进来自动开的局 */ auto?: boolean;
+  }) {
+    this.demo = !!data.auto;
+    this.demoHand = undefined;
     this.party = !!data.party;
     this.race = null;
     this.endless = !!data.endless || this.party;
@@ -155,7 +174,7 @@ export class GameScene extends Phaser.Scene {
               ? { party: true }
               : this.endless
                 ? { endless: true }
-                : { stage: this.stageN },
+                : { stage: this.stageN, auto: this.demo },
           );
           return;
         }
@@ -171,7 +190,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     if (this.waitForArt()) return;
-    if (!this.party) payEntry(this, { level: this.stageN });
+    if (!this.party && !this.demo) payEntry(this, { level: this.stageN });
     const { width: W, height: H } = this.scale;
     fadeIn(this);
     addBackground(this, bgOf(this.game, this.endless ? 1 : this.stageN));
@@ -234,6 +253,11 @@ export class GameScene extends Phaser.Scene {
   /** 第一次见到的东西、Boss 出场。 */
   private showIntro() {
     if (this.endless) return;
+    if (this.demo) {
+      this.demoHand = showHand(this, 0, 0, 'kancha.tutorial', this.py(ROWS * 0.52));
+      this.sweep();
+      return;
+    }
     if (this.stageN === 1) {
       this.time.delayedCall(500, () => toast(this, t('kancha.tutorial'), 4200));
       return;
@@ -659,6 +683,7 @@ export class GameScene extends Phaser.Scene {
       if (this.f.state !== 'aim' || this.ended || p.y > this.py(ROWS) + 20 || p.y < this.fy0 - 40)
         return;
       this.aiming = true;
+      this.demoHand?.setVisible(false);
       this.aimAngle = clampAngle(angleTo(p));
       this.drawAim();
     });
@@ -676,6 +701,7 @@ export class GameScene extends Phaser.Scene {
       if (!this.aiming) return;
       this.aiming = false;
       this.aimG.clear();
+      this.demoHand?.setVisible(true); // 取消了：示范接着放；发射了会在 shoot 里收掉
       // 手指拖回发射线以下 = 取消
       if (p.y > this.py(ROWS - 0.3)) return;
       this.shoot(clampAngle(angleTo(p)));
@@ -783,6 +809,8 @@ export class GameScene extends Phaser.Scene {
 
   private shoot(a: number) {
     if (!this.f.shoot(a)) return;
+    this.takeOver();
+    if (++shots === REAL_SHOTS && !this.race) SunSDK.reportStep('real');
     this.flyTime = 0;
     this.speed = 1;
     this.acc = 0;
@@ -791,9 +819,30 @@ export class GameScene extends Phaser.Scene {
     this.refreshHud();
   }
 
+  /** 自动开局的示范：手指左右移，瞄准线跟着走，不发射。 */
+  private sweep() {
+    this.aimAngle = Math.PI / 2 + Math.sin(this.time.now / 700) * 0.7;
+    this.drawAim();
+    const r = this.cs * 2.6;
+    this.demoHand?.setPosition(
+      this.sling.x + Math.cos(this.aimAngle) * r,
+      this.py(ROWS) - Math.sin(this.aimAngle) * r,
+    );
+  }
+
+  /** 玩家第一次真的动手：收起示范，从现在起才算开了一局（向大厅报开局、扣开局费）。 */
+  private takeOver() {
+    if (!this.demo) return;
+    this.demo = false;
+    this.demoHand?.destroy();
+    this.demoHand = undefined;
+    payEntry(this, { level: this.stageN, live: true });
+  }
+
   // ───────────────────────── 每帧
 
   override update(_t: number, delta: number) {
+    if (this.demo && this.f && !this.aiming) this.sweep();
     if (!this.f || this.f.state !== 'fly') return;
     const dt = Math.min(0.1, delta / 1000);
     this.flyTime += dt;
@@ -1165,6 +1214,8 @@ export class GameScene extends Phaser.Scene {
 
   private async buyJar() {
     if (this.jars >= MAX_JARS || this.f.state !== 'aim' || this.ended || this.card) return;
+    this.takeOver();
+    this.aimG.clear();
     const r = await spend('extra_moves');
     if (r !== 'ok') {
       if (r === 'error') toast(this, spendError());
