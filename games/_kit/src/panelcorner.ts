@@ -18,6 +18,31 @@ function scenePos(obj: Phaser.GameObjects.Container | null, x: number, y: number
   return { x, y };
 }
 
+/** 注册好礼按钮一半高、和上面按钮的间距（设计坐标，大厅按角上圆按钮的大小换算，见 GameStage 的 UnderBadge） */
+const BADGE_HALF = 47;
+const BADGE_GAP = 14;
+
+/**
+ * 最下面那颗按钮下方的空位（容器坐标）：骑在面板下沿上；按钮贴着下沿时整个放到按钮下面，不盖按钮。
+ * 面板和按钮都从容器里找，各款游戏不用另外报。
+ */
+function underButtons(panel: Phaser.GameObjects.Container | null) {
+  if (!panel) return null;
+  let bg: Phaser.GameObjects.NineSlice | null = null;
+  let low = -Infinity;
+  for (const o of panel.list) {
+    if (o instanceof Phaser.GameObjects.NineSlice && o.frame.name === 'panel') {
+      if (!bg || o.height > bg.height) bg = o;
+    } else if (o.input && 'y' in o && 'height' in o) {
+      const b = o as Phaser.GameObjects.Container; // 容器和图片都有 y / height / scaleY
+      const h = o instanceof Phaser.GameObjects.Container ? b.height : b.displayHeight;
+      low = Math.max(low, b.y + h / 2);
+    }
+  }
+  if (!bg) return null;
+  return { x: bg.x, y: Math.max(bg.y + bg.height / 2 - 6, low + BADGE_GAP + BADGE_HALF) };
+}
+
 /**
  * anchor：面板上的任意一个对象（面板没了它也跟着销毁，大厅就收回金蛋）。
  * at()：角上圆按钮的中心和直径，用 anchor 所在容器里的坐标（游戏设计坐标）。
@@ -38,10 +63,17 @@ export function reportPanelCorner(
     if (!r.width || !vw || !vh) return;
     const k = r.width / scene.scale.width;
     const c = at();
-    const p = scenePos(anchor.parentContainer, c.x, c.y);
+    const at01 = (q: { x: number; y: number }) => {
+      const p = scenePos(anchor.parentContainer, q.x, q.y);
+      return {
+        x: Phaser.Math.Clamp((r.left + p.x * k) / vw, 0, 1),
+        y: Phaser.Math.Clamp((r.top + (p.y * r.height) / scene.scale.height) / vh, 0, 1),
+      };
+    };
+    const u = underButtons(anchor.parentContainer);
     SunSDK.reportPanelCorner({
-      x: Phaser.Math.Clamp((r.left + p.x * k) / vw, 0, 1),
-      y: Phaser.Math.Clamp((r.top + (p.y * r.height) / scene.scale.height) / vh, 0, 1),
+      ...at01(c),
+      ...(u ? { under: at01(u) } : {}),
       size: Phaser.Math.Clamp((c.size * k) / vw, 0.01, 0.5),
     });
   };

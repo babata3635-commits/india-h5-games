@@ -12,13 +12,14 @@ import { getUser, useStore } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
 import GuestGate from "@/components/GuestGate";
-import { GUEST_GATE_ON, GUEST_SECONDS, addGuestSeconds, checkLevelProgress, gateMode, guestLimitReached, guestSeconds, type GateReason } from "@/lib/guest-gate";
+import { GUEST_GATE_ON, GUEST_SECONDS, addGuestSeconds, badgeDue, checkLevelProgress, gateMode, guestLimitReached, guestSeconds, type GateReason } from "@/lib/guest-gate";
 import type { PanelCornerPayload, PlayStep, ProgressPayload, SpendPrompt } from "@khelo/sun-sdk";
 import { SERVER_WALLET } from "@/lib/server-wallet";
 import HowToPlay, { HowToButton, hasHowTo, hasSeenHowTo, markHowToSeen } from "@/components/HowToPlay";
+import SignupBadge, { SIGNUP_BADGE_STYLES, type SignupBadgeStyle } from "@/components/SignupBadge";
 import PopupAd from "@/components/PopupAd";
 import { claimGuestStartBonus } from "@/lib/guest-bonus";
-import { useBanner, usePromo } from "@/lib/promo";
+import { useBanner, usePromo, type Promo } from "@/lib/promo";
 import SiteNotice from "@/components/SiteNotice";
 import ScreenAd from "@/components/ScreenAd";
 import MoreGamesSheet from "@/components/MoreGamesSheet";
@@ -44,6 +45,9 @@ function FullIcon() {
     </svg>
   );
 }
+
+/** 注册好礼按钮开着：后台开了，而且注册真的有奖励（奖励设成 0 时不能说"注册得好礼"） */
+const badgeOn = (p: Promo | null) => !!p?.signupBadge?.enabled && p.bonus.register > 0;
 
 function useTheater() {
   const [theater, setTheater] = useState(false);
@@ -85,6 +89,18 @@ function CornerEgg({ at }: { at: PanelCornerPayload }) {
   return (
     <div className="k24-corner-egg pointer-events-none absolute z-[5] aspect-square" style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%`, width: `${at.size * 125}%` }} data-testid="corner-egg">
       <FestivalEntry className="pointer-events-auto !h-full !w-full [&_.fz-entry-egg]:!h-[86%] [&_.fz-entry-egg]:!w-[68%] [&_[data-testid=festival-dot]]:!right-[4%] [&_[data-testid=festival-dot]]:!top-[2%]" />
+    </div>
+  );
+}
+
+/**
+ * 过关面板「下一关」下方的注册好礼按钮。位置是游戏报来的（占游戏画面的比例），
+ * 宽度按角上圆按钮的大小换算，跟着面板一起缩放。
+ */
+function UnderBadge({ at, size, ...badge }: { at: { x: number; y: number }; size: number; look: SignupBadgeStyle; text: string; amount: number; onClick: () => void }) {
+  return (
+    <div className="absolute z-[5] -translate-x-1/2 -translate-y-1/2" style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%`, width: `${size * 600}%` }}>
+      <SignupBadge {...badge} />
     </div>
   );
 }
@@ -139,15 +155,19 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   // 正在玩一局：金蛋收到顶上的窄条里；进游戏的主页和一局结束时是画面右上方的大金蛋（用户 2026-12-28 定）
   const [phase, setPhase] = useState<"menu" | "play" | "over">("menu");
   const playing = phase === "play";
-  const onPlayStart = useCallback(() => setPhase("play"), []);
+  const onPlayStart = useCallback(() => { setPhase("play"); setBadge(null); }, []);
   // 游戏结算面板右上角的位置（游戏报来的；面板关了是 null）：有面板时金蛋挂在那儿。
   // 不看是否在玩：有的游戏"步数用完"之类的面板出来时这一局还没报结束
   const [corner, setCorner] = useState<PanelCornerPayload | null>(null);
   const onPanel = !!corner;
+  // 注册好礼按钮：每过几关，结算面板上出现一次；开新的一局就收起。rounds、shown 是这次进游戏的局数、出现次数
+  const [badge, setBadge] = useState<SignupBadgeStyle | null>(null);
+  const rounds = useRef(0);
+  const badgeShown = useRef(0);
   const [gamesOpen, setGamesOpen] = useState(false); // 游戏里点了「更多游戏」
   const openGames = useCallback(() => setGamesOpen(true), []);
   const closeGames = useCallback(() => setGamesOpen(false), []);
-  useEffect(() => { setAdsClosed(false); setImmersive(true); setGamesOpen(false); setPhase("menu"); setCorner(null); }, [game.slug]);
+  useEffect(() => { setAdsClosed(false); setImmersive(true); setGamesOpen(false); setPhase("menu"); setCorner(null); setBadge(null); rounds.current = 0; badgeShown.current = 0; }, [game.slug]);
   const full = fullscreen || immersive;
   // 进入全屏：支持全屏 API 的用真全屏；iPhone Safari 不支持普通元素全屏，用页面内铺满。全屏时广告横幅被盖住（不显示）
   const enterFull = useCallback(() => {
@@ -220,7 +240,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     return () => window.clearInterval(id);
   }, [guest, gated, mode, loaded, game.slug]);
   const onProgress = useCallback((p: ProgressPayload) => {
-    if (guestRef.current && checkLevelProgress(game.slug, p) && !skipped.current) setHit("levels");
+    if (guestRef.current && checkLevelProgress(game.slug, p) && !skipped.current && !badgeOn(promoRef.current)) setHit("levels"); // 开了注册好礼按钮就不再弹整屏提示，免得两个注册提示叠在一起
   }, [game.slug]);
   // 游客要花 Sun 时余额不够（送的 Sun 花完了）：挡住要求注册，不直接弹兑换窗口。
   // 游戏那边的扣费先挂着：注册/登录后（拿到注册奖励）当作"可能够了"让游戏再试一次；
@@ -267,12 +287,21 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     if (adAfterGate.current) { adAfterGate.current = false; tryAd("over"); }
   }, [guest, modalOpen, settle, tryAd]);
   useEffect(() => () => settle(false), [game.slug, settle]);
-  const onGameOver = useCallback(() => {
+  const onGameOver = useCallback((p: ProgressPayload) => {
     setPhase("over");
+    rounds.current++;
+    const cfg = promoRef.current?.signupBadge;
+    if (guestRef.current && cfg?.enabled && badgeOn(promoRef.current) && badgeDue(game.slug, cfg.every, p, rounds.current)) {
+      setBadge(cfg.look === "rotate" ? SIGNUP_BADGE_STYLES[badgeShown.current % SIGNUP_BADGE_STYLES.length] : cfg.look);
+      badgeShown.current++;
+    } else setBadge(null);
     track("game_over", { game: game.slug });
     recordRoundDone();
     window.setTimeout(() => { if (gatedRef.current || (!guestRef.current && modalRef.current)) adAfterGate.current = true; else tryAd("over"); }, 1200); // 让结算画面先出来
   }, [tryAd, game.slug]);
+
+  const showBadge = badge && guest && !!corner?.under && !gated && !gamesOpen && !howto ? badge : null;
+  useEffect(() => { if (showBadge) track("badge_show", { game: game.slug }); }, [showBadge, game.slug]);
 
   const onStep = useCallback((s: PlayStep) => recordStep(game.slug, s), [game.slug]);
 
@@ -377,6 +406,12 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             {gated && <GuestGate mode={hit} onSkip={skipGate} onRedeem={hit === "sun" ? gateRedeem : undefined} />}
             <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} onOpenGames={openGames} onPanelCorner={setCorner} onPlayStart={onPlayStart} paused={gated || ad || gamesOpen} />
             {onPanel && !gated && !gamesOpen && !howto && <CornerEgg at={corner} />}
+            {showBadge && corner?.under && promo?.signupBadge?.enabled && (
+              <UnderBadge at={corner.under} size={corner.size} look={showBadge} amount={promo.bonus.register}
+                text={promo.signupBadge[lang === "hi" ? "textHi" : lang === "en" ? "textEn" : "textHl"]}
+                // 先出注册说明（金额、条款、一键注册），不直接建号：按钮挨着「下一关」，可能误点
+                onClick={() => { track("badge_tap", { game: game.slug }); setHit("levels"); }} />
+            )}
             {gamesOpen && !gated && <MoreGamesSheet games={otherGames} onClose={closeGames} />}
           </div>
           {panelOn && <MoreGamesPanel games={moreGames} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}

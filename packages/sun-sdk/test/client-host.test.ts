@@ -54,10 +54,15 @@ describe('SunSDK <-> SunHost', () => {
     await vi.waitFor(() =>
       expect(panelCorner).toHaveBeenLastCalledWith({ x: 0.8, y: 0.3, size: 0.1 }),
     );
+    const under = { x: 0.5, y: 0.7 };
+    sdk.reportPanelCorner({ x: 0.8, y: 0.3, size: 0.1, under });
+    await vi.waitFor(() =>
+      expect(panelCorner).toHaveBeenLastCalledWith({ x: 0.8, y: 0.3, size: 0.1, under }),
+    );
     sdk.reportPanelCorner(null);
     await vi.waitFor(() => expect(panelCorner).toHaveBeenLastCalledWith(null));
     sdk.reportPanelCorner({ x: 3, y: 0.3, size: 0.1 });
-    await vi.waitFor(() => expect(panelCorner).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(panelCorner).toHaveBeenCalledTimes(4));
     expect(panelCorner).toHaveBeenLastCalledWith(null);
 
     const old = setup();

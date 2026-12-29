@@ -201,3 +201,40 @@ describe('商家广告统计', () => {
     expect(u.searchParams.get('sqclid')).toBe('abc');
   });
 });
+
+describe('统计表出错时', () => {
+  it('点击照样跳商家网站，展示接口不报 500', async () => {
+    const t2 = await setup();
+    await t2.call('PUT', '/admin/settings/ads', {
+      token: ADMIN,
+      body: {
+        enabled: true,
+        onEnterGame: true,
+        onGameOver: true,
+        showToRegistered: true,
+        minIntervalSec: 0,
+        maxPerDay: 10,
+        closeAfterSec: 3,
+        source: 'images',
+        code: '',
+        creatives: [
+          {
+            id: 'pop1',
+            image: 'https://img.example.com/a.webp',
+            link: 'https://shop.example.com/j',
+            weight: 1,
+          },
+        ],
+      },
+    });
+    await t2.db.prepare('DROP TABLE promo_seen').run();
+    const r = await t2.call('GET', `/go?p=popup&c=pop1&v=${V1}`);
+    expect(r.status).toBe(302);
+    expect(r.headers.get('location')).toMatch(/^https:\/\/shop\.example\.com\/j\?/);
+    const s = await t2.call('POST', '/promo/seen', {
+      body: { v: V1, items: [{ p: 'popup', c: 'pop1' }] },
+    });
+    expect(s.status).toBe(200);
+    await t2.dispose();
+  });
+});

@@ -120,6 +120,7 @@ import {
   getSetting,
   publicAds,
   publicBanner,
+  publicSignupBadge,
   publicHype,
   publicNotice,
   publicTracking,
@@ -532,14 +533,15 @@ export function createApp() {
   /** 大厅要的公开运营配置：新人奖励金额（文案里显示）、弹窗广告、人气展示。不用登录。 */
   app.get('/v1/promo', async (c) => {
     c.header('cache-control', 'public, max-age=60');
-    // 五项配置同时查（以前一项一项查，要等五次数据库往返）
+    // 这些配置同时查（以前一项一项查，要等五次数据库往返）
     const db = c.env.DB;
-    const [b, ads, hype, tracking, banner, festival] = await Promise.all([
+    const [b, ads, hype, tracking, banner, signupBadge, festival] = await Promise.all([
       getSetting(db, 'bonus'),
       publicAds(db),
       publicHype(db),
       publicTracking(db),
       publicBanner(db),
+      publicSignupBadge(db),
       // 节日活动出任何错都当没有活动，不能连累奖励和广告配置
       publicFestival(db, Date.now()).catch(() => ({ active: false, testers: false })),
     ]);
@@ -549,6 +551,7 @@ export function createApp() {
       hype,
       tracking,
       banner,
+      signupBadge,
       festival,
     });
   });
@@ -570,7 +573,13 @@ export function createApp() {
     const now = Date.now();
     await enforce(c.env.DB, `promo-seen:ip:${ip(c)}`, 300, 600, now);
     const b = await body(c);
-    return c.json({ ok: true, counted: await recordViews(c.env.DB, b.items, b.v, now) });
+    // 统计表出错只打日志，不让大厅收到 500（参数不对的 400 照常）
+    const counted = await recordViews(c.env.DB, b.items, b.v, now).catch((e) => {
+      if (e instanceof ApiError) throw e;
+      console.error('promo seen failed', e);
+      return 0;
+    });
+    return c.json({ ok: true, counted });
   });
 
   /** 点广告：计点击，302 跳到商家链接（自动带 utm 和点击 ID sqclid）。?p=位置&c=广告 id&v=本机统计 ID */

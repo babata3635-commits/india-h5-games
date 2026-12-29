@@ -558,7 +558,7 @@ export class GameScene extends Phaser.Scene {
     if (this.party) return this.nextRaceLevel(score);
     recordWin(this.levelId, stars);
     SunSDK.reportProgress({ level: this.levelId, score, cleared: clearedCount() });
-    SunSDK.gameOver({ level: this.levelId, score, cleared: clearedCount() });
+    SunSDK.gameOver({ level: this.levelId, score, cleared: clearedCount(), won: true });
     await this.wait(300);
     Sfx.play('win');
     // 撒彩粉

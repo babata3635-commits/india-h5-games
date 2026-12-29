@@ -50,6 +50,8 @@ const COLS: { key: string; name: string; value?: boolean }[] = [
   { key: 'step_move5', name: '第5杆' },
   { key: 'game_over', name: '玩完局数' },
   { key: 'engaged', name: '玩满3局' },
+  { key: 'badge_show', name: '好礼按钮出现' },
+  { key: 'badge_tap', name: '好礼按钮点击' },
   { key: 'sign_up', name: '注册' },
   { key: 'redeem', name: '兑换次数' },
   { key: 'redeem$', name: '兑换 Sun', value: true },
