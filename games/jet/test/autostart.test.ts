@@ -18,4 +18,12 @@ describe('广告新玩家直接开打', () => {
     for (let t = 0; t < 20; t += 0.1) if (r.add(0.1)) hits++;
     expect(hits).toBe(1);
   });
+
+  it('掉帧时按真实时间算；切后台回来的那一帧不算满', () => {
+    const slow = new RealPlay();
+    let frames = 0;
+    while (!slow.add(1 / 12)) frames++;
+    expect((frames + 1) / 12).toBeCloseTo(REAL_PLAY_SECS, 0);
+    expect(new RealPlay().add(60)).toBe(false);
+  });
 });
