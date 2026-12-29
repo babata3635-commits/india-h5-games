@@ -30,7 +30,16 @@ import {
   type EnemyKind,
   type PickupKind,
 } from '../logic/world';
-import { CH2_FROM, chapterOf, makeEndless, makeStage, MAX_STAGE, tune } from '../logic/stage';
+import {
+  CH2_FROM,
+  chapterOf,
+  LATE_FREE_STAGES,
+  makeEndless,
+  makeStage,
+  MAX_STAGE,
+  tune,
+} from '../logic/stage';
+import { LATE, lateFailed, lateReady, loadLate } from '../late';
 import { loadSpace, PREFETCH_FROM, SPACE, spaceFailed, spaceReady } from '../space';
 import { loadJSON, saveJSON } from '../../../_kit/src/storage';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
@@ -66,8 +75,17 @@ const ART_R: Record<Exclude<EnemyKind, 'boss'>, number> = {
   kite: 36,
   zapper: 40,
 };
-/** 第二章的图下载失败时，用第一章的哪张图顶上。 */
+/** 后台下载的图（第二章 jet2、头两关用不到的 jet1b）下载失败时，用首包里的哪张图顶上。 */
 const FALLBACK: Record<string, string> = {
+  boss_pankha: 'boss_chimney',
+  boss_genset: 'boss_chimney',
+  boss_tanker: 'boss_chimney',
+  boss_kabaad: 'boss_chimney',
+  e_carrier: 'e_gunner',
+  e_tank: 'e_gunner',
+  e_spinner: 'e_zig',
+  e_mine: 'e_puff',
+  e_kite: 'e_diver',
   s_rock: 'e_mine',
   s_shard: 'chip',
   s_warp: 'e_diver',
@@ -119,12 +137,15 @@ type Img = Phaser.GameObjects.Image;
 /** 图在哪张图集：[图集 key, 帧名]。 */
 type Tex = readonly [string, string];
 
-/** 帧名 → 图集：第二章的图在 jet2（下好了才用，没下好退回第一章的图）。 */
+/** 帧名 → 图集：第二章的图在 jet2，头两关用不到的在 jet1b（下好了才用，没下好一层层退回首包里的图）。 */
 function texOf(scene: Phaser.Scene, frame: string): Tex {
   const t = scene.textures;
-  if (t.exists(SPACE) && t.get(SPACE).has(frame)) return [SPACE, frame];
-  if (t.get(A).has(frame)) return [A, frame];
-  return [A, FALLBACK[frame] ?? 'chip'];
+  for (let f: string | undefined = frame, i = 0; f && i < 4; f = FALLBACK[f], i++) {
+    if (t.exists(SPACE) && t.get(SPACE).has(f)) return [SPACE, f];
+    if (t.exists(LATE) && t.get(LATE).has(f)) return [LATE, f];
+    if (t.get(A).has(f)) return [A, f];
+  }
+  return [A, 'chip'];
 }
 
 /** 按 id 同步精灵的小池子：逻辑里消失的对象自动回收。 */
@@ -279,7 +300,14 @@ export class GameScene extends Phaser.Scene {
     if (!this.endless && this.stageN >= PREFETCH_FROM) loadSpace(this.game);
     const needSpace = !this.endless && this.stageN >= CH2_FROM - 1;
     if (needSpace && !spaceReady(this.game) && !spaceFailed()) {
-      this.waitForSpace(data);
+      this.waitForPack(loadSpace, data);
+      return;
+    }
+    // 头两关用不到的图（后面的 Boss、敌机、天空）进菜单后才在后台下：第 3 关起要是还没下完也等一下
+    loadLate(this.game);
+    const needLate = this.endless || this.party || this.stageN > LATE_FREE_STAGES;
+    if (needLate && !lateReady(this.game) && !lateFailed()) {
+      this.waitForPack(loadLate, data);
       return;
     }
     if (!this.party) payEntry(this, { level: this.stageN });
@@ -310,7 +338,16 @@ export class GameScene extends Phaser.Scene {
     const space = this.chapter === 1 && this.textures.exists('bg_space_0');
     const sky = space ? (this.stageN <= 75 ? 4 : 5) : this.endless ? 3 : (this.stageN - 1) % 4;
     this.add
-      .image(W / 2, 0, space ? `bg_space_${sky - 4}` : `bg_jet_${sky}`)
+      .image(
+        W / 2,
+        0,
+        // 傍晚、夜晚的天空是后台下的：万一下载失败，用正午的顶上
+        space
+          ? `bg_space_${sky - 4}`
+          : this.textures.exists(`bg_jet_${sky}`)
+            ? `bg_jet_${sky}`
+            : 'bg_jet_1',
+      )
       .setOrigin(0.5, 0)
       .setDisplaySize(W, SH);
     // 长屏手机：对局场地还是 1280 高，天空铺到底。敌机和子弹飞出场地时被一层雾盖住，不会突然消失
@@ -353,8 +390,11 @@ export class GameScene extends Phaser.Scene {
       this.time.delayedCall(300, () => this.banner(t('jet.finalStage'), '#FFC93C'));
   }
 
-  /** 第二章的图还没下完：显示“加载中”，下完（或失败）后重开这一关。 */
-  private waitForSpace(data: { stage?: number; endless?: boolean; party?: boolean }) {
+  /** 后台下载的图还没下完：显示“加载中”，下完（或失败）后重开这一关。 */
+  private waitForPack(
+    load: (game: Phaser.Game, done: () => void) => void,
+    data: { stage?: number; endless?: boolean; party?: boolean },
+  ) {
     this.ended = true;
     const SH = this.scale.height;
     this.add.rectangle(0, 0, W, SH, 0x05061a).setOrigin(0);
@@ -372,7 +412,7 @@ export class GameScene extends Phaser.Scene {
       ease: 'Sine.InOut',
     });
     this.tweens.add({ targets: txt, alpha: 0.4, duration: 500, yoyo: true, repeat: -1 });
-    loadSpace(this.game, () => {
+    load(this.game, () => {
       if (this.sys.isActive()) this.scene.restart(data);
     });
   }

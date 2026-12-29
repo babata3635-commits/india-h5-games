@@ -1,0 +1,195 @@
+{
+ "frames": {
+  "boss_genset": {
+   "frame": {
+    "x": 266,
+    "y": 2,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   }
+  },
+  "boss_kabaad": {
+   "frame": {
+    "x": 794,
+    "y": 2,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   }
+  },
+  "boss_pankha": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   }
+  },
+  "boss_tanker": {
+   "frame": {
+    "x": 530,
+    "y": 2,
+    "w": 260,
+    "h": 260
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 260
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 260
+   }
+  },
+  "e_carrier": {
+   "frame": {
+    "x": 1222,
+    "y": 2,
+    "w": 170,
+    "h": 150
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 170,
+    "h": 150
+   },
+   "sourceSize": {
+    "w": 170,
+    "h": 150
+   }
+  },
+  "e_kite": {
+   "frame": {
+    "x": 1520,
+    "y": 2,
+    "w": 100,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 100,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 100,
+    "h": 100
+   }
+  },
+  "e_mine": {
+   "frame": {
+    "x": 1624,
+    "y": 2,
+    "w": 96,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 96
+   }
+  },
+  "e_spinner": {
+   "frame": {
+    "x": 1396,
+    "y": 2,
+    "w": 120,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 120
+   }
+  },
+  "e_tank": {
+   "frame": {
+    "x": 1058,
+    "y": 2,
+    "w": 160,
+    "h": 150
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 150
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 150
+   }
+  }
+ },
+ "meta": {
+  "app": "khelo24 art pipeline",
+  "version": "1",
+  "image": "jet1b.webp",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2048,
+   "h": 264
+  },
+  "scale": "1"
+ }
+}

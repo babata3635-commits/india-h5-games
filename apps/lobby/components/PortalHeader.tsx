@@ -162,7 +162,7 @@ export default function PortalHeader() {
       <div className="relative z-20 mx-auto flex h-16 max-w-7xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         {!onGamePage && <div className="md:hidden">{langPicker(false)}</div>}
         {/* 手机非游戏页：标志 + SunQQ 居中（12-22 用户要求）；电脑端和游戏页在最左 */}
-        <Link href={href("/")} aria-label="SunQQ" onClick={() => setPop((n) => n + 1)} className={`flex shrink-0 items-center gap-2 ${onGamePage ? "" : "absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0"}`}>
+        <Link href={href("/")} prefetch={onGamePage ? false : undefined} aria-label="SunQQ" onClick={() => setPop((n) => n + 1)} className={`flex shrink-0 items-center gap-2 ${onGamePage ? "" : "absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0"}`}>
           {/* 太阳标志：平时轻轻呼吸发光，点一下弹跳 + 光芒散开（系统开了"减少动态"时不动） */}
           <span className="k24-sun relative grid h-[38px] w-[38px] place-items-center" data-testid="logo-sun">
             {/* 光晕是三张叠在下面的同一个图标（紫、金、点击时的亮金），只变透明度；整体只做缩放。

@@ -7,6 +7,7 @@ import { LOGO } from '../../../_kit/src/levelmap';
 import { makeBootScene } from '../../../_kit/src/scenes';
 import { loadProgress } from '../../../_kit/src/stageui';
 import { MAX_STAGE } from '../logic/stage';
+import { loadLate } from '../late';
 import { loadSpace, PREFETCH_FROM } from '../space';
 
 const bgs = import.meta.glob<string>('../../assets/bg/*.webp', {
@@ -28,15 +29,17 @@ export const BootScene = makeBootScene({
   preload(scene) {
     scene.load.atlas('jet', image, atlas as object);
     scene.load.image(LOGO, logo);
-    // bg_jet_0..3（四个时段的天空）、clouds_0/1（可平铺的云层）
+    // bg_jet_0/1（早晨、正午的天空）、菜单背景、clouds_0/1（可平铺的云层）；傍晚和夜晚的天空在 late.ts 里后台下
     for (const [path, url] of Object.entries(bgs)) {
       const key = path.split('/').pop()!.replace('.webp', '');
       scene.load.image(key, url);
     }
     queueAudio(scene, audio);
   },
-  // 老玩家快打到太空了：菜单一出来就在后台把第二章的图下好
+  // 菜单一出来就在后台下头两关用不到的图（后面的 Boss、敌机、天空）；
+  // 老玩家快打到太空了：也把第二章的图下好
   create(scene) {
+    loadLate(scene.game);
     if (loadProgress(GAME_CONFIG.gameId, MAX_STAGE).cleared + 1 >= PREFETCH_FROM)
       loadSpace(scene.game);
   },

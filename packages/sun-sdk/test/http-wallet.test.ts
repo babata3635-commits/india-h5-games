@@ -134,3 +134,154 @@ describe('HttpWallet', () => {
     expect(w.getUserId()).toBe('u1');
   });
 });
+
+describe('HttpWallet: requests sent early by the page', () => {
+  const G = 'v1.guest1.x.y';
+  const early = (token: string | null, responses: Record<string, unknown>, at = Date.now()) => ({
+    token: Promise.resolve(token),
+    at,
+    responses: Object.fromEntries(
+      Object.entries(responses).map(([k, v]) => [k, Promise.resolve(v)]),
+    ),
+  });
+
+  it('uses the early guest login and early answers without calling the API again', async () => {
+    const { calls, fetchImpl } = fakeApi([]);
+    const stored: string[] = [];
+    const w = new HttpWallet({
+      baseUrl: 'https://api.test',
+      deviceId: 'dev-1',
+      fetchImpl,
+      tokenStore: { get: () => null, set: (t) => stored.push(t) },
+      early: early(G, {
+        'GET /wallet': { balance: 9, stars: 0 },
+        'GET /prices?gameId=jet': { items: [{ item: 'revive', price: 100 }] },
+        'POST /sessions/start {"gameId":"jet"}': { sessionId: 's1' },
+      }),
+    });
+    expect(await w.login()).toEqual({ userId: 'guest1' });
+    const [a, b] = await Promise.all([w.getWallet(), w.getWallet()]);
+    expect(a).toEqual({ balance: 9, stars: 0 });
+    expect(b).toEqual({ balance: 9, stars: 0 });
+    expect(await w.getPrices('jet')).toEqual([{ item: 'revive', price: 100 }]);
+    expect(await w.startSession('jet')).toMatchObject({ sessionId: 's1' });
+    expect(calls).toHaveLength(0);
+    expect(stored).toEqual([G]);
+  });
+
+  it('gives an early write answer to the first caller only', async () => {
+    const { calls, fetchImpl } = fakeApi([() => ({ status: 200, body: { sessionId: 's2' } })]);
+    const w = new HttpWallet({
+      baseUrl: 'https://api.test',
+      deviceId: 'dev-1',
+      fetchImpl,
+      early: early(G, { 'POST /sessions/start {"gameId":"jet"}': { sessionId: 's1' } }),
+    });
+    expect(await w.startSession('jet')).toMatchObject({ sessionId: 's1' });
+    expect(await w.startSession('jet')).toMatchObject({ sessionId: 's2' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ auth: `Bearer ${G}` });
+  });
+
+  it('asks the API itself when the early request failed', async () => {
+    const { calls, fetchImpl } = fakeApi([
+      login('v1.guest2.x.y'),
+      () => ({ status: 200, body: { balance: 3, stars: 0 } }),
+    ]);
+    const w = new HttpWallet({
+      baseUrl: 'https://api.test',
+      deviceId: 'dev-1',
+      fetchImpl,
+      early: early(null, { 'GET /wallet': null }),
+    });
+    expect(await w.getWallet()).toEqual({ balance: 3, stars: 0 });
+    expect(calls.map((c) => c.url.replace('https://api.test/v1', ''))).toEqual([
+      '/auth/guest',
+      '/wallet',
+    ]);
+  });
+
+  it('asks the API itself when one early answer is missing but keeps the early login', async () => {
+    const { calls, fetchImpl } = fakeApi([() => ({ status: 200, body: { balance: 4, stars: 0 } })]);
+    const w = new HttpWallet({
+      baseUrl: 'https://api.test',
+      deviceId: 'dev-1',
+      fetchImpl,
+      early: early(G, { 'GET /wallet': null }),
+    });
+    expect(await w.getWallet()).toEqual({ balance: 4, stars: 0 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ url: 'https://api.test/v1/wallet', auth: `Bearer ${G}` });
+  });
+
+  it('ignores early answers after the account changed', async () => {
+    const { calls, fetchImpl } = fakeApi([
+      () => ({ status: 200, body: { balance: 50, stars: 0 } }),
+    ]);
+    const w = new HttpWallet({
+      baseUrl: 'https://api.test',
+      deviceId: 'dev-1',
+      fetchImpl,
+      early: early(G, { 'GET /wallet': { balance: 9, stars: 0 } }),
+    });
+    w.setToken('v2.acct.a.b.c');
+    expect(await w.getWallet()).toEqual({ balance: 50, stars: 0 });
+    expect(calls[0]).toMatchObject({ auth: 'Bearer v2.acct.a.b.c' });
+  });
+
+  it('ignores an early balance made with another token', async () => {
+    const { calls, fetchImpl } = fakeApi([
+      () => ({ status: 200, body: { balance: 50, stars: 0 } }),
+    ]);
+    const w = new HttpWallet({
+      baseUrl: 'https://api.test',
+      deviceId: 'dev-1',
+      fetchImpl,
+      tokenStore: { get: () => 'v2.acct.a.b.c', set: () => undefined },
+      early: early(G, { 'GET /wallet': { balance: 9, stars: 0 } }),
+    });
+    await w.login();
+    expect(await w.getWallet()).toEqual({ balance: 50, stars: 0 });
+    expect(calls[0]).toMatchObject({ auth: 'Bearer v2.acct.a.b.c' });
+  });
+
+  it('stops using the early balance after a write, after dropEarly, and when it is old', async () => {
+    const live = () => ({ status: 200, body: { balance: 1, stars: 0 } });
+    const mk = (
+      at = Date.now(),
+      handlers: Array<() => { status: number; body: unknown }> = [live],
+    ) => {
+      const api = fakeApi(handlers);
+      const w = new HttpWallet({
+        baseUrl: 'https://api.test',
+        deviceId: 'dev-1',
+        fetchImpl: api.fetchImpl,
+        early: early(G, { 'GET /wallet': { balance: 9, stars: 0 } }, at),
+      });
+      return { w, calls: api.calls };
+    };
+    // 写请求之后
+    const a = mk(Date.now(), [() => ({ status: 200, body: { ok: true, balance: 1 } }), live]);
+    expect((await a.w.getWallet()).balance).toBe(9);
+    await a.w.spend({ gameId: 'jet', item: 'revive', clientOrderId: 'o1' });
+    expect((await a.w.getWallet()).balance).toBe(1);
+    // 价格不受余额影响：写请求之后照样用抢跑的
+    const d = fakeApi([() => ({ status: 200, body: { ok: true, balance: 1 } })]);
+    const dw = new HttpWallet({
+      baseUrl: 'https://api.test',
+      deviceId: 'dev-1',
+      fetchImpl: d.fetchImpl,
+      early: early(G, { 'GET /prices?gameId=jet': { items: [] } }),
+    });
+    await dw.spend({ gameId: 'jet', item: 'revive', clientOrderId: 'o2' });
+    expect(await dw.getPrices('jet')).toEqual([]);
+    expect(d.calls).toHaveLength(1);
+    // 宿主说不要了
+    const b = mk();
+    b.w.dropEarly();
+    expect((await b.w.getWallet()).balance).toBe(1);
+    // 页面打开太久了
+    const c = mk(Date.now() - 60_000);
+    expect((await c.w.getWallet()).balance).toBe(1);
+  });
+});

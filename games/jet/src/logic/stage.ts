@@ -65,6 +65,11 @@ export const INTRO: Record<MobKind, number> = {
 /** 小陷阱第几关登场：第一章高压电线，第二章激光门。 */
 export const TRAP_FROM = { wire: 7, gate: 57 } as const;
 export const BOSS_EVERY = 10;
+/**
+ * 前几关只用首包里的图：后面的小 Boss 和第 3 关以后才出的敌机在另一张图集 jet1b 里，进菜单后才在后台下载
+ * （src/late.ts）。test/jet.test.ts 守着：这几关不出 Boss，也不出 jet1b 里的敌机。
+ */
+export const LATE_FREE_STAGES = 2;
 /** 第 10/20/30/40 关、第 60/70/80/90 关的小 Boss。 */
 const CH1_MINI = ['chimney', 'pankha', 'genset', 'tanker'] as const;
 const CH2_MINI = ['satellite', 'comet', 'ufo', 'golem'] as const;

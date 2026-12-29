@@ -7,6 +7,7 @@
 
 100 关改版新增的图在 `art2.py`（被 art.py 末尾 exec）：第 50 关大 Boss、10 档大道具宝箱和子弹、第二章（太空）的敌人 / Boss / 武器 / 背景。
 第二章的图单独打成 `games/jet/assets/space/jet2.{webp,json}` + `bg_space_*`、`stars_*`，游戏里打到第 44 关起才在后台下载（见 games/jet/src/space.ts），不进首包。
+头两关用不到的第一章图（后面四个小 Boss、第 3 关以后才出的五种敌机，名单在 `pack.py` 的 `LATE`）单独打成 `games/jet/assets/late/jet1b.{webp,json}`，和傍晚、夜晚两张天空一起在菜单出来后才后台下载（见 games/jet/src/late.ts），不进首包；改名单要同步改 GameScene 的 `FALLBACK`。
 图集高度只取到 8 的倍数（不必是 2 的幂），省显存。
 
 ```bash

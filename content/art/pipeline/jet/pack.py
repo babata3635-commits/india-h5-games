@@ -7,8 +7,13 @@ items = json.load(open(os.path.join(png, '../svg/manifest.json')))
 items = list({(i['pack'], i['name']): i for i in items}.values())
 
 
-def atlas(pack, dst):
-    ims = [(i['name'], Image.open(f"{png}/{pack}/{i['name']}.png").convert('RGBA')) for i in items if i['pack'] == pack]
+# 头两关用不到的图：单独打成 jet1b，进菜单后才在后台下载（见 games/jet/src/late.ts）。
+# 改这张名单要同步改 GameScene 的 FALLBACK，并保证这些帧只通过 texOf 取。
+LATE = {'boss_pankha', 'boss_genset', 'boss_tanker', 'boss_kabaad', 'e_carrier', 'e_tank', 'e_spinner', 'e_mine', 'e_kite'}
+
+
+def atlas(pack, dst, keep=lambda n: True):
+    ims = [(i['name'], Image.open(f"{png}/{pack}/{i['name']}.png").convert('RGBA')) for i in items if i['pack'] == pack and keep(i['name'])]
     ims.sort(key=lambda t: -t[1].height)
     maxw, pad = 2048, 2
     x = y = rowh = 0; pos = {}
@@ -29,10 +34,12 @@ def atlas(pack, dst):
     print(dst, os.path.getsize(f'{repo}/{dst}.webp') // 1024, 'KB', (maxw, H2))
 
 
-atlas('jet', 'games/jet/assets/jet')
+atlas('jet', 'games/jet/assets/jet', lambda n: n not in LATE)
 os.makedirs(f'{repo}/games/jet/assets/bg', exist_ok=True)
-for i in range(4):
-    f = f'{repo}/games/jet/assets/bg/bg_jet_{i}.webp'
+os.makedirs(f'{repo}/games/jet/assets/late', exist_ok=True)
+atlas('jet', 'games/jet/assets/late/jet1b', lambda n: n in LATE)
+for i in range(4):  # 傍晚、夜晚（2、3）头两关用不到，和 jet1b 一起后台下
+    f = f'{repo}/games/jet/assets/{"bg" if i < 2 else "late"}/bg_jet_{i}.webp'
     Image.open(f'{png}/jet_bg/bg_jet_{i}.png').convert('RGB').save(f, 'WEBP', quality=82, method=6)
     print(f, os.path.getsize(f) // 1024, 'KB')
 for i in range(2):  # 云层带透明通道，缩一半省体积，游戏里放大显示
