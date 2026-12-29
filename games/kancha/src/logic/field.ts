@@ -184,6 +184,8 @@ export interface StageDef {
   unit?: number;
   /** 这一关第一次出现的东西（小怪/陷阱/道具的名字），给 UI 弹“新！”提示。 */
   intro?: string | null;
+  /** 墙每几回合才压一行（不写 = 每回合）。头两关给 2：新手乱打几下也输不了。 */
+  dropEvery?: number;
 }
 
 export interface Ball {
@@ -799,6 +801,8 @@ export class Field {
     }
     // 闹钟走字
     let drops = this.boss?.rage ? 2 : 1;
+    const every = this.stage?.dropEvery ?? 1;
+    if (every > 1 && this.turn % every !== 0) drops = 0;
     for (let r = 0; r < ROWS; r++)
       for (let c = 0; c < COLS; c++) {
         const b = this.grid[r]![c];

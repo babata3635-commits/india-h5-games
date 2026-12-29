@@ -525,7 +525,10 @@ export class VenueScene extends Phaser.Scene {
   private async onEnter() {
     const g = game();
     const key = `intro_${g.story.season}_${g.story.chapter}`;
-    if (!g.flags[key] && g.story.task === 0) {
+    // 全新玩家第一次进来先不讲故事（要点五下才能开始玩，广告进来的人等不了）：
+    // 手指直接指「开始」，合成教学做完、带着星星回来装修第一件之前再讲
+    const fresh = g.story.season === 1 && g.story.chapter === 1 && (g.flags.tut ?? 0) < 3;
+    if (!g.flags[key] && g.story.task === 0 && !fresh) {
       g.flags[key] = 1;
       markDirty();
       this.busy = true;
