@@ -12,11 +12,9 @@ export const DEF: StageGameDef = {
   atlas: 'jet',
   bg: 'bg_jet_1',
   menuBg: 'bg_jet_menu',
-  title: ['Jugaad', 'Jet'],
   party: true,
   endlessFrom: ENDLESS_FROM,
   maxStage: MAX_STAGE,
-  tagline: 'bottom',
   tint: 0x0e2a5a,
   // 选着还没解锁的飞机点开始：弹解锁提示，不开局
   canPlay: () => picker?.ensure() ?? true,
