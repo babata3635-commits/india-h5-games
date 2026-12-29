@@ -186,7 +186,8 @@ for (const target of ['signup', 'redeem'] as const) {
             .filter({ hasNot: page.getByTestId('guest-gate-signup') })
             .locator('input')
             .first();
-    await input.click({ timeout: 5000 });
+    // 窗口被全屏盖住时点多久都点不到；留 20 秒是因为 CI 没有显卡，游戏在后面画着，点一下就可能超过 5 秒
+    await input.click({ timeout: 20_000 });
     await page.keyboard.type('12345');
     await expect(input).toHaveValue('12345');
     expect(await full()).toBe(target === 'redeem' ? 'k24-stage' : '');

@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
         { source: `/game/${slug}`, destination: "/", permanent: false },
         { source: `/hi/game/${slug}`, destination: "/hi", permanent: false },
       ]),
+      // 充值关闭时没有充值页：旧链接临时跳到个人中心（兑换 Game Key 的按钮在那里）。打开 NEXT_PUBLIC_PAY_ENABLED 就恢复
+      process.env.NEXT_PUBLIC_PAY_ENABLED === "true" ? [] : [{ source: "/recharge", destination: "/profile", permanent: false }],
     );
   },
 };

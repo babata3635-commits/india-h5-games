@@ -187,7 +187,7 @@ export const hl: Dict = {
   tabTx: "Transactions",
   emptyFavs: "Kisi bhi game par ♥ tap karo, wo yahan save ho jayega.",
   emptyHistory: "Jo games tum kheloge, wo yahan dikhenge.",
-  emptyTx: "Recharges aur key redeems yahan dikhenge.",
+  emptyTx: "Tumhari Sun history yahan dikhegi.",
   loginRequired: "Apni profile, wallet aur history dekhne ke liye login karo.",
   catAll: "Sab",
   catCricket: "Cricket",
