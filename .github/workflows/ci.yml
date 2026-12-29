@@ -48,7 +48,8 @@ jobs:
   # 大厅用服务端钱包构建，对着本地起的 sun-api（wrangler dev + 本地 D1）跑
   e2e-server:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 这套测试在 GitHub 机器上要 12–19 分钟，20 分钟的上限会把没出错的检查停掉
+    timeout-minutes: 30
     env:
       NEXT_PUBLIC_SUN_API: http://127.0.0.1:8787
       SUN_API_E2E: http://127.0.0.1:8787
