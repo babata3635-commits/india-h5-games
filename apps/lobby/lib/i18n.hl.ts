@@ -49,7 +49,7 @@ export const hl: Dict = {
   legalContents: "Contents",
   legalDraft: "Draft — is page ka legal review chal raha hai, launch se pehle ye badal sakta hai.",
   legalBack: "Games par wapas",
-  footerNote: "Sirf 18+ ke liye. Sun ek virtual in-game currency hai, iski koi cash value nahi hai. Ise withdraw nahi kar sakte aur paise se exchange bhi nahi kar sakte. Ise sirf SunQQ ke andar doston ko gift kar sakte ho.",
+  footerNote: "Sun ek virtual in-game currency hai, iski koi cash value nahi hai. Ise withdraw nahi kar sakte aur paise se exchange bhi nahi kar sakte. Ise sirf SunQQ ke andar doston ko gift kar sakte ho.",
   footerContact: "Contact",
   helpFeedback: "Help & feedback",
   helpFeedbackSub: "Koi sawaal, problem ya idea? Humein email karo, hum har message padhte hain.",
