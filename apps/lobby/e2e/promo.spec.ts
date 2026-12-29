@@ -342,3 +342,62 @@ for (const ios of [false, true]) {
     ).toBe(42);
   });
 }
+
+test('商家像素：弹窗、竖幅每条广告的展示和点击只发到自己那个像素', async ({ page }, info) => {
+  const hits: string[] = [];
+  await page.context().route(/facebook\.com/, (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    hits.push(`${q.get('id')} ${q.get('ev')}`);
+    return r.fulfill({ status: 204 });
+  });
+  await page
+    .context()
+    .route('**/v1/go?*', (r) => r.fulfill({ contentType: 'text/html', body: 'ok' }));
+  await page.route('https://ads.example.com/**', (r) =>
+    r.fulfill({ contentType: 'image/png', body: PNG }),
+  );
+  const ad = (id: string, meta: string) => ({
+    id,
+    image: `https://ads.example.com/${id}.png`,
+    link: `https://ads.example.com/${id}`,
+    weight: 1,
+    enabled: true,
+    pixel: { meta, viewEvent: '', clickEvent: '', params: '', viewUrl: '', clickUrl: '' },
+  });
+  await playedOneRound(page);
+  await mockPromo(
+    page,
+    {
+      enabled: true,
+      onEnterGame: true,
+      onGameOver: false,
+      showToRegistered: true,
+      minIntervalSec: 600,
+      maxPerDay: 5,
+      closeAfterSec: 0,
+      source: 'images',
+      creatives: [ad('p1', '111111111111')],
+      code: '',
+    },
+    {
+      enabled: true,
+      showToRegistered: true,
+      rotateSec: 60,
+      creatives: [],
+      side: [ad('s1', '222222222222')],
+    },
+  );
+  await page.goto('/game/sun-runner');
+  const popup = page.getByTestId('popup-ad');
+  await expect(popup).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => hits).toEqual(['111111111111 SunQQAdView']);
+  await popup.locator('a').click();
+  await expect.poll(() => hits.slice(1)).toEqual(['111111111111 SunQQAdClick']);
+  if (info.project.name === 'mobile') return; // 竖幅只在电脑端放
+  await page.bringToFront();
+  await page.getByTestId('popup-ad-close').click();
+  await page.getByTestId('exit-fullscreen').click();
+  await expect.poll(() => hits.slice(2)).toEqual(['222222222222 SunQQAdView']);
+  await page.getByTestId('ad-side-left').locator('a').click();
+  await expect.poll(() => hits.slice(3)).toEqual(['222222222222 SunQQAdClick']);
+});

@@ -14,7 +14,7 @@ const BADGE = {
   textHi: 'गिफ्ट पाएं!',
 };
 
-async function openJod(page: Page, o: { badge?: object; register?: number } = {}) {
+async function openJod(page: Page, o: { badge?: object; register?: number; gate?: boolean } = {}) {
   await page.route('**/v1/promo', (r) =>
     r.fulfill({
       headers: CORS,
@@ -23,7 +23,7 @@ async function openJod(page: Page, o: { badge?: object; register?: number } = {}
         ads: { enabled: false },
         hype: { enabled: false },
         signupBadge: o.badge ?? BADGE,
-        popups: { howto: false, guestGate: true },
+        popups: { howto: false, guestGate: o.gate ?? true },
       },
     }),
   );
@@ -103,4 +103,64 @@ test('注册奖励是 0：不说"有好礼"，弹整屏注册提示', async ({ p
   await finish(2);
   await expect(page.getByTestId('guest-gate')).toBeVisible();
   await expect(page.getByTestId('signup-badge')).toHaveCount(0);
+});
+
+test('后台填了跳转链接：标 Ad、在新窗口打开、不弹注册，展示和点击只发到商家自己的像素', async ({
+  page,
+}) => {
+  const hits: URL[] = [];
+  await page.context().route(/facebook\.com|t\.example\.com/, (r) => {
+    hits.push(new URL(r.request().url()));
+    return r.fulfill({ status: 204 });
+  });
+  await page
+    .context()
+    .route('**/v1/go?*', (r) => r.fulfill({ contentType: 'text/html', body: 'ok' }));
+  const { finish } = await openJod(page, {
+    badge: {
+      ...BADGE,
+      look: 'gift',
+      id: 'btn-1',
+      link: 'https://shop.example.com/join',
+      subEn: '+{sun} Sun',
+      pixel: {
+        meta: '123456789012',
+        viewEvent: '',
+        clickEvent: 'Lead',
+        params: 'src=sunqq',
+        viewUrl: 'https://t.example.com/v?a={ad_id}',
+        clickUrl: '',
+      },
+    },
+    register: 0,
+    gate: false,
+  });
+  await finish(2);
+  const badge = page.getByTestId('signup-badge');
+  await expect(badge).toContainText('Get a gift!');
+  await expect(badge).toContainText('Ad');
+  await expect(badge).not.toContainText('Sun');
+  await expect.poll(() => hits.length).toBe(2);
+  expect(hits.map((u) => u.searchParams.get('ev') ?? u.href).sort()).toEqual([
+    'SunQQAdView',
+    'https://t.example.com/v?a=btn-1',
+  ]);
+  const [tab] = await Promise.all([
+    page.context().waitForEvent('page'),
+    badge.click({ force: true }),
+  ]);
+  await expect(tab).toHaveURL(/\/v1\/go\?p=badge&c=btn-1&/);
+  await expect.poll(() => hits.length).toBe(3);
+  const tap = hits[2]!.searchParams;
+  expect(tap.get('id')).toBe('123456789012');
+  expect(tap.get('ev')).toBe('Lead');
+  expect(tap.get('cd[src]')).toBe('sunqq');
+  expect(tap.get('dl')).not.toContain('/game');
+  await expect(page.getByTestId('guest-gate')).toHaveCount(0);
+});
+
+test('第二行小字用后台填的', async ({ page }) => {
+  const { finish } = await openJod(page, { badge: { ...BADGE, subEn: 'Only today: {sun} free' } });
+  await finish(2);
+  await expect(page.getByTestId('signup-badge')).toContainText('Only today: 50,000 free');
 });

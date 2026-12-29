@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { api, fmt } from '../api';
 import { AccessSettings } from './AccessSettings';
 import { BannerSettings } from './BannerSettings';
+import { PixelFields, type PartnerPixel } from './PixelFields';
 import { PopupSettings } from './PopupSettings';
 import { SignupBadgeSettings } from './SignupBadgeSettings';
 import { Status, useLoad, type PageProps } from './common';
@@ -23,6 +24,7 @@ interface Creative {
   weight: number;
   enabled: boolean;
   advertiser?: string;
+  pixel?: PartnerPixel;
 }
 interface Ads {
   enabled: boolean;
@@ -241,63 +243,78 @@ export function Settings({ conn }: PageProps) {
                   </thead>
                   <tbody>
                     {ads.creatives.map((c, i) => (
-                      <tr key={i}>
-                        <td>
-                          {c.image.startsWith('https://') && (
-                            <img
-                              src={c.image}
-                              alt=""
-                              style={{ width: 64, height: 64, objectFit: 'cover' }}
+                      <Fragment key={i}>
+                        <tr>
+                          <td>
+                            {c.image.startsWith('https://') && (
+                              <img
+                                src={c.image}
+                                alt=""
+                                style={{ width: 64, height: 64, objectFit: 'cover' }}
+                              />
+                            )}
+                          </td>
+                          <td>
+                            <input
+                              value={c.image}
+                              onChange={(e) => setCreative(i, { image: e.target.value.trim() })}
                             />
-                          )}
-                        </td>
-                        <td>
-                          <input
-                            value={c.image}
-                            onChange={(e) => setCreative(i, { image: e.target.value.trim() })}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            value={c.link}
-                            onChange={(e) => setCreative(i, { link: e.target.value.trim() })}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            style={{ width: 110 }}
-                            placeholder="自家广告"
-                            value={c.advertiser ?? ''}
-                            onChange={(e) => setCreative(i, { advertiser: e.target.value })}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            inputMode="numeric"
-                            style={{ width: 70 }}
-                            value={c.weight}
-                            onChange={(e) => setCreative(i, { weight: num(e.target.value) })}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            type="checkbox"
-                            checked={c.enabled}
-                            onChange={(e) => setCreative(i, { enabled: e.target.checked })}
-                          />
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="link"
-                            onClick={() =>
-                              setAds({ ...ads, creatives: ads.creatives.filter((_, j) => j !== i) })
-                            }
-                          >
-                            删除
-                          </button>
-                        </td>
-                      </tr>
+                          </td>
+                          <td>
+                            <input
+                              value={c.link}
+                              onChange={(e) => setCreative(i, { link: e.target.value.trim() })}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              style={{ width: 110 }}
+                              placeholder="自家广告"
+                              value={c.advertiser ?? ''}
+                              onChange={(e) => setCreative(i, { advertiser: e.target.value })}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              inputMode="numeric"
+                              style={{ width: 70 }}
+                              value={c.weight}
+                              onChange={(e) => setCreative(i, { weight: num(e.target.value) })}
+                            />
+                          </td>
+                          <td>
+                            <input
+                              type="checkbox"
+                              checked={c.enabled}
+                              onChange={(e) => setCreative(i, { enabled: e.target.checked })}
+                            />
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="link"
+                              onClick={() =>
+                                setAds({
+                                  ...ads,
+                                  creatives: ads.creatives.filter((_, j) => j !== i),
+                                })
+                              }
+                            >
+                              删除
+                            </button>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td colSpan={7}>
+                            <PixelFields
+                              placement="popup"
+                              id={c.id}
+                              value={c.pixel}
+                              onChange={(pixel) => setCreative(i, { pixel })}
+                            />
+                          </td>
+                        </tr>
+                      </Fragment>
                     ))}
                   </tbody>
                 </table>

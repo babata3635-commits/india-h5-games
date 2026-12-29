@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import type { AdsConfig } from "@/lib/promo";
 import { pickCreative } from "@/lib/ads";
 import { useBackClose } from "@/lib/back-close";
-import { newScope, promoHref, reportSeen } from "@/lib/promo-stats";
+import { newScope, promoHref, reportSeen, reportTap } from "@/lib/promo-stats";
 
 type On = Extract<AdsConfig, { enabled: true }>;
 
@@ -28,7 +28,7 @@ export default function PopupAd({ cfg, onClose }: { cfg: On; onClose: () => void
   // 给商家报数：这次弹窗显示了哪条（每次弹窗算一次）
   const [scope] = useState(newScope);
   useEffect(() => {
-    if (creative) reportSeen("popup", creative.id, scope);
+    if (creative) reportSeen("popup", creative.id, scope, creative.pixel);
   }, [creative, scope]);
 
   return (
@@ -47,7 +47,7 @@ export default function PopupAd({ cfg, onClose }: { cfg: On; onClose: () => void
         </div>
         {creative ? (
           creative.link ? (
-            <a href={promoHref("popup", creative.id, creative.link)} target="_blank" rel="noopener noreferrer sponsored" className="block">
+            <a href={promoHref("popup", creative.id, creative.link)} onClick={() => reportTap("popup", creative.id, creative.pixel)} target="_blank" rel="noopener noreferrer sponsored" className="block">
               <img src={creative.image} alt={t("adLabel")} className="block max-h-[70dvh] w-full object-contain" />
             </a>
           ) : (

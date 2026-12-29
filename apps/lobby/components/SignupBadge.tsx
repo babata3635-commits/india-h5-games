@@ -7,7 +7,7 @@ export const SIGNUP_BADGE_STYLES: SignupBadgeStyle[] = ["gift", "neon", "ticket"
 
 const CSS = `
 .sb-box{container-type:inline-size;width:100%}
-.sb{position:relative;display:flex;align-items:center;width:100%;height:4.7em;padding:0 1.1em 0 5.6em;border:0;background:none;cursor:pointer;font-size:12px;font-size:3.85cqw;line-height:1;text-align:left;-webkit-tap-highlight-color:transparent;font-family:"Baloo 2",system-ui,sans-serif;animation:sb-in .5s cubic-bezier(.3,1.6,.5,1) both,sb-beat 1.6s ease-in-out .6s infinite}
+.sb{position:relative;display:flex;align-items:center;width:100%;height:4.7em;padding:0 1.1em 0 5.6em;box-sizing:border-box;border:0;background:none;text-decoration:none;cursor:pointer;font-size:12px;font-size:3.85cqw;line-height:1;text-align:left;-webkit-tap-highlight-color:transparent;font-family:"Baloo 2",system-ui,sans-serif;animation:sb-in .5s cubic-bezier(.3,1.6,.5,1) both,sb-beat 1.6s ease-in-out .6s infinite}
 .sb:active{filter:brightness(.92)}
 .sb-bg{position:absolute;inset:0;border-radius:2.35em;overflow:hidden;border:.2em solid #1d2b53}
 .sb-halo{position:absolute;inset:-.35em;border-radius:2.7em;animation:sb-halo 1.6s ease-in-out infinite;pointer-events:none}
@@ -15,11 +15,13 @@ const CSS = `
 .sb-text{position:relative;display:flex;min-width:0;flex:1;flex-direction:column;gap:.16em;color:#fff}
 .sb-main{font-size:2em;font-weight:800;white-space:nowrap;text-shadow:0 .09em 0 rgba(29,43,83,.75)}
 .sb-main.sb-long{font-size:1.75em}.sb-main.sb-xlong{font-size:1.15em}
-.sb-sub{display:flex;align-items:center;gap:.3em;font-size:1.45em;font-weight:800;color:#ffe36b;text-shadow:0 .08em 0 rgba(29,43,83,.75)}
+.sb-sub{display:flex;align-items:center;gap:.3em;font-size:1.45em;font-weight:800;white-space:nowrap;color:#ffe36b;text-shadow:0 .08em 0 rgba(29,43,83,.75)}
+.sb-sub.sb-sublong{font-size:1.2em}
 .sb-icon{position:absolute;left:.35em;bottom:.35em;width:5.2em;height:5.6em;overflow:visible;pointer-events:none}
 .sb-hop{animation:sb-hop 1.6s ease-in-out infinite;transform-origin:50% 100%;transform-box:fill-box}
 .sb-lid{animation:sb-lid 1.6s ease-in-out infinite;transform-origin:20% 100%;transform-box:fill-box}
 .sb-pop{animation:sb-pop 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.sb-tag{position:absolute;right:1.5em;top:-.55em;padding:.2em .5em;border-radius:.5em;background:#1d2b53;color:#fff;font-size:.95em;font-weight:800;line-height:1;z-index:1}
 .sb-star{position:absolute;width:1.3em;height:1.3em;animation:sb-star 1.5s ease-in-out infinite;pointer-events:none}
 .sb-gift .sb-bg{background:linear-gradient(180deg,#ff5f7e,#e3173f 55%,#b70a35);box-shadow:inset 0 .16em 0 rgba(255,255,255,.55),inset 0 0 0 .16em #ffc93c}
 .sb-gift .sb-halo{background:rgba(255,70,110,.55)}
@@ -110,12 +112,22 @@ const BOX: Record<SignupBadgeStyle, { box: [string, string]; ribbon: [string, st
   ticket: { box: ["#ff6b6b", "#d3123f"], ribbon: ["#fff0a0", "#ffb21c"] },
 };
 
-export default function SignupBadge({ look, text, amount, onClick }: { look: SignupBadgeStyle; text: string; /** 注册真正会送的 Sun；0 = 不显示这一行 */ amount: number; onClick: () => void }) {
+/**
+ * 第二行小字：{sun} 换成注册真正会送的 Sun。跳外部网址时我们发不了 Sun，没有注册奖励时也没得发，
+ * 这两种情况带 {sun} 的那行不显示，免得玩家被骗。
+ */
+export function badgeSub(sub: string, amount: number, link: string): string {
+  if (!sub.includes("{sun}")) return sub;
+  return link || amount <= 0 ? "" : sub.split("{sun}").join(amount.toLocaleString("en-IN"));
+}
+
+export default function SignupBadge({ look, text, sub, href, tag, onClick }: { look: SignupBadgeStyle; text: string; /** 第二行，空 = 不显示 */ sub: string; /** 填了就是链接，新窗口打开 */ href?: string; /** 右上角的小标（商家广告写 Ad） */ tag?: string; onClick: () => void }) {
   const size = [...text].length;
+  const Tag: React.ElementType = href ? "a" : "button";
   return (
     <div className="sb-box">
       <style>{CSS}</style>
-      <button type="button" className={`sb sb-${look}`} onClick={onClick} data-testid="signup-badge" data-look={look}>
+      <Tag {...(href ? { href, target: "_blank", rel: "noopener noreferrer sponsored" } : { type: "button" as const })} className={`sb sb-${look}`} onClick={onClick} data-testid="signup-badge" data-look={look}>
         <span className="sb-halo" />
         <span className="sb-bg">
           {look === "neon" && <><span className="sb-run" /><span className="sb-core" /></>}
@@ -125,13 +137,14 @@ export default function SignupBadge({ look, text, amount, onClick }: { look: Sig
         <GiftBox id={`sb-${look}`} {...BOX[look]} />
         <span className="sb-text">
           <span className={`sb-main ${size > 27 ? "sb-xlong" : size > 20 ? "sb-long" : ""}`}>{text}</span>
-          {amount > 0 && <span className="sb-sub">+{amount.toLocaleString("en-IN")} Sun</span>}
+          {sub && <span className={`sb-sub ${[...sub].length > 24 ? "sb-sublong" : ""}`}>{sub}</span>}
         </span>
+        {tag && <span className="sb-tag">{tag}</span>}
         <Star style={{ right: "2.2em", top: "-.35em" }} />
         <Star style={{ left: "4.9em", top: ".1em", animationDelay: ".5s" }} />
         <Star style={{ right: "7em", bottom: "-.3em", animationDelay: ".95s" }} />
         {look === "ticket" && <Hand />}
-      </button>
+      </Tag>
     </div>
   );
 }

@@ -6,6 +6,7 @@
  * - 点击：大厅的广告链接指向 GET /v1/go，这里计点击、生成点击 ID，再 302 跳到商家链接，
  *   链接上自动带 utm_source=sunqq、utm_medium=位置、utm_campaign=广告 id、sqclid=点击 ID，
  *   商家用自己网站上的统计（他们自己的 Meta 像素 / GA）看这些人后来注册了多少。
+ * - 过关面板按钮 badge：后台给它填了跳转链接时就是一条商家广告，展示、点击和弹窗一样记。
  * - 视频 video（任务大厅看视频、看广告换道具）：服务端开始播放时计展示，看够秒数领奖时计看完。
  *
  * 防虚增：只认后台现在开着的广告（大厅报上来的 id 对不上就不记）；同一个人同一条广告一天最多算
@@ -13,10 +14,10 @@
  */
 import { hmacHex, safeEqual } from './crypto';
 import { bad } from './errors';
-import { getSetting, type AdCreative, type TaskVideo } from './settings';
+import { badgeAdId, getSetting, type AdCreative, type TaskVideo } from './settings';
 import { istDay } from './tracking';
 
-export const PLACEMENTS = ['popup', 'bar', 'side', 'video'] as const;
+export const PLACEMENTS = ['popup', 'bar', 'side', 'video', 'badge'] as const;
 export type Placement = (typeof PLACEMENTS)[number];
 export const VIEW_CAP = 20;
 export const CLICK_CAP = 5;
@@ -45,6 +46,12 @@ export async function findCreative(
   if (placement === 'popup') {
     const a = await getSetting(db, 'ads');
     return a.enabled && a.source === 'images' ? pick(a.creatives) : null;
+  }
+  if (placement === 'badge') {
+    const s = await getSetting(db, 'signupBadge');
+    return s.enabled && s.link && badgeAdId(s) === id
+      ? { id, link: s.link, advertiser: s.advertiser }
+      : null;
   }
   if (placement === 'video') return pick((await getSetting(db, 'tasks')).videos);
   const b = await getSetting(db, 'banner');
@@ -283,8 +290,9 @@ export async function siteTraffic(db: D1Database, from: string, to: string) {
 
 /** 后台里所有出现过的商家名（设置里填的 + 统计里有的） */
 export async function advertisers(db: D1Database): Promise<string[]> {
-  const [a, b, t, rows] = await Promise.all([
+  const [a, s, b, t, rows] = await Promise.all([
     getSetting(db, 'ads'),
+    getSetting(db, 'signupBadge'),
     getSetting(db, 'banner'),
     getSetting(db, 'tasks'),
     db
@@ -292,7 +300,7 @@ export async function advertisers(db: D1Database): Promise<string[]> {
       .all<{ advertiser: string }>(),
   ]);
   const names = new Set<string>(rows.results.map((r) => r.advertiser));
-  for (const c of [...a.creatives, ...b.creatives, ...(b.side ?? []), ...t.videos])
+  for (const c of [s, ...a.creatives, ...b.creatives, ...(b.side ?? []), ...t.videos])
     if (c.advertiser) names.add(c.advertiser);
   return [...names].sort();
 }

@@ -13,6 +13,7 @@ const PLACE: Record<string, string> = {
   bar: 'Game-page banner (mobile)',
   side: 'Game-page side banner (desktop)',
   video: 'Rewarded video',
+  badge: 'Button on the level-clear screen',
 };
 
 type Daily = {

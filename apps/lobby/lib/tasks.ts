@@ -1,6 +1,7 @@
 "use client";
 // 任务大厅（改版第 4–6 条）：每日登录、看视频、邀请好友、注册。接口见 docs/contracts/tasks.md。
 // 奖励都由 sun-api 发进钱包，这里只调接口、同步页头余额。
+import type { PartnerPixel } from "@/lib/partner-pixel";
 import { useEffect, useState } from "react";
 import { deviceDigest } from "@/lib/device-digest";
 export { deviceDigest };
@@ -18,7 +19,7 @@ export type TaskList = {
   invite: { enabled: boolean; reward: number; perDay: number; minPlays: number; code: string | null; ready: number; todayLeft: number; pending: number; paid: number; friends: InviteFriend[] };
   register: { amount: number; done: boolean };
 };
-export type TaskVideo = { id: string; url: string; poster: string; title: string; link: string };
+export type TaskVideo = { id: string; url: string; poster: string; title: string; link: string; /** 商家自己的像素 */ pixel?: PartnerPixel };
 export type VideoStart = { watchId: string; video: TaskVideo; minSec: number; claimAt: number; reward: number; done: number; perDay: number };
 type Grant = { granted: boolean; amount?: number; balance?: number; reason?: string; waitMs?: number; /** 看视频：今天看满几次 */ done?: number };
 

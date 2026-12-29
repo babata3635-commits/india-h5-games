@@ -4,8 +4,9 @@
 // 再跳到商家链接（自动带 utm 和点击 ID）。统计 ID 是本机随机生成的，不是登录凭据，和账号无关。
 // 没有服务端（本地钱包）时不统计，链接直接是商家链接。
 import { SUN_API } from "@/lib/server-wallet";
+import { firePixel, type PartnerPixel } from "@/lib/partner-pixel";
 
-export type PromoPlacement = "popup" | "bar" | "side" | "video";
+export type PromoPlacement = "popup" | "bar" | "side" | "video" | "badge";
 const KEY = "k24_pv";
 let mem = "";
 
@@ -53,11 +54,12 @@ function flush() {
  * 广告显示出来了（视频不用报，服务端开始播放时自己记）。scope 区分不同的页面/弹窗：
  * 同一个 scope 里同一条只报一次（轮播转回来不再算），换一个 scope（重新进游戏页、又弹一次）再算。
  */
-export function reportSeen(placement: Exclude<PromoPlacement, "video">, id: string, scope: string) {
+export function reportSeen(placement: Exclude<PromoPlacement, "video">, id: string, scope: string, pixel?: PartnerPixel) {
   if (!SUN_API || typeof window === "undefined") return;
   const k = `${scope}|${placement}|${id}`;
   if (sent.has(k)) return;
   sent.add(k);
+  firePixel("view", { placement, id }, pixel);
   queue.push({ p: placement, c: id });
   if (!hooked) {
     hooked = true;
@@ -66,6 +68,17 @@ export function reportSeen(placement: Exclude<PromoPlacement, "video">, id: stri
   }
   if (!timer) timer = window.setTimeout(flush, 1500);
 }
+
+/** 视频开始放了：发商家的像素（同一次观看只发一次；我们自己的统计由服务端记） */
+export function videoPlaying(id: string, watch: string, pixel?: PartnerPixel) {
+  const k = `video|${watch}`;
+  if (sent.has(k)) return;
+  sent.add(k);
+  firePixel("view", { placement: "video", id }, pixel);
+}
+
+/** 点了广告：发商家的像素（我们自己的统计在 /v1/go 里记） */
+export const reportTap = (placement: PromoPlacement, id: string, pixel?: PartnerPixel) => firePixel("click", { placement, id }, pixel);
 
 /** 新的 scope 名（每次进游戏页、每次弹窗用一个） */
 export const newScope = () => Math.random().toString(36).slice(2);

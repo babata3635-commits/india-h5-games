@@ -104,6 +104,7 @@ const publicVideo = (v: TaskVideo) => ({
   poster: v.poster,
   title: v.title,
   link: v.link,
+  pixel: v.pixel,
 });
 
 // ---------- 列表 ----------

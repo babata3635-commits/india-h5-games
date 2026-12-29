@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useLoad, type PageProps } from './common';
+import { PixelFields, type PartnerPixel } from './PixelFields';
 
 // 游戏界面挂屏广告（运营设置页里的一块）：手机端游戏上方横幅，电脑端竖屏游戏左侧竖幅（右侧固定放 6 个其他游戏卡片）。
 // 多张图按间隔轮播，图可以是 GIF / 动图 WebP。没配图时大厅放自家游戏图。竞猜游戏页不显示。
@@ -12,6 +13,7 @@ interface Creative {
   weight: number;
   enabled: boolean;
   advertiser?: string;
+  pixel?: PartnerPixel;
 }
 interface Banner {
   enabled: boolean;
@@ -65,66 +67,78 @@ export function BannerSettings({ conn }: PageProps) {
         </thead>
         <tbody>
           {list(k).map((c, i) => (
-            <tr key={i}>
-              <td>
-                {c.image.startsWith('https://') && (
-                  <img
-                    src={c.image}
-                    alt=""
-                    style={{ ...preview, objectFit: 'cover', display: 'block' }}
+            <Fragment key={i}>
+              <tr>
+                <td>
+                  {c.image.startsWith('https://') && (
+                    <img
+                      src={c.image}
+                      alt=""
+                      style={{ ...preview, objectFit: 'cover', display: 'block' }}
+                    />
+                  )}
+                </td>
+                <td>
+                  <input
+                    value={c.image}
+                    onChange={(e) => setCreative(k, i, { image: e.target.value.trim() })}
                   />
-                )}
-              </td>
-              <td>
-                <input
-                  value={c.image}
-                  onChange={(e) => setCreative(k, i, { image: e.target.value.trim() })}
-                />
-              </td>
-              <td>
-                <input
-                  value={c.link}
-                  onChange={(e) => setCreative(k, i, { link: e.target.value.trim() })}
-                />
-              </td>
-              <td>
-                <input
-                  style={{ width: 110 }}
-                  placeholder="自家广告"
-                  value={c.advertiser ?? ''}
-                  onChange={(e) => setCreative(k, i, { advertiser: e.target.value })}
-                />
-              </td>
-              <td>
-                <input
-                  type="checkbox"
-                  checked={c.enabled}
-                  onChange={(e) => setCreative(k, i, { enabled: e.target.checked })}
-                />
-              </td>
-              <td>
-                <button type="button" className="link" onClick={() => move(k, i, -1)}>
-                  ↑
-                </button>
-                <button type="button" className="link" onClick={() => move(k, i, 1)}>
-                  ↓
-                </button>
-              </td>
-              <td>
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() =>
-                    setList(
-                      k,
-                      list(k).filter((_, j) => j !== i),
-                    )
-                  }
-                >
-                  删除
-                </button>
-              </td>
-            </tr>
+                </td>
+                <td>
+                  <input
+                    value={c.link}
+                    onChange={(e) => setCreative(k, i, { link: e.target.value.trim() })}
+                  />
+                </td>
+                <td>
+                  <input
+                    style={{ width: 110 }}
+                    placeholder="自家广告"
+                    value={c.advertiser ?? ''}
+                    onChange={(e) => setCreative(k, i, { advertiser: e.target.value })}
+                  />
+                </td>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={c.enabled}
+                    onChange={(e) => setCreative(k, i, { enabled: e.target.checked })}
+                  />
+                </td>
+                <td>
+                  <button type="button" className="link" onClick={() => move(k, i, -1)}>
+                    ↑
+                  </button>
+                  <button type="button" className="link" onClick={() => move(k, i, 1)}>
+                    ↓
+                  </button>
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    className="link"
+                    onClick={() =>
+                      setList(
+                        k,
+                        list(k).filter((_, j) => j !== i),
+                      )
+                    }
+                  >
+                    删除
+                  </button>
+                </td>
+              </tr>
+              <tr>
+                <td colSpan={7}>
+                  <PixelFields
+                    placement={k === 'side' ? 'side' : 'bar'}
+                    id={c.id}
+                    value={c.pixel}
+                    onChange={(pixel) => setCreative(k, i, { pixel })}
+                  />
+                </td>
+              </tr>
+            </Fragment>
           ))}
         </tbody>
       </table>
