@@ -219,7 +219,7 @@ export function trackPage(path: string) {
 
 // ---------------- 埋点 ----------------
 
-export type TrackName = "first_open" | "game_start" | "game_over" | "howto_done" | "step_play" | "step_move1" | "step_move5" | "engaged" | "share" | "login" | "badge_show" | "badge_tap" | "sign_up" | "redeem";
+export type TrackName = "first_open" | "game_start" | "real_play" | "game_over" | "howto_done" | "step_play" | "step_move1" | "step_move5" | "engaged" | "share" | "login" | "badge_show" | "badge_tap" | "sign_up" | "redeem";
 type Params = { game?: string; value?: number; method?: string; id?: string };
 
 const newId = (name: string) => `${name}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -246,6 +246,11 @@ function pixelEvent(name: TrackName, p: Params, eventId: string) {
       meta("ViewContent", { content_ids: [p.game], content_type: "product", content_name: p.game });
       tt("ViewContent", { contents: [{ content_id: p.game, content_name: p.game }], content_type: "product" });
       ga("game_start", { game: p.game });
+      break;
+    // 真的动手玩了（不是自动开局、不是误点）：给广告平台当优化目标，名字改了广告要重新选
+    case "real_play":
+      meta("PlayedGame", { content_ids: [p.game], content_type: "product", content_name: p.game }, true);
+      ga("played_game", { game: p.game });
       break;
     case "game_over":
       ga("level_end", { level_name: p.game, success: true });

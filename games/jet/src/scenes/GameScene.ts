@@ -4,6 +4,7 @@ import { burst, fadeIn, floatText, FONT, INK } from '../../../_kit/src/fx';
 import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import {
+  SunSDK,
   adsOn,
   canGet,
   isAdItem,
@@ -43,6 +44,7 @@ import { LATE, lateFailed, lateReady, loadLate } from '../late';
 import { loadSpace, PREFETCH_FROM, SPACE, spaceFailed, spaceReady } from '../space';
 import { loadJSON, saveJSON } from '../../../_kit/src/storage';
 import { startRace, type RaceCtl } from '../../../_kit/src/race';
+import { DEMO_SECS, DRAG_MIN, RealPlay } from '../autostart';
 import { DEF } from '../def';
 import { goldAsk, markGoldAsked, selectedShip, shipLook, type ShipLook } from '../ships';
 import { unlockPrompt } from '../shipPicker';
@@ -133,6 +135,15 @@ const PICK_FRAME: Record<PickupKind, string> = {
   gold: 'pu_garuda',
 };
 
+/** 这次打开累计操控了多久（跨局累计） */
+const realPlay = new RealPlay();
+
+type StartData = {
+  stage?: number;
+  endless?: boolean;
+  party?: boolean;
+  /** 从广告进来自动开的局 */ auto?: boolean;
+};
 type Img = Phaser.GameObjects.Image;
 /** 图在哪张图集：[图集 key, 帧名]。 */
 type Tex = readonly [string, string];
@@ -206,7 +217,10 @@ export class GameScene extends Phaser.Scene {
   private revives = 0;
   private crates = 0;
   private target: { x: number; y: number } | null = null;
-  private drag: { px: number; py: number; sx: number; sy: number } | null = null;
+  private drag: { px: number; py: number; sx: number; sy: number; moved: boolean } | null = null;
+  /** 自动开局、玩家还没动手：飞机自己左右飞做示范 */
+  private demo = false;
+  private demoHand?: Phaser.GameObjects.Container;
 
   private ship!: Phaser.GameObjects.Container;
   private shipImg!: Img;
@@ -262,7 +276,9 @@ export class GameScene extends Phaser.Scene {
     super('Game');
   }
 
-  init(data: { stage?: number; endless?: boolean; party?: boolean }) {
+  init(data: StartData) {
+    this.demo = !!data.auto;
+    this.demoHand = undefined;
     this.party = !!data.party;
     this.race = null;
     this.endless = !!data.endless || this.party;
@@ -295,7 +311,7 @@ export class GameScene extends Phaser.Scene {
     this.tried = false;
   }
 
-  create(data: { stage?: number; endless?: boolean; party?: boolean }) {
+  create(data: StartData) {
     // 第二章（和第 50 关的大 Boss）的图不在首包：快到了就在后台下，真到了还没下完就先等一下
     if (!this.endless && this.stageN >= PREFETCH_FROM) loadSpace(this.game);
     const needSpace = !this.endless && this.stageN >= CH2_FROM - 1;
@@ -310,7 +326,7 @@ export class GameScene extends Phaser.Scene {
       this.waitForPack(loadLate, data);
       return;
     }
-    if (!this.party) payEntry(this, { level: this.stageN });
+    if (!this.party && !this.demo) payEntry(this, { level: this.stageN });
     fadeIn(this);
     if (this.party)
       this.race = startRace(this, {
@@ -380,7 +396,8 @@ export class GameScene extends Phaser.Scene {
     this.buildHud();
     this.bindInput();
     this.syncAll();
-    if (this.stageN === 1 && !this.endless)
+    if (this.demo) this.showDemo();
+    else if (this.stageN === 1 && !this.endless)
       this.time.delayedCall(400, () => toast(this, t('jet.tutorial'), 4200));
     if (this.stageN === CH2_FROM && !this.endless) {
       this.time.delayedCall(300, () => this.banner(t('jet.ch2'), '#7FF2FF'));
@@ -391,10 +408,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** 后台下载的图还没下完：显示“加载中”，下完（或失败）后重开这一关。 */
-  private waitForPack(
-    load: (game: Phaser.Game, done: () => void) => void,
-    data: { stage?: number; endless?: boolean; party?: boolean },
-  ) {
+  private waitForPack(load: (game: Phaser.Game, done: () => void) => void, data: StartData) {
     this.ended = true;
     const SH = this.scale.height;
     this.add.rectangle(0, 0, W, SH, 0x05061a).setOrigin(0);
@@ -654,11 +668,17 @@ export class GameScene extends Phaser.Scene {
       'pointerdown',
       (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
         if (over.length || this.ended) return;
-        this.drag = { px: p.x, py: p.y, sx: this.w.player.x, sy: this.w.player.y };
+        this.drag = { px: p.x, py: p.y, sx: this.w.player.x, sy: this.w.player.y, moved: false };
       },
     );
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!this.drag || !p.isDown) return;
+      if (!this.drag.moved) {
+        const far = Math.hypot(p.x - this.drag.px, p.y - this.drag.py) >= DRAG_MIN;
+        this.drag.moved = far;
+        if (far) this.takeOver();
+        else if (this.demo) return; // 碰了一下：示范接着放
+      }
       this.target = {
         x: this.drag.sx + (p.x - this.drag.px) * DRAG_GAIN,
         y: this.drag.sy + (p.y - this.drag.py) * DRAG_GAIN,
@@ -678,11 +698,50 @@ export class GameScene extends Phaser.Scene {
       this.events.on('update', () => {
         const kx = +(keys.D!.isDown || keys.RIGHT!.isDown) - +(keys.A!.isDown || keys.LEFT!.isDown);
         const ky = +(keys.S!.isDown || keys.DOWN!.isDown) - +(keys.W!.isDown || keys.UP!.isDown);
-        if ((kx || ky) && !this.drag)
+        if ((kx || ky) && !this.drag) {
+          this.takeOver();
           this.target = { x: this.w.player.x + kx * 40, y: this.w.player.y + ky * 40 };
-        else if (!this.drag && this.target) this.target = null;
+        } else if (!this.drag && this.target) this.target = null;
       });
     }
+  }
+
+  /** 自动开局的示范：飞机跟着一只手左右飞，配一句怎么玩。 */
+  private showDemo() {
+    const hand = this.add.text(0, 0, '👆', { fontSize: '96px' }).setOrigin(0.4, 0);
+    const ring = this.add.circle(0, 0, 34).setStrokeStyle(6, 0xffffff, 0.9);
+    this.tweens.add({
+      targets: ring,
+      scale: 1.35,
+      alpha: 0.3,
+      duration: 500,
+      yoyo: true,
+      repeat: -1,
+    });
+    this.demoHand = this.add.container(W / 2, H - 130, [ring, hand]).setDepth(610);
+    const tip = label(this, W / 2, H * 0.42, t('jet.tutorial'), {
+      size: 38,
+      color: '#FFFFFF',
+      wrap: W - 120,
+    }).setDepth(610);
+    this.demoHand.once('destroy', () => tip.destroy());
+  }
+
+  /** 玩家第一次真的动手：收起示范，从现在起才算开了一局（向大厅报开局、扣开局费）。 */
+  private takeOver() {
+    if (!this.demo) return;
+    this.demo = false;
+    this.demoHand?.destroy();
+    this.demoHand = undefined;
+    payEntry(this, { level: this.stageN, live: true });
+  }
+
+  /** 这一步飞机往哪飞：示范时左右来回，否则听玩家的。 */
+  private steer() {
+    if (!this.demo) return this.target;
+    const x = W / 2 + Math.sin(this.w.time * 1.8) * 190;
+    this.demoHand?.setX(this.w.player.x);
+    return { x, y: H - 240 };
   }
 
   // ───────────────────────── 每帧
@@ -692,12 +751,18 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < this.clouds.length; i++)
       this.clouds[i]!.tilePositionY -= dtReal * (i ? 55 : 22);
     if (this.frozen || this.ended) return;
+    if (this.demo && this.w.time >= DEMO_SECS) {
+      this.scene.restart({ stage: this.stageN, auto: true } satisfies StartData);
+      return;
+    }
+    // 真的在操控：拖着飞机飞，或按着方向键
+    if (this.target && !this.demo && realPlay.add(dtReal)) SunSDK.reportStep('real');
     this.acc += dtReal;
     let steps = 0;
     while (this.acc >= DT && steps < 6) {
       this.acc -= DT;
       steps++;
-      for (const e of this.w.step(this.target)) this.onEvent(e);
+      for (const e of this.w.step(this.steer())) this.onEvent(e);
       if (this.w.state !== 'play') break;
     }
     if (steps >= 6) this.acc = 0;
@@ -1452,12 +1517,14 @@ export class GameScene extends Phaser.Scene {
 
   private tapSuper() {
     if (this.ended || this.frozen) return;
+    this.takeOver();
     if (this.w.useSuper())
       this.tweens.add({ targets: this.superBtn, scale: 0.85, duration: 80, yoyo: true });
   }
 
   private tapBomb() {
     if (this.ended || this.frozen) return;
+    this.takeOver();
     if (this.w.bombs > 0) {
       if (!this.w.useBomb()) return;
       this.tweens.add({ targets: this.bombBtn, scale: 0.85, duration: 80, yoyo: true });
@@ -1467,6 +1534,7 @@ export class GameScene extends Phaser.Scene {
 
   private async buyCrate() {
     if (this.crates >= MAX_CRATES || this.ended || this.frozen) return;
+    this.takeOver();
     // 等大厅确认扣费时把对局停住，免得玩家在弹窗后面被打
     this.frozen = true;
     const r = await spend('extra_moves');

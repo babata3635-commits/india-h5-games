@@ -181,8 +181,9 @@ describe('SunSDK <-> SunHost', () => {
     sdk.reportStep('play');
     sdk.reportStep('nope' as never);
     sdk.reportStep('move1');
+    sdk.reportStep('real');
     await new Promise((r) => setTimeout(r, 5));
-    expect(onStep.mock.calls).toEqual([['play'], ['move1']]);
+    expect(onStep.mock.calls).toEqual([['play'], ['move1'], ['real']]);
     host.destroy();
   });
 

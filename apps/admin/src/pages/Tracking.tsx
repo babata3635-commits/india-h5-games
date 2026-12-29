@@ -62,7 +62,8 @@ const istDay = (offsetDays = 0) =>
 
 const COLS: { key: string; name: string; value?: boolean }[] = [
   { key: 'first_open', name: '新访客' },
-  { key: 'game_start', name: '开局' },
+  { key: 'game_start', name: '游戏加载好' },
+  { key: 'real_play', name: '真的在玩' },
   { key: 'howto_done', name: '进到游戏' },
   { key: 'step_play', name: '开始第一局' },
   { key: 'step_move1', name: '第1杆' },
@@ -228,7 +229,7 @@ export function Tracking({ conn }: PageProps) {
         <p className="muted small">
           日期用上面选的。秒数是“中位数 /
           平均数”，从打开网页算起；停留只算页面在前台的时间。“能玩”是游戏菜单出来了，
-          “点开始”是真的开了一局。同一个人打开几次算几次。
+          “点开始”是真的开了一局；从广告进打飞机会自动开局，玩家动手了才算。同一个人打开几次算几次。
         </p>
         <div className="row">
           <label className="check">

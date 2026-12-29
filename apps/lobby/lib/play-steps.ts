@@ -5,8 +5,8 @@ import type { PlayStep } from "@khelo/sun-sdk";
 import { track, type TrackName } from "@/lib/track";
 
 const KEY = "k24_steps";
-/** ready（菜单出来了）不属于这个漏斗，见 lib/visit.ts */
-export type FunnelStep = Exclude<PlayStep, "ready">;
+/** ready（菜单出来了，见 lib/visit.ts）、real（真的在玩，见 GameStage）不属于这个漏斗 */
+export type FunnelStep = Exclude<PlayStep, "ready" | "real">;
 const EVENTS: Record<FunnelStep, TrackName> = { play: "step_play", move1: "step_move1", move5: "step_move5" };
 type State = { game: string; done: string[] };
 

@@ -15,6 +15,12 @@ export type EarlyFrame = {
   loaded: boolean;
   off: () => void;
 };
+/** 点广告进来的新玩家跳过菜单直接开打的游戏（游戏包里要支持 auto=1，见 games/jet/src/autostart.ts） */
+const AUTO_START = ["/games/jet/"];
+/** 真实投放的点击：Meta 自动带 utm_id；其他平台看 utm_medium（paid、paid_social、cpc）。抢跑脚本里有同样的判断 */
+const isAdClick = (q: URLSearchParams) => !!q.get("utm_id") || /^(paid|cpc)/i.test(q.get("utm_medium") ?? "");
+const canAutoStart = (iframeUrl: string) => AUTO_START.some((p) => iframeUrl.startsWith(p));
+
 const KEY = "__k24early";
 
 /** 游戏 iframe 的完整地址。抢跑脚本里有一份同样的逻辑（纯 JS），改这里要同步改 earlyFrameScript。 */
@@ -25,6 +31,7 @@ export function gameFrameUrl(iframeUrl: string, origin: string, lang: Lang, sear
   // 好友的邀请链接 /game/<slug>?room=XXXXXX：房间码交给游戏，游戏直接进房间
   const room = new URLSearchParams(search).get("room");
   if (room && /^[A-Za-z0-9]{6}$/.test(room)) url.searchParams.set("room", room.toUpperCase());
+  if (canAutoStart(iframeUrl) && isAdClick(new URLSearchParams(search))) url.searchParams.set("auto", "1");
   return url;
 }
 
@@ -33,7 +40,7 @@ export function gameFrameUrl(iframeUrl: string, origin: string, lang: Lang, sear
  * 万一和大厅算出来的地址不一样，SunGameFrame 会按自己的地址重新加载，只是慢一点，不会出错。
  */
 export function earlyFrameScript(iframeUrl: string): string {
-  return `(function(){try{var s=document.currentScript,f=s&&s.previousElementSibling;if(!f||f.tagName!=="IFRAME"||f.getAttribute("src"))return;var o=location.origin,u=new URL(${JSON.stringify(iframeUrl)},o),p=location.pathname,l="hl";if(p==="/hi"||p.indexOf("/hi/")===0)l="hi";else{try{var v=localStorage.getItem("k24_lang");if(v==="hi"||v==="en")l=v}catch(e){}}u.searchParams.set("host",o);u.searchParams.set("lang",l);var r=new URLSearchParams(location.search).get("room");if(r&&/^[A-Za-z0-9]{6}$/.test(r))u.searchParams.set("room",r.toUpperCase());var q=[],on=function(e){var d=e.data;if(e.source===f.contentWindow&&e.origin===u.origin&&d&&typeof d.type==="string"&&d.type.indexOf("khelo24:")===0&&q.length<50)q.push(d)};window.addEventListener("message",on);var st={frame:f,url:u.toString(),q:q,loaded:false,off:function(){window.removeEventListener("message",on)}};f.addEventListener("load",function(){st.loaded=true},{once:true});window.${KEY}=st;f.src=st.url}catch(e){}})();`;
+  return `(function(){try{var s=document.currentScript,f=s&&s.previousElementSibling;if(!f||f.tagName!=="IFRAME"||f.getAttribute("src"))return;var o=location.origin,u=new URL(${JSON.stringify(iframeUrl)},o),p=location.pathname,l="hl";if(p==="/hi"||p.indexOf("/hi/")===0)l="hi";else{try{var v=localStorage.getItem("k24_lang");if(v==="hi"||v==="en")l=v}catch(e){}}u.searchParams.set("host",o);u.searchParams.set("lang",l);var g=new URLSearchParams(location.search),r=g.get("room");if(r&&/^[A-Za-z0-9]{6}$/.test(r))u.searchParams.set("room",r.toUpperCase());${canAutoStart(iframeUrl) ? `if(g.get("utm_id")||/^(paid|cpc)/i.test(g.get("utm_medium")||""))u.searchParams.set("auto","1");` : ""}var q=[],on=function(e){var d=e.data;if(e.source===f.contentWindow&&e.origin===u.origin&&d&&typeof d.type==="string"&&d.type.indexOf("khelo24:")===0&&q.length<50)q.push(d)};window.addEventListener("message",on);var st={frame:f,url:u.toString(),q:q,loaded:false,off:function(){window.removeEventListener("message",on)}};f.addEventListener("load",function(){st.loaded=true},{once:true});window.${KEY}=st;f.src=st.url}catch(e){}})();`;
 }
 
 /**

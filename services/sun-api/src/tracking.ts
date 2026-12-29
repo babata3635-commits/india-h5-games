@@ -16,6 +16,8 @@ import { getSetting, type TrackingSettings } from './settings';
 export const CLIENT_EVENTS = [
   'first_open',
   'game_start',
+  // 真的动手玩了（累计操控 3 秒，目前只有打飞机报），像素事件叫 PlayedGame
+  'real_play',
   'game_over',
   // 新玩家漏斗（每台设备一次，见 apps/lobby/lib/play-steps.ts）
   'howto_done',

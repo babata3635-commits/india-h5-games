@@ -73,6 +73,7 @@ describe('归因与埋点', () => {
         events: [
           { name: 'first_open' },
           { name: 'game_start', game: 'chakka' },
+          { name: 'real_play', game: 'chakka' },
           { name: 'howto_done' },
           { name: 'step_play' },
           { name: 'step_move1' },
@@ -80,7 +81,7 @@ describe('归因与埋点', () => {
         ],
       },
     });
-    expect(r.json).toEqual({ ok: true, counted: 6 });
+    expect(r.json).toEqual({ ok: true, counted: 7 });
     // 第二次带了别的来源：不覆盖
     await t.call('POST', '/track', {
       token: g.token,

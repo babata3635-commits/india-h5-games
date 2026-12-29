@@ -14,7 +14,8 @@ export interface BootHooks {
   preload(scene: Phaser.Scene): void;
   /** 资源就绪后创建动画等 */
   create?(scene: Phaser.Scene): void;
-  next: string;
+  /** 加载完进哪个场景；函数 = 加载完那一刻再决定，可以带场景数据 */
+  next: string | (() => { scene: string; data?: object });
   /**
    * 「看广告换道具」开着时每局送几个（docs/contracts/item-ads.md）。没开时不起作用。
    * 复活、跳关不要写进来：复活只能看广告，跳关只能花 Sun。
@@ -70,7 +71,8 @@ export function makeBootScene(hooks: BootHooks) {
         () => {
           SunSDK.reportStep('ready'); // 菜单出来、能玩了（大厅统计打开速度）
           loadLateFonts();
-          this.scene.start(hooks.next);
+          const next = typeof hooks.next === 'string' ? { scene: hooks.next } : hooks.next();
+          this.scene.start(next.scene, 'data' in next ? next.data : undefined);
         },
       );
     }

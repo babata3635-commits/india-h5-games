@@ -136,7 +136,7 @@ SDK 把 `spend` 的结果转换成 `{ ok:true, ticket, balance }` / `{ ok:false,
 - 兼容改动（新增可选字段、新增消息类型）不升级 `v`；收到不认识的 `type` 一律忽略。
 - 大厅收到 `v` 不等于自己支持的版本时，对请求返回 `error.code = 'error'`、`message = 'unsupported_version'`。
 
-`step`（可选，只做统计）：`ready` 加载完、菜单出来了（共用底层自动报，大厅统计打开速度）；其余是新玩家走到了哪一步，`play` 开始第一局、`move1` / `move5` 自己走完第 1 / 5 步，用 `SunSDK.reportStep()` 报。可以重复报，大厅每台设备只记第一款游戏、每步一次。`play` / `move1` / `move5` 目前只有 carrom 报。
+`step`（可选，只做统计）：`ready` 加载完、菜单出来了（共用底层自动报，大厅统计打开速度）；其余是新玩家走到了哪一步，`play` 开始第一局、`move1` / `move5` 自己走完第 1 / 5 步，用 `SunSDK.reportStep()` 报。可以重复报，大厅每台设备只记第一款游戏、每步一次。`play` / `move1` / `move5` 目前只有 carrom 报。`real` 是玩家真的在操作了（jet：这次打开累计操控满 3 秒，只报一次），大厅发像素事件 PlayedGame；自动开局、误点不能报。
 
 `progress` / `gameOver` 的 `cleared`（可选）：玩家累计已通过的关卡数。有关卡的游戏应该报，大厅的游客试玩限制（apps/lobby/lib/guest-gate.ts）据此在通关第 2 关后提示注册（可以继续以游客身份玩）；不报时按 `level > 2` 判断。
 
