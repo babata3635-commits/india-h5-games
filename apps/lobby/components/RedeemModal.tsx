@@ -54,6 +54,7 @@ export default function RedeemModal({ onClose, need }: { onClose: (redeemed: boo
           <button data-testid="redeem-submit" disabled={busy} className="shrink-0 disabled:opacity-60 rounded-xl bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] px-5 text-sm font-black text-white">{t("redeemBtn")}</button>
         </form>
         {msg && <p data-testid={msg.ok ? "redeem-ok" : "redeem-error"} className={`mt-3 text-xs font-bold ${msg.ok ? "text-[#7ee2a8]" : "text-[#ff7a9a]"}`}><SunText text={msg.text} /></p>}
+        <p data-testid="redeem-sun-note" className="mt-4 text-[11px] leading-4 text-[#a8b5d6]">{t("sunNote")}</p>
         <Link href="/recharge#redeem" onClick={close} className="mt-5 block text-center text-xs font-bold text-[#a8b5d6] hover:text-white">{t("openRechargeCenter")}</Link>
       </div>
     </div>

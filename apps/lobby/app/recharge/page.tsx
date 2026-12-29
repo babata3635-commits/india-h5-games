@@ -141,6 +141,7 @@ export default function RechargePage() {
             <>
               <h1 className="text-3xl font-black tracking-[-.05em] text-white sm:text-4xl">{tx.getSun}</h1>
               <p className="mt-2 text-sm text-[#a8b5d6]">{tx.getSunSub}</p>
+              <p data-testid="recharge-sun-note" className="mt-2 text-[11px] leading-4 text-[#a8b5d6]">{t("sunNote")}</p>
             </>
           )}
         </div>
