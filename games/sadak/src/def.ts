@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { type StageGameDef } from '../../_kit/src/stageui';
-import { ENDLESS_FROM } from './logic/stage';
+import { ENDLESS_FROM, MAX_STAGE } from './logic/stage';
 
 export const DEF: StageGameDef = {
   gameId: 'sadak',
@@ -10,6 +10,7 @@ export const DEF: StageGameDef = {
   title: ['Sadak', 'Rush'],
   party: true,
   endlessFrom: ENDLESS_FROM,
+  maxStage: MAX_STAGE,
   tint: 0x10204a,
   showcase(scene: Phaser.Scene, y: number) {
     // 主页背景 bg_sadak_menu 画好了一条通到地平线的公路（消失点 (W/2, 470)，半宽 22 + (y-470)*0.53，

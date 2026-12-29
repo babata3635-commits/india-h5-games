@@ -22,6 +22,21 @@
  * 用 player.z / x / lean 和 track 画路，再把返回的事件拿去播音效和特效。
  */
 import { makeRng, mixSeed, type Rng } from '../../../_kit/src/td';
+import {
+  BOSSES,
+  COOLDOWN,
+  INV_MAX,
+  PICK,
+  THINGS,
+  type BossDef,
+  type BossId,
+  type Effect,
+  type Move,
+  type MoveKind,
+  type PickKind,
+  type ThingKind,
+  type TrapKind,
+} from './things';
 import { SPRITES, Track, type SpriteKind, type TrackDef, type Zone } from './track';
 
 export const DT = 1 / 60;
@@ -77,6 +92,20 @@ export const BLINK_TIME = 1;
 export const LANE_CHANGE_RATE = 2.2;
 /** 闯关：五个对手都到了之后再等这么多秒，玩家还没到就算没完成。 */
 export const DNF_GRACE = 10;
+/** 打滑：几秒、转向变成几成、被甩的横向速度（米/秒）。 */
+export const SLIDE_TIME = 0.9;
+export const SLIDE_STEER = 0.4;
+export const SLIDE_SPEED = 3.2;
+/** Boss 侧撞：预警秒数、撞过来的秒数和横向速度（米/秒）。 */
+export const SWIPE_WARN = 0.55;
+export const SWIPE_TIME = 0.4;
+export const SWIPE_SPEED = 7;
+/** 头盔 / 泡泡盾最多叠几层（Sun 买的另算）。 */
+export const MAX_SHIELD_STACK = 3;
+/** Boss 落后玩家时最多快多少（比例）。 */
+export const BOSS_RUBBER = 0.14;
+/** Boss 加上追赶和氮气最快不超过玩家极速的多少倍（玩家开氮气是 1.33 倍）。 */
+export const BOSS_CAP = 1.15;
 
 export const SCORE = {
   /** 每多少米 1 分。 */
@@ -135,8 +164,45 @@ export interface RivalDef {
   react: number;
   /** 每次做决定（一秒 10 次）走神的概率；走神时不看路，容易撞。 */
   mistake: number;
-  /** 这一关的冠军对手（第 10、20… 关）。 */
+  /** 这一关的 Boss（第 10、20… 关）。 */
   boss?: boolean;
+  /** 碰撞尺寸（米），默认是摩托。大 Boss 是油罐车。 */
+  w?: number;
+  len?: number;
+}
+/** 关卡开始时摆在路上的东西。 */
+export interface ThingSeed {
+  kind: ThingKind;
+  z: number;
+  x: number;
+}
+/** 路上的东西（道具、陷阱、小怪、Boss 扔的）。 */
+export interface Thing {
+  id: number;
+  kind: ThingKind;
+  z: number;
+  /** 横向（半路宽）。 */
+  x: number;
+  /** 沿路 / 横向速度（米/秒）。 */
+  vz: number;
+  vx: number;
+  /** 出现了多久（秒）。 */
+  t: number;
+  /** > 0：还在预警（影子 / 红圈），碰不到。 */
+  warn: number;
+  /** 定时陷阱：现在是不是开着（烟花在喷、激光开着）。其他东西恒为 true。 */
+  on: boolean;
+  /** > 0：被放倒了 / 吃掉了，正在消失（碰不到）。 */
+  dead: number;
+  /** 小怪的状态：0 = 还没动，1 = 在动，2 = 停一下，3 = 动完了。 */
+  state: number;
+  /** 各种计时 / 参数（小怪用）。 */
+  a: number;
+  b: number;
+  /** 碰到过的车手（位掩码，每样东西对每个车手只算一次）。 */
+  hits: number;
+  /** 谁扔的（Boss 的 rider id；0 = 路上本来就有）。 */
+  owner: number;
 }
 export interface EndlessDef {
   /** 开局给多少秒。 */
@@ -155,8 +221,13 @@ export interface StageDef {
   rivals: RivalDef[];
   /** 橡皮筋强度 0–1：对手落后时最多快 5% × 它，领先时最多慢 7% × 它。 */
   rubber: number;
-  /** 冠军对手的名字（没有就是 null）。 */
+  /** Boss 的名字（没有就是 null）。 */
   boss: string | null;
+  bossId?: BossId | null;
+  /** 一开始摆在路上的东西。 */
+  things?: ThingSeed[];
+  /** 小怪掉的道具从这里面挑。 */
+  picks?: PickKind[];
   endless: EndlessDef | null;
 }
 
@@ -183,6 +254,9 @@ export interface Rider {
   finishTime: number | null;
   nitro: boolean;
   offroad: boolean;
+  /** 碰撞尺寸（米）。 */
+  w: number;
+  len: number;
 }
 export interface Vehicle {
   id: number;
@@ -200,12 +274,16 @@ export interface Vehicle {
   lcT: number;
   lcCd: number;
   passed: boolean;
+  /** 被冲撞撞开过：这个时间之前不再算。 */
+  hitT?: number;
 }
 export interface Input {
   /** -1（左）… 1（右）。 */
   steer: number;
   /** 这一步点了氮气。 */
   nitro?: boolean;
+  /** 这一步点了背包里的哪个道具。 */
+  use?: PickKind;
 }
 export interface Result {
   /** 闯关 1–6；无尽是 0。 */
@@ -219,6 +297,8 @@ export interface Result {
   score: number;
   /** 闯关：对手都到了很久玩家还没到。 */
   dnf: boolean;
+  /** Boss 关：赢没赢过 Boss（不是 Boss 关恒为 true）。 */
+  bossBeaten: boolean;
 }
 
 export type Ev =
@@ -228,13 +308,41 @@ export type Ev =
   | {
       t: 'crash';
       rider: number;
-      with: 'traffic' | 'roadside';
-      what: VehicleKind | SpriteKind;
+      with: 'traffic' | 'roadside' | 'thing';
+      what: VehicleKind | SpriteKind | ThingKind;
       otherId: number;
       hard: boolean;
     }
   /** 玩家的护盾挡掉了一次撞车。 */
-  | { t: 'shieldPop'; with: 'traffic' | 'roadside'; what: VehicleKind | SpriteKind; left: number }
+  | {
+      t: 'shieldPop';
+      with: 'traffic' | 'roadside' | 'thing';
+      what: VehicleKind | SpriteKind | ThingKind;
+      left: number;
+    }
+  /** 捡到道具（放进背包；full = 这种已经攒满了）。 */
+  | { t: 'pickup'; kind: PickKind; full: boolean }
+  /** 用了背包里的道具。 */
+  | { t: 'use'; kind: PickKind; left: number }
+  /** 鞭炮 / 闪电打出去了：打中的位置（rider = 打中的车手 id，没有是 -1）。 */
+  | { t: 'zap'; kind: 'patakha' | 'bijli'; hits: { z: number; x: number; rider: number }[] }
+  /** 小怪被放倒（会掉道具）。 */
+  | { t: 'knock'; id: number; kind: ThingKind; z: number; x: number }
+  /** 冲撞中撞开了一辆车 / 路障。 */
+  | { t: 'smash'; id: number; what: VehicleKind | ThingKind; z: number; x: number }
+  /** 车手碰上了陷阱 / 小怪（不是事故的那种：颠、滑、溅水、减速）。 */
+  | { t: 'trap'; rider: number; kind: ThingKind; effect: Effect }
+  | { t: 'ramOn'; kind: 'mirchi' | 'rocket'; time: number }
+  | { t: 'ramOff' }
+  /** 玩家被溅水 / 晃眼，看不清 sec 秒。 */
+  | { t: 'blind'; kind: 'splash' | 'flash'; sec: number }
+  /** 有东西开始预警（落石影子、炮弹红圈、飞车党要撞人、Boss 要撞人）。 */
+  | { t: 'warn'; id: number; kind: ThingKind | 'boss' }
+  /** 小怪开始动作：cross = 开始横穿，jump = 猴子跳，notice = 飞车党盯上你，honk = 逆行按喇叭，drop = 无人机扔东西。 */
+  | { t: 'enemy'; id: number; kind: ThingKind; act: 'cross' | 'jump' | 'notice' | 'honk' | 'drop' }
+  /** Boss 放了一招。 */
+  | { t: 'boss'; move: MoveKind; kind?: TrapKind; phase: number }
+  | { t: 'bossPhase'; phase: number }
   /** 两个车手蹭了一下：后面那个（rear）掉一点速度、晃一下。 */
   | { t: 'bump'; rear: number; front: number }
   /** 玩家贴着一辆车超了过去。side = 那辆车在玩家哪一侧；scored = 这次有没有计分。 */
@@ -255,7 +363,7 @@ export type Ev =
   /** 有车手冲线。 */
   | { t: 'finishLine'; rider: number; rank: number; time: number }
   /** 比赛结束（玩家冲线 / 没完成）。 */
-  | { t: 'finished'; rank: number; stars: number; time: number; dnf: boolean }
+  | { t: 'finished'; rank: number; stars: number; time: number; dnf: boolean; bossBeaten: boolean }
   /** 无尽：过检查点。 */
   | { t: 'checkpoint'; index: number; bonus: number; timeLeft: number; zone: Zone }
   /** 无尽：只剩 10 秒。 */
@@ -273,8 +381,25 @@ interface RivalAI {
   brakeTo: number;
   /** 起跑反应：这个时间之后才给油。 */
   launch: number;
+  /** Boss：氮气 / 挡道 / 侧撞的剩余时间。 */
+  burst: number;
+  block: number;
+  swipeWarn: number;
+  swipe: number;
+  swipeDir: number;
+}
+interface BossState {
+  rider: Rider;
+  ai: RivalAI;
+  def: BossDef;
+  cd: number;
+  /** 下一招是这一阶段的第几招。 */
+  mi: number;
+  phase: number;
+  fails: number;
 }
 
+const ai0 = (b: BossState) => b.ai;
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 const NO_INPUT: Input = { steer: 0 };
 
@@ -326,7 +451,23 @@ export class Race {
   /** scan / scanRiders 找到的那个障碍的车速（米/秒）。 */
   scanSpeed = 0;
 
+  /** 路上的东西，按 z 从小到大排好。 */
+  things: Thing[] = [];
+  /** 冲撞（辣椒 / 火箭）还剩几秒、是哪种。 */
+  ram = 0;
+  ramKind: 'mirchi' | 'rocket' = 'mirchi';
+  /** 打滑还剩几秒、往哪边滑。 */
+  slide = 0;
+  slideDir = 0;
+  /** 看不清（溅水 / 晃眼）还剩几秒（只影响画面）。 */
+  blind = 0;
+  /** 背包：每种道具攒了几个、冷却还剩几秒。 */
+  inv: Partial<Record<PickKind, number>> = {};
+  cool: Partial<Record<PickKind, number>> = {};
+  boss: BossState | null = null;
+
   private rng: Rng;
+  private thingRng: Rng;
   private ais: RivalAI[] = [];
   private nextId = 1;
   private lastNear = -1;
@@ -345,25 +486,45 @@ export class Race {
     const rivals = this.mode === 'race' ? stage.rivals : [];
     this.player = this.makeRider(0, 'You', 0, false, START_Z, tr.laneX(0));
     rivals.forEach((d, i) => {
-      // 发车格：对手排在玩家前面，一条车道一个，错开
-      this.makeRider(
+      // 发车格：对手排在玩家前面，一条车道一个，错开（油罐车 Boss 排在最前面，多留点空）
+      const r = this.makeRider(
         i + 1,
         d.name,
         d.color,
         !!d.boss,
-        START_Z + GRID_GAP * (i + 1),
+        START_Z + GRID_GAP * (i + 1) + (d.len && d.len > 4 ? GRID_GAP * 5 : 0),
         tr.laneX((i + 1) % tr.lanes),
       );
-      this.ais.push({
+      if (d.w) r.w = d.w;
+      if (d.len) r.len = d.len;
+      const ai: RivalAI = {
         def: d,
         goal: tr.laneX((i + 1) % tr.lanes) * tr.halfW,
         pick: 0,
         blind: 0,
         brakeTo: Infinity,
-        launch: 0.05 + d.react * 0.5,
-      });
+        launch: d.boss ? 0 : 0.05 + d.react * 0.5,
+        burst: 0,
+        block: 0,
+        swipeWarn: 0,
+        swipe: 0,
+        swipeDir: 0,
+      };
+      this.ais.push(ai);
       this.ahead.push(true);
+      if (d.boss && stage.bossId)
+        this.boss = {
+          rider: r,
+          ai,
+          def: BOSSES[stage.bossId],
+          cd: 4,
+          mi: 0,
+          phase: 0,
+          fails: 0,
+        };
     });
+    this.thingRng = makeRng(mixSeed(stage.seed, 0x7417));
+    for (const t of stage.things ?? []) this.addThing(t.kind, t.z, t.x);
     this.bestRank = this.riders.length;
     this.riders.forEach((r, i) => (r.rank = this.riders.length - i));
     if (stage.endless) {
@@ -409,7 +570,13 @@ export class Race {
   get hopeless() {
     let n = 0;
     for (let i = 1; i < this.riders.length; i++) if (this.riders[i]!.finishTime !== null) n++;
+    if (this.boss && this.boss.rider.finishTime !== null && this.player.finishTime === null)
+      return this.mode === 'race';
     return this.mode === 'race' && n >= 3;
+  }
+  /** 冲撞中。 */
+  get ramming() {
+    return this.ram > 0;
   }
 
   /** 买氮气（Sun）：直接加 n 格，最多 MAX_CHARGES。返回实际加了多少格。 */
@@ -456,10 +623,15 @@ export class Race {
     this.time += DT;
     if (this.mode === 'endless') this.streamTraffic();
     const steer = Number.isFinite(input.steer) ? clamp(input.steer, -1, 1) : 0;
+    this.stepCool();
+    if (input.use) this.useItem(input.use, ev);
     this.stepPlayer(steer, !!input.nitro, ev);
     for (let i = 0; i < this.ais.length; i++) this.stepRival(this.riders[i + 1]!, this.ais[i]!);
+    if (this.boss) this.stepBoss(ev);
     this.stepTraffic(ev);
+    this.stepThings(ev);
     this.collide(ev);
+    this.collideThings(ev);
     this.passing(ev);
     this.fillNitro(ev);
     this.ranking(ev);
@@ -494,6 +666,8 @@ export class Race {
       finishTime: null,
       nitro: false,
       offroad: false,
+      w: BIKE.w,
+      len: BIKE.len,
     };
     this.riders.push(r);
     return r;
@@ -530,19 +704,37 @@ export class Race {
     let cap = off ? V_OFFROAD : VMAX;
     if (boost) cap = off ? V_OFFROAD * 1.35 : VMAX_NITRO;
     else if (this.drafting) cap *= 1.04;
+    if (this.ram > 0) {
+      const rc = VMAX * (this.ramKind === 'rocket' ? PICK.rocket.cap : PICK.mirchi.cap);
+      cap = Math.max(cap, off ? rc * 0.6 : rc);
+      this.ram -= DT;
+      if (this.ram <= 0) {
+        this.ram = 0;
+        p.invuln = Math.max(p.invuln, 0.6);
+        ev.push({ t: 'ramOff' });
+      }
+    }
+    if (this.blind > 0) this.blind = Math.max(0, this.blind - DT);
     if (p.speed <= cap) {
-      const a = (boost ? ACC_NITRO : ACC) * (p.crashed > 0 ? 0.3 : 1) * (this.drafting ? 1.15 : 1);
+      const a =
+        (boost || this.ram > 0 ? ACC_NITRO : ACC) *
+        (p.crashed > 0 ? 0.3 : 1) *
+        (this.drafting ? 1.15 : 1);
       p.speed = accel(p.speed, cap, a);
     } else p.speed = Math.max(cap, p.speed - (off ? DECEL_OFFROAD : DECEL_OVER) * DT);
     if (p.speed > 5) p.speed = Math.max(5, p.speed - tr.slopeAt(p.z) * HILL_K * DT);
     if (p.speed > this.stats.topSpeed) this.stats.topSpeed = p.speed;
     // 横向：车身倾斜跟着手走（有一点惯性），再减去离心
-    const want = steer * (p.crashed > 0 ? STUN_STEER : 1);
+    const want = steer * (p.crashed > 0 ? STUN_STEER : this.slide > 0 ? SLIDE_STEER : 1);
     p.lean += (want - p.lean) * Math.min(1, DT * 12);
     const k = p.speed / VMAX;
     const fling = tr.curveAt(p.z) * k * k * CENTRIFUGAL;
     this.drift = clamp(fling / STEER_RATE, -1, 1);
-    const lat = p.lean * STEER_RATE * Math.min(1, p.speed / 12) - fling;
+    let lat = p.lean * STEER_RATE * Math.min(1, p.speed / 12) - fling;
+    if (this.slide > 0) {
+      lat += this.slideDir * SLIDE_SPEED * Math.min(1, this.slide / SLIDE_TIME + 0.3);
+      this.slide = Math.max(0, this.slide - DT);
+    }
     p.x = clamp(p.x + (lat / tr.halfW) * DT, -tr.xLimit, tr.xLimit);
     p.z += p.speed * DT;
   }
@@ -575,22 +767,36 @@ export class Race {
     const curve = tr.curveAt(r.z + r.speed * 0.4);
     // 橡皮筋：落后玩家时稍快，领先很多时稍慢，都是慢慢变的
     const gap = this.player.z - r.z;
-    const rb =
-      gap > 0
+    // Boss 咬得更紧：落后就使劲追（不然一甩开就没有对决了），领先也只稍微等一等
+    const rb = d.boss
+      ? gap > 0
+        ? 1 + BOSS_RUBBER * this.stage.rubber * clamp((gap - 5) / 60, 0, 1)
+        : 1 - 0.04 * this.stage.rubber * clamp((-gap - 80) / 250, 0, 1)
+      : gap > 0
         ? 1 + 0.05 * this.stage.rubber * clamp((gap - 40) / 200, 0, 1)
         : 1 - 0.07 * this.stage.rubber * clamp((-gap - 60) / 250, 0, 1);
     const cf = 1 - (1 - d.corner) * 0.3 * Math.min(1, Math.abs(curve) / 6);
-    let target = Math.min(d.top * rb * cf, ai.brakeTo);
+    let target = Math.min(d.top * rb * cf * (ai.burst > 0 ? 1.12 : 1), ai.brakeTo);
+    if (ai.burst > 0) ai.burst -= DT;
+    if (d.boss) target = Math.min(target, VMAX * BOSS_CAP);
     if (r.z >= tr.finishZ || this.time < ai.launch) target = 0;
     if (r.speed > target) r.speed = Math.max(target, r.speed - 12 * DT);
-    else r.speed = accel(r.speed, target, 12 * (r.crashed > 0 ? 0.3 : 1));
+    else r.speed = accel(r.speed, target, (d.boss ? 17 : 12) * (r.crashed > 0 ? 0.3 : 1));
     if (r.speed > 5) r.speed = Math.max(5, r.speed - tr.slopeAt(r.z) * HILL_K * DT);
     // 横向：朝目标车道靠，弯里被甩一点（过弯水平越高甩得越少）
-    const latMax = 6.5 * (0.7 + 0.3 * d.corner) * Math.min(1, r.speed / 12);
-    const want = clamp((ai.goal - r.x * tr.halfW) * 3.5, -latMax, latMax);
+    const latMax = 6.5 * (0.7 + 0.3 * d.corner) * Math.min(1, r.speed / 12) * (r.w > 2 ? 0.45 : 1);
+    let want = clamp((ai.goal - r.x * tr.halfW) * 3.5, -latMax, latMax);
+    // Boss 侧撞：先闪 SWIPE_WARN 秒，再猛地横过来
+    if (ai.swipeWarn > 0) {
+      ai.swipeWarn -= DT;
+      if (ai.swipeWarn <= 0) ai.swipe = SWIPE_TIME;
+    } else if (ai.swipe > 0) {
+      ai.swipe -= DT;
+      want = ai.swipeDir * SWIPE_SPEED;
+    }
     const k = r.speed / VMAX;
     const fling = tr.curveAt(r.z) * k * k * CENTRIFUGAL * (1 - d.corner) * 0.5;
-    const edge = 1 - 0.6 / tr.halfW;
+    const edge = 1 - Math.max(0.6, r.w / 2 + 0.2) / tr.halfW;
     r.x = clamp(r.x + ((want - fling) / tr.halfW) * DT, -edge, edge);
     r.lean += (want / 6.5 - r.lean) * Math.min(1, DT * 8);
     r.z = Math.min(r.z + r.speed * DT, tr.length - 5);
@@ -600,7 +806,8 @@ export class Race {
   private decideRival(r: Rider, ai: RivalAI) {
     const tr = this.track;
     const d = ai.def;
-    if (this.rng.next() < d.mistake) {
+    if (ai.block > 0) ai.block -= 0.1;
+    if (this.rng.next() < d.mistake && !d.boss) {
       ai.blind = this.rng.range(0.5, 1.1);
       return;
     }
@@ -626,6 +833,12 @@ export class Race {
       }
     }
     ai.goal = ai.pick;
+    // Boss 挡道：玩家在正后方不远时，往玩家那条道上靠（前面真有东西挡着就算了）
+    if (ai.block > 0) {
+      const p = this.player;
+      const dz = r.z - p.z;
+      if (dz > 2 && dz < 45 && best < 120) ai.goal = clamp(p.x * hw, -hw + r.w, hw - r.w);
+    }
     // 躲不开：来得及的话刹到和前车一样快
     ai.brakeTo = bestV < r.speed && bestT < (r.speed - bestV) / 12 + 0.4 ? bestV * 0.95 : Infinity;
   }
@@ -647,7 +860,7 @@ export class Race {
     for (let i = this.lowerBound(r.z - 8); i < list.length; i++) {
       const v = list[i]!;
       const K = KINDS[v.kind];
-      const half = (K.len + BIKE.len) / 2;
+      const half = (K.len + r.len) / 2;
       const dz = v.z - r.z;
       if (dz < -half) continue;
       if (dz > horizon) break;
@@ -660,7 +873,7 @@ export class Race {
         if (tA > look || tA >= first) continue;
       }
       const tE = closing > 0.5 ? (dz + half + 1) / closing : tA + 0.5;
-      const need = (K.w + BIKE.w) / 2 - HIT_SLACK + margin;
+      const need = (K.w + r.w) / 2 - HIT_SLACK + margin;
       const vx = v.x * hw;
       const tx = v.toLane !== v.lane ? tr.laneX(v.toLane) * hw : vx;
       const lo = Math.min(vx, tx) - need;
@@ -677,7 +890,61 @@ export class Race {
         this.scanSpeed = v.speed;
       }
     }
+    // 路上的东西：要躲的陷阱 / 小怪 / Boss 扔的（按它们现在的横向速度往前推）
+    const speed0 = this.scanSpeed;
+    for (const th of this.things) {
+      const D = THINGS[th.kind];
+      if (!D.avoid || th.dead > 0) continue;
+      if (r.isPlayer && this.ram > 0 && (D.knock || D.cat !== 'enemy')) continue;
+      if (th.owner && th.owner === r.id) continue;
+      const half = (D.len + r.len) / 2;
+      const dz = th.z - r.z;
+      if (dz < -half) continue;
+      if (dz > horizon) break;
+      // 还没被惊动的牛 / 猴子：在路外边，不用躲
+      if (D.cat === 'enemy' && th.state === 0 && Math.abs(th.x) > 1.05) continue;
+      if (th.kind === 'rockfall' && th.state === 0) continue;
+      const closing = r.speed - th.vz;
+      const gap = dz - half;
+      let tA = 0;
+      if (gap > 0) {
+        if (closing < 0.5) continue;
+        tA = gap / closing;
+        if (tA > look || tA >= first) continue;
+      }
+      const tE = closing > 0.5 ? (dz + half + 1) / closing : tA + 0.5;
+      const need = (Math.min(D.w, hw * 2.2) + r.w) / 2 - HIT_SLACK + margin;
+      const x0 = th.x * hw;
+      const x1 = x0 + th.vx * Math.min(tE, 2);
+      const lo = Math.min(x0, x1) - need;
+      const hi = Math.max(x0, x1) + need;
+      const mA = px + clamp(cx - px, -lat * tA, lat * tA);
+      const mE = px + clamp(cx - px, -lat * tE, lat * tE);
+      if (
+        (mA > lo && mA < hi) ||
+        (mE > lo && mE < hi) ||
+        (mA <= lo && mE >= hi) ||
+        (mE <= lo && mA >= hi)
+      ) {
+        first = tA;
+        this.scanSpeed = Math.max(0, th.vz);
+      }
+    }
+    if (first === Infinity) this.scanSpeed = speed0;
     return first;
+  }
+
+  /** 机器人用：朝 cx 开过去，look 秒内能不能捡到道具。 */
+  scanPickup(r: Rider, cx: number, look: number): boolean {
+    const hw = this.track.halfW;
+    for (const th of this.things) {
+      if (THINGS[th.kind].cat !== 'pickup' || th.dead > 0) continue;
+      const dz = th.z - r.z;
+      if (dz < 0) continue;
+      if (dz > r.speed * look) break;
+      if (Math.abs(th.x * hw - cx) < 1.1) return true;
+    }
+    return false;
   }
 
   /** 同 scan，但看的是别的车手（追上去会蹭到的）。撞不上时不改 scanSpeed。 */
@@ -891,21 +1158,29 @@ export class Race {
     const p = this.player;
     for (const r of this.riders) {
       // 无敌快结束时如果还和车叠着，就顺延到分开为止（不然会原地连撞）
-      if (r.invuln > 0.1 || r.z >= tr.finishZ) continue;
-      for (let i = this.lowerBound(r.z - 8); i < list.length; i++) {
+      if (r.z >= tr.finishZ) continue;
+      // 油罐车 Boss 横冲直撞：路上的车被他挤开
+      const ramming = (r.isPlayer && this.ram > 0) || (r.boss && r.w > 2);
+      if (r.invuln > 0.1 && !ramming) continue;
+      for (let i = this.lowerBound(r.z - 12); i < list.length; i++) {
         const v = list[i]!;
         const K = KINDS[v.kind];
         const dz = v.z - r.z;
-        if (dz > 8) break;
-        if (Math.abs(dz) >= (K.len + BIKE.len) / 2) continue;
-        if (Math.abs(v.x - r.x) * tr.halfW >= (K.w + BIKE.w) / 2 - HIT_SLACK) continue;
+        if (dz > 12) break;
+        if (Math.abs(dz) >= (K.len + r.len) / 2) continue;
+        if (Math.abs(v.x - r.x) * tr.halfW >= (K.w + r.w) / 2 - HIT_SLACK) continue;
+        if (ramming) {
+          this.smashVehicle(v, r, ev);
+          continue;
+        }
+        if ((v.hitT ?? -1) > this.time) continue;
         if (r.invuln > 0) r.invuln = 0.1 + DT;
         else this.crash(r, 'traffic', v.kind, v.id, v.speed, ev);
         break;
       }
     }
     // 路肩上撞到路边的东西：重摔
-    if (p.offroad && p.invuln <= 0) {
+    if (p.offroad && p.invuln <= 0 && this.ram <= 0) {
       for (const s of tr.segmentAt(p.z).sprites) {
         const S = SPRITES[s.kind];
         if (!S.solid || Math.abs(s.x - p.x) * tr.halfW >= (S.w + BIKE.w) / 2) continue;
@@ -919,12 +1194,33 @@ export class Race {
       for (let i = 1; i < this.riders.length; i++) {
         const o = this.riders[i]!;
         if (o.z >= tr.finishZ) continue;
-        if (Math.abs(o.z - p.z) >= BIKE.len || Math.abs(o.x - p.x) * tr.halfW >= BIKE.w) continue;
+        if (
+          Math.abs(o.z - p.z) >= (o.len + p.len) / 2 ||
+          Math.abs(o.x - p.x) * tr.halfW >= (o.w + p.w) / 2
+        )
+          continue;
+        const ai = this.ais[i - 1]!;
+        // 冲撞中撞到对手 / Boss：把他撞晕
+        if (this.ram > 0 && o.crashed <= 0) {
+          this.stun(o, PICK.zapStun, ev);
+          this.bumpCd = 0.8;
+          ev.push({ t: 'bump', rear: o.id, front: 0 });
+          break;
+        }
         const rear = o.z > p.z ? p : o;
         const front = rear === p ? o : p;
         rear.speed = Math.min(rear.speed, front.speed * 0.9);
         front.speed += 1;
         if (rear === p) p.crashed = Math.max(p.crashed, 0.35);
+        // Boss 侧撞 / 油罐车：玩家吃大亏
+        if (o.boss && (ai.swipe > 0 || o.w > 2) && p.invuln <= 0) {
+          p.speed = Math.min(p.speed, o.speed * 0.72);
+          p.crashed = Math.max(p.crashed, 0.8);
+          p.invuln = 1;
+          this.combo = 0;
+          ai.swipe = 0;
+          ev.push({ t: 'trap', rider: 0, kind: 'goon', effect: 'bump' });
+        }
         // 横向弹开一点
         const push = (0.5 / tr.halfW) * (rear.x >= front.x ? 1 : -1);
         rear.x = clamp(rear.x + push, -tr.xLimit, tr.xLimit);
@@ -936,13 +1232,14 @@ export class Race {
 
   private crash(
     r: Rider,
-    how: 'traffic' | 'roadside',
-    what: VehicleKind | SpriteKind,
+    how: 'traffic' | 'roadside' | 'thing',
+    what: VehicleKind | SpriteKind | ThingKind,
     otherId: number,
     otherSpeed: number,
     ev: Ev[],
   ) {
     const hard = how === 'roadside';
+    if (r.isPlayer && this.ram > 0) return;
     if (r.isPlayer && this.shield > 0) {
       this.shield--;
       this.stats.shields++;
@@ -1088,7 +1385,11 @@ export class Race {
       r.finishTime = Math.round(prev * 1000) / 1000;
       r.rank = ++place;
     }
-    const stars = dnf ? 0 : starsFor(rank);
+    const b = this.boss?.rider;
+    const bossBeaten =
+      !b ||
+      (!dnf && p.finishTime !== null && (b.finishTime === null || p.finishTime < b.finishTime));
+    const stars = dnf || !bossBeaten ? 0 : starsFor(rank);
     if (!dnf) this.points += SCORE.finish[rank - 1] ?? 0;
     const time = dnf ? this.time : p.finishTime!;
     this.result = {
@@ -1099,8 +1400,9 @@ export class Race {
       distance: this.distance,
       score: this.score,
       dnf,
+      bossBeaten,
     };
-    ev.push({ t: 'finished', rank, stars, time, dnf });
+    ev.push({ t: 'finished', rank, stars, time, dnf, bossBeaten });
   }
 
   private stepEndless(ev: Ev[]) {
@@ -1135,6 +1437,7 @@ export class Race {
         distance: this.distance,
         score: this.score,
         dnf: false,
+        bossBeaten: true,
       };
       ev.push({ t: 'timeUp', distance: this.distance });
     }
@@ -1151,5 +1454,615 @@ export class Race {
     p.z = Math.min(end, p.z + p.speed * DT);
     for (let i = 0; i < this.ais.length; i++) this.stepRival(this.riders[i + 1]!, this.ais[i]!);
     this.stepTraffic([]);
+    this.stepThings([], true);
+  }
+
+  // ———————————————————— 路上的东西 ————————————————————
+
+  /** 往路上放一样东西（按 z 插好）。 */
+  addThing(kind: ThingKind, z: number, x: number, o: Partial<Thing> = {}): Thing {
+    const th: Thing = {
+      id: this.nextId++,
+      kind,
+      z,
+      x,
+      vz: 0,
+      vx: 0,
+      t: 0,
+      warn: 0,
+      on: true,
+      dead: 0,
+      state: 0,
+      a: 0,
+      b: 0,
+      hits: 0,
+      owner: 0,
+      ...o,
+    };
+    // 小怪的初始参数
+    if (kind === 'goon') th.vz = 24;
+    else if (kind === 'wrongway') th.vz = -12;
+    else if (kind === 'camel') th.vz = 2.2;
+    else if (kind === 'goat' || kind === 'sheep') th.a = this.thingRng.range(-0.35, 0.35);
+    else if (kind === 'cracker' || kind === 'laser') th.a = this.thingRng.range(0, 3);
+    const list = this.things;
+    let i = list.length;
+    while (i > 0 && list[i - 1]!.z > z) i--;
+    list.splice(i, 0, th);
+    return th;
+  }
+
+  private stepThings(ev: Ev[], quiet = false) {
+    const p = this.player;
+    const tr = this.track;
+    const hw = tr.halfW;
+    const list = this.things;
+    let moved = false;
+    for (let i = 0; i < list.length; i++) {
+      const th = list[i]!;
+      th.t += DT;
+      if (th.dead > 0) {
+        th.dead -= DT;
+        if (th.dead <= 0) th.dead = -1;
+        continue;
+      }
+      if (th.warn > 0) {
+        th.warn -= DT;
+        if (th.warn <= 0) {
+          th.warn = 0;
+          // 炮弹落地只炸一下，激光开一会儿
+          if (th.kind === 'blast') th.b = 0.4;
+          if (th.kind === 'laser' && th.owner) th.b = 1.6;
+        }
+        continue;
+      }
+      const dz = th.z - p.z;
+      switch (th.kind) {
+        case 'cracker':
+          th.on = (th.t + th.a) % 2.4 < 0.75;
+          break;
+        case 'laser':
+          if (th.owner) th.on = true;
+          else th.on = (th.t + th.a) % 3 < 1.5;
+          break;
+        case 'blast':
+        case 'cones':
+          if (th.b > 0) {
+            th.b -= DT;
+            if (th.b <= 0) th.dead = 0.3;
+          }
+          break;
+        case 'rockfall':
+          if (th.state === 0 && dz < 120 && dz > 0) {
+            th.state = 1;
+            th.warn = 1.2;
+            th.kind = 'rock';
+            if (!quiet) ev.push({ t: 'warn', id: th.id, kind: 'rock' });
+          }
+          break;
+        case 'coconut':
+        case 'barrel':
+        case 'snowball': {
+          th.z += th.vz * DT;
+          th.x += (th.vx / hw) * DT;
+          if (Math.abs(th.x) > 0.92) {
+            th.x = Math.sign(th.x) * 0.92;
+            th.vx = -th.vx;
+          }
+          if (dz < -60) th.dead = -1;
+          moved = true;
+          break;
+        }
+        case 'goat':
+        case 'sheep':
+        case 'baraat': {
+          // 横穿：等摩托靠近才开始走；牛 / 牦牛走到一半可能停一下
+          const speed = th.kind === 'baraat' ? 1.7 : th.kind === 'sheep' ? 1.1 : 1.35;
+          if (th.state === 0 && dz < 150 && dz > 0) {
+            th.state = 1;
+            th.vx = -Math.sign(th.x) * speed;
+            if (!quiet) ev.push({ t: 'enemy', id: th.id, kind: th.kind, act: 'cross' });
+          } else if (th.state === 1) {
+            th.x += (th.vx / hw) * DT;
+            if (th.kind !== 'baraat' && th.b === 0 && Math.abs(th.x - th.a) < 0.05) {
+              th.state = 2;
+              th.b = 0.9;
+            }
+            if (Math.abs(th.x) > 1.3 && Math.sign(th.x) === Math.sign(th.vx)) {
+              th.state = 3;
+              th.vx = 0;
+            }
+          } else if (th.state === 2) {
+            th.b -= DT;
+            if (th.b <= 0) {
+              th.b = -1;
+              th.state = 1;
+            }
+          }
+          break;
+        }
+        case 'peacock':
+          if (th.state === 0 && dz < 48 && dz > 0) {
+            th.state = 1;
+            th.vx = -Math.sign(th.x) * 7.5;
+            if (!quiet) ev.push({ t: 'enemy', id: th.id, kind: 'peacock', act: 'jump' });
+          } else if (th.state === 1) {
+            th.x += (th.vx / hw) * DT;
+            if (Math.abs(th.x) > 1.3 && Math.sign(th.x) === Math.sign(th.vx)) {
+              th.state = 3;
+              th.vx = 0;
+            }
+          }
+          break;
+        case 'camel':
+          th.z += th.vz * DT;
+          th.vx = Math.cos(th.t * 1.3) * 0.25;
+          th.x += (th.vx / hw) * DT;
+          moved = true;
+          break;
+        case 'wrongway':
+          th.z += th.vz * DT;
+          if (th.state === 0 && dz < 140 && dz > 0) {
+            th.state = 1;
+            if (!quiet) ev.push({ t: 'enemy', id: th.id, kind: 'wrongway', act: 'honk' });
+          }
+          if (dz < -60) th.dead = -1;
+          moved = true;
+          break;
+        case 'goon':
+          this.stepGoon(th, ev, quiet);
+          moved = true;
+          break;
+        case 'drone':
+          this.stepDrone(th, ev, quiet);
+          moved = true;
+          break;
+        default:
+          break;
+      }
+    }
+    // 删掉消失的、身后很远的
+    let w = 0;
+    for (let i = 0; i < list.length; i++) {
+      const th = list[i]!;
+      if (th.dead < 0 || th.z < p.z - 150) continue;
+      list[w++] = th;
+    }
+    list.length = w;
+    if (moved)
+      for (let i = 1; i < list.length; i++) {
+        const v = list[i]!;
+        let j = i - 1;
+        while (j >= 0 && list[j]!.z > v.z) {
+          list[j + 1] = list[j]!;
+          j--;
+        }
+        list[j + 1] = v;
+      }
+  }
+
+  /** 飞车党：先慢慢开；被你追上来就挡你的道，并排时侧身撞过来。超过他以后就不管你了。 */
+  private stepGoon(th: Thing, ev: Ev[], quiet: boolean) {
+    const p = this.player;
+    const hw = this.track.halfW;
+    const dz = th.z - p.z;
+    if (th.state === 0 && dz < 45 && dz > -2) {
+      th.state = 1;
+      if (!quiet) ev.push({ t: 'enemy', id: th.id, kind: 'goon', act: 'notice' });
+    }
+    if (th.state === 1) {
+      // 盯着你：比你慢一点点，往你那条道靠
+      th.vz = clamp(p.speed * 0.93, 22, 40);
+      if (th.a > 0) {
+        // 侧撞预警
+        th.a -= DT;
+        th.vx = 0;
+        if (th.a <= 0) th.b = 0.35;
+      } else if (th.b > 0) {
+        th.b -= DT;
+        th.vx = Math.sign(p.x - th.x || 1) * 6.5;
+      } else {
+        const want = clamp((p.x - th.x) * hw * 2, -2.4, 2.4);
+        th.vx = want;
+        if (Math.abs(dz) < 3.5 && Math.abs(p.x - th.x) * hw < 2.6 && th.t > 1) {
+          th.a = 0.45;
+          th.t = 0;
+          if (!quiet) ev.push({ t: 'warn', id: th.id, kind: 'goon' });
+        }
+      }
+      if (dz < -12) th.state = 3;
+    } else if (th.state === 3) {
+      th.vz = 30;
+      th.vx = 0;
+    }
+    th.z += th.vz * DT;
+    th.x = clamp(th.x + (th.vx / hw) * DT, -0.9, 0.9);
+  }
+
+  /** 无人机：飞到你前面 55 米，往你那条道前方扔路锥（先出红圈），扔三次就飞走。 */
+  private stepDrone(th: Thing, ev: Ev[], quiet: boolean) {
+    const p = this.player;
+    const dz = th.z - p.z;
+    if (th.state === 0) {
+      if (dz < 220 && dz > 0) {
+        th.state = 1;
+        th.b = 1.6;
+      }
+      return;
+    }
+    if (th.state === 1) {
+      const want = p.z + 58 + Math.sin(th.t * 1.7) * 6;
+      th.z += clamp((want - th.z) * 3, -60, 70) * DT;
+      th.x += clamp(p.x - th.x, -0.5, 0.5) * DT * 1.2;
+      th.b -= DT;
+      if (th.b <= 0) {
+        th.b = 2.4;
+        th.a++;
+        const tz = p.z + Math.max(45, p.speed * 1.5);
+        const lane = this.track.laneAt(p.x);
+        this.addThing('cones', tz, this.track.laneX(lane), { warn: 0.9, owner: -1, b: 6 });
+        if (!quiet) ev.push({ t: 'enemy', id: th.id, kind: 'drone', act: 'drop' });
+        if (th.a >= 3) th.state = 3;
+      }
+    } else {
+      th.z += 70 * DT;
+      if (th.z > p.z + 400) th.dead = -1;
+    }
+  }
+
+  private overlap(r: Rider, th: Thing) {
+    const D = THINGS[th.kind];
+    const hw = this.track.halfW;
+    return (
+      Math.abs(th.z - r.z) < (D.len + r.len) / 2 &&
+      Math.abs(th.x - r.x) * hw < (Math.min(D.w, hw * 3) + r.w) / 2 - HIT_SLACK
+    );
+  }
+
+  private collideThings(ev: Ev[]) {
+    const fz = this.track.finishZ;
+    for (const r of this.riders) {
+      if (r.z >= fz) continue;
+      const bit = 1 << r.id;
+      for (const th of this.things) {
+        if (th.z > r.z + 14) break;
+        if (th.z < r.z - 14 || th.dead !== 0 || th.warn > 0 || !th.on) continue;
+        if (th.hits & bit) continue;
+        if (!this.overlap(r, th)) continue;
+        const D = THINGS[th.kind];
+        if (!r.isPlayer) {
+          // 对手不捡道具；Boss 不吃自己扔的东西；飞车党 / 无人机只针对玩家
+          if (D.cat === 'pickup' || th.owner === r.id || r.boss) continue;
+          if (th.kind === 'goon' || th.kind === 'drone') continue;
+        }
+        th.hits |= bit;
+        this.touch(r, th, ev);
+      }
+    }
+  }
+
+  /** 车手 r 碰上了 th。 */
+  private touch(r: Rider, th: Thing, ev: Ev[]) {
+    const D = THINGS[th.kind];
+    const p = r.isPlayer;
+    if (D.cat === 'pickup') {
+      th.dead = 0.25;
+      const k = th.kind as PickKind;
+      const full = (this.inv[k] ?? 0) >= INV_MAX;
+      if (!full) this.inv[k] = (this.inv[k] ?? 0) + 1;
+      ev.push({ t: 'pickup', kind: k, full });
+      return;
+    }
+    if (p && this.ram > 0) {
+      // 冲撞中：能撞翻的撞翻，路障撞飞，动物和别的陷阱直接冲过去
+      if (D.knock) this.knock(th, ev);
+      else if (
+        th.kind === 'cones' ||
+        th.kind === 'barrel' ||
+        th.kind === 'hay' ||
+        th.kind === 'coconut' ||
+        th.kind === 'snowball'
+      ) {
+        th.dead = 0.4;
+        ev.push({ t: 'smash', id: th.id, what: th.kind, z: th.z, x: th.x });
+      }
+      return;
+    }
+    // 飞车党：从后面追尾把他撞翻；被他侧撞是你吃亏
+    if (th.kind === 'goon' && p) {
+      if (r.z < th.z - 0.4 && r.speed > th.vz + 2 && th.b <= 0) {
+        this.knock(th, ev);
+        r.speed *= 0.92;
+        ev.push({ t: 'bump', rear: 0, front: -1 });
+        return;
+      }
+    }
+    if (th.kind === 'drone') return;
+    let effect = D.effect;
+    if (effect === 'jump') {
+      // 减速带：慢的压过去没事
+      effect = r.speed > 30 ? 'bump' : 'none';
+      if (p) ev.push({ t: 'trap', rider: r.id, kind: th.kind, effect });
+      if (effect === 'none') return;
+    }
+    switch (effect) {
+      case 'crash':
+        if (r.invuln > 0) return;
+        this.crash(r, 'thing', th.kind, th.id, Math.max(0, th.vz), ev);
+        return;
+      case 'bump':
+        if (r.invuln > 0) return;
+        r.speed *= th.kind === 'nails' ? 0.68 : 0.8;
+        r.crashed = Math.max(r.crashed, th.kind === 'nails' ? 0.8 : 0.45);
+        r.invuln = Math.max(r.invuln, 0.6);
+        if (p) this.combo = 0;
+        break;
+      case 'slow':
+        r.speed *= 0.72;
+        break;
+      case 'slide':
+        if (p) {
+          this.slide = SLIDE_TIME;
+          this.slideDir =
+            th.x === r.x ? (this.thingRng.next() < 0.5 ? -1 : 1) : Math.sign(r.x - th.x);
+          r.speed *= 0.92;
+        } else r.crashed = Math.max(r.crashed, 0.5);
+        break;
+      case 'splash':
+        r.speed *= 0.86;
+        if (p) {
+          this.blind = Math.max(this.blind, 1.2);
+          ev.push({ t: 'blind', kind: 'splash', sec: 1.2 });
+        }
+        break;
+      default:
+        return;
+    }
+    if (D.effect !== 'jump') ev.push({ t: 'trap', rider: r.id, kind: th.kind, effect });
+  }
+
+  /** 现在能不能用背包里的 kind（有存货、不在冷却、鞭炮 / 闪电前面要有目标）。 */
+  canUse(kind: PickKind) {
+    if (this.state !== 'race' || (this.inv[kind] ?? 0) <= 0 || (this.cool[kind] ?? 0) > 0)
+      return false;
+    if (kind === 'patakha' || kind === 'bijli') return this.zapTargets(kind).length > 0;
+    if ((kind === 'mirchi' || kind === 'rocket') && this.ram > 0) return false;
+    return true;
+  }
+  /** 冷却进度 0–1（1 = 刚用完，0 = 好了）。 */
+  coolLeft(kind: PickKind) {
+    return (this.cool[kind] ?? 0) / COOLDOWN[kind];
+  }
+
+  private stepCool() {
+    for (const k in this.cool) {
+      const c = this.cool[k as PickKind]!;
+      if (c > 0) this.cool[k as PickKind] = Math.max(0, c - DT);
+    }
+  }
+
+  /** 用背包里的一个道具。 */
+  private useItem(kind: PickKind, ev: Ev[]) {
+    if (!this.canUse(kind)) return;
+    this.inv[kind] = (this.inv[kind] ?? 0) - 1;
+    this.cool[kind] = COOLDOWN[kind];
+    const p = this.player;
+    switch (kind) {
+      case 'chai':
+        this.gainNitro(PICK.chaiNitro, ev);
+        break;
+      case 'battery':
+        this.gainNitro(PICK.batteryNitro, ev);
+        break;
+      case 'helmet':
+        this.shield = Math.min(MAX_SHIELD_STACK, this.shield + 1);
+        break;
+      case 'bubble':
+        this.shield = Math.min(MAX_SHIELD_STACK, this.shield + 1);
+        p.invuln = Math.max(p.invuln, PICK.bubbleInvuln);
+        break;
+      case 'mirchi':
+      case 'rocket':
+        this.ramKind = kind;
+        this.ram = Math.max(this.ram, kind === 'rocket' ? PICK.rocket.time : PICK.mirchi.time);
+        p.crashed = 0;
+        ev.push({ t: 'ramOn', kind, time: this.ram });
+        break;
+      case 'patakha':
+      case 'bijli':
+        this.fire(kind, ev);
+        break;
+    }
+    ev.push({ t: 'use', kind, left: this.inv[kind] ?? 0 });
+  }
+
+  private zapTargets(kind: 'patakha' | 'bijli') {
+    const p = this.player;
+    const P = kind === 'bijli' ? PICK.bijli : PICK.patakha;
+    const cands: { d: number; rider?: Rider; th?: Thing }[] = [];
+    for (let i = 1; i < this.riders.length; i++) {
+      const o = this.riders[i]!;
+      const d = o.z - p.z;
+      if (d > 2 && d < P.range && o.finishTime === null && o.crashed <= 0)
+        cands.push({ d, rider: o });
+    }
+    for (const th of this.things) {
+      const d = th.z - p.z;
+      if (d > P.range) break;
+      if (d > 2 && THINGS[th.kind].knock && th.dead === 0 && th.warn <= 0) cands.push({ d, th });
+    }
+    return cands.sort((a, b) => a.d - b.d).slice(0, P.n);
+  }
+
+  /** 鞭炮 / 闪电：打前面射程内最近的对手或能放倒的小怪。 */
+  private fire(kind: 'patakha' | 'bijli', ev: Ev[]) {
+    const cands = this.zapTargets(kind);
+    const hits: { z: number; x: number; rider: number }[] = [];
+    for (const c of cands) {
+      if (c.rider) {
+        this.stun(c.rider, PICK.zapStun, ev);
+        hits.push({ z: c.rider.z, x: c.rider.x, rider: c.rider.id });
+      } else if (c.th) {
+        hits.push({ z: c.th.z, x: c.th.x, rider: -1 });
+        this.knock(c.th, ev);
+      }
+    }
+    ev.push({ t: 'zap', kind, hits });
+  }
+
+  /** 把对手 / Boss 打晕一下（不算他的事故，名次照常算）。 */
+  private stun(r: Rider, sec: number, ev: Ev[]) {
+    r.speed *= 0.55;
+    r.crashed = Math.max(r.crashed, sec);
+    r.invuln = Math.max(r.invuln, sec + 0.5);
+    const ai = this.ais[r.id - 1];
+    if (ai) {
+      ai.swipe = 0;
+      ai.swipeWarn = 0;
+      ai.burst = 0;
+    }
+    ev.push({ t: 'crash', rider: r.id, with: 'thing', what: 'patakha', otherId: -1, hard: false });
+  }
+
+  /** 放倒小怪：倒地消失，往前掉一个这一章的道具。 */
+  private knock(th: Thing, ev: Ev[]) {
+    th.dead = 0.9;
+    th.vx = 0;
+    ev.push({ t: 'knock', id: th.id, kind: th.kind, z: th.z, x: th.x });
+    const picks = this.stage.picks ?? [];
+    if (!picks.length) return;
+    const kind = picks[this.thingRng.int(picks.length)]!;
+    const lane = this.track.laneAt(th.x);
+    this.addThing(kind, th.z + Math.max(25, this.player.speed * 0.9), this.track.laneX(lane));
+  }
+
+  /** 冲撞 / 油罐车撞上一辆车：车被撞得打晃、掉速，自己不吃亏。 */
+  private smashVehicle(v: Vehicle, by: Rider, ev: Ev[]) {
+    if ((v.hitT ?? -1) > this.time) return;
+    v.hitT = this.time + 1.5;
+    // 车被撞得一晃、猛减速（渲染层按 hitT 画打转），1.5 秒内能穿过去；不换车道，免得叠到别的车上
+    v.speed = Math.min(v.speed, by.speed * 0.45);
+    v.cruise = Math.max(4, v.cruise * 0.7);
+    if (by.isPlayer) by.speed *= 0.97;
+    else by.speed *= 0.985;
+    ev.push({ t: 'smash', id: v.id, what: v.kind, z: v.z, x: v.x });
+  }
+
+  // ———————————————————— Boss ————————————————————
+
+  private stepBoss(ev: Ev[]) {
+    const b = this.boss!;
+    const r = b.rider;
+    const p = this.player;
+    if (r.finishTime !== null || r.z >= this.track.finishZ) return;
+    const phases = b.def.phases;
+    const ph = Math.min(
+      phases.length - 1,
+      Math.floor(clamp(r.z / this.track.finishZ, 0, 0.999) * phases.length),
+    );
+    if (ph !== b.phase) {
+      b.phase = ph;
+      b.mi = 0;
+      b.cd = Math.min(b.cd, 1);
+      ev.push({ t: 'bossPhase', phase: ph });
+    }
+    if (r.crashed > 0) return;
+    b.cd -= DT;
+    if (b.cd > 0 || this.time < 3) return;
+    const moves = phases[ph]!;
+    const mv = moves[b.mi % moves.length]!;
+    if (this.bossMove(b, mv, ev)) {
+      b.mi++;
+      b.fails = 0;
+      const lv = clamp((this.stage.n - 10) / 90, 0, 1);
+      b.cd = b.def.cd * (1 - 0.25 * lv) * this.thingRng.range(0.85, 1.15);
+      ev.push({ t: 'boss', move: mv.m, kind: mv.kind, phase: ph });
+    } else if (r.z < p.z - 15 && ai0(b).burst <= 0 && b.fails > 4) {
+      // 玩家跑到前面去了：开氮气追
+      ai0(b).burst = 2;
+      b.fails = 0;
+      b.cd = b.def.cd * 0.8;
+      ev.push({ t: 'boss', move: 'burst', phase: ph });
+    } else {
+      b.cd = 0.25;
+      if (++b.fails > 12) {
+        b.mi++;
+        b.fails = 0;
+      }
+    }
+  }
+
+  /** 放一招；条件不满足（玩家不在位置上）返回 false。 */
+  private bossMove(b: BossState, mv: Move, ev: Ev[]): boolean {
+    const r = b.rider;
+    const ai = b.ai;
+    const p = this.player;
+    const tr = this.track;
+    const hw = tr.halfW;
+    const behind = r.z - p.z;
+    const lat = Math.abs(r.x - p.x) * hw;
+    const n = mv.n ?? 1;
+    switch (mv.m) {
+      case 'burst':
+        ai.burst = 2;
+        return true;
+      case 'block':
+        if (behind < 0 || behind > 70) return false;
+        ai.block = 4;
+        return true;
+      case 'swipe':
+        if (Math.abs(behind) > 6 || lat > 4.5 || lat < 0.6) return false;
+        ai.swipeWarn = SWIPE_WARN;
+        ai.swipeDir = Math.sign(p.x - r.x) || 1;
+        ev.push({ t: 'warn', id: r.id, kind: 'boss' });
+        return true;
+      case 'splash':
+        if (behind < 3 || behind > 32 || lat > 3) return false;
+        if (this.ram <= 0) {
+          this.blind = Math.max(this.blind, 1.4);
+          p.speed *= 0.9;
+          ev.push({ t: 'blind', kind: 'splash', sec: 1.4 });
+        }
+        return true;
+      case 'flash':
+        if (behind < 5 || behind > 90) return false;
+        this.blind = Math.max(this.blind, 1);
+        ev.push({ t: 'blind', kind: 'flash', sec: 1 });
+        return true;
+      case 'drop': {
+        if (behind < 10 || behind > 140) return false;
+        const lane = tr.laneAt(r.x);
+        for (let i = 0; i < n; i++) {
+          const L = clamp(lane + (i === 0 ? 0 : p.x > r.x ? 1 : -1) * i, 0, tr.lanes - 1);
+          this.addThing(mv.kind!, r.z - r.len / 2 - 2 - i * 4, tr.laneX(L), { owner: r.id });
+        }
+        return true;
+      }
+      case 'roll': {
+        if (behind < 10 || behind > 150) return false;
+        for (let i = 0; i < n; i++) {
+          const vx = (this.thingRng.next() < 0.5 ? -1 : 1) * this.thingRng.range(0.6, 2.2);
+          const vz = mv.kind === 'barrel' ? 11 : mv.kind === 'snowball' ? 9 : 12;
+          this.addThing(mv.kind!, r.z - r.len / 2 - 1.5 - i * 3, r.x, { owner: r.id, vz, vx });
+        }
+        return true;
+      }
+      case 'rain': {
+        if (behind < -40 || behind > 220) return false;
+        const lanes: number[] = [tr.laneAt(p.x)];
+        while (lanes.length < Math.min(n, tr.lanes - 1)) {
+          const L = this.thingRng.int(tr.lanes);
+          if (!lanes.includes(L)) lanes.push(L);
+        }
+        const warn = mv.kind === 'laser' ? 1 : mv.kind === 'blast' ? 1.1 : 1.25;
+        lanes.forEach((L, i) => {
+          const z = p.z + Math.max(42, p.speed * (warn + 0.5)) + i * 10;
+          this.addThing(mv.kind!, z, tr.laneX(L), { owner: r.id, warn });
+          ev.push({ t: 'warn', id: this.nextId - 1, kind: mv.kind! });
+        });
+        return true;
+      }
+    }
+    return false;
   }
 }

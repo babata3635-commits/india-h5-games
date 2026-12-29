@@ -18,7 +18,7 @@ runAdkit<BotOpts>({
   game: 'sadak',
   note: `rival ${tune.rival} traffic ${tune.traffic}`,
   stages: sample(1, MAX_STAGE, Number(process.argv[2]) || 10),
-  band: (n) => (n <= 100 ? '001-100' : n <= 300 ? '101-300' : n <= 600 ? '301-600' : '601-999'),
+  band: (n) => (n <= 50 ? '001-050' : '051-100'),
   skills: { ref: {}, novice: { react: 0.45, lapse: 0.1, noise: 0.5 } },
   kits: ['00', '10', '20', '01', '11', '21', '13', '23'],
   tries: Number(process.argv[3]) || 4,
