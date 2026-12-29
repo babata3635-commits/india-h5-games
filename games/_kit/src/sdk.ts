@@ -200,18 +200,26 @@ let feeSeq = 0;
  * - 网络出错 → 放行（宁可少收一局，也不把玩家卡在外面）。
  * 没接大厅、没开收费时什么都不做。结束不用管：gameOver() 时大厅会自动结算这一局。
  */
-export function payEntry(scene: FeeScene, opts: { level?: number; home?: string } = {}) {
+export function payEntry(
+  scene: FeeScene,
+  opts: {
+    level?: number;
+    home?: string;
+    /** 不停住场景：玩家已经在操作了，边玩边扣 */ live?: boolean;
+  } = {},
+) {
   newRun();
   if (!info || !SunSDK.getPlayFee()) return;
   const seq = ++feeSeq;
   let settled = false;
   let paused = false;
   // create() 里直接 pause 会被场景管理器随后的 RUNNING 状态盖掉，所以等到第一帧再停
-  scene.sys.events.once('preupdate', () => {
-    if (settled || seq !== feeSeq) return;
-    paused = true;
-    scene.scene.pause();
-  });
+  if (!opts.live)
+    scene.sys.events.once('preupdate', () => {
+      if (settled || seq !== feeSeq) return;
+      paused = true;
+      scene.scene.pause();
+    });
   void SunSDK.startPlay({ level: opts.level }).then((r) => {
     settled = true;
     if (seq !== feeSeq) return; // 场景已经重开过，这次结果作废

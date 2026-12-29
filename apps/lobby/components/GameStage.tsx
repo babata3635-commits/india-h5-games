@@ -302,7 +302,11 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     if (partner && badgeCfg?.id) reportSeen("badge", badgeCfg.id, badgeScope.current, badgeCfg.pixel);
   }, [showBadge, game.slug, partner, badgeCfg?.id, badgeCfg?.pixel]);
 
-  const onStep = useCallback((s: PlayStep) => { if (s === "ready") visit.current?.mark("ready"); else recordStep(game.slug, s); }, [game.slug]);
+  const onStep = useCallback((s: PlayStep) => {
+    if (s === "ready") visit.current?.mark("ready");
+    else if (s === "real") track("real_play", { game: game.slug }); // 游戏每次打开只报一次
+    else recordStep(game.slug, s);
+  }, [game.slug]);
 
   // 游戏加载好了：页面上被按住的图片（挂屏广告、更多游戏的封面）可以开始下载了
   useEffect(() => { if (loaded) return markGameLoaded(); }, [loaded]);
