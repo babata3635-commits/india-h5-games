@@ -106,7 +106,7 @@ export function shipPicker(
     for (const { im } of bays)
       scene.tweens.add({
         targets: im,
-        scale: { from: 0.3, to: 0.5 },
+        scale: { from: 0.22, to: 0.36 },
         duration: 240,
         ease: 'Back.Out',
       });
@@ -119,13 +119,13 @@ export function shipPicker(
   };
   // 左右各停一架别的飞机，点哪架换哪架。不用箭头：下面选关卡和开始按钮已经是绿色箭头，会分不清
   // 停机位在名牌上沿之上，矮屏手机上名牌长也不会叠在一起
-  const bayY = Math.min(y, py - 21 - 8 - 48);
+  const bayY = Math.min(y, py - 21 - 8 - 36);
   const bays = [-1, 1].map((d) => {
     const plate = scene.add.graphics();
-    const im = scene.add.image(0, -2, A, 'jet').setScale(0.5);
-    const bayLock = scene.add.image(34, 32, A, 'ui_lock').setScale(0.62);
+    const im = scene.add.image(0, 0, A, 'jet').setScale(0.36);
+    const bayLock = scene.add.image(26, 25, A, 'ui_lock').setScale(0.5);
     const box = scene.add
-      .container(W / 2 + d * 212, bayY, [plate, im, bayLock])
+      .container(W / 2 + d * 180, bayY, [plate, im, bayLock])
       .setDepth(7)
       .setAlpha(0)
       .setSize(116, 116)
@@ -139,14 +139,22 @@ export function shipPicker(
   const paintBays = () => {
     for (const { d, plate, im, bayLock } of bays) {
       const id = SHIP_IDS[(SHIP_IDS.indexOf(cur) + d + SHIP_IDS.length) % SHIP_IDS.length]!;
-      const ad = SHIPS[id].unlock === 'ad';
       im.setFrame(shipLook(id).body);
       bayLock.setVisible(!isUnlocked(id));
       plate.clear();
-      plate.fillStyle(0x1d2b53, 0.72).fillRoundedRect(-48, -48, 96, 96, 24);
-      plate.lineStyle(4, ad ? 0xffc93c : 0xffffff, 0.9).strokeRoundedRect(-48, -48, 96, 96, 24);
+      plate.fillStyle(0x1d2b53, 0.5).fillCircle(0, 0, 36);
+      plate.lineStyle(3, 0xffffff, 0.9).strokeCircle(0, 0, 36);
     }
   };
+  // 轻轻一胀一缩，看得出能点
+  scene.tweens.add({
+    targets: bays.map((b) => b.box),
+    scale: 1.07,
+    duration: 900,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.InOut',
+  });
   // 等主角飞上来再出现
   scene.tweens.add({ targets: bays.map((b) => b.box), alpha: 1, delay: 700, duration: 300 });
 
