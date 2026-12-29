@@ -15,8 +15,8 @@ export type EarlyFrame = {
   loaded: boolean;
   off: () => void;
 };
-/** 点广告进来的新玩家跳过菜单直接开打的游戏（游戏包里要支持 auto=1，见 games/jet/src/autostart.ts） */
-const AUTO_START = ["/games/jet/"];
+/** 点广告进来的新玩家跳过菜单直接开打的游戏（游戏包里要支持 auto=1，见 games/_kit/src/autostart.ts） */
+const AUTO_START = ["/games/jet/", "/games/kancha/"];
 /** 真实投放的点击：Meta 自动带 utm_id；其他平台看 utm_medium（paid、paid_social、cpc）。抢跑脚本里有同样的判断 */
 const isAdClick = (q: URLSearchParams) => !!q.get("utm_id") || /^(paid|cpc)/i.test(q.get("utm_medium") ?? "");
 const canAutoStart = (iframeUrl: string) => AUTO_START.some((p) => iframeUrl.startsWith(p));

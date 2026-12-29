@@ -39,7 +39,7 @@ https://sunqq.app/game/chakka?utm_source=facebook&utm_medium=paid_social&utm_cam
 | 页面浏览                                          | 大厅              | PageView                   | page                 | page_view                        | —          |
 | first_open 新访客（每台设备一次）                 | 大厅              | —                          | —                    | —                                | —          |
 | game_start 游戏加载好                             | 大厅              | ViewContent                | ViewContent          | game_start                       | —          |
-| real_play 真的在玩（目前只有打飞机）              | 大厅              | PlayedGame（自定义）       | —                    | played_game                      | —          |
+| real_play 真的在玩（打飞机、弹珠）                | 大厅              | PlayedGame（自定义）       | —                    | played_game                      | —          |
 | game_over 一局结束                                | 大厅              | —                          | —                    | level_end                        | —          |
 | howto_done 关掉玩法说明（新玩家）                 | 大厅              | —                          | —                    | —                                | —          |
 | step_play 开始第一局（新玩家）                    | 大厅              | —                          | —                    | —                                | —          |
@@ -57,11 +57,11 @@ https://sunqq.app/game/chakka?utm_source=facebook&utm_medium=paid_social&utm_cam
 
 ## 广告新玩家直接开打
 
-从广告点进打飞机（网址带 `utm_id`，或 `utm_medium` 以 paid / cpc 开头）、还没过第 1 关的玩家，加载完跳过菜单直接进第 1 关。
-大厅在游戏地址上加 `auto=1`（`lib/game-frame.ts`），游戏里见 `games/jet/src/autostart.ts`。
+从广告点进打飞机、弹珠（网址带 `utm_id`，或 `utm_medium` 以 paid / cpc 开头）、还没过第 1 关的玩家，加载完跳过菜单直接进第 1 关。
+大厅在游戏地址上加 `auto=1`（`lib/game-frame.ts`），游戏里见 `games/_kit/src/autorule.ts`。
 
-- 玩家动手之前，飞机自己左右飞做示范，每 25 秒从头来过。这段时间不算开局：不扣开局费，不进「点开始」、`plays` 和玩完局数。
-- `real_play`（Meta 自定义事件 **PlayedGame**）：这次打开累计操控飞机满 3 秒，每次打开最多一次。只加载、只看示范、只点一下都不算。菜单进来的玩家同样会报。
+- 玩家动手之前游戏自己做示范：打飞机的飞机左右飞，每 25 秒从头来过；弹珠的瞄准线左右移，不发射。这段时间不算开局：不扣开局费，不进「点开始」、`plays` 和玩完局数。
+- `real_play`（Meta 自定义事件 **PlayedGame**）：打飞机是这次打开累计操控飞机满 3 秒；弹珠是这次打开发射满 2 回合（点一下就会发射，要等弹珠落完才能再发，误点到不了 2 次）。每次打开最多一次，只加载、只看示范、只点一下都不算。菜单进来的玩家同样会报。
 
 ## 打开速度和停留时间
 

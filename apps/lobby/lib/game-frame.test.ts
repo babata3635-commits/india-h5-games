@@ -23,6 +23,7 @@ describe("game frame url", () => {
     const auto = (u: string, q: string) => gameFrameUrl(u, O, "hl", q).searchParams.get("auto");
     expect(auto(JET, AD)).toBe("1");
     expect(auto(JET, "?utm_medium=paid_social")).toBe("1");
+    expect(auto("/games/kancha/index.html", AD)).toBe("1");
     expect(auto(JET, "")).toBeNull();
     expect(auto(JET, "?utm_source=share&utm_medium=whatsapp")).toBeNull();
     expect(auto("/games/carrom/index.html", AD)).toBeNull();
