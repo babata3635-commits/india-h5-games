@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dismissHowTo } from './helpers';
 
 // 过关面板上的注册好礼按钮（components/SignupBadge.tsx，后台「运营设置」）。配置用拦截请求模拟。
 const API = process.env.SUN_API_E2E ?? '';
@@ -24,13 +23,13 @@ async function openJod(page: Page, o: { badge?: object; register?: number } = {}
         ads: { enabled: false },
         hype: { enabled: false },
         signupBadge: o.badge ?? BADGE,
+        popups: { howto: false, guestGate: true },
       },
     }),
   );
   const promo = page.waitForResponse('**/v1/promo');
   await page.goto('/game/jod');
   await promo;
-  await dismissHowTo(page);
   await page
     .frameLocator('[data-testid=game-frame]')
     .locator('canvas')
@@ -92,14 +91,14 @@ test('游客过第 2、4 关时出现，第 1、3 关和失败时不出现，不
   await expect(badge).toBeVisible();
 });
 
-test('后台关着：没有按钮，过第 2 关照旧弹整屏注册提示', async ({ page }) => {
+test('按钮关着、整屏提示开着：没有按钮，过第 2 关弹整屏注册提示', async ({ page }) => {
   const { finish } = await openJod(page, { badge: { enabled: false } });
   await finish(2);
   await expect(page.getByTestId('guest-gate')).toBeVisible();
   await expect(page.getByTestId('signup-badge')).toHaveCount(0);
 });
 
-test('注册奖励是 0：不说"有好礼"，照旧弹整屏注册提示', async ({ page }) => {
+test('注册奖励是 0：不说"有好礼"，弹整屏注册提示', async ({ page }) => {
   const { finish } = await openJod(page, { register: 0 });
   await finish(2);
   await expect(page.getByTestId('guest-gate')).toBeVisible();

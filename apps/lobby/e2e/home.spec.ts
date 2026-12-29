@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { dismissHowTo } from './helpers';
 
 /** 首页布局：轮播、自研精品、Top 5、分类。 */
 test.skip(!!process.env.SUN_API_E2E, '首页布局与钱包模式无关，只在本地钱包构建上跑一次');
@@ -93,28 +92,10 @@ test('revamp: no Key strip, play-reward bar or continue-playing on home; row arr
   }
 });
 
-test('竞猜游戏第一次进：18+ 确认并在玩法说明里，点一次就行，下一款不再问', async ({ page }) => {
-  await page.goto('/game/hilo');
-  await expect(page.getByTestId('howto-gate')).toContainText('18+');
-  await expect(page.getByTestId('howto-play')).toContainText('18+');
-  await page.getByTestId('howto-play').click();
-  const ok = () =>
-    page.evaluate(() =>
-      Object.keys(localStorage).some(
-        (k) => k.endsWith(':khelo:wager-ok-lobby') && localStorage.getItem(k) === '18',
-      ),
-    );
-  await expect.poll(ok).toBe(true);
-  await page.goto('/game/mines');
-  await expect(page.getByTestId('howto-play')).toBeVisible();
-  await expect(page.getByTestId('howto-gate')).toHaveCount(0);
-});
-
 test('game page opens full screen on every device; leaving and coming back works', async ({
   page,
 }, info) => {
   await page.goto('/game/bazaar');
-  await dismissHowTo(page);
   const exit = page.getByTestId('exit-fullscreen');
   const filled = async () => {
     // 顶上一条窄的退出条，下面全是游戏，退出按钮不盖在游戏上

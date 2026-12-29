@@ -1,4 +1,4 @@
-// 新玩家漏斗：关掉玩法说明 → 开始第一局 → 走完第 1 步 → 走完第 5 步。只进自己的报表，不发广告像素。
+// 新玩家漏斗：进到游戏（关掉玩法说明；没有自动弹说明时就是打开游戏页）→ 开始第一局 → 走完第 1 步 → 走完第 5 步。只进自己的报表，不发广告像素。
 // 只统计每台设备第一款打开的游戏，每一步只记一次，所以能直接和 first_open（新访客）比。
 // 看过玩法说明的老玩家不会有起点，不计入。
 import type { PlayStep } from "@khelo/sun-sdk";
@@ -16,7 +16,7 @@ function write(s: State): boolean {
   try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; }
 }
 
-/** 第一次关掉玩法说明时调用：从这款游戏开始记 */
+/** 第一次关掉玩法说明，或不弹说明直接进游戏时调用：从这款游戏开始记 */
 export function beginSteps(game: string) {
   if (read() || !write({ game, done: [] })) return;
   track("howto_done", { game });

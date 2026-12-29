@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { dismissHowTo } from './helpers';
 
 /**
  * 节日活动·砸金蛋（components/Festival.tsx、lib/festival.ts）。
@@ -607,7 +606,6 @@ test('中了话费：贺卡有继续砸按钮；填写页是手机号栏，检�
 
 test('手机游戏页：游戏下面什么都没有，一屏放下；电脑端照旧', async ({ page }, info) => {
   await open(page, { path: '/game/bazaar', festival: { active: false } });
-  await dismissHowTo(page);
   await page.getByTestId('exit-fullscreen').click(); // 进来默认全屏，退出后看页面本身
   const below = page.getByTestId('below-stage');
   const footer = page.locator('[data-site-footer]');
@@ -632,7 +630,6 @@ test('游戏页的金蛋：进游戏、玩的时候在顶上窄条里，结算�
     path: '/game/bazaar',
     festival: { active: true, titleEn: 'Golden Egg', titleHi: '' },
   });
-  await dismissHowTo(page);
   const entry = page.getByTestId('festival-entry').locator('visible=true');
   // 游戏主页：窄条里是"金蛋 + 活动名"的金色胶囊
   await expect(entry).toHaveCount(1, { timeout: 60_000 });
@@ -703,7 +700,6 @@ test('玩完一局：游戏页的金蛋马上亮出红色数字', async ({ page 
     r.fulfill({ headers: CORS, json: { ...STATE, hammers, firstPlayHammer: true } }),
   );
   await page.reload();
-  await dismissHowTo(page);
   const entry = page.getByTestId('festival-entry').locator('visible=true');
   await expect(entry).toHaveCount(1, { timeout: 60_000 });
   await expect(page.getByTestId('festival-dot')).toHaveCount(0);

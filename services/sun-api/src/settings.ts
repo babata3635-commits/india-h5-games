@@ -435,6 +435,17 @@ export interface SignupBadgeSettings {
   textHi: string;
 }
 
+/**
+ * 游戏页里会自己弹出来的窗口，每处一个开关（用户 12-29 定：先全关，需要再开）。
+ * 弹窗广告的开关在 ads.enabled。玩家自己点开的、花 Sun 时才出现的提示不归这里管。
+ */
+export interface PopupSettings {
+  /** 第一次打开某款游戏时自动弹玩法说明 */
+  howto: boolean;
+  /** 游客过了第 2 关（外部游戏：玩满 5 分钟）自动弹整屏注册提示 */
+  guestGate: boolean;
+}
+
 export const DEFAULTS = {
   access: {
     enabled: true,
@@ -530,6 +541,7 @@ export const DEFAULTS = {
     textEn: 'Sign up & get a gift!',
     textHi: 'साइन अप करें, गिफ्ट पाएं!',
   } as SignupBadgeSettings,
+  popups: { howto: false, guestGate: false } as PopupSettings,
   hype: {
     enabled: false,
     onlineMin: 800,
@@ -1021,6 +1033,12 @@ export function parseSetting(key: SettingKey, v: unknown): Record<string, unknow
       testIds: [...new Set(ids.map(String))],
       prizes: parsePrizes(o.prizes),
       showcase: parseShowcase(o.showcase ?? []),
+    };
+  }
+  if (key === 'popups') {
+    return {
+      howto: boolOf(o.howto, 'howto'),
+      guestGate: boolOf(o.guestGate, 'guestGate'),
     };
   }
   if (key === 'signupBadge') {
