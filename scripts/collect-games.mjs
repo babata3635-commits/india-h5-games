@@ -47,7 +47,9 @@ if (existsSync(gamesDir)) {
 
 // 已下架的游戏（apps/lobby/data/retired.json）不再发布到线上
 // （paused = 暂时下架，同样不发布）
-const retiredJson = JSON.parse(readFileSync(path.join(root, 'apps/lobby/data/retired.json'), 'utf8'));
+const retiredJson = JSON.parse(
+  readFileSync(path.join(root, 'apps/lobby/data/retired.json'), 'utf8'),
+);
 const retired = new Set([...retiredJson.games, ...(retiredJson.paused ?? [])]);
 
 let copied = 0;
