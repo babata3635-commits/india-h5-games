@@ -654,7 +654,10 @@ describe('stage generator', () => {
     expect(s.pester).toBe(0);
     expect(s.boss).toBeNull();
     expect(s.waves[s.waves.length - 1]!.t).toBeLessThan(50);
-    expect(s.waves.reduce((a, w) => a + w.count, 0)).toBeLessThan(45);
+    // 头两关加密过一次（原来四分之一的时间天上是空的）；仍然只有不开火的小怪
+    const total = s.waves.reduce((a, w) => a + w.count, 0);
+    expect(total).toBeGreaterThan(45);
+    expect(total).toBeLessThan(60);
     expect(s.hpK).toBeLessThan(makeStage(9).hpK);
   });
   it('mini bosses every 10th stage, the big boss on 50 and the final boss on 100', () => {

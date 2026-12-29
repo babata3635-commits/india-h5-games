@@ -647,9 +647,9 @@ function build(b: Plan, per: number[]): StageDef {
   const rng = makeRng(b.seed);
   const late = Math.min(1, n / MAX_STAGE);
   // 数量：前三关很稀，之后 1.0 → 1.35
-  const k = (n <= 3 ? 0.66 + n * 0.1 : 1 + late * tune.dens) * b.dens * (trait.dens ?? 1);
+  const k = (n <= 3 ? 0.94 + n * 0.04 : 1 + late * tune.dens) * b.dens * (trait.dens ?? 1);
   // 节奏：越往后一波里排得越紧
-  const pace = n <= 3 ? 1.3 - n * 0.06 : 1.08 - late * 0.24;
+  const pace = n <= 3 ? 1.1 - n * 0.02 : 1.08 - late * 0.24;
   const kinds = Object.keys(INTRO) as MobKind[];
   const open = kinds.filter((m) => n >= INTRO[m] && (!trait.only || trait.only.includes(m)));
   const usable = TPLS.filter((t) => n >= (t.from ?? 1) && t.need.every((m) => open.includes(m)));
@@ -778,10 +778,12 @@ function build(b: Plan, per: number[]): StageDef {
   };
 }
 
+/** 头三关鬼多了（见 build 里的 k），血相应薄一点：场面热闹、一打就散，新手守墙的压力不变。 */
+const EARLY_HP: Record<number, number> = { 1: 0.72, 2: 0.8, 3: 0.9 };
 /** 第 n 关敌人血量的绝对倍率。 */
 export function hpScaleAt(n: number) {
   const par = parLoadout(n);
-  return par.dmg * par.rate * tension(n) * HP_K * tune.hp;
+  return par.dmg * par.rate * tension(n) * HP_K * tune.hp * (EARLY_HP[n] ?? 1);
 }
 /** 第 n 关啃墙伤害的绝对倍率。 */
 export function atkScaleAt(n: number) {

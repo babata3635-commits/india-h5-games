@@ -524,6 +524,10 @@ interface Build {
   tens: number;
 }
 
+/** 头三关的数量强度和波次间隔（越小越紧）。用 tools/newbie.ts 看冷场比例和新手剩几条命。 */
+const EARLY_K = [0.9, 0.92, 0.9];
+const EARLY_PACE = [1.06, 1.06, 1.1];
+
 function build(b: Build): StageDef {
   const { n, tens, chapter } = b;
   const rng = makeRng(b.seed);
@@ -533,10 +537,11 @@ function build(b: Build): StageDef {
   const long = Math.min(1, d / 150);
   const has = (m: MobKind) =>
     n >= INTRO[m] && (chapter === 1 ? !CH1_ONLY.has(m) : !CH2_ONLY.has(m));
-  // 数量强度：前三关很稀，之后 0.9 → 1.25
-  const k = n <= 3 ? 0.62 + n * 0.08 : (0.95 + long * 0.2) * (0.85 + tens * 0.15);
+  // 数量强度：前三关略稀（敌人不怎么开火，稀了只会冷场：原来 0.70 / 0.78 / 0.86 时
+  // 头两关有四分之一的时间天上是空的），之后 0.9 → 1.25
+  const k = n <= 3 ? EARLY_K[n - 1]! : (0.95 + long * 0.2) * (0.85 + tens * 0.15);
   // 节奏：越往后波次排得越紧
-  const pace = n <= 3 ? 1.3 - n * 0.05 : 1.02 - long * 0.17 - (tens - 0.9) * 0.25;
+  const pace = n <= 3 ? EARLY_PACE[n - 1]! : 1.02 - long * 0.17 - (tens - 0.9) * 0.25;
   const usable = TPLS.filter((t) => n >= (t.from ?? 1) && t.need.every(has));
   // 新登场的敌人：登场那关必出两次，之后几关多出
   const fresh = (Object.keys(INTRO) as MobKind[]).filter(

@@ -31,6 +31,9 @@ export const tune = { hp: 1, boss: 1, feed: 1 };
 const HP_K = 0.68;
 /** 个别关的图案对 bot 特别不友好（胜率掉到一半以下），单独把血量调低一点。 */
 const EASE: Record<number, number> = {
+  7: 0.75,
+  8: 0.88,
+  9: 0.75,
   15: 0.9,
   16: 0.9,
   35: 0.93,
@@ -433,6 +436,8 @@ export function makeStage(n: number): StageDef {
     drops: dropsAt(n),
     unit: Math.max(1, Math.round(unit * tight)),
     intro,
+    // 头两关墙隔一回合才压一行：广告进来的新手还不会瞄，乱打也不该在这里输
+    ...(n <= 2 ? { dropEvery: 2 } : {}),
   };
 }
 
