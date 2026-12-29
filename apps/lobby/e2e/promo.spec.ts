@@ -149,9 +149,9 @@ test('弹窗广告：进游戏弹出，几秒后才能关，关掉后按间隔�
   // 点击先经过 sun-api 计数再跳商家链接（商家广告统计，见 lib/promo-stats.ts）
   await expect(ad.locator('a[href*="/v1/go?p=popup&c=a&"] img')).toBeVisible();
   await expect(page.getByTestId('popup-ad-close')).toBeDisabled();
-  // 先碰一下页面：玩家没碰过的页面，浏览器的返回会跳过弹窗那一步、直接退出
-  await page.getByTestId('popup-ad-close').click({ force: true });
   await expect(page.getByTestId('popup-ad-close')).toBeEnabled({ timeout: 5_000 });
+  // 先按个没用的键：玩家没碰过的页面，浏览器的返回会跳过弹窗那一步、直接退出。不点关闭按钮，慢机器上它可能已经能点了
+  await page.keyboard.press('a');
   await page.goBack(); // 能关了以后，手机返回键等于点关闭
   await expect(ad).toHaveCount(0);
   await expect(page).toHaveURL(/\/game\/sun-runner$/);
