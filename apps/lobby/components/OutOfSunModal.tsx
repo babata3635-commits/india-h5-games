@@ -27,7 +27,7 @@ function clock(ms: number) {
 
 export default function OutOfSunModal({ info, onClose }: { info: OutOfSunInfo; onClose: (retry: boolean) => void }) {
   useBackClose(true, () => onClose(false));
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   const T = TEXT[lang] ?? TEXT.en;
   const ui = useUI();
   const registerBonus = useSignupBonus();
@@ -89,6 +89,7 @@ export default function OutOfSunModal({ info, onClose }: { info: OutOfSunInfo; o
           {!enough && <button onClick={redeem} className="rounded-full border border-[#f6c453]/60 px-5 py-3 text-sm font-black text-[#ffd76a]">{T.redeem}</button>}
           <button onClick={() => { void refreshWallet(); onClose(false); }} className="px-5 py-2 text-xs font-bold text-[#8f83a8]">{T.later}</button>
         </div>
+        <p data-testid="out-of-sun-note" className="mt-2 text-center text-[11px] leading-4 text-[#aaa0bf]">{t("sunNote")}</p>
       </div>
     </div>
   );
