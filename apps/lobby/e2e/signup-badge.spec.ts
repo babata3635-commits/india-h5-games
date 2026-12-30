@@ -64,7 +64,7 @@ test('游客过第 2、4 关时出现，第 1、3 关和失败时不出现，不
   await expect(badge).toBeVisible();
   await expect(badge).toHaveAttribute('data-look', 'gift');
   await expect(badge).toContainText('Get a gift!');
-  await expect(badge).toContainText('+50,000 Sun');
+  await expect(badge).toHaveText('Get a gift!'); // 默认只有一行字，不写送多少 Sun
   await expect(page.getByTestId('guest-gate')).toHaveCount(0);
   const frame = (await page.getByTestId('game-frame').boundingBox())!;
   await expect
