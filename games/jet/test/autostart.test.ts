@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REAL_PLAY_SECS, RealPlay } from '../src/autostart';
+import { REAL_PLAY_SECS, REAL_STAY_SECS, RealPlay } from '../src/autostart';
 import { autoStart } from '../../_kit/src/autorule';
 
 describe('广告新玩家直接开打', () => {
@@ -25,5 +25,23 @@ describe('广告新玩家直接开打', () => {
     while (!slow.add(1 / 12)) frames++;
     expect((frames + 1) / 12).toBeCloseTo(REAL_PLAY_SECS, 0);
     expect(new RealPlay().add(60)).toBe(false);
+  });
+
+  it('动手后又待够久也算；没动手只待着不算；两条只报一次', () => {
+    const r = new RealPlay();
+    let hits = 0;
+    const wait = (secs: number) => {
+      for (let t = 0; t < secs; t += 0.1) if (r.tick(0.1)) hits++;
+    };
+    wait(60);
+    expect(hits).toBe(0);
+    expect(r.act()).toBe(true);
+    expect(r.act()).toBe(false);
+    wait(REAL_STAY_SECS - 1);
+    expect(hits).toBe(0);
+    wait(5);
+    expect(hits).toBe(1);
+    for (let t = 0; t < 10; t += 0.1) if (r.add(0.1)) hits++;
+    expect(hits).toBe(1);
   });
 });
