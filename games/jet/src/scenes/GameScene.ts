@@ -714,6 +714,16 @@ export class GameScene extends Phaser.Scene {
 
   /** 玩家第一次真的动手：收起示范，从现在起才算开了一局（向大厅报开局、扣开局费）。 */
   private takeOver() {
+    // 挂在整个游戏上，不跟着这一局：过关、回菜单后还在也算待着
+    if (realPlay.act()) {
+      const { events, loop } = this.game;
+      const tick = () => {
+        if (!realPlay.tick(loop.rawDelta / 1000)) return;
+        events.off('step', tick);
+        SunSDK.reportStep('real');
+      };
+      events.on('step', tick);
+    }
     if (!this.demo) return;
     this.demo = false;
     this.demoHand?.destroy();
