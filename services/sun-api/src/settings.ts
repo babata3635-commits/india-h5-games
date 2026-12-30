@@ -574,9 +574,10 @@ export const DEFAULTS = {
     link: '',
     advertiser: '',
     showToRegistered: true,
-    subHl: '+{sun} Sun',
-    subEn: '+{sun} Sun',
-    subHi: '+{sun} Sun',
+    // 默认不写送多少 Sun（用户 12-30 定：写金额怕被广告平台判违规）
+    subHl: '',
+    subEn: '',
+    subHi: '',
   } as SignupBadgeSettings,
   popups: { howto: false, guestGate: false } as PopupSettings,
   hype: {

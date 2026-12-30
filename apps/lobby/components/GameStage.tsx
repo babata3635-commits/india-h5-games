@@ -412,7 +412,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             {showBadge && corner?.under && badgeCfg && promo && (
               <UnderBadge at={corner.under} size={corner.size} look={showBadge} href={badgeCfg.link ? promoHref("badge", badgeCfg.id ?? "", badgeCfg.link) : undefined} tag={partner ? t("adLabel") : undefined}
                 text={badgeCfg[lang === "hi" ? "textHi" : lang === "en" ? "textEn" : "textHl"]}
-                sub={badgeSub(badgeCfg[lang === "hi" ? "subHi" : lang === "en" ? "subEn" : "subHl"] ?? "+{sun} Sun", promo.bonus.register, badgeCfg.link ?? "")}
+                sub={badgeSub(badgeCfg[lang === "hi" ? "subHi" : lang === "en" ? "subEn" : "subHl"] ?? "", promo.bonus.register, badgeCfg.link ?? "")}
                 // 先出注册说明（金额、条款、一键注册），不直接建号：按钮挨着「下一关」，可能误点
                 onClick={() => { track("badge_tap", { game: game.slug }); if (partner) reportTap("badge", badgeCfg.id ?? "", badgeCfg.pixel); else setHit("levels"); }} />
             )}
