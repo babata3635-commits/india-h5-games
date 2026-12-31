@@ -37,6 +37,8 @@ test.beforeAll(async () => {
       url: `https://video.e2e.test/${id}.webm`,
       title: `E2E ${id}`,
       sec: 7,
+      link: `https://shop.example.com/${id}`,
+      pixel: { meta: id === 'ok' ? '333333333333' : '444444444444' },
     })),
   });
   await admin('PUT', '/admin/settings/itemAds', {
@@ -142,6 +144,24 @@ test('item ads: one free crate per run, then a video; leaving early gives nothin
   expect(during.active).toBe(false);
   expect(during.mutes).toEqual([true]);
   expect(during.crates).toBe(1);
+
+  // 点画面：新窗口打开商家链接，回来接着看，后面照样到手
+  await page.context().route(/facebook\.com/, (r) => r.fulfill({ status: 204 }));
+  await page
+    .context()
+    .route('**/v1/go?*', (r) => r.fulfill({ contentType: 'text/html', body: 'ok' }));
+  // 先停住：短片只有 7 秒，慢机器上开新窗口时可能就放完了；回来后要自动接着放
+  const clip = page.getByTestId('item-ad-el');
+  await clip.evaluate((v: HTMLVideoElement) => v.pause());
+  const [shop] = await Promise.all([
+    page.context().waitForEvent('page'),
+    page.getByTestId('video-ad-link').click(),
+  ]);
+  await expect(shop).toHaveURL(/\/v1\/go\?p=video&c=ok&/);
+  await shop.close();
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus'))); // 无界面浏览器切标签不发 focus
+  await expect.poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
 
   // 没看完点 ×：先提醒，继续看不关
   await page.getByTestId('item-ad-close').click();

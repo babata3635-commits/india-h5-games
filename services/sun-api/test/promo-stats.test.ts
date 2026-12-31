@@ -195,6 +195,24 @@ describe('商家广告统计', () => {
     expect(other.status).not.toBe(200);
   });
 
+  it('视频的跳转链接带商家自己的像素参数：能存下，跳过去原样保留', async () => {
+    const link =
+      'https://shop.example.com/?utm_source=ai1&utm_campaign=sunqq&utm_ad=sunqq&pixelid=1234567890123456';
+    const old = (await t.call('GET', '/admin/settings', { token: ADMIN })).json.tasks;
+    const put = await t.call('PUT', '/admin/settings/tasks', {
+      token: ADMIN,
+      body: { ...old, videos: [{ ...old.videos[0], link }] },
+    });
+    expect(put.json.videos[0].link).toBe(link);
+    const r = await t.call('GET', `/go?p=video&c=vid1&v=${V1}`);
+    const u = new URL(r.headers.get('location')!);
+    expect(u.href.startsWith(`${link}&`)).toBe(true);
+    expect([...u.searchParams.keys()].slice(4)).toEqual(['utm_medium', 'sqclid']);
+    // 参数写在 # 后面的单页网站也不动
+    const h = landingUrl('https://x.example.com/#/reg?pixelid=9', 'video', 'v', 'abc');
+    expect(new URL(h).hash).toBe('#/reg?pixelid=9');
+  });
+
   it('landingUrl 不覆盖商家自己写的 utm', () => {
     const u = new URL(landingUrl('https://x.example.com/?utm_source=mine', 'bar', 'b1', 'abc'));
     expect(u.searchParams.get('utm_source')).toBe('mine');

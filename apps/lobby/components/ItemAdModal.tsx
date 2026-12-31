@@ -9,6 +9,7 @@ import { useI18n, type Lang } from "@/lib/i18n";
 import { useBackClose } from "@/lib/back-close";
 import { claimItemAd, markItemAdFailed, resetItemAdFailed, startItemAd, type ItemAdStart } from "@/lib/item-ads";
 import { videoPlaying } from "@/lib/promo-stats";
+import VideoAdLink from "@/components/VideoAdLink";
 import { ITEM_ICON, ITEM_LABEL } from "@/components/SpendConfirmModal";
 
 const TEXT: Record<Lang, {
@@ -237,6 +238,7 @@ export default function ItemAdModal({ req, onClose }: { req: ItemAdRequest; onCl
             data-testid="item-ad-el"
           />
         )}
+        {ad && phase === "play" && <VideoAdLink key={`go-${ad.adId}`} video={ad.video} player={ref} onBlocked={() => setBlocked(true)} />}
         {phase === "loading" && <div className="absolute inset-0 grid place-items-center bg-black text-sm font-bold text-[#a8b5d6]">{tx.loading}</div>}
         {phase === "dead" && (
           <div className="absolute inset-0 grid place-items-center bg-black px-6 text-center" role="alert" data-testid="item-ad-failed">

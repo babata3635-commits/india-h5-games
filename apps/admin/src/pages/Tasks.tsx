@@ -220,7 +220,7 @@ export function TaskSettings({ conn }: PageProps) {
                     <th>时长（秒）</th>
                     <th>每人每天最多几次（0 = 不限）</th>
                     <th>封面（可空）</th>
-                    <th>看完跳转（可空）</th>
+                    <th>点击跳转（https，可空）</th>
                     <th title="投放这条广告的商家，用来在「商家广告」页按商家汇总展示和点击、生成报数链接">
                       商家（可空）
                     </th>
