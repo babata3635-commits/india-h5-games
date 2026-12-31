@@ -8,6 +8,7 @@ import { SunMark } from "@/components/SunMark";
 import { claimDailyTask, claimInvites, claimVideo, claimVideoGoal, inviteUrl, nextVideo, refreshTasks, startVideo, useTasks, type TaskList, type VideoGoal, type VideoStart } from "@/lib/tasks";
 import { useBackClose } from "@/lib/back-close";
 import { promoHref, reportTap, videoPlaying } from "@/lib/promo-stats";
+import VideoAdLink from "@/components/VideoAdLink";
 
 const TEXT = {
   en: {
@@ -361,6 +362,7 @@ function VideoWatch({ start, tx, goals, onNext, onClose }: { start: VideoStart; 
           className="absolute inset-0 h-full w-full object-contain"
           data-testid="task-video-el"
         />
+        {!claimed && !dead && <VideoAdLink video={start.video} player={ref} onBlocked={() => setBlocked(true)} />}
         {dead && (
           <div className="absolute inset-0 grid place-items-center bg-black px-6 text-center" role="alert" data-testid="task-video-failed">
             <div>

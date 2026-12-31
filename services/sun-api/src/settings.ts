@@ -364,7 +364,7 @@ export interface TaskVideo {
   /** 封面图（https，可空） */
   poster: string;
   title: string;
-  /** 看完后跳转的地址（https，可空） */
+  /** 点击跳转的地址（https，可空）：播放时点画面、看完后点按钮都打开它 */
   link: string;
   /** 视频时长（秒，后台填地址时自动识别）：达到 videoMinSec 算长视频，不到的算短视频 */
   sec: number;

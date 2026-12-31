@@ -104,6 +104,21 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   const bar = (await page.getByTestId('task-video-left').boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
 
+  // 播放时点画面：新窗口打开商家链接，回来接着看
+  // 先停住：短片只有 7 秒，慢机器上开新窗口时可能就放完了；回来后要自动接着放
+  const clip = page.getByTestId('task-video-el');
+  await clip.evaluate((v: HTMLVideoElement) => v.pause());
+  const [shop] = await Promise.all([
+    page.context().waitForEvent('page'),
+    page.getByTestId('video-ad-link').click(),
+  ]);
+  await expect(shop).toHaveURL(/\/v1\/go\?p=video&c=ok&/);
+  await expect.poll(() => hits).toEqual(['333333333333 SunQQAdView', '333333333333 SunQQAdClick']);
+  await shop.close();
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus'))); // 无界面浏览器切标签不发 focus
+  await expect.poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
+
   // 没看完点 ×：先提醒，继续看不关窗口
   await page.getByTestId('task-video-close').click();
   const leave = page.getByTestId('task-video-leave');
@@ -120,9 +135,8 @@ test('task hall: guest sees sign-up prompts; registered player claims daily logi
   const result = page.getByTestId('task-video-result');
   await expect(result).toContainText('+10,000', { timeout: 20_000 });
   await expect(page.getByTestId('task-video-progress')).toHaveText('Today 1/30');
-  expect(hits).toEqual(['333333333333 SunQQAdView']);
   await result.locator('a[href*="/v1/go?p=video&c=ok&"]').click();
-  await expect.poll(() => hits.slice(1)).toEqual(['333333333333 SunQQAdClick']);
+  await expect.poll(() => hits.slice(2)).toEqual(['333333333333 SunQQAdClick']);
   await page.bringToFront();
   await result.getByRole('button', { name: 'Back to tasks' }).click();
   await expect(page.getByTestId('task-video-count')).toHaveText('Today 1/30');

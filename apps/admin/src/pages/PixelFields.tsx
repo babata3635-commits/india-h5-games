@@ -82,7 +82,7 @@ export function PixelFields({
         {field('clickEvent', '点击事件名', PIXEL_EVENT.click, (s) => s.trim())}
         {field('params', '像素参数', 'campaign=sunqq&slot={placement}', cleanParams)}
         {field('viewUrl', '其他平台：展示追踪网址', 'https://', trackUrl)}
-        {field('clickUrl', '其他平台：点击追踪网址', 'https://', trackUrl)}
+        {field('clickUrl', '其他平台：点击追踪网址（只记数，不跳转）', 'https://', trackUrl)}
       </div>
       <p className="muted small">
         Meta 只要填像素 ID（粘整段代码也行，会自动取出
