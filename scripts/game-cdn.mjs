@@ -6,8 +6,11 @@
  * 游戏里的图片、声音按"程序文件所在的地址"去找（Vite base './'），所以入口程序换了地址，其余文件自动跟着走。
  */
 
-/** 走 CDN 的游戏。先只换打飞机，量过速度再加。 */
-export const CDN_GAMES = ['jet'];
+/** 开了 CDN 以后，仍走大厅自己线路的游戏（哪款在 CDN 上有问题就先写进来）。其余全部走 CDN。 */
+export const CDN_SKIP = [];
+
+/** 这款游戏走不走 CDN（前提是开了 CDN） */
+export const usesCdn = (slug) => !CDN_SKIP.includes(slug);
 
 /** 这么久还没从 CDN 下完任何一个文件，就退回大厅自己的线路 */
 export const CDN_TIMEOUT_MS = 10_000;

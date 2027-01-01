@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { gameFrame } from './helpers';
 
@@ -20,6 +22,17 @@ async function useCdn(page: Page) {
     });
   });
 }
+
+test('every built game can be switched to the cdn', async () => {
+  const { rewriteIndexForCdn } = await import('../../../scripts/game-cdn.mjs');
+  const dir = path.join(__dirname, '../public/games');
+  const slugs = readdirSync(dir).filter((s) => existsSync(path.join(dir, s, 'index.html')));
+  expect(slugs.length).toBeGreaterThan(10);
+  for (const slug of slugs) {
+    const html = readFileSync(path.join(dir, slug, 'index.html'), 'utf8');
+    expect(rewriteIndexForCdn(html, CDN, slug), slug).toContain(`${CDN}/games/${slug}/`);
+  }
+});
 
 const jetFiles = (urls: string[], origin: string) =>
   urls.filter((u) => u.startsWith(`${origin}/games/`) && !u.includes('/index.html'));
