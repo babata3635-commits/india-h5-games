@@ -118,13 +118,13 @@ async function run(name, prof, label) {
     window.addEventListener('message', (e) => { const d = e.data; if (d && typeof d.type === 'string' && d.type.startsWith('khelo24:')) window.__m.push([d.type.slice(8) + (d.payload?.step ? ':' + d.payload.step : ''), Math.round(performance.now())]); });
   });
   const page = await ctx.newPage();
-  const errs = []; page.on('pageerror', (e) => errs.push(String(e).slice(0, 120)));
+  const errs = [], seen = []; page.on('requestfailed', (r) => seen.push(r.url() + ' ' + r.failure()?.errorText)); page.on('console', (m) => seen.push(m.text().slice(0, 160))); page.on('pageerror', (e) => errs.push(String(e).slice(0, 120)));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: PROFILES[prof].cpu });
   const out = { name, prof, label };
   try {
     await page.goto(`${SITE}/game/jet?utm_source=facebook&utm_medium=paid&utm_id=1`, { waitUntil: 'commit' });
-    await page.waitForFunction(() => window.__m.some((x) => x[0] === 'step:ready'), null, { timeout: 60000 });
+    await page.waitForFunction(() => window.__m.some((x) => x[0] === 'step:ready'), null, { timeout: 45000 });
     out.ready = await page.evaluate(() => window.__m.find((x) => x[0] === 'step:ready')[1]);
     out.msgs = await page.evaluate(() => window.__m.slice(0, 6));
     const t0 = await page.evaluate(() => performance.timeOrigin);
@@ -133,13 +133,17 @@ async function run(name, prof, label) {
     const conv = ([o, l]) => l.map(([n, s, e, z]) => [n, Math.round(o - t0 + s), Math.round(o - t0 + e), z]);
     out.top = conv(await list(page.mainFrame())); out.frame = fr ? conv(await list(fr)) : [];
   } catch (e) { out.error = String(e).slice(0, 200); }
-  out.errs = errs;
+  out.errs = errs; out.seen = seen.slice(0, 30);
   await browser.close();
   return out;
 }
 
 const names = Object.keys(VARIANTS);
-for (const n of names) console.log('warm', n, (await run(n, 'typical', 'warm')).ready);
+for (const n of names) {
+  const o = await run(n, 'typical', 'warm');
+  console.log('warm', n, o.ready ?? o.error, JSON.stringify(o.msgs ?? ''), o.errs.join('|'));
+  if (!o.ready) { console.log('requests', JSON.stringify(o.seen)); process.exit(1); }
+}
 for (const prof of Object.keys(PROFILES)) {
   shape(PROFILES[prof]);
   for (let r = 0; r < ROUNDS; r++) for (const n of names) {
@@ -155,7 +159,7 @@ for (const prof of Object.keys(PROFILES)) for (const n of names) {
   console.log(prof.padEnd(8), n.padEnd(30), med(a), Math.min(...a), Math.max(...a), a.length);
 }
 for (const n of ['A old line', 'B bunny (live)', 'D bunny + early preload', 'H everything']) {
-  const x = rows.find((y) => y.prof === 'typical' && y.name === n && y.ready && y.label === 1);
+  const x = rows.find((y) => y.prof === 'typical' && y.name === n && y.ready && y.label === 0);
   if (!x) continue;
   console.log(`\n--- waterfall typical ${n} ready ${x.ready}`);
   for (const [k, l] of [['top', x.top], ['game', x.frame]]) for (const e of l.filter((e) => e[1] < x.ready).slice(0, 60)) console.log(k, e.join(' '));

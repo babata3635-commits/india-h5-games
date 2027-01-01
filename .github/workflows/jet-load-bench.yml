@@ -3,27 +3,15 @@ on:
   push:
     branches: [claude/jet-load-bench]
 jobs:
-  real-lines:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Response headers and timing of the live files
-        run: |
-          UA='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36'
-          get() { curl -s -A "$UA" -H 'accept-encoding: br, gzip' -o /tmp/o -D /tmp/h -w "%{http_version} dns %{time_namelookup} tcp %{time_connect} tls %{time_appconnect} ttfb %{time_starttransfer} total %{time_total} bytes %{size_download}\n" "$1"; echo "$1"; grep -iE '^(HTTP|content-encoding|cache-control|cf-ray|cf-cache|cdn-|server|access-control-allow-origin|alt-svc|age|link|vary)' /tmp/h; echo; }
-          S=https://sunqq.app; C=https://sunqqgames.b-cdn.net
-          get $S/game/jet
-          curl -s -A "$UA" --compressed $S/games/jet/index.html > i.html
-          get $S/games/jet/index.html
-          E=$(grep -oE '/_shared/phaser-[A-Za-z0-9_-]+\.js|_shared/phaser-[A-Za-z0-9_-]+\.js' i.html | head -1 | sed 's#^/##')
-          J=$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' i.html | head -1)
-          echo "engine $E entry $J"
-          IMG=$(curl -s --compressed $S/games/jet/$J | grep -oE 'jet-[A-Za-z0-9_-]+\.webp' | head -1)
-          for h in $S $C $C; do for f in $E jet/$J jet/assets/$IMG; do get $h/games/$f; done; done
   bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     env:
+      ROUNDS: 1
       NEXT_PUBLIC_SUN_API: https://api.bench
     steps:
       - uses: actions/checkout@v4
@@ -62,5 +50,5 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: bench
+          name: bench-${{ matrix.shard }}
           path: /tmp/bench.json
