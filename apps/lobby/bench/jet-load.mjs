@@ -54,7 +54,7 @@ function file(host, p) {
     return Buffer.from(h.replace('<head>', () => `<head>${head}`));
   }
   if (host === 'site' && p === '/games/jet/index.html') return Buffer.from(V.cdn ? rewriteIndexForCdn(rawIndex, CDN, 'jet') : rawIndex);
-  const f = p.startsWith('/_next/static/') ? path.join(lobby, next, p.slice(6)) : path.join(lobby, 'public', decodeURIComponent(p));
+  const f = p.startsWith('/_next/static/') ? path.join(lobby, next, decodeURIComponent(p.slice(6))) : path.join(lobby, 'public', decodeURIComponent(p));
   if (!f.startsWith(lobby) || !path.extname(f) || !existsSync(f)) return null;
   const buf = readFileSync(f);
   if (V.nowait && p === js.find((x) => x.includes('/index-'))) {
