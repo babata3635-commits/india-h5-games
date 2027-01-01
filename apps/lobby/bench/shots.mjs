@@ -52,10 +52,10 @@ for (const [lang, me, tag, players] of [
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('k24:play-end', { detail: { gameId: 'jet', best: { score: 1, level: 1, newBest: false }, leveledUp: false } })));
     await page.getByTestId('record-peek').locator('visible=true').waitFor();
   }
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(4500);
   await page.screenshot({ path: out + `m-${tag}-peek.jpg`, type: 'jpeg', quality: 72 });
   if (tag !== 'few') { await page.getByTestId('record-peek').locator('visible=true').click(); await page.getByTestId('rb-row').first().waitFor(); await page.waitForTimeout(800); await page.screenshot({ path: out + `m-${tag}-board.jpg`, type: 'jpeg', quality: 72 }); await page.getByTestId('rb-close').click(); }
-  if (tag === 'rank') { await page.getByTestId('exit-fullscreen').click(); await page.waitForTimeout(800); await page.screenshot({ path: out + 'm-windowed.jpg', type: 'jpeg', quality: 72 }); }
+  if (tag === 'rank') { await page.getByTestId('exit-fullscreen').click(); await page.waitForTimeout(5000); await page.screenshot({ path: out + 'm-windowed.jpg', type: 'jpeg', quality: 72 }); }
   await ctx.close();
 }
 const d = await open({ viewport: { width: 1366, height: 800 } }, 'en', { rank: 8, value: 26020, registered: true }, 24);
