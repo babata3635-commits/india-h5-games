@@ -1,0 +1,66 @@
+name: jet load bench
+on:
+  push:
+    branches: [claude/jet-load-bench]
+jobs:
+  real-lines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Response headers and timing of the live files
+        run: |
+          UA='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36'
+          get() { curl -s -A "$UA" -H 'accept-encoding: br, gzip' -o /tmp/o -D /tmp/h -w "%{http_version} dns %{time_namelookup} tcp %{time_connect} tls %{time_appconnect} ttfb %{time_starttransfer} total %{time_total} bytes %{size_download}\n" "$1"; echo "$1"; grep -iE '^(HTTP|content-encoding|cache-control|cf-ray|cf-cache|cdn-|server|access-control-allow-origin|alt-svc|age|link|vary)' /tmp/h; echo; }
+          S=https://sunqq.app; C=https://sunqqgames.b-cdn.net
+          get $S/game/jet
+          curl -s -A "$UA" --compressed $S/games/jet/index.html > i.html
+          get $S/games/jet/index.html
+          E=$(grep -oE '/_shared/phaser-[A-Za-z0-9_-]+\.js|_shared/phaser-[A-Za-z0-9_-]+\.js' i.html | head -1 | sed 's#^/##')
+          J=$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' i.html | head -1)
+          echo "engine $E entry $J"
+          IMG=$(curl -s --compressed $S/games/jet/$J | grep -oE 'jet-[A-Za-z0-9_-]+\.webp' | head -1)
+          for h in $S $C $C; do for f in $E jet/$J jet/assets/$IMG; do get $h/games/$f; done; done
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_SUN_API: https://api.bench
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Network shaping
+        run: |
+          sudo modprobe sch_netem || { sudo apt-get update -q && sudo apt-get install -yq linux-modules-extra-$(uname -r) && sudo modprobe sch_netem; }
+          sudo modprobe sch_htb; sudo modprobe cls_u32 || true
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
+          sudo ip link set lo mtu 1500
+          sudo ethtool -K lo tso off gso off gro off || true
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/bench.key -out /tmp/bench.crt -days 2 -subj '/CN=sunqq.bench' -addext 'subjectAltName=DNS:sunqq.bench,DNS:cdn.bench,DNS:api.bench'
+      - name: Start sun-api locally
+        working-directory: services/sun-api
+        run: |
+          sed -e 's#^ALLOWED_ORIGINS=.*#ALLOWED_ORIGINS=https://sunqq.bench#' .dev.vars.example > .dev.vars
+          pnpm db:migrate:local
+          nohup pnpm dev > /tmp/sun-api.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8787/ && exit 0; sleep 1; done
+          cat /tmp/sun-api.log; exit 1
+      - run: pnpm build
+      - name: Second lobby build with its files on the CDN
+        working-directory: apps/lobby
+        run: |
+          mv .next /tmp/next-plain
+          BENCH_ASSET_PREFIX=https://cdn.bench pnpm exec next build
+          mv .next .next-cdn && mv /tmp/next-plain .next
+      - run: pnpm --filter @khelo/lobby exec playwright install --with-deps chromium
+      - run: node bench/jet-load.mjs
+        working-directory: apps/lobby
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench
+          path: /tmp/bench.json

@@ -3,6 +3,7 @@ import retired from "./data/retired.json";
 import paused from "./data/paused.json";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  assetPrefix: process.env.BENCH_ASSET_PREFIX || undefined,
   poweredByHeader: false,
   // 阳光 SDK 以 TypeScript 源码形式从 workspace 引入
   transpilePackages: ["@khelo/sun-sdk", "@khelo/sun-vip"],
