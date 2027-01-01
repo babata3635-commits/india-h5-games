@@ -37,11 +37,14 @@ for (const [lang, me, tag, players] of [
     // 动手开打：按住不动，等被撞落
     const b = await page.getByTestId('game-frame').boundingBox();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.7); await page.mouse.down();
-    for (let i = 0; i < 20; i++) { await page.mouse.move(b.x + b.width / 2 + (i % 2) * 6, b.y + b.height * 0.7); await page.waitForTimeout(100); }
+    for (let i = 0; i < 40; i++) { await page.mouse.move(b.x + b.width / 2 + Math.sin(i / 3) * b.width * 0.3, b.y + b.height * 0.7); await page.waitForTimeout(100); }
+    await page.mouse.up();
+    // 复活次数用完的状态：被撞落后直接出结算
+    await page.frames().find((f) => f.url().includes('/games/jet/')).evaluate(() => { window.__game.scene.getScene('Game').revives = 9; });
   }
   try {
     // 真的打完一局：不操作，等飞机被撞落；拒绝复活
-    await page.getByTestId('record-peek').locator('visible=true').waitFor({ timeout: tag === 'guest' ? 60000 : 1 });
+    await page.getByTestId('record-peek').locator('visible=true').waitFor({ timeout: tag === 'guest' ? 120000 : 1 });
     console.log(tag, 'real round ended, peek shown', JSON.stringify(asked));
   } catch {
     console.log(tag, 'using event', JSON.stringify(asked));
