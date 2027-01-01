@@ -108,7 +108,8 @@ test('a first-time ad visitor can play before the lobby scripts arrive', async (
     if (f.url().includes('/games/jet/')) gameLoads++;
   });
 
-  await page.goto(AD);
+  // 不等整页的 load 事件：游戏要是先报了"能玩了"，大厅脚本就在 load 之前开始要，而它们被上面卡着
+  await page.goto(AD, { waitUntil: 'domcontentloaded' });
   await inGame(page, 'Game');
   // 遮罩已经让开，页面浏览和"游戏加载好"已经发给像素，这次打开也记上了加载时间
   await expect(page.locator('[data-k24-loading]')).toBeHidden(SLOW);
