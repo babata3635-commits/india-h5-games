@@ -7,6 +7,7 @@
  * 没有 dist 的游戏会被跳过并给出提示（先运行 pnpm build）。
  * - 各游戏的 Phaser 引擎块（assets/phaser-<hash>.js，约 1.2MB）复制一份到 public/games/_shared/，
  *   引用改成 ../../_shared/…：所有游戏共用一份，玩过一款后再开别的游戏不用重新下载引擎。
+ * - 设了 NEXT_PUBLIC_GAME_CDN 时，CDN_GAMES 里的游戏改从 CDN 加载程序和素材（scripts/game-cdn.mjs）。
  */
 import {
   cpSync,
@@ -19,6 +20,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CDN_GAMES, cdnOrigin, rewriteIndexForCdn } from './game-cdn.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'apps/lobby/public/games');
@@ -51,6 +53,7 @@ const readList = (f) =>
   JSON.parse(readFileSync(path.join(root, 'apps/lobby/data', f), 'utf8')).games;
 const retired = new Set([...readList('retired.json'), ...readList('paused.json')]);
 
+const cdn = cdnOrigin(process.env);
 let copied = 0;
 for (const s of sources) {
   const dist = path.join(s.dir, 'dist');
@@ -66,7 +69,14 @@ for (const s of sources) {
   }
   cpSync(dist, path.join(outDir, slug), { recursive: true });
   const shared = shareEngine(path.join(outDir, slug));
-  console.log(`[collect-games] ${slug}${shared ? ` (engine -> _shared/${shared})` : ''}`);
+  const viaCdn = cdn && CDN_GAMES.includes(slug);
+  if (viaCdn) {
+    const index = path.join(outDir, slug, 'index.html');
+    writeFileSync(index, rewriteIndexForCdn(readFileSync(index, 'utf8'), cdn, slug));
+  }
+  console.log(
+    `[collect-games] ${slug}${shared ? ` (engine -> _shared/${shared})` : ''}${viaCdn ? ` (cdn: ${cdn})` : ''}`,
+  );
   copied++;
 }
 

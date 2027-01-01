@@ -7,6 +7,7 @@ import GameInfoBlock from "@/components/GameInfoBlock";
 import { GameRecordBoard } from "@/components/RecordBoardSlots";
 import { gameJsonLd, hasHindi, isIndexable, type SeoLang } from "@/lib/seo";
 import { categoryPageFor } from "@/lib/categories";
+import { gameCdn } from "@/lib/game-cdn";
 
 /** 自研优先、同类其次的相关游戏 */
 function related(game: GameDefinition, n = 8) {
@@ -20,8 +21,11 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
   const link = (g: GameDefinition) => (hi && hasHindi(g) ? `/hi/game/${g.slug}` : `/game/${g.slug}`);
   const more = related(game);
   const cp = isIndexable(game) ? categoryPageFor(game.category) : undefined;
+  const cdn = gameCdn(game.iframeUrl);
   return (
     <main className="mx-auto max-w-6xl px-3 sm:px-6 md:pb-16">
+      {/* 游戏文件走 CDN 时先把连接建好，游戏的 iframe 一打开就能下载 */}
+      {cdn && <link rel="preconnect" href={cdn} crossOrigin="anonymous" />}
       {gameJsonLd(game, lang).map((ld, i) => (
         <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
       ))}
