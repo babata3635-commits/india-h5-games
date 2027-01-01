@@ -1,0 +1,173 @@
+import { expect, test, type Page } from '@playwright/test';
+import { gameFrame, type GameWindow } from './helpers';
+
+/**
+ * 游戏界面顶条上的"我的最好成绩 · 名次"（components/RecordPeek.tsx）：
+ * 打完第一局才请求、才出现；上榜人数够 10 个才有名次和前 10 名；游戏界面不再写 Sun 说明。
+ */
+const API = process.env.SUN_API_E2E ?? '';
+test.skip(!API, '需要 SUN_API_E2E 指向一个运行中的 sun-api');
+
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+const AD = '/game/jet?utm_source=e2e&utm_medium=paid&utm_campaign=peek&fbclid=e2epeek';
+
+type Me = { rank: number | null; value: number; registered: boolean };
+const board = (players: number, me: Me) => ({
+  game: 'jet',
+  by: 'score',
+  players,
+  updatedAt: Date.now(),
+  top: Array.from({ length: Math.min(players, 10) }, (_, i) => ({
+    rank: i + 1,
+    playerId: null,
+    name: `Player ${i + 1}`,
+    avatar: null,
+    level: null,
+    value: 30_000 - i * 1_000,
+    at: 1,
+    isMe: false,
+  })),
+  me,
+});
+
+/** 记下所有记录榜请求；/v1/records/jet 用给定的数据回答 */
+async function watchRecords(page: Page, players: number, me: Me) {
+  const asked: string[] = [];
+  page.on('request', (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith('/v1/records')) asked.push(path);
+  });
+  await page.route('**/v1/records/jet', (r) =>
+    r.fulfill({ headers: CORS, json: board(players, me) }),
+  );
+  return asked;
+}
+/** 一局结束：大厅收到服务端记成绩的结果后发的事件（SunGameFrame） */
+const endRound = (page: Page, score: number) =>
+  page.evaluate((score) => {
+    const best = { score, level: 1, newBest: true };
+    const detail = { gameId: 'jet', best, leveledUp: false };
+    window.dispatchEvent(new CustomEvent('k24:play-end', { detail }));
+  }, score);
+const inPlay = async (page: Page) => {
+  await expect
+    .poll(() => page.frames().some((f) => f.url().includes('/games/jet/')), { timeout: 30_000 })
+    .toBe(true);
+  const f = page.frames().find((x) => x.url().includes('/games/jet/'))!;
+  await f.waitForFunction(
+    () => (window as unknown as GameWindow).__game?.scene.isActive('Game'),
+    null,
+    { timeout: 60_000 },
+  );
+};
+
+test('ad visitor: no record request and no Sun note before the first round ends, then best score and top 10', async ({
+  page,
+}) => {
+  const asked = await watchRecords(page, 24, { rank: null, value: 12_400, registered: false });
+  await page.goto(AD, { waitUntil: 'commit' });
+  const stage = page.locator('#k24-stage');
+  await expect(stage).toBeVisible();
+  await expect(stage).not.toContainText(/withdraw|cash value/i); // 加载画面上也没有
+  await inPlay(page);
+  await page.waitForTimeout(3_000);
+  expect(asked).toEqual([]);
+  await expect(stage).not.toContainText(/withdraw|cash value/i);
+  const peek = page.getByTestId('record-peek');
+  await expect(peek).toHaveCount(0);
+
+  const game = page.getByTestId('game-frame');
+  const before = await game.boundingBox();
+  await endRound(page, 12_400);
+  await expect(peek).toHaveCount(2); // 全屏条上一个，收起的那一行里一个（看不见）
+  const shown = peek.locator('visible=true');
+  await expect(shown).toHaveCount(1);
+  await expect(shown.getByTestId('peek-best')).toHaveText('12,400');
+  await expect(shown.getByTestId('peek-rank')).toHaveText('Register to get a rank');
+  expect(await game.boundingBox()).toEqual(before); // 出现时游戏画面不动
+  const exit = (await page.getByTestId('exit-fullscreen').boundingBox())!;
+  const box = (await shown.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(exit.x + 0.5);
+
+  await shown.click();
+  const modal = page.getByTestId('record-modal');
+  await expect(modal.getByTestId('rb-row')).toHaveCount(10);
+  await modal.getByRole('button', { name: 'Register' }).click();
+  await expect(modal).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toBeVisible(); // 注册窗口
+});
+
+test('registered player sees the rank; leaving full screen never shows the board twice', async ({
+  page,
+}, info) => {
+  await watchRecords(page, 24, { rank: 8, value: 21_000, registered: true });
+  await page.goto(AD);
+  await inPlay(page);
+  await endRound(page, 21_000);
+  const shown = page.getByTestId('record-peek').locator('visible=true');
+  await expect(shown.getByTestId('peek-rank')).toHaveText('Your rank #8');
+
+  await shown.click();
+  await expect(page.getByTestId('record-modal')).toBeVisible();
+  await page.goBack(); // 手机返回键只关榜，不离开游戏
+  await expect(page.getByTestId('record-modal')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/game\/jet/);
+
+  await page.getByTestId('exit-fullscreen').click();
+  if (info.project.name === 'mobile') {
+    await expect(shown).toHaveCount(1);
+    await expect(page.getByTestId('record-board')).toHaveCount(0); // 看不见的榜不加载
+  } else {
+    await expect(page.getByTestId('record-board')).toBeVisible();
+    await expect(shown).toHaveCount(0);
+  }
+});
+
+test('desktop: the board under the game loads after leaving full screen, not before', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'mobile', '手机上游戏下面没有内容');
+  const asked = await watchRecords(page, 24, { rank: 8, value: 21_000, registered: true });
+  await page.goto('/game/jet');
+  await gameFrame(page);
+  await page.waitForTimeout(2_000);
+  expect(asked).toEqual([]);
+  await page.getByTestId('exit-fullscreen').click();
+  await expect(page.getByTestId('record-board').getByTestId('rb-row')).toHaveCount(10);
+});
+
+test('fewer than 10 ranked players: only my own best, nothing to open', async ({ page }) => {
+  await watchRecords(page, 9, { rank: 3, value: 900, registered: true });
+  await page.goto(AD);
+  await inPlay(page);
+  await endRound(page, 900);
+  const shown = page.getByTestId('record-peek').locator('visible=true');
+  await expect(shown).toHaveText(/Your best 900$/);
+  await expect(shown.getByTestId('peek-rank')).toHaveCount(0);
+  expect(await shown.evaluate((e) => e.tagName)).toBe('DIV');
+});
+
+test('real backend: the first finished round brings up my best', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (r) => {
+    const path = new URL(r.url()).pathname;
+    if (path.startsWith('/v1/records')) asked.push(path);
+  });
+  await page.goto('/game/jod');
+  const frame = await gameFrame(page);
+  const send = (type: string, payload: object, id?: string) =>
+    frame.evaluate((m) => window.parent.postMessage(m, '*'), {
+      type: `khelo24:${type}`,
+      v: 1,
+      ...(id ? { id } : {}),
+      payload,
+    });
+  const started = page.waitForResponse('**/v1/play/start');
+  await send('play', { op: 'start', clientPlayId: `e2e-peek-${Date.now()}`, level: 1 }, 'peek-1');
+  expect((await started).ok()).toBe(true);
+  expect(asked).toEqual([]);
+  await send('gameOver', { level: 1, score: 10, cleared: 1, won: true });
+  const shown = page.getByTestId('record-peek').locator('visible=true');
+  await expect(shown.getByTestId('peek-best')).toHaveText('Stage 1');
+  expect(asked).toEqual(['/v1/records/jod']);
+});

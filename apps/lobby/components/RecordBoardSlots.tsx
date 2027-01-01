@@ -1,5 +1,5 @@
 "use client";
-// 记录榜放在哪：电脑端首页横幅右侧（展开）；手机端首页和任务大厅并排的入口（点开弹窗）；游戏页在游戏下面（手机折叠、电脑展开）。
+// 记录榜放在哪：电脑端首页横幅右侧（展开）；手机端首页和任务大厅并排的入口（点开弹窗）。游戏页的见 GameRecordBoard、RecordPeek。
 // 用 useDesktop 只挂一个，免得两处同时请求。
 import { useCallback, useEffect, useState } from "react";
 import { Trophy } from "@/components/BoardBits";
@@ -35,7 +35,7 @@ export function MobileRecordEntry() {
 }
 
 /** 层级比玩家资料卡、登录窗（z-60）低：点榜上的人，资料卡盖在上面 */
-function RecordModal({ onClose }: { onClose: () => void }) {
+export function RecordModal({ gameId, onClose }: { gameId?: string; onClose: () => void }) {
   useBackClose(true, onClose);
   const { t } = useI18n();
   useEffect(() => {
@@ -46,15 +46,8 @@ function RecordModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-[58] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={t("rbTitle")} data-testid="record-modal" className="w-full min-w-0 max-w-md" onClick={(e) => e.stopPropagation()}>
-        <RecordBoard rows={10} onClose={onClose} className="max-h-[88vh] min-h-[min(440px,88vh)] !rounded-b-none pb-[env(safe-area-inset-bottom)] sm:!rounded-3xl" />
+        <RecordBoard gameId={gameId} rows={10} onClose={onClose} className="max-h-[88vh] min-h-[min(440px,88vh)] !rounded-b-none pb-[env(safe-area-inset-bottom)] sm:!rounded-3xl" />
       </div>
     </div>
   );
-}
-
-/** 游戏页：游戏下面 */
-export function GameRecordBoard({ gameId }: { gameId: string }) {
-  const desk = useDesktop();
-  if (desk === null) return null;
-  return <RecordBoard key={desk ? "d" : "m"} gameId={gameId} collapsible defaultOpen={desk} rows={10} className="mt-3" />;
 }

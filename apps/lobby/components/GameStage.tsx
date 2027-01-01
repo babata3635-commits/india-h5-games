@@ -1,7 +1,7 @@
 "use client";
 // Immersive game stage: adaptive portrait/landscape viewport, touch-lock,
 // draggable float ball in fullscreen, theater mode and a loading skeleton.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { GameDefinition } from "@/data/games";
 import GameRenderer from "@/components/GameRenderer";
 import FullscreenButton from "@/components/FullscreenButton";
@@ -32,6 +32,13 @@ import { beginSteps, recordStep } from "@/lib/play-steps";
 import { startVisit, type Visit } from "@/lib/visit";
 import { NO_AUTO_HOWTO } from "@/data/howto";
 import { markGameLoaded } from "@/components/DeferImg";
+import RecordPeek from "@/components/RecordPeek";
+import type { RecordModal } from "@/components/RecordBoardSlots";
+import { STAGE_WINDOWED_EVENT } from "@/lib/records";
+import { useRoundRecord } from "@/lib/round-record";
+
+// 排行榜弹窗单独成块：打完第一局才下载，不和游戏抢网速
+const loadRecordModal = () => import("@/components/RecordBoardSlots").then((m) => m.RecordModal);
 
 const FS_TIP_KEY = "k24_fs_tip_seen";
 function dismissFsTip(set: (v: boolean) => void) {
@@ -65,13 +72,13 @@ const TOP_BANNER = false;
 
 // 全屏时最顶上的窄条：返回主页、退出全屏。单独占一条、不盖在游戏上：
 // 放在画面里（原来的悬浮球）玩的时候容易误按（12-22 用户反馈）
-function ExitBar({ onExit, label, home, homeLabel, note }: { onExit: () => void; label: string; home: string; homeLabel: string; note: string }) {
+function ExitBar({ onExit, label, home, homeLabel, children }: { onExit: () => void; label: string; home: string; homeLabel: string; children?: ReactNode }) {
   return (
     <div className="flex h-7 shrink-0 items-center justify-end gap-2 px-1.5">
       <Link href={home} prefetch={false} aria-label={homeLabel} data-testid="bar-home" className="grid h-7 w-10 shrink-0 place-items-center rounded-full text-base font-black text-[#ffc93c]">←</Link>
       <SiteNotice place="bar" />
-      {/* 手机进游戏默认全屏、又没有页脚，Sun 的说明放在这里；后台有滚动公告时（不再是第 2 个元素）让位 */}
-      <span data-testid="bar-sun-note" className="min-w-0 flex-1 text-center text-[10px] font-bold leading-[12px] text-[#a8b5d6] [&:not(:nth-child(2))]:hidden">{note}</span>
+      {/* 我的最好成绩和名次（打完第一局才有）；后台有滚动公告时（不再是第 2 个元素）让位 */}
+      <div className="flex min-w-0 flex-1 justify-center [&:not(:nth-child(2))]:hidden">{children}</div>
       <button type="button" onClick={onExit} data-testid="exit-fullscreen" className="ml-auto flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[#c2cce2]">
         <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
         <span className="text-[11px] font-bold leading-none">{label}</span>
@@ -337,6 +344,18 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     return () => window.clearTimeout(timer);
   }, [loaded, howto, promo, isGuest, game.slug, sdk, tryAd]);
 
+  // 游戏记录（排行）：打完第一局才去拿成绩和名次、下载排行榜弹窗，新玩家进游戏时不多一个请求
+  const record = useRoundRecord(game.sdkGameId, isGuest);
+  const [Records, setRecords] = useState<typeof RecordModal | null>(null); // 打开着的排行榜弹窗
+  const hasRecord = record !== null;
+  useEffect(() => { if (hasRecord) void loadRecordModal().catch(() => undefined); }, [hasRecord]); // 入口出来了：先下好，点开不用等
+  const openRecords = useCallback(() => { void loadRecordModal().then((m) => setRecords(() => m), () => undefined); }, []);
+  const closeRecords = useCallback(() => setRecords(null), []);
+  useEffect(() => setRecords(null), [game.slug]);
+  const peek = <RecordPeek board={record} onOpen={openRecords} />;
+  // 退出了全屏：游戏下面的记录榜可以加载了
+  useEffect(() => { if (!full) window.dispatchEvent(new Event(STAGE_WINDOWED_EVENT)); }, [full]);
+
   useEffect(() => {
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFs);
@@ -364,13 +383,13 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             接了服务端钱包后道具栏整体不显示：这些道具（双倍卡、24h VIP 等）钱包 API v1 不支持。 */}
         {!game.sdkGameId && !SERVER_WALLET && <ItemBar />}
         <div id="k24-stage" className={`k24-stage-box mt-1 rounded-3xl border border-[#253a68] bg-[#0f1a38] p-2 sm:mt-3 sm:p-4 ${full ? "flex h-[100dvh] flex-col max-md:!m-0 max-md:!rounded-none max-md:!border-0 max-md:!p-0 max-md:!pt-[env(safe-area-inset-top)]" : ""} ${immersive ? "fixed inset-0 z-[55] !m-0 !rounded-none !border-0 !p-0 !pt-[env(safe-area-inset-top)]" : ""}`}>
-          {full && <ExitBar onExit={exitFull} label={t("exitFullScreen")} home={href("/")} homeLabel={t("backHome")} note={t("sunNoteShort")} />}
+          {full && <ExitBar onExit={exitFull} label={t("exitFullScreen")} home={href("/")} homeLabel={t("backHome")}>{peek}</ExitBar>}
           <div className={`mb-2 items-center justify-between gap-2 sm:mb-3 ${full ? "hidden" : "flex"}`}>
             {/* 全屏时这一行整行收起，换成一条窄的退出条，把高度让给游戏（否则 iPhone 上游戏左右留缝） */}
             {/* 返回主页；手机端这一行是：返回 · 挂屏广告 · 玩法说明（搜索、Theater、全屏只在电脑端） */}
             <Link href={href("/")} prefetch={false} aria-label={t("backHome")} data-testid="stage-home" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#1e3160] text-base font-black text-[#ffc93c] hover:bg-[#243a6e] md:flex md:w-auto md:gap-1 md:px-3 md:text-xs">←<span className="hidden md:inline">{t("backHome")}</span></Link>
-            {/* 广告落地页手机上没有页脚，这句必须在这里看得到 */}
-            <span data-testid="stage-sun-note" className="mr-auto min-w-0 text-[11px] font-bold leading-tight text-[#a8b5d6]">{t("sunNoteShort")}</span>
+            {/* 我的最好成绩和名次；更宽的屏幕上游戏下面就有完整的榜，这里不重复 */}
+            <div className="mr-auto min-w-0 md:hidden">{peek}</div>
             {TOP_BANNER && bannerOn && <ScreenAd slides={barSlides} rotateSec={banner.enabled ? banner.rotateSec : 5} variant="bar" testId="ad-banner" onClose={closeAds} className={`min-w-0 flex-1 md:max-w-[440px] ${sideOn ? "lg:hidden" : ""}`} />}
             <div className="flex shrink-0 items-center gap-2">
               {guest && autoGate && mode === "time" && !gated && left !== null && left > 0 && left <= 120 && (() => {
@@ -401,14 +420,13 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
                   <div className="text-5xl animate-bounce">{game.emoji}</div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="k24-loadbar h-full rounded-full bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f]" /></div>
                   <div className="mt-2 text-[10px] font-bold text-[#c2cce2]">Loading {game.title}…</div>
-                  <div className="mt-3 text-[11px] leading-4 text-[#a8b5d6]">{t("sunNote")}</div>
                 </div>
               </div>
             )}
             {!full && <SiteNotice place="game" />}
             {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
             {gated && <GuestGate mode={hit} onSkip={skipGate} onRedeem={hit === "sun" ? gateRedeem : undefined} />}
-            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} onOpenGames={openGames} onPanelCorner={setCorner} onPlayStart={onPlayStart} paused={gated || ad || gamesOpen} />
+            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} onOpenGames={openGames} onPanelCorner={setCorner} onPlayStart={onPlayStart} paused={gated || ad || gamesOpen || !!Records} />
             {showBadge && corner?.under && badgeCfg && promo && (
               <UnderBadge at={corner.under} size={corner.size} look={showBadge} href={badgeCfg.link ? promoHref("badge", badgeCfg.id ?? "", badgeCfg.link) : undefined} tag={partner ? t("adLabel") : undefined}
                 text={badgeCfg[lang === "hi" ? "textHi" : lang === "en" ? "textEn" : "textHl"]}
@@ -420,6 +438,8 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
           </div>
           {panelOn && <MoreGamesPanel games={moreGames} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}
           </div>
+          {/* 放在游戏框里：真全屏时也看得见 */}
+          {Records && game.sdkGameId && <Records gameId={game.sdkGameId} onClose={closeRecords} />}
         </div>
       </div>
       {/* 玩法说明从游戏框顶栏挪到游戏下面（后台可以开第一次进游戏自动弹出） */}

@@ -4,7 +4,7 @@ import { allGames, type GameDefinition } from "@/data/games";
 import GameStage from "@/components/GameStage";
 import DeferImg from "@/components/DeferImg";
 import GameInfoBlock from "@/components/GameInfoBlock";
-import { GameRecordBoard } from "@/components/RecordBoardSlots";
+import GameRecordBoard from "@/components/GameRecordBoard";
 import { gameJsonLd, hasHindi, isIndexable, type SeoLang } from "@/lib/seo";
 import { categoryPageFor } from "@/lib/categories";
 import { gameCdn } from "@/lib/game-cdn";
@@ -36,8 +36,8 @@ export default function GamePageView({ game, lang }: { game: GameDefinition; lan
       {/* 手机上游戏下面什么都不放（用户 2026-12-28 定），一屏只有游戏；内容留在 HTML 里给搜索引擎看。
           页脚在 GameStage 的样式里一起隐藏 */}
       <div className="hidden md:block" data-testid="below-stage">
-      {/* 游戏记录榜（有记录榜的游戏才显示；手机折叠） */}
-      {game.sdkGameId && <GameRecordBoard gameId={game.sdkGameId} />}
+      {/* 游戏记录榜（有记录榜的游戏才显示）：打完第一局或退出全屏后才加载 */}
+      {game.sdkGameId && <GameRecordBoard key={game.sdkGameId} gameId={game.sdkGameId} />}
 
       {/* Below the stage: breadcrumb, actions, poster, copy, FAQ */}
       <nav aria-label="Breadcrumb" className="mx-auto max-w-6xl pt-2">
