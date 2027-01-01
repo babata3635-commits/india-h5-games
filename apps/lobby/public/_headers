@@ -5,13 +5,17 @@
 # revalidated on every visit, so a new release takes effect immediately.
 # (Pages allows only one * per rule, so the game folder is a :game placeholder. The old
 # "/games/*/assets/*" never matched and game files were served with a 4-hour must-revalidate.)
+# Access-Control-Allow-Origin lets the game load these public files from a CDN that copies them from
+# here (docs/integration/game-cdn.md); module scripts, fonts and textures need it across origins.
 /games/:game/assets/*
   Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
 
 # The Phaser engine, shared by every game (collect-games moves it here, content-hashed name):
 # after the first game, other games start without downloading the engine again.
 /games/_shared/*
   Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
 
 # Covers, banners, posters and lobby music have stable names: cache for one day.
 /covers/*
