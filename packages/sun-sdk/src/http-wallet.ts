@@ -4,7 +4,6 @@ import {
   type ItemAdsInfo,
   type PriceItem,
   type SpendRequest,
-  type SunItem,
   type SpendResult,
   type WalletBackend,
   type WalletErrorCode,
@@ -17,6 +16,7 @@ import {
   type StartPlayRequest,
   type StartPlayResult,
 } from './types';
+import { itemAdsOf, tokenUserId, type ItemAdsReply } from './early-init';
 
 export interface EarlyRequests {
   /** 这些请求用的 token（已有的，或者刚游客登录拿到的）；没拿到是 null */
@@ -25,6 +25,8 @@ export interface EarlyRequests {
   responses: Record<string, Promise<unknown>>;
   /** 发出的时刻（Date.now()），过了 EARLY_TTL 就不再用 */
   at: number;
+  /** 这台设备之前没有登录过：token 是这次打开页面才游客登录拿到的（全新访客） */
+  fresh?: boolean;
 }
 /** 抢跑的结果只在刚打开页面的这段时间里算数 */
 const EARLY_TTL = 20_000;
@@ -187,8 +189,7 @@ export class HttpWallet implements WalletBackend {
 
   /** 从 token 里读出 userId（v1.<userId>.… / v2.<userId>.…）；不校验签名，只用于显示。 */
   static userIdOf(token: string): string | null {
-    const p = token.split('.');
-    return (p[0] === 'v1' && p.length === 4) || (p[0] === 'v2' && p.length === 5) ? p[1]! : null;
+    return tokenUserId(token);
   }
 
   /**
@@ -266,20 +267,9 @@ export class HttpWallet implements WalletBackend {
 
   /** 看广告换道具（docs/contracts/item-ads.md）：没开返回 null。旧服务端没有这个接口，也当没开。 */
   async itemAds(gameId: string): Promise<ItemAdsInfo | null> {
-    const r = await this.call<{
-      on: boolean;
-      items?: SunItem[];
-      perRun?: number;
-      adOnly?: SunItem[];
-      sunPerRun?: number;
-    }>('GET', `/item-ads?gameId=${encodeURIComponent(gameId)}`);
-    if (!r.on || !r.items?.length) return null;
-    return {
-      items: r.items,
-      perRun: r.perRun ?? 3,
-      ...(r.adOnly ? { adOnly: r.adOnly } : {}),
-      ...(r.sunPerRun === undefined ? {} : { sunPerRun: r.sunPerRun }),
-    };
+    return itemAdsOf(
+      await this.call<ItemAdsReply>('GET', `/item-ads?gameId=${encodeURIComponent(gameId)}`),
+    );
   }
 
   spend(req: SpendRequest) {
