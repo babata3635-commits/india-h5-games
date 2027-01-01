@@ -83,8 +83,13 @@ test('ad visitor: no record request and no Sun note before the first round ends,
   const shown = peek.locator('visible=true');
   await expect(shown).toHaveCount(1);
   await expect(shown.getByTestId('peek-best')).toHaveText('12,400');
-  await expect(shown.getByTestId('peek-rank')).toHaveText('Register to get a rank');
+  await expect(shown.getByTestId('peek-rank')).toHaveText('Join the board');
   expect(await game.boundingBox()).toEqual(before); // 出现时游戏画面不动
+  await page.setViewportSize({ width: 360, height: 740 }); // 常见的窄屏手机：字不被截断
+  const cut = await shown.evaluate((el) =>
+    [...el.querySelectorAll('.truncate')].some((x) => x.scrollWidth > x.clientWidth),
+  );
+  expect(cut).toBe(false);
   const exit = (await page.getByTestId('exit-fullscreen').boundingBox())!;
   const box = (await shown.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(exit.x + 0.5);
@@ -105,7 +110,7 @@ test('registered player sees the rank; leaving full screen never shows the board
   await inPlay(page);
   await endRound(page, 21_000);
   const shown = page.getByTestId('record-peek').locator('visible=true');
-  await expect(shown.getByTestId('peek-rank')).toHaveText('Your rank #8');
+  await expect(shown.getByTestId('peek-rank')).toHaveText('Rank #8');
 
   await shown.click();
   await expect(page.getByTestId('record-modal')).toBeVisible();
@@ -142,7 +147,7 @@ test('fewer than 10 ranked players: only my own best, nothing to open', async ({
   await inPlay(page);
   await endRound(page, 900);
   const shown = page.getByTestId('record-peek').locator('visible=true');
-  await expect(shown).toHaveText(/Your best 900$/);
+  await expect(shown).toHaveText(/Best 900$/);
   await expect(shown.getByTestId('peek-rank')).toHaveCount(0);
   expect(await shown.evaluate((e) => e.tagName)).toBe('DIV');
 });
