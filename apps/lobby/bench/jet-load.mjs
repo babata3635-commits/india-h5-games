@@ -15,14 +15,11 @@ const IP = { site: '127.0.1.1', cdn: '127.0.1.2', api: '127.0.1.3' };
 const sh = (...a) => execFileSync('sudo', a, { stdio: 'inherit' });
 
 const VARIANTS = {
-  'A old line': {},
   'B bunny (live)': { cdn: 1 },
-  'C old + early preload': { pre: 1 },
   'D bunny + early preload': { cdn: 1, pre: 1 },
-  'E D + lobby files on bunny': { cdn: 1, pre: 1, lobby: 1 },
-  'F D + no wallet wait': { cdn: 1, pre: 1, nowait: 1 },
-  'G C + no wallet wait': { pre: 1, nowait: 1 },
-  'H everything': { cdn: 1, pre: 1, lobby: 1, nowait: 1 },
+  'P PR179, old line': { lite: 1 },
+  'Q PR179 + bunny': { lite: 1, cdn: 1 },
+  'R PR179 + bunny + early preload': { lite: 1, cdn: 1, pre: 1 },
 };
 // rtt 毫秒，rate mbit，cpu 降速倍数
 const PROFILES = {
@@ -45,9 +42,10 @@ const js = [...rawIndex.matchAll(/(?:src|href)="(\.\.?\/[^"]+\.js)"/g)].map((m) 
 console.log('first images', first, 'js', js);
 
 function file(host, p) {
-  const next = V.lobby ? '.next-cdn' : '.next';
+  const next = '.next';
   if (host === 'site' && p === '/game/jet') {
-    let h = readFileSync(path.join(lobby, next, 'server/app/game/jet.html'), 'utf8');
+    const h = readFileSync(V.lite ? path.join(lobby, next, 'server/app/game/jet.html') : '/tmp/plain.html', 'utf8');
+    if (V.lite !== undefined && !h.includes('__k24liteCfg')) throw new Error('lite page missing');
     const o = V.cdn ? CDN : '';
     let head = V.cdn ? `<link rel="preconnect" href="${CDN}" crossorigin="anonymous">` : '';
     if (V.pre) for (const u of [...js, ...first.map((f) => `/games/jet/assets/${f}`)]) head += `<link rel="preload" as="fetch" crossorigin="anonymous" href="${o}${u}">`;
@@ -79,15 +77,18 @@ for (const host of ['site', 'cdn']) {
   }).listen(443, IP[host]);
 }
 // 后台接口：第一次问真的本地后台，之后重放同一个回答
-const api = new Map();
+const api = new Map(); let sentLog = [];
 http2.createSecureServer(tls, async (req, res) => {
   const cors = { 'access-control-allow-origin': SITE, 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST,PUT,DELETE', 'access-control-max-age': '86400' };
   if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }
   const chunks = []; for await (const c of req) chunks.push(c);
   const key = `${req.method} ${req.url}`;
+  if (/\/(track|visit)$/.test(req.url)) sentLog.push([req.url.slice(4), Buffer.concat(chunks).toString().slice(0, 700)]);
   if (!api.has(key)) {
     const r = await fetch(`http://127.0.0.1:8787${req.url}`, { method: req.method, headers: { 'content-type': 'application/json', origin: SITE, ...(req.headers.authorization ? { authorization: req.headers.authorization } : {}) }, body: chunks.length ? Buffer.concat(chunks) : undefined }).catch((e) => ({ status: 502, text: async () => String(e) }));
-    api.set(key, [r.status, await r.text()]);
+    let text0 = await r.text();
+    if (req.url === '/v1/promo') { const o = JSON.parse(text0); o.tracking = { enabled: true, metaPixelId: '123456789012345', ga4Id: '', googleAdsId: '', tiktokPixelId: '' }; text0 = JSON.stringify(o); }
+    api.set(key, [r.status, text0]);
     console.log('api', key, r.status);
   }
   const [status, text] = api.get(key);
@@ -110,7 +111,7 @@ function shape(p) {
 const rows = [];
 async function run(name, prof, label) {
   V = VARIANTS[name];
-  const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP sunqq.bench ${IP.site},MAP cdn.bench ${IP.cdn},MAP api.bench ${IP.api}`, `--ignore-certificate-errors-spki-list=${spki}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP sunqq.bench ${IP.site},MAP cdn.bench ${IP.cdn},MAP api.bench ${IP.api},MAP connect.facebook.net ~NOTFOUND`, `--ignore-certificate-errors-spki-list=${spki}`, '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1 });
   await ctx.addInitScript(() => {
     if (window.top !== window) return;
@@ -118,7 +119,7 @@ async function run(name, prof, label) {
     window.addEventListener('message', (e) => { const d = e.data; if (d && typeof d.type === 'string' && d.type.startsWith('khelo24:')) window.__m.push([d.type.slice(8) + (d.payload?.step ? ':' + d.payload.step : ''), Math.round(performance.now())]); });
   });
   const page = await ctx.newPage();
-  const errs = [], seen = []; page.on('requestfailed', (r) => seen.push(r.url() + ' ' + r.failure()?.errorText)); page.on('console', (m) => seen.push(m.text().slice(0, 160))); page.on('pageerror', (e) => errs.push(String(e).slice(0, 120)));
+  sentLog = []; const errs = [], seen = []; page.on('requestfailed', (r) => seen.push(r.url() + ' ' + r.failure()?.errorText)); page.on('console', (m) => seen.push(m.text().slice(0, 160))); page.on('pageerror', (e) => errs.push(String(e).slice(0, 120)));
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: PROFILES[prof].cpu });
   const out = { name, prof, label };
@@ -126,6 +127,16 @@ async function run(name, prof, label) {
     await page.goto(`${SITE}/game/jet?utm_source=facebook&utm_medium=paid&utm_id=1`, { waitUntil: 'commit' });
     await page.waitForFunction(() => window.__m.some((x) => x[0] === 'step:ready'), null, { timeout: 45000 });
     out.ready = await page.evaluate(() => window.__m.find((x) => x[0] === 'step:ready')[1]);
+    if (label === 'warm') {
+      const box = page.viewportSize(); const x = box.width / 2, y = box.height * 0.7;
+      await page.waitForTimeout(2500); await page.mouse.move(x, y); await page.mouse.down();
+      for (let i = 0; i < 40; i++) { await page.mouse.move(x + 90 * Math.sin(i / 3), y - i * 2); await page.waitForTimeout(150); }
+      await page.mouse.up(); await page.waitForTimeout(3000);
+      out.fb = await page.evaluate(() => (window.fbq?.queue ?? []).map((a) => [...a].slice(0, 3)));
+      console.log('pixel', name, JSON.stringify(out.fb));
+      console.log('sent', name, sentLog.map((x) => x.join(' ')).join('\n     '));
+      console.log('msgs', JSON.stringify(await page.evaluate(() => window.__m)));
+    }
     out.msgs = await page.evaluate(() => window.__m.slice(0, 6));
     const t0 = await page.evaluate(() => performance.timeOrigin);
     const list = (f) => f.evaluate(() => [performance.timeOrigin, performance.getEntriesByType('resource').map((e) => [e.name.replace(/^https:\/\//, '').slice(0, 90), e.startTime, e.responseEnd, e.transferSize])]);
@@ -158,7 +169,7 @@ for (const prof of Object.keys(PROFILES)) for (const n of names) {
   const a = rows.filter((x) => x.prof === prof && x.name === n && x.ready).map((x) => x.ready);
   console.log(prof.padEnd(8), n.padEnd(30), med(a), Math.min(...a), Math.max(...a), a.length);
 }
-for (const n of ['A old line', 'B bunny (live)', 'D bunny + early preload', 'H everything']) {
+for (const n of ['Q PR179 + bunny', 'R PR179 + bunny + early preload']) {
   const x = rows.find((y) => y.prof === 'typical' && y.name === n && y.ready && y.label === 0);
   if (!x) continue;
   console.log(`\n--- waterfall typical ${n} ready ${x.ready}`);

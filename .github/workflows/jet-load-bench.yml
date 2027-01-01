@@ -37,13 +37,10 @@ jobs:
           nohup pnpm dev > /tmp/sun-api.log 2>&1 &
           for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8787/ && exit 0; sleep 1; done
           cat /tmp/sun-api.log; exit 1
-      - run: pnpm build
-      - name: Second lobby build with its files on the CDN
+      - run: NEXT_PUBLIC_LITE=off pnpm build
+      - name: Keep the page as it is today, then apply PR 179 to the other copy
         working-directory: apps/lobby
-        run: |
-          mv .next /tmp/next-plain
-          BENCH_ASSET_PREFIX=https://cdn.bench pnpm exec next build
-          mv .next .next-cdn && mv /tmp/next-plain .next
+        run: cp .next/server/app/game/jet.html /tmp/plain.html && pnpm lite-pages && grep -c __k24liteCfg .next/server/app/game/jet.html
       - run: pnpm --filter @khelo/lobby exec playwright install --with-deps chromium
       - run: node bench/jet-load.mjs
         working-directory: apps/lobby
