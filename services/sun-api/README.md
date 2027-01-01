@@ -88,6 +88,8 @@ ADMIN_TOKEN=... node scripts/apply-economy.mjs https://<sun-api 地址>
 | 刷 Stars             | 按服务端计时发放，每日上限，可疑对局不发                                      |
 | 管理接口被调用       | 管理员 token，固定时间比较；猜错限频；写操作有审计日志                        |
 
+限频分两种（`src/ratelimit.ts`）：登录、验证码、兑换、转账、猜密码这些要算准的用 `enforce`，计数记在 D1 的 `rate_limits`；打开记录、埋点、开局、列表这些量大、只为防刷的用 `burst`，计数放在 Cloudflare 的限频器（`wrangler.jsonc` 的 `ratelimits`，按机房近似计数），不写数据库。
+
 限频的默认值在 `src/env.ts` 的 `DEFAULT_LIMITS`，可以用环境变量 `LIMITS_JSON` 覆盖，例如 `{"redeemPerUser":20}`。印度运营商大量用户共用出口 IP，所以按 IP 的限制设得比较宽。
 
 ## 目录
