@@ -26,8 +26,7 @@ export const BootScene = makeBootScene({
   gameId: GAME_CONFIG.gameId,
   // 从广告进来、还没过第 1 关的新玩家：跳过菜单直接开打（见 _kit/src/autostart.ts）
   next: nextScene(GAME_CONFIG.gameId, MAX_STAGE),
-  // 看广告换道具：每局送 1 个烟花箱（+2 个烟花筒）
-  freeKit: { extra_moves: 1 },
+  // 看广告换道具：没有免费补给箱（不写 freeKit），免费的烟花筒开局就在手里（logic/world.ts 的 FREE_BOMBS）
   preload(scene) {
     scene.load.atlas('jet', image, atlas as object);
     scene.load.image(LOGO, logo);

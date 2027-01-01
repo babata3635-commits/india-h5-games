@@ -6,19 +6,21 @@ import { num, t } from '../../../_kit/src/i18n';
 import { bindPause } from '../../../_kit/src/scenes';
 import {
   SunSDK,
+  adsLeft,
   adsOn,
   canGet,
   isAdItem,
   payEntry,
   sdkReady,
-  spend,
   spendError,
+  spendVia,
 } from '../../../_kit/src/sdk';
 import { loadProgress, showResult, showRevive } from '../../../_kit/src/stageui';
 import { fmtBig, mixSeed } from '../../../_kit/src/td';
 import { iconButton, itemChip, label, sunPill, toast } from '../../../_kit/src/ui';
 import {
   BOSSES,
+  CRATE_GIVES,
   DT,
   GOLD_SECS,
   H,
@@ -52,12 +54,11 @@ import { unlockPrompt } from '../shipPicker';
 
 const A = DEF.atlas;
 const MAX_REVIVES = 2;
-/** 每局最多买几次 +2 烟花筒。 */
+/** 每局最多拿几次补给箱（花 Sun 和看视频合计；送的不算，开局就在手里）。 */
 const MAX_CRATES = 3;
 /** 看广告换道具：前 10 关难度不动，之后敌机血量乘这个数 */
 const AD_EASY_STAGES = 10;
 const AD_HP = 1.15;
-const CRATE_BOMBS = 2;
 /** 手指拖动 → 飞机移动的倍数（略大于 1，手指不用挪太远）。 */
 const DRAG_GAIN = 1.25;
 const BOSS_BAR_W = 380;
@@ -339,8 +340,7 @@ export class GameScene extends Phaser.Scene {
         },
       });
     const seed = this.race ? this.race.seed & 0xffffff : Date.now() & 0xffffff;
-    // 看广告换道具开着时：每局送 1 个烟花箱，第 11 关起敌机血量 ×1.15。
-    // 机器人演算（tools/adkit.ts 10 4 1.15）：带上送的烟花箱，一次通过率 会玩 94% / 新手 76%。
+    // 看广告换道具开着时：第 11 关起敌机血量 ×1.15（tools/adkit.ts 10 4 1.15 看通过率）。
     tune.hp = adsOn() && !this.endless && this.stageN > AD_EASY_STAGES ? AD_HP : 1;
     // 好友对战统一用卡车彩绘机
     const ship = this.party ? 'truck' : selectedShip();
@@ -642,7 +642,9 @@ export class GameScene extends Phaser.Scene {
     };
     ring(this.bombBtn.x, this.bombBtn.y, 58, w.bombCd, w.bombCdMax);
     if (this.superBtn.visible) ring(this.superBtn.x, this.superBtn.y, 54, w.superCdT, w.superCdMax);
-    this.crateChip?.setEnabled(this.crates < MAX_CRATES && w.bombs < MAX_BOMBS);
+    // 装不下就先灰掉：还能看视频时按视频给的个数算，免得看完了却拿不满
+    const most = isAdItem('extra_moves') && adsLeft() > 0 ? CRATE_GIVES.ad : CRATE_GIVES.sun;
+    this.crateChip?.setEnabled(this.crates < MAX_CRATES && w.bombs + most <= MAX_BOMBS);
     if (w.boss && this.bossFill)
       this.bossFill.width = BOSS_BAR_W * Math.max(0, w.boss.hp / w.boss.maxHp);
   }
@@ -1534,7 +1536,7 @@ export class GameScene extends Phaser.Scene {
     this.takeOver();
     // 等大厅确认扣费时把对局停住，免得玩家在弹窗后面被打
     this.frozen = true;
-    const r = await spend('extra_moves');
+    const { r, via } = await spendVia('extra_moves', undefined, CRATE_GIVES);
     this.frozen = false;
     this.acc = 0;
     if (r !== 'ok') {
@@ -1543,7 +1545,8 @@ export class GameScene extends Phaser.Scene {
     }
     Sfx.play('sun_spend');
     this.crates++;
-    this.w.addBombs(CRATE_BOMBS);
+    const got = via === 'ad' ? CRATE_GIVES.ad : CRATE_GIVES.sun;
+    this.w.addBombs(got);
     const crate = this.add
       .image(this.bombBtn.x + 60, this.bombBtn.y - 140, A, 'crate')
       .setDepth(700)
@@ -1557,7 +1560,7 @@ export class GameScene extends Phaser.Scene {
       hold: 300,
       onComplete: () => crate.destroy(),
     });
-    floatText(this, this.bombBtn.x + 40, this.bombBtn.y - 80, `+${CRATE_BOMBS}`, {
+    floatText(this, this.bombBtn.x + 40, this.bombBtn.y - 80, `+${got}`, {
       size: 44,
       color: '#b08cff',
     });

@@ -23,6 +23,12 @@ export const PLAYER_R = 9;
 export const PLAYER_SPEED = 2400;
 export const MAX_HP = 3;
 export const MAX_BOMBS = 5;
+/**
+ * 炸弹怎么来（用户 2027-01-01 定，为了让道具广告有人看）：每局开局就有 FREE_BOMBS 个，之后没有免费补给箱；
+ * 补给箱花 Sun 买给 CRATE_GIVES.sun 个，看视频给 CRATE_GIVES.ad 个。
+ */
+export const FREE_BOMBS = 2;
+export const CRATE_GIVES = { sun: 1, ad: 2 } as const;
 export const MAX_LEVEL = 8;
 export const INVULN_HIT = 1.6;
 export const INVULN_BOMB = 2;
@@ -39,7 +45,7 @@ const GOLD_VY = 170;
  * 三架可选飞机：总体强度差不多，各有长短（数值用 bot 跑 100 关调过）。
  * truck 卡车彩绘机（默认，平均）；titli 轻快小飞机（判定点小、好躲，火力弱一点）；
  * garuda 金色新型战机（看广告解锁）：多 1 颗心、开局多 1 个炸弹，判定点大、火力弱 12%。
- * bot 一次通过率（第 45–100 关抽 6 关各 16 次）：truck 77%、titli 83%、garuda 85%。
+ * bot 一次通过率（第 45–100 关抽 6 关各 16 次，开局炸弹 1 / 1 / 2 个时测的）：truck 77%、titli 83%、garuda 85%。
  */
 export type ShipId = 'truck' | 'titli' | 'garuda';
 export const SHIP_IDS: readonly ShipId[] = ['truck', 'titli', 'garuda'];
@@ -55,9 +61,9 @@ export interface ShipDef {
   unlock: number | 'ad';
 }
 export const SHIPS: Record<ShipId, ShipDef> = {
-  truck: { r: PLAYER_R, hp: MAX_HP, bombs: 1, dmg: 1, unlock: 0 },
-  titli: { r: 6, hp: MAX_HP, bombs: 1, dmg: 0.9, unlock: 10 },
-  garuda: { r: 14, hp: MAX_HP + 1, bombs: 2, dmg: 0.88, unlock: 'ad' },
+  truck: { r: PLAYER_R, hp: MAX_HP, bombs: FREE_BOMBS, dmg: 1, unlock: 0 },
+  titli: { r: 6, hp: MAX_HP, bombs: FREE_BOMBS, dmg: 0.9, unlock: 10 },
+  garuda: { r: 14, hp: MAX_HP + 1, bombs: FREE_BOMBS + 1, dmg: 0.88, unlock: 'ad' },
 };
 export const PICK_R = 44;
 /** 场上敌弹上限：到了就不再发新的。 */
@@ -785,7 +791,7 @@ export class World {
   /** 玩家被打中的次数。 */
   hits = 0;
   kills = 0;
-  bombs = 1;
+  bombs = FREE_BOMBS;
   player: Player = { x: W / 2, y: H - 240, hp: MAX_HP, invuln: 0 };
   /** 选的飞机。 */
   readonly ship: ShipId;

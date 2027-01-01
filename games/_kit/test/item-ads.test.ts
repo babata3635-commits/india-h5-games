@@ -109,6 +109,40 @@ describe('看广告换道具（kit）', () => {
     expect([kit.sunLeft('extra_moves'), kit.adsLeft()]).toEqual([1, 1]);
   });
 
+  it('spendVia：告诉游戏是送的、花 Sun 还是看视频；gives 原样交给大厅，不传就不带', async () => {
+    const { kit, requestSpend } = await load({ ...ADS, sunPerRun: 1 });
+    kit.setFreeKit('jod', { extra_moves: 1 });
+    const gives = { sun: 1, ad: 2 };
+    expect(await kit.spendVia('extra_moves', undefined, gives)).toEqual({ r: 'ok', via: 'free' });
+    requestSpend.mockResolvedValueOnce({ ok: true, ticket: 't', balance: 1 });
+    expect(await kit.spendVia('extra_moves', undefined, gives)).toEqual({ r: 'ok', via: 'sun' });
+    expect(requestSpend.mock.lastCall?.[1]).toEqual({
+      level: undefined,
+      sunUsed: false,
+      adUsed: false,
+      gives,
+    });
+    expect(await kit.spendVia('extra_moves', undefined, gives)).toEqual({ r: 'ok', via: 'ad' });
+    requestSpend.mockResolvedValueOnce({ ok: false, reason: 'cancelled' });
+    expect(await kit.spendVia('revive')).toEqual({ r: 'cancelled' });
+    expect(requestSpend.mock.lastCall?.[1]).not.toHaveProperty('gives');
+  });
+
+  it('进游戏时没查到广告设置、点道具时大厅才补查到：这次照样计数，按钮标签跟着换', async () => {
+    const { kit, requestSpend } = await load(undefined);
+    kit.setFreeKit('jod', {});
+    let changes = 0;
+    kit.onItemsChange(() => changes++);
+    requestSpend.mockImplementationOnce(async () => {
+      vi.mocked(kit.SunSDK.getItemAds).mockReturnValue(ADS);
+      return { ok: true, ticket: '', balance: 0, ad: true };
+    });
+    expect(kit.isAdItem('revive')).toBe(false);
+    expect(await kit.spendVia('revive')).toEqual({ r: 'ok', via: 'ad' });
+    expect(kit.adsLeft()).toBe(2);
+    expect(changes).toBe(1);
+  });
+
   it('跳关：前一关至少一颗星；第 1 关可以跳', async () => {
     const { kit } = await load(undefined);
     const stars = [3, 0, 1];

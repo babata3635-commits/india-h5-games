@@ -1,4 +1,4 @@
-import { SunSDK, type InitInfo, type SunItem } from '@khelo/sun-sdk';
+import { SunSDK, type InitInfo, type SpendGives, type SunItem } from '@khelo/sun-sdk';
 import { setLang, t } from './i18n';
 import { loadJSON, saveJSON } from './storage';
 
@@ -39,32 +39,48 @@ export function priceOf(item: SunItem, level?: number): number | undefined {
 let lastItem: SunItem = 'extra_moves';
 
 export type SpendOutcome = 'ok' | 'cancelled' | 'insufficient' | 'error';
+/** 道具是怎么拿到的：这一局送的 / 花 Sun / 看视频 */
+export type SpendVia = 'free' | 'sun' | 'ad';
 
 export async function spend(item: SunItem, level?: number): Promise<SpendOutcome> {
+  return (await spendVia(item, level)).r;
+}
+
+/**
+ * 和 spend() 一样，另外告诉游戏这次是怎么拿到的（via，只在 r 是 ok 时有），花 Sun 和看视频给的数量不同时用。
+ * gives：两种拿法各给几个，大厅的选择框会标出来；不传就不标。
+ */
+export async function spendVia(
+  item: SunItem,
+  level?: number,
+  gives?: SpendGives,
+): Promise<{ r: SpendOutcome; via?: SpendVia }> {
   lastItem = item;
-  if (!info) return 'error';
-  if (isAdItem(item)) {
+  if (!info) return { r: 'error' };
+  const known = isAdItem(item);
+  if (known) {
     // 这一局送的还没用完：直接生效，不问大厅
     if (freeLeft(item) > 0) {
       run.free[item] = (run.free[item] ?? 0) + 1;
       changed();
-      return 'ok';
+      return { r: 'ok', via: 'free' };
     }
-    if (!canGet(item)) return 'error';
-    const r = await SunSDK.requestSpend(item, {
-      level,
-      sunUsed: sunLeft(item) <= 0,
-      adUsed: !isAdOnly(item) && adsLeft() <= 0,
-    });
-    if (!r.ok) return r.reason;
+    if (!canGet(item)) return { r: 'error' };
+  }
+  const r = await SunSDK.requestSpend(item, {
+    level,
+    ...(known ? { sunUsed: sunLeft(item) <= 0, adUsed: !isAdOnly(item) && adsLeft() <= 0 } : {}),
+    ...(gives ? { gives } : {}),
+  });
+  if (!r.ok) return { r: r.reason };
+  // 再看一次 isAdItem：进游戏时没查到广告设置的，大厅会在这次请求里补查到
+  if (isAdItem(item)) {
     // 跳关是结束这一关，不占这一局的视频次数
     if (!r.ad) run.sun[item] = (run.sun[item] ?? 0) + 1;
     else if (!isAdOnly(item)) run.ads++;
     changed();
-    return 'ok';
   }
-  const r = await SunSDK.requestSpend(item, { level });
-  return r.ok ? 'ok' : r.reason;
+  return { r: 'ok', via: r.ad ? 'ad' : 'sun' };
 }
 
 // ───────────────────────── 看广告换道具（docs/contracts/item-ads.md） ─────────────────────────
@@ -88,6 +104,9 @@ let freeKit: FreeKit = {};
 let run: RunState = { free: {}, ads: 0, sun: {} };
 let runKey = '';
 const listeners = new Set<() => void>();
+
+// 进游戏时没查到、大厅后来补上的广告设置：按钮上的「免费 / 广告」跟着换
+SunSDK.onItemAds(() => listeners.forEach((cb) => cb()));
 
 function changed() {
   if (runKey) saveJSON(runKey, run);

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Bot, botEndless, botPlay } from '../src/logic/bot';
 import {
   BOMB_CD,
+  CRATE_GIVES,
   GATE_OFF,
   GATE_WARN,
   MAX_SUPERS,
@@ -33,6 +34,7 @@ import {
   INVULN_REVIVE,
   KINDS,
   MAX_BOMBS,
+  FREE_BOMBS,
   MAX_HP,
   MAX_LEVEL,
   PLAYER_SPEED,
@@ -376,8 +378,9 @@ describe('World: getting hit, bomb, revive', () => {
     run(w, 1.5, { god: true });
     w.player.invuln = 0;
     w.ebullets.push(eb(300, 300), eb(400, 500));
-    expect(w.bombs).toBe(1);
+    expect(w.bombs).toBe(FREE_BOMBS);
     expect(w.useBomb()).toBe(true);
+    expect(w.bombs).toBe(FREE_BOMBS - 1);
     expect(w.ebullets).toHaveLength(0);
     expect(w.invuln).toBe(INVULN_BOMB);
     const ev = w.step(null);
@@ -386,6 +389,10 @@ describe('World: getting hit, bomb, revive', () => {
     const tank = w.enemies.find((e) => e.kind === 'tank')!;
     expect(tank.hp).toBeGreaterThan(0);
     expect(tank.hp).toBeLessThan(tank.maxHp);
+    // 冷却中、用完了都放不出来
+    expect(w.useBomb()).toBe(false);
+    w.bombs = 0;
+    w.bombCd = 0;
     expect(w.useBomb()).toBe(false);
     w.addBombs(99);
     expect(w.bombs).toBe(MAX_BOMBS);
@@ -430,7 +437,7 @@ describe('World: pickups', () => {
     );
     run(w, 0.5);
     expect(p.hp).toBe(2);
-    expect(w.bombs).toBe(2);
+    expect(w.bombs).toBe(FREE_BOMBS + 1);
     expect(w.pickups).toHaveLength(1);
     expect(w.pickups[0]!.x).toBe(p.x);
     expect(w.pickups[0]!.y).toBeGreaterThan(p.y - 500);
@@ -721,7 +728,7 @@ describe('stage generator', () => {
     const ev = run(w, 30);
     expect(w.state).toBe('play');
     expect(w.segment).toBeGreaterThanOrEqual(3);
-    expect(w.bombs).toBeGreaterThan(1);
+    expect(w.bombs).toBeGreaterThan(FREE_BOMBS);
     expect(ev.some((e) => e.t === 'waveText' && e.text === 'segment' && e.n === 2)).toBe(true);
     expect(ev.some((e) => e.t === 'won')).toBe(false);
     expect(w.finalScore()).toBe(w.score);
@@ -770,6 +777,10 @@ describe('ships, new mobs, traps and cooldowns', () => {
     expect(SHIPS.garuda.hp).toBeGreaterThan(SHIPS.truck.hp);
     expect(SHIPS.titli.unlock).toBe(10);
     expect(SHIPS.garuda.unlock).toBe('ad');
+    // 每局免费 2 个炸弹；Garuda 多 1 个。看视频要比花 Sun 划算
+    expect(FREE_BOMBS).toBe(2);
+    expect([SHIPS.truck.bombs, SHIPS.titli.bombs, SHIPS.garuda.bombs]).toEqual([2, 2, 3]);
+    expect(CRATE_GIVES).toEqual({ sun: 1, ad: 2 });
     // 不认识的飞机当卡车机
     expect(new World(stage(), null, 'nope' as never).ship).toBe('truck');
   });
