@@ -155,18 +155,24 @@ test('real backend: the first finished round brings up my best', async ({ page }
   });
   await page.goto('/game/jod');
   const frame = await gameFrame(page);
-  const send = (type: string, payload: object, id?: string) =>
-    frame.evaluate((m) => window.parent.postMessage(m, '*'), {
-      type: `khelo24:${type}`,
-      v: 1,
-      ...(id ? { id } : {}),
-      payload,
-    });
-  const started = page.waitForResponse('**/v1/play/start');
-  await send('play', { op: 'start', clientPlayId: `e2e-peek-${Date.now()}`, level: 1 }, 'peek-1');
-  expect((await started).ok()).toBe(true);
+  // 等大厅回话"可以开始"再报结束：只等接口返回的话，大厅可能还没记下这一局
+  const ok = await frame.evaluate(
+    (clientPlayId) =>
+      new Promise<boolean>((resolve) => {
+        window.addEventListener('message', (e) => {
+          if (e.data?.id === 'peek-1') resolve(!!e.data.payload?.ok);
+        });
+        const payload = { op: 'start', clientPlayId, level: 1 };
+        window.parent.postMessage({ type: 'khelo24:play', v: 1, id: 'peek-1', payload }, '*');
+      }),
+    `e2e-peek-${Date.now()}`,
+  );
+  expect(ok).toBe(true);
   expect(asked).toEqual([]);
-  await send('gameOver', { level: 1, score: 10, cleared: 1, won: true });
+  await frame.evaluate(() => {
+    const payload = { level: 1, score: 10, cleared: 1, won: true };
+    window.parent.postMessage({ type: 'khelo24:gameOver', v: 1, payload }, '*');
+  });
   const shown = page.getByTestId('record-peek').locator('visible=true');
   await expect(shown.getByTestId('peek-best')).toHaveText('Stage 1');
   expect(asked).toEqual(['/v1/records/jod']);
