@@ -1,0 +1,90 @@
+name: record peek bench
+on:
+  push:
+    branches: [claude/record-peek-bench]
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    env:
+      ROUNDS: 4
+      NEXT_PUBLIC_SUN_API: https://api.bench
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Network shaping
+        run: |
+          sudo modprobe sch_netem || { sudo apt-get update -q && sudo apt-get install -yq linux-modules-extra-$(uname -r) && sudo modprobe sch_netem; }
+          sudo modprobe sch_htb; sudo modprobe cls_u32 || true
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
+          sudo ip link set lo mtu 1500
+          sudo ethtool -K lo tso off gso off gro off || true
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/bench.key -out /tmp/bench.crt -days 2 -subj '/CN=sunqq.bench' -addext 'subjectAltName=DNS:sunqq.bench,DNS:cdn.bench,DNS:api.bench'
+      - name: Start sun-api locally
+        working-directory: services/sun-api
+        run: |
+          sed -e 's#^ALLOWED_ORIGINS=.*#ALLOWED_ORIGINS=https://sunqq.bench#' .dev.vars.example > .dev.vars
+          pnpm db:migrate:local
+          nohup pnpm dev > /tmp/sun-api.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8787/ && exit 0; sleep 1; done
+          cat /tmp/sun-api.log; exit 1
+      - run: pnpm build
+      - name: Lobby build from main
+        working-directory: apps/lobby
+        run: |
+          mv .next /tmp/next-new
+          git fetch --depth 1 origin main
+          git checkout FETCH_HEAD -- components lib app data
+          pnpm exec next build
+          mv .next .next-main && mv /tmp/next-new .next
+      - run: pnpm --filter @khelo/lobby exec playwright install --with-deps chromium
+      - run: node bench/jet-load.mjs
+        working-directory: apps/lobby
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-${{ matrix.shard }}
+          path: /tmp/bench.json
+
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUN_API: http://127.0.0.1:8787
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start sun-api locally
+        working-directory: services/sun-api
+        run: |
+          sed -e 's#^ALLOWED_ORIGINS=.*#ALLOWED_ORIGINS=http://localhost:4173#' .dev.vars.example > .dev.vars
+          pnpm db:migrate:local
+          nohup pnpm dev > /tmp/sun-api.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8787/ && exit 0; sleep 1; done
+          cat /tmp/sun-api.log; exit 1
+      - run: pnpm build
+      - run: pnpm --filter @khelo/lobby exec playwright install --with-deps chromium
+      - working-directory: apps/lobby
+        run: |
+          nohup pnpm start > /tmp/lobby.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:4173/ && break; sleep 1; done
+          mkdir -p /tmp/shots && node bench/shots.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: /tmp/shots
