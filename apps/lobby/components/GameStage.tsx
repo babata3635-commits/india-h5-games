@@ -29,7 +29,8 @@ import { recordAdShown, recordRoundDone, shouldShowAd, type AdTrigger } from "@/
 import { track } from "@/lib/track";
 import { newScope, promoHref, reportSeen, reportTap } from "@/lib/promo-stats";
 import { beginSteps, recordStep } from "@/lib/play-steps";
-import { startVisit, type Visit } from "@/lib/visit";
+import { markLandingUsed, startVisit, type Visit } from "@/lib/visit";
+import { takeLite, type LiteState } from "@/lib/lite";
 import { NO_AUTO_HOWTO } from "@/data/howto";
 import { markGameLoaded } from "@/components/DeferImg";
 
@@ -98,11 +99,16 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const [loaded, setLoaded] = useState(game.component !== undefined); // internal games need no iframe load gate
   const poster = game.thumb;
   // 这次打开的加载、停留时间（见 lib/visit.ts）。放在最前面：后面的 effect 会往里记步骤
+  // 广告访客"先加载游戏"时，这条记录和游戏加载好的埋点已经由页面里的小脚本先做了（lib/lite.ts）：接着用，不重复
   const visit = useRef<Visit | null>(null);
+  const lite = useRef<LiteState | null>(null);
   useEffect(() => {
-    const v = startVisit(game.slug);
+    const early = takeLite(game.slug);
+    if (early) markLandingUsed();
+    const v = early?.visit ?? startVisit(game.slug);
+    lite.current = early;
     visit.current = v;
-    return () => { v.end(); visit.current = null; };
+    return () => { v.end(); visit.current = null; lite.current = null; };
   }, [game.slug]);
   const portrait = game.orientation !== "landscape";
   // 首次游戏指引：后台开了「自动弹玩法说明」时，这台设备第一次打开这款游戏自动弹出（默认关，用户 2026-12-29 定）
@@ -306,7 +312,11 @@ export default function GameStage({ game }: { game: GameDefinition }) {
 
   const onStep = useCallback((s: PlayStep) => {
     if (s === "ready") visit.current?.mark("ready");
-    else if (s === "real") track("real_play", { game: game.slug }); // 游戏每次打开只报一次
+    else if (s === "real") {
+      // 游戏每次打开只报一次；大厅接手前报的那次小脚本已经发了，补收到时跳过
+      if (lite.current?.sent.real) lite.current.sent.real = false;
+      else track("real_play", { game: game.slug });
+    }
     else recordStep(game.slug, s);
   }, [game.slug]);
 
@@ -319,7 +329,8 @@ export default function GameStage({ game }: { game: GameDefinition }) {
     if (!loaded || startedRef.current === game.slug) return;
     startedRef.current = game.slug;
     visit.current?.mark("load");
-    track("game_start", { game: game.slug });
+    if (lite.current?.sent.load) lite.current.sent.load = false; // 小脚本在游戏加载好的那一刻已经发了
+    else track("game_start", { game: game.slug });
   }, [loaded, game.slug]);
 
   // 游客第一次启动游戏：领见面礼（服务端按 IP 限制），领到先放动画；然后看要不要弹进场广告
@@ -396,7 +407,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
           {/* 手机端竖屏游戏：高度 = 屏幕高度减去页头和广告栏那一行，进游戏不用滑动 */}
           <div className={`relative w-full overflow-hidden bg-black touch-none overscroll-none ${full ? "h-full" : portrait ? "h-[calc(100dvh-158px)] rounded-2xl sm:h-[calc(100dvh-184px)] md:aspect-[9/16] md:h-auto md:max-h-[82dvh] md:w-auto md:max-w-[420px]" : "aspect-video rounded-2xl"}`}>
             {!loaded && (
-              <div className="absolute inset-0 z-10 grid place-items-center" style={{ background: `linear-gradient(rgba(10,7,15,.92),rgba(10,7,15,.96)), url("${poster}") center/cover` }}>
+              <div data-k24-loading className="absolute inset-0 z-10 grid place-items-center" style={{ background: `linear-gradient(rgba(10,7,15,.92),rgba(10,7,15,.96)), url("${poster}") center/cover` }}>
                 <div className="w-56 text-center">
                   <div className="text-5xl animate-bounce">{game.emoji}</div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="k24-loadbar h-full rounded-full bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f]" /></div>

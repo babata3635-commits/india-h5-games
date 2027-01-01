@@ -7,7 +7,7 @@
 // - 埋点：track(name) 同时发给像素和 sun-api。注册、兑换 Key 服务端自己也会记并回传广告平台，
 //   像素和服务端用同一个 event_id，平台会去重。
 // - 竞猜游戏页面不发任何像素事件（广告平台对博彩类很敏感，避免账户被判成博彩站）。
-import { SUN_API, currentToken } from "@/lib/server-wallet";
+import { SUN_API, currentToken } from "@/lib/sun-env";
 
 export type TrackingConfig =
   | { enabled: false }
@@ -184,7 +184,7 @@ function loadTikTok(id: string) {
 }
 
 /** 按后台配置加载像素（只加载一次）。 */
-export function initPixels(c: TrackingConfig | undefined) {
+function initPixelsLocal(c: TrackingConfig | undefined) {
   if (started || !c?.enabled) return;
   started = true;
   cfg = c;
@@ -192,13 +192,13 @@ export function initPixels(c: TrackingConfig | undefined) {
   const google = [c.ga4Id, c.googleAdsId].filter((x) => /^(G-[A-Z0-9]{4,16}|AW-\d{6,15})$/.test(x));
   if (google.length) loadGoogle(google);
   if (/^[A-Z0-9]{10,30}$/.test(c.tiktokPixelId)) loadTikTok(c.tiktokPixelId);
-  if (lastPage) trackPage(lastPage);
+  if (lastPage) trackPageLocal(lastPage);
   // 配置到之前发生的事件（二次打开时游戏从缓存加载，常比配置先到）现在补发
   for (const send of early.splice(0)) send();
 }
 
 /** 告诉像素这是哪个账号（Meta/TikTok 会自己做哈希，服务端回传用同一个账号 ID 的 SHA-256 对上）。 */
-export function identify(userId: string | null | undefined) {
+function identifyLocal(userId: string | null | undefined) {
   if (!userId || !cfg.enabled) return;
   const win = w();
   if (win.fbq && cfg.metaPixelId) win.fbq("init", cfg.metaPixelId, { external_id: userId });
@@ -206,7 +206,7 @@ export function identify(userId: string | null | undefined) {
 }
 
 let lastPage = "";
-export function trackPage(path: string) {
+function trackPageLocal(path: string) {
   lastPage = path;
   if (!started || !cfg.enabled) return;
   const win = w();
@@ -333,7 +333,7 @@ function flush() {
 }
 
 /** 只发给 sun-api（例如游客账号刚建好，把归因补上） */
-export function syncAttribution() {
+function syncAttributionLocal() {
   if (!SUN_API) return;
   timer ??= window.setTimeout(flush, 2000);
 }
@@ -342,7 +342,7 @@ export function syncAttribution() {
  * 记一个事件：发像素，并（除注册/兑换外）发给 sun-api。注册、兑换服务端自己会记，传服务端用的 id 以便去重：
  * 注册 id = signup-<userId>，兑换 id = redeem-<redemptionId>。
  */
-export function track(name: TrackName, p: Params = {}) {
+function trackLocal(name: TrackName, p: Params = {}) {
   if (typeof window === "undefined") return;
   const id = p.id ?? newId(name);
   pixelEvent(name, p, id);
@@ -354,17 +354,17 @@ export function track(name: TrackName, p: Params = {}) {
   if (name === "game_start") {
     const n = Number(ls.get(PLAYS_KEY) ?? "0") + 1;
     ls.set(PLAYS_KEY, String(n));
-    if (n === 3) track("engaged");
+    if (n === 3) trackLocal("engaged");
   }
 }
 
 /** 页面加载时：记归因、首次打开 */
-export function startTracking() {
+function startTrackingLocal() {
   captureAttribution();
   if (!ls.get(FIRST_OPEN_KEY)) {
     ls.set(FIRST_OPEN_KEY, String(Date.now()));
-    track("first_open");
-  } else syncAttribution();
+    trackLocal("first_open");
+  } else syncAttributionLocal();
   watchLink();
   // 切走/关掉页面：没发的事件、还没记到账号上的来源，赶紧发掉
   const onHide = () => {
@@ -374,3 +374,30 @@ export function startTracking() {
   };
   document.addEventListener("visibilitychange", onHide);
 }
+
+// ---------------- 状态只留一份 ----------------
+//
+// 广告访客的"先加载游戏"脚本（lite/entry.ts）把这个文件单独打了一份小包，在大厅脚本下载之前就跑起来：
+// 记归因、发像素、报 /v1/track，时机和以前一样早。大厅脚本后到，如果这里又各管各的，
+// 队列、"像素配置到了没有"这些状态就成了两份（PageView 会发两次、事件会漏）。
+// 所以那份先到的把自己放在 window.__k24t 上，下面这些对外的函数发现它在，就全部交给它。
+
+const local = { initPixels: initPixelsLocal, identify: identifyLocal, trackPage: trackPageLocal, track: trackLocal, syncAttribution: syncAttributionLocal, startTracking: startTrackingLocal };
+export type TrackApi = typeof local;
+/** 这个模块自己的实现，不转交（lite/entry.ts 用；大厅里请用下面的 track 等） */
+export const localTrack: TrackApi = local;
+export const SHARED_TRACK = "__k24t";
+const api = (): TrackApi => (typeof window !== "undefined" && (window as unknown as { [SHARED_TRACK]?: TrackApi })[SHARED_TRACK]) || local;
+
+export function initPixels(c: TrackingConfig | undefined) { api().initPixels(c); }
+export function identify(userId: string | null | undefined) { api().identify(userId); }
+export function trackPage(path: string) { api().trackPage(path); }
+/** 只发给 sun-api（例如游客账号刚建好，把归因补上） */
+export function syncAttribution() { api().syncAttribution(); }
+/**
+ * 记一个事件：发像素，并（除注册/兑换外）发给 sun-api。注册、兑换服务端自己会记，传服务端用的 id 以便去重：
+ * 注册 id = signup-<userId>，兑换 id = redeem-<redemptionId>。
+ */
+export function track(name: TrackName, p: Params = {}) { api().track(name, p); }
+/** 页面加载时：记归因、首次打开 */
+export function startTracking() { api().startTracking(); }

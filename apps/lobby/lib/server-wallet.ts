@@ -7,12 +7,13 @@
 import { HttpWallet, WalletError, type WalletErrorCode, type WalletInfo } from "@khelo/sun-sdk";
 import { takeEarlyBoot } from "@/lib/early-boot";
 
-export const SUN_API = (process.env.NEXT_PUBLIC_SUN_API ?? "").replace(/\/$/, "");
+import { SUN_API, TOKEN_KEY, currentToken } from "@/lib/sun-env";
+export { SUN_API, currentToken };
 /** true：钱包走服务端；false：沿用浏览器本地钱包（仅供本地开发，没有后端时用） */
 export const SERVER_WALLET = SUN_API !== "";
 
 const DEVICE = "k24_device_id"; // 游客账号的"密码"：只发给 sun-api，不进 URL，不传给游戏 iframe
-const TOKEN = "k24_sun_token";
+const TOKEN = TOKEN_KEY;
 const CACHE = "k24_sun_balance_cache"; // 只用于刷新页面时先显示上次的数字
 
 export type ServerTxType = "redeem" | "spend" | "adjust" | "bonus" | "purchase" | "bet" | "win" | "transfer_out" | "transfer_in";
@@ -40,7 +41,6 @@ function deviceId(): string {
 export function hasAccountToken(): boolean {
   return (ls.get(TOKEN) ?? "").startsWith("v2.");
 }
-export function currentToken(): string | null { return ls.get(TOKEN); }
 
 /** 注册账号的 token 被服务端拒绝（登出、注销、在别处被吊销）时广播，lib/account.ts 据此回到游客状态。 */
 export const ACCOUNT_LOST = "k24:account-lost";
