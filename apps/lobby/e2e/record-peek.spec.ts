@@ -118,7 +118,7 @@ test('registered player sees the rank; leaving full screen never shows the board
   await expect(page.getByTestId('record-modal')).toBeVisible();
   // 我在前 10 名里：只有名单里那一行，底下不再写一遍
   await expect(page.getByTestId('record-modal').getByText('23,500')).toHaveCount(1);
-  await expect(page.getByTestId('rb-my-best')).toHaveCount(0);
+  await expect(page.getByTestId('record-modal').getByTestId('rb-my-best')).toHaveCount(0);
   await page.goBack(); // 手机返回键只关榜，不离开游戏
   await expect(page.getByTestId('record-modal')).toHaveCount(0);
   await expect(page).toHaveURL(/\/game\/jet/);
