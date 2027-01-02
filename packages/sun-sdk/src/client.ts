@@ -31,6 +31,7 @@ import {
   type PriceItem,
   type RoundResponse,
   type ShareRequest,
+  type SpendGives,
   type SunItem,
 } from './types';
 
@@ -142,6 +143,7 @@ export class SunSDKClient {
   private resumeCbs = new Set<() => void>();
   private balanceCbs = new Set<(b: number) => void>();
   private langCbs = new Set<(lang: string) => void>();
+  private itemAdsCbs = new Set<() => void>();
   private initPromise: Promise<InitInfo> | null = null;
   private spending = false;
   private startingPlay = false;
@@ -281,6 +283,14 @@ export class SunSDKClient {
         if (typeof l === 'string') this.langCbs.forEach((cb) => cb(l));
         break;
       }
+      case 'itemAds': {
+        // 进游戏时没查到、大厅后来补查到的「看广告换道具」设置
+        const a = msg.payload as ItemAdsInfo | undefined;
+        if (!Array.isArray(a?.items) || !a.items.length) break;
+        this.ads = a;
+        this.itemAdsCbs.forEach((cb) => cb());
+        break;
+      }
       default:
       // 不认识的消息类型一律忽略（向前兼容）
     }
@@ -366,7 +376,7 @@ export class SunSDKClient {
    */
   async requestSpend(
     item: SunItem,
-    opts: { level?: number; sunUsed?: boolean; adUsed?: boolean } = {},
+    opts: { level?: number; sunUsed?: boolean; adUsed?: boolean; gives?: SpendGives } = {},
   ): Promise<SpendOutcome> {
     if (!this.mode) return { ok: false, reason: 'error' };
     if (this.spending) return { ok: false, reason: 'error' };
@@ -384,6 +394,7 @@ export class SunSDKClient {
           clientOrderId,
           ...(opts.sunUsed ? { sunUsed: true } : {}),
           ...(opts.adUsed ? { adUsed: true } : {}),
+          ...(opts.gives ? { gives: opts.gives } : {}),
         },
         this.env.timeouts?.spend ?? TIMEOUTS.spend,
       );
@@ -596,6 +607,12 @@ export class SunSDKClient {
   onBalance(cb: (balance: number) => void): Unsub {
     this.balanceCbs.add(cb);
     return () => this.balanceCbs.delete(cb);
+  }
+
+  /** 「看广告换道具」的设置晚到时回调（进游戏那次没查到，大厅后来补上的）；之后 getItemAds() 就有了。 */
+  onItemAds(cb: () => void): Unsub {
+    this.itemAdsCbs.add(cb);
+    return () => this.itemAdsCbs.delete(cb);
   }
 
   /** 玩家在大厅切换语言时回调。 */

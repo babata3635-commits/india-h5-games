@@ -267,9 +267,15 @@ export class HttpWallet implements WalletBackend {
 
   /** 看广告换道具（docs/contracts/item-ads.md）：没开返回 null。旧服务端没有这个接口，也当没开。 */
   async itemAds(gameId: string): Promise<ItemAdsInfo | null> {
-    return itemAdsOf(
-      await this.call<ItemAdsReply>('GET', `/item-ads?gameId=${encodeURIComponent(gameId)}`),
-    );
+    const r = await this.call<ItemAdsReply>(
+      'GET',
+      `/item-ads?gameId=${encodeURIComponent(gameId)}`,
+    ).catch((e): ItemAdsReply => {
+      // 没有这个接口 = 没开；别的失败（断网、服务器出错）要抛出去，SunHost 会补查
+      if (e instanceof WalletError && e.details?.error === 'NOT_FOUND') return { on: false };
+      throw e;
+    });
+    return itemAdsOf(r);
   }
 
   spend(req: SpendRequest) {

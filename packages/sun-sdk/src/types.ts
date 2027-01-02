@@ -57,6 +57,12 @@ export interface ItemAdsInfo {
   perRun: number;
 }
 
+/** 同一个道具花 Sun 和看视频各给几个（游戏报的，只用来在选择框里标出来，发多少由游戏自己算） */
+export interface SpendGives {
+  sun: number;
+  ad: number;
+}
+
 /** 大厅放广告时拿到的请求 */
 export interface ItemAdRequest {
   gameId: string;

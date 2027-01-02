@@ -32,6 +32,7 @@ import {
   type PlayFeeInfo,
   type PriceItem,
   type ShareRequest,
+  type SpendGives,
   type StartPlayResult,
   type SunItem,
   type WalletBackend,
@@ -48,6 +49,8 @@ export interface SpendPrompt {
    * sunUsed：这一局的 Sun 购买次数用完了，只能看视频；adUsed：这一局的视频次数用完了，只能花 Sun。
    */
   ad?: { sunUsed: boolean; adUsed: boolean };
+  /** 花 Sun 和看视频各给几个（游戏报了才有）：弹窗里标在两个按钮上 */
+  gives?: SpendGives;
 }
 
 export interface OutOfSunInfo {
@@ -113,9 +116,15 @@ interface InitData {
   prices: PriceItem[];
   play?: PlayFeeInfo;
   ads?: ItemAdsInfo;
+  /** 「看广告换道具」的设置没查到（断网、服务器出错）：不等于没开，之后要补查 */
+  adsMissing: boolean;
 }
 
 const MAX_TOPUP_ROUNDS = 3;
+/** 进游戏时没查到「看广告换道具」的设置：隔这么久在后台各补查一次（毫秒） */
+const ADS_RETRY_MS = [1_000, 4_000, 15_000];
+/** 玩家已经点了道具、设置还没查到：最多让他等这么久（毫秒） */
+const ADS_TAP_WAIT_MS = 6_000;
 /** 与 wallet-api 约定一致 */
 const CLIENT_ORDER_ID = /^[A-Za-z0-9_.:-]{8,100}$/;
 const GAME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -128,6 +137,10 @@ export class SunHost {
   private prices: PriceItem[] = [];
   /** 这个游戏走广告的道具（没开「看广告换道具」时是 undefined） */
   private ads?: ItemAdsInfo;
+  /** 这次进游戏还没查到上面那个设置（查失败了，不是没开） */
+  private adsMissing = false;
+  private adsLoading?: Promise<void>;
+  private adsTimer?: ReturnType<typeof setTimeout>;
   private sessionId = '';
   private tickets: string[] = [];
   private spending = false;
@@ -161,8 +174,10 @@ export class SunHost {
     const [w, prices, ads] = await Promise.all([
       wallet.getWallet(),
       wallet.getPrices(gameId),
-      // 查不到就当没开：游戏照旧花 Sun，不会卡住
-      this.opts.ui.watchItemAd && wallet.itemAds ? wallet.itemAds(gameId).catch(() => null) : null,
+      // 查失败（undefined）不挡进游戏，也不当成没开（null）：onInit 之后补查
+      this.opts.ui.watchItemAd && wallet.itemAds
+        ? wallet.itemAds(gameId).catch(() => undefined)
+        : null,
       this.startSession(),
     ]);
     return {
@@ -171,12 +186,57 @@ export class SunHost {
       prices,
       play: wallet.startPlay ? w.play : undefined,
       ...(ads?.items.length ? { ads } : {}),
+      adsMissing: ads === undefined,
     };
+  }
+
+  /** 补查一次「看广告换道具」的设置；查到了告诉游戏（按钮上的标签跟着换）。同时只发一个请求，失败不抛。 */
+  private loadAds(): Promise<void> {
+    this.adsLoading ??= (async () => {
+      try {
+        const ads = await this.opts.wallet.itemAds!(this.opts.gameId);
+        if (!this.adsMissing || this.destroyed) return;
+        this.adsMissing = false;
+        clearTimeout(this.adsTimer);
+        if (!ads?.items.length) return;
+        this.ads = ads;
+        this.opts.channel.send(makeEnvelope('itemAds', ads));
+      } catch {
+        // 还是没查到：等下一次
+      } finally {
+        this.adsLoading = undefined;
+      }
+    })();
+    return this.adsLoading;
+  }
+
+  private retryAdsLater(n = 0) {
+    clearTimeout(this.adsTimer);
+    const ms = ADS_RETRY_MS[n];
+    if (ms === undefined) return;
+    this.adsTimer = setTimeout(() => {
+      void this.loadAds().then(() => {
+        if (this.adsMissing && !this.destroyed) this.retryAdsLater(n + 1);
+      });
+    }, ms);
+  }
+
+  /** 玩家点了道具而设置还没查到：当场补查，失败再试一次，总共不超过 ADS_TAP_WAIT_MS。 */
+  private async loadAdsNow() {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<void>((ok) => (timer = setTimeout(ok, ADS_TAP_WAIT_MS)));
+    const tries = async () => {
+      await this.loadAds();
+      if (this.adsMissing) await this.loadAds();
+    };
+    await Promise.race([tries(), late]);
+    clearTimeout(timer);
   }
 
   destroy() {
     this.destroyed = true;
     this.off();
+    clearTimeout(this.adsTimer);
     // 刚开局就离开（加载失败、误点）：在可退还的时间内自动退开局费；否则按最后报的进度结束这一局
     const play = this.play;
     this.play = undefined;
@@ -303,6 +363,7 @@ export class SunHost {
     this.prices = prices;
     this.balance = data.balance;
     this.ads = data.ads;
+    this.adsMissing = data.adsMissing;
     const result: InitResult = {
       userId,
       balance: data.balance,
@@ -313,6 +374,7 @@ export class SunHost {
     };
     this.opts.onBalance?.(data.balance);
     this.respond(id, { ok: true, result });
+    if (this.adsMissing) this.retryAdsLater();
   }
 
   private async startSession() {
@@ -342,12 +404,29 @@ export class SunHost {
       this.fail(id, 'error', 'busy');
       return;
     }
+    const waited = this.adsMissing;
+    if (waited) {
+      // 不知道这个道具能不能看视频拿：先补查。不能当成没开直接走花 Sun，那样没注册的玩家只会看到注册提示
+      this.spending = true;
+      this.pause();
+      try {
+        await this.loadAdsNow();
+      } finally {
+        this.spending = false;
+      }
+      if (this.adsMissing) {
+        this.fail(id, 'error', 'ads_unknown');
+        this.resume();
+        return;
+      }
+    }
     const ads = this.ads?.items.includes(p.item) ? this.ads : undefined;
     const price = findPrice(this.prices, p.item, p.level);
     // 跳关这类只能看视频的、或后台没给 Sun 购买次数的：直接放视频
     if (ads && (ads.adOnly?.includes(p.item) || !ads.sunPerRun || price === undefined))
       return this.onAdSpend(id, p);
     if (price === undefined) {
+      if (waited) this.resume();
       this.fail(id, 'error', 'no_price');
       return;
     }
@@ -358,6 +437,7 @@ export class SunHost {
       const { wallet, ui, gameId } = this.opts;
       let sunUsed = p.sunUsed === true;
       const adUsed = p.adUsed === true;
+      const gives = validGives(p.gives);
       for (let round = 0; round <= MAX_TOPUP_ROUNDS; round++) {
         // 已知余额够付时直接弹确认，不再先问一次服务器（少一次往返，点了道具马上有反应）。
         // 余额以服务器扣费结果为准：万一其实不够，spend 会返回 INSUFFICIENT，下一轮重新查。
@@ -374,6 +454,7 @@ export class SunHost {
           price,
           balance,
           ...(ads ? { ad: { sunUsed, adUsed } } : {}),
+          ...(gives ? { gives } : {}),
         };
 
         // 能看视频的道具：Sun 不够也先弹出来，让玩家选看视频；选了花 Sun 再去兑换
@@ -642,6 +723,14 @@ export class SunHost {
     // 下一局开新的 session
     await this.startSession();
   }
+}
+
+/** 游戏报来的「花 Sun 给几个、看视频给几个」：两个都要是 1–99 的整数，不对就不标。 */
+function validGives(g: unknown): SpendGives | undefined {
+  if (!g || typeof g !== 'object') return undefined;
+  const { sun, ad } = g as Record<string, unknown>;
+  const ok = (v: unknown): v is number => Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 99;
+  return ok(sun) && ok(ad) ? { sun, ad } : undefined;
 }
 
 /** 游戏报来的面板角位置：数字都要在合理范围里，不对就当没有（null）。 */

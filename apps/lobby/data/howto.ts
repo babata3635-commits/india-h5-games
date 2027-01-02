@@ -106,7 +106,7 @@ export const HOWTO: Record<string, HowTo> = {
       { gesture: "drag", icon: "✈️", en: "Drag anywhere to fly. Your jet fires fireworks by itself.", hi: "उड़ने के लिए कहीं भी खींचें। जेट अपने-आप आतिशबाज़ी चलाता है।", hl: "Udne ke liye kahin bhi drag karo. Jet apne aap fireworks chalata hai." },
       { gesture: "watch", icon: "🎆", en: "Dodge the pink smog bullets. Grab P orbs to power up and tap Anaar to clear the screen.", hi: "गुलाबी स्मॉग गोलियों से बचें। ताक़त के लिए P गोले पकड़ें, स्क्रीन साफ़ करने के लिए अनार दबाएँ।", hl: "Pink smog bullets se bacho. Power ke liye P orbs pakdo, screen saaf karne ke liye Anaar tap karo." },
       { gesture: "watch", icon: "🎁", en: "Catch the glowing chest for an 8-second super weapon. Every 10 stages it gets stronger.", hi: "चमकता संदूक पकड़ो, 8 सेकंड का सुपर हथियार मिलेगा। हर 10 स्टेज पर और ताक़तवर।", hl: "Chamakta sandook pakdo, 8 second ka super weapon milega. Har 10 stage pe aur powerful." },
-      sunTip("Shot down? Use Sun to revive, get +2 Anaar or skip a stage.", "जेट गिर गया? Sun से रिवाइव करें, +2 अनार लें या स्टेज स्किप करें।", "Jet gir gaya? Sun se revive karo, +2 Anaar lo ya stage skip karo."),
+      sunTip("Out of Anaar? Watch a video for +2, or use Sun for +1. You can also revive or skip a stage.", "अनार ख़त्म? वीडियो देखकर +2 लें, या Sun से +1। रिवाइव या स्टेज स्किप भी कर सकते हैं।", "Anaar khatam? Video dekhkar +2 lo, ya Sun se +1. Revive ya stage skip bhi kar sakte ho."),
     ],
   },
   sadak: {
