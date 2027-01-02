@@ -1538,7 +1538,8 @@ export function createApp() {
     const v = await putSetting(c.env.DB, key, await body(c), Date.now());
     if (key === 'records' || key === 'hype') clearRecordCache(c.env.DB);
     if (key === 'access') clearAccessCache(c.env.DB);
-    await audit(c, `settings.${key}`, v);
+    // 通知内容不留记录（用户 1-2 定：没必要保存，少存一份文字）
+    if (key !== 'notice' && key !== 'siteNotice') await audit(c, `settings.${key}`, v);
     return c.json(v);
   });
 
