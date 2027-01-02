@@ -5,6 +5,8 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 150_000,
   retries: process.env.CI ? 1 : 0,
+  // 自动检查里逐条打印：超时被停掉时，日志能看出卡在哪一条（默认的点点满一行才输出）
+  reporter: process.env.CI ? 'list' : undefined,
   use: {
     baseURL: 'http://localhost:4173',
     trace: 'off',
