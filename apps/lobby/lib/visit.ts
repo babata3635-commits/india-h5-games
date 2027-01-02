@@ -1,7 +1,7 @@
 // 每次打开游戏页记一行：多久加载好、多久能玩、多久点开始、停留多久（只进自己的报表，不发广告像素）。
 // 玩家随时会走，走的时候又不一定发得出请求，所以进来就先报一次，之后每走到一步再报目前为止的全部数字，
 // 服务端按 id 合并（services/sun-api/src/visits.ts）。
-import { SUN_API, currentToken } from "@/lib/server-wallet";
+import { SUN_API, currentToken } from "@/lib/sun-env";
 import { captureAttribution, storedAttribution } from "@/lib/track";
 
 /** 停留到这些秒数各报一次：有的手机 App 直接杀掉页面，收不到离开事件，靠它们知道至少待了多久 */
@@ -34,6 +34,8 @@ const newId = () => {
 };
 
 let landingUsed = false;
+/** 落地那次打开已经由"先加载游戏"脚本记了（lib/lite.ts）：之后在站内再进游戏页都不算落地 */
+export function markLandingUsed() { landingUsed = true; }
 /** 这次打开网页直接进的就是这个游戏页（不是从站内跳过来的），时间可以从打开网页算起 */
 function isLanding(): boolean {
   if (landingUsed) return false;

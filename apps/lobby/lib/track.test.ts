@@ -79,3 +79,32 @@ describe("pixel events before the config arrives", () => {
     expect(sent()).toEqual([]);
   });
 });
+
+describe("one shared copy of the tracking state", () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
+
+  it("hands every call to the copy that started first (window.__k24t) when there is one", async () => {
+    const calls: unknown[][] = [];
+    const shared = Object.fromEntries(["initPixels", "identify", "trackPage", "track", "syncAttribution", "startTracking"].map((k) => [k, (...a: unknown[]) => void calls.push([k, ...a])]));
+    const win: Record<string, unknown> = { setTimeout: () => 1, clearTimeout: () => {}, __k24t: shared };
+    vi.stubGlobal("window", win);
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
+    vi.stubGlobal("location", { pathname: "/game/jet", href: "https://sunqq.app/game/jet" });
+    vi.stubGlobal("document", { cookie: "", title: "", referrer: "", createElement: () => ({}), head: { appendChild: () => {} }, addEventListener: () => {} });
+    vi.resetModules();
+    const m = await import("./track");
+    const cfg = { enabled: false } as const;
+    m.startTracking();
+    m.initPixels(cfg);
+    m.trackPage("/game/jet");
+    m.identify("u1");
+    m.track("game_start", { game: "jet" });
+    m.syncAttribution();
+    expect(calls).toEqual([["startTracking"], ["initPixels", cfg], ["trackPage", "/game/jet"], ["identify", "u1"], ["track", "game_start", { game: "jet" }], ["syncAttribution"]]);
+    // 这一份自己什么都没做：没建 fbq，没记首次打开
+    expect(win.fbq).toBeUndefined();
+    // localTrack 不转交（先跑的那一份用它）
+    m.localTrack.trackPage("/x");
+    expect(calls).toHaveLength(6);
+  });
+});

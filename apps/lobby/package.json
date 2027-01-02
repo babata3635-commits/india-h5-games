@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "next dev --port 3000",
     "collect-games": "node ../../scripts/collect-games.mjs",
-    "build": "pnpm collect-games && next build",
+    "lite-pages": "node ../../scripts/lite-pages.mjs",
+    "build": "pnpm collect-games && next build && pnpm lite-pages",
     "start": "next start --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
@@ -26,6 +27,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "esbuild": "0.28.2",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.9.0",

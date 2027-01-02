@@ -6,7 +6,12 @@
   "observability": { "enabled": true },
   // 让 Worker 在靠近 D1（亚太）的机房运行，减少跨洋往返；request.cf.country 仍按用户入口判断
   "placement": { "mode": "smart" },
-  // 每天清理过期的限频计数
+  // 防刷限频器：上报、开局、列表这类量大的接口用它计数，不写 D1（见 src/ratelimit.ts 的 burst）。
+  // limit 要和代码里的 BURST_UNITS 一致；每个接口按自己的上限折算每次请求占多少额度
+  "ratelimits": [
+    { "name": "BURST", "namespace_id": "1001", "simple": { "limit": 3600, "period": 60 } },
+  ],
+  // 每天清理过期的限频计数（登录、验证码、兑换这些仍记在 D1）
   "triggers": { "crons": ["17 3 * * *", "35 18 * * *"] },
   "d1_databases": [
     {

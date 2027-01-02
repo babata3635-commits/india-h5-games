@@ -152,7 +152,7 @@ import {
 } from './promo-stats';
 import { reportPage } from './promo-report';
 import { isItem, listPrices, parsePriceItems, replacePrices } from './prices';
-import { enforce, hit, peek } from './ratelimit';
+import { burst, enforce, hit, peek } from './ratelimit';
 import {
   actRound,
   currentRound,
@@ -574,7 +574,7 @@ export function createApp() {
   /** 大厅报广告展示：{ v: 本机统计 ID, items: [{ p: popup|bar|side, c: 广告 id }] }。不用登录。 */
   app.post('/v1/promo/seen', async (c) => {
     const now = Date.now();
-    await enforce(c.env.DB, `promo-seen:ip:${ip(c)}`, 300, 600, now);
+    await burst(c.env, `promo-seen:ip:${ip(c)}`, 300, 600);
     const b = await body(c);
     // 统计表出错只打日志，不让大厅收到 500（参数不对的 400 照常）
     const counted = await recordViews(c.env.DB, b.items, b.v, now).catch((e) => {
@@ -590,7 +590,7 @@ export function createApp() {
     const now = Date.now();
     const ua = c.req.header('user-agent');
     // 限频超了也照样跳，只是不计数
-    const ok = await enforce(c.env.DB, `promo-go:ip:${ip(c)}`, 120, 600, now).then(
+    const ok = await burst(c.env, `promo-go:ip:${ip(c)}`, 120, 600).then(
       () => true,
       () => false,
     );
@@ -615,7 +615,7 @@ export function createApp() {
   app.get('/v1/report', async (c) => {
     const a = c.req.query('a') ?? '';
     const k = c.req.query('k') ?? '';
-    await enforce(c.env.DB, `promo-report:ip:${ip(c)}`, 60, 600, Date.now());
+    await burst(c.env, `promo-report:ip:${ip(c)}`, 60, 600);
     if (!a || !(await checkReportSig(c.env.TOKEN_SECRET, a, k)))
       return c.html('<!doctype html><meta charset="utf-8"><p>Link is invalid or expired.</p>', 403);
     const days = Math.min(90, Math.max(1, Number(c.req.query('days')) || 30));
@@ -637,7 +637,7 @@ export function createApp() {
   /** 大厅上报一次打开游戏页的加载、停留时间（同一次会报好几次，按 id 合并，见 visits.ts）。token 可以不带。 */
   app.post('/v1/visit', async (c) => {
     const now = Date.now();
-    await enforce(c.env.DB, `visit:ip:${ip(c)}`, 1200, 600, now);
+    await burst(c.env, `visit:ip:${ip(c)}`, 1200, 600);
     const v = parseVisit(await body(c));
     const who = await readAuth(c);
     await saveVisit(c.env.DB, v, who?.userId ?? null, now);
@@ -650,7 +650,7 @@ export function createApp() {
    */
   app.post('/v1/track', async (c) => {
     const now = Date.now();
-    await enforce(c.env.DB, `track:ip:${ip(c)}`, 600, 600, now);
+    await burst(c.env, `track:ip:${ip(c)}`, 600, 600);
     const b = await body(c);
     const events = parseEvents(b.events ?? []);
     const attr = parseAttribution(b.attribution, now);
@@ -747,7 +747,7 @@ export function createApp() {
   app.post('/v1/me/history', async (c) => {
     const now = Date.now();
     const s = slug((await body(c)).slug);
-    await enforce(c.env.DB, `history:user:${c.get('userId')}`, 60, 60, now);
+    await burst(c.env, `history:user:${c.get('userId')}`, 60, 60);
     await recordPlay(c.env.DB, c.get('userId'), s, now);
     return c.json({ ok: true });
   });
@@ -760,7 +760,7 @@ export function createApp() {
   /** 每日登录奖励（只给注册账号，印度时间每天一次） */
   app.post('/v1/daily/claim', async (c) => {
     const now = Date.now();
-    await enforce(c.env.DB, `daily:user:${c.get('userId')}`, 20, 60, now);
+    await burst(c.env, `daily:user:${c.get('userId')}`, 20, 60);
     return c.json(await claimDaily(c.env, c.get('userId'), now));
   });
 
@@ -776,7 +776,7 @@ export function createApp() {
 
   app.post('/v1/tasks/daily/claim', async (c) => {
     const now = Date.now();
-    await enforce(c.env.DB, `daily:user:${c.get('userId')}`, 20, 60, now);
+    await burst(c.env, `daily:user:${c.get('userId')}`, 20, 60);
     return c.json(await claimDailyTask(c.env, c.get('userId'), now));
   });
 
@@ -784,7 +784,7 @@ export function createApp() {
     const now = Date.now();
     const userId = c.get('userId');
     const b = await body(c);
-    await enforce(c.env.DB, `task-video:user:${userId}`, 90, 600, now);
+    await burst(c.env, `task-video:user:${userId}`, 90, 600);
     return c.json(await startVideo(c.env, userId, b.videoId, now, b.skip));
   });
 
@@ -792,7 +792,7 @@ export function createApp() {
     const now = Date.now();
     const userId = c.get('userId');
     const b = await body(c);
-    await enforce(c.env.DB, `task-claim:user:${userId}`, 30, 60, now);
+    await burst(c.env, `task-claim:user:${userId}`, 30, 60);
     return c.json(await claimVideo(c.env, userId, str(b.watchId, 'watchId', 100), now));
   });
 
@@ -801,7 +801,7 @@ export function createApp() {
     const now = Date.now();
     const userId = c.get('userId');
     const b = await body(c);
-    await enforce(c.env.DB, `task-claim:user:${userId}`, 30, 60, now);
+    await burst(c.env, `task-claim:user:${userId}`, 30, 60);
     return c.json(await claimVideoGoal(c.env, userId, int(b.count, 'count', 1, 500), now));
   });
 
@@ -818,7 +818,7 @@ export function createApp() {
   app.post('/v1/tasks/invite/claim', async (c) => {
     const now = Date.now();
     const userId = c.get('userId');
-    await enforce(c.env.DB, `task-claim:user:${userId}`, 30, 60, now);
+    await burst(c.env, `task-claim:user:${userId}`, 30, 60);
     await touchMarks(c.env, userId, ip(c), undefined, now);
     return c.json(await claimInvites(c.env, userId, now));
   });
@@ -839,7 +839,7 @@ export function createApp() {
       b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 1, 100000);
     const playId =
       b.playId === undefined || b.playId === null ? undefined : str(b.playId, 'playId', 100);
-    await enforce(c.env.DB, `item-ad:user:${userId}`, 90, 600, now);
+    await burst(c.env, `item-ad:user:${userId}`, 90, 600);
     return c.json(
       await startItemAd(
         c.env,
@@ -854,7 +854,7 @@ export function createApp() {
     const now = Date.now();
     const userId = c.get('userId');
     const b = await body(c);
-    await enforce(c.env.DB, `item-ad-claim:user:${userId}`, 30, 60, now);
+    await burst(c.env, `item-ad-claim:user:${userId}`, 30, 60);
     return c.json(
       await claimItemAd(c.env, userId, str(b.adId, 'adId', 100), b.failed === true, now),
     );
@@ -874,7 +874,7 @@ export function createApp() {
   app.post('/v1/festival/draw', async (c) => {
     const now = Date.now();
     const userId = c.get('userId');
-    await enforce(c.env.DB, `festival:user:${userId}`, 30, 60, now);
+    await burst(c.env, `festival:user:${userId}`, 30, 60);
     return c.json(await festivalDraw(c.env, userId, now, ip(c)));
   });
 
@@ -882,7 +882,7 @@ export function createApp() {
   app.post('/v1/festival/share', async (c) => {
     const now = Date.now();
     const userId = c.get('userId');
-    await enforce(c.env.DB, `festival-share:user:${userId}`, 20, 60, now);
+    await burst(c.env, `festival-share:user:${userId}`, 20, 60);
     return c.json(await festivalShare(c.env, userId, now));
   });
 
@@ -892,7 +892,7 @@ export function createApp() {
   app.post('/v1/festival/claims/:id/address', async (c) => {
     const now = Date.now();
     const userId = c.get('userId');
-    await enforce(c.env.DB, `festival-claim:user:${userId}`, 20, 600, now);
+    await burst(c.env, `festival-claim:user:${userId}`, 20, 600);
     return c.json(await submitClaim(c.env, userId, c.req.param('id'), await body(c), now));
   });
 
@@ -909,7 +909,7 @@ export function createApp() {
       b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 0, 1_000_000);
     if (b.party !== undefined && b.party !== null && typeof b.party !== 'string')
       throw bad('party must be a room code');
-    await enforce(c.env.DB, `play:user:${userId}`, getLimits(c.env).sessionPerUser, 60, now);
+    await burst(c.env, `play:user:${userId}`, getLimits(c.env).sessionPerUser, 60);
     return c.json(
       await startPlay(
         c.env,
@@ -1084,7 +1084,7 @@ export function createApp() {
       throw bad('clientOrderId must be 8-100 chars of [A-Za-z0-9_.:-]');
     const level =
       b.level === undefined || b.level === null ? undefined : int(b.level, 'level', 1, 100000);
-    await enforce(c.env.DB, `spend:user:${userId}`, getLimits(c.env).spendPerUser, 60, now);
+    await burst(c.env, `spend:user:${userId}`, getLimits(c.env).spendPerUser, 60);
     // 开了「看广告换道具」的游戏：跳关只能看视频，其他道具每局只能花 Sun 买 sunPerRun 次
     const gid = gameId(b.gameId);
     const blocked = await sunBlocked(c.env.DB, userId, {
@@ -1107,7 +1107,7 @@ export function createApp() {
     const now = Date.now();
     const userId = c.get('userId');
     const gid = gameId((await body(c)).gameId);
-    await enforce(c.env.DB, `session:user:${userId}`, getLimits(c.env).sessionPerUser, 60, now);
+    await burst(c.env, `session:user:${userId}`, getLimits(c.env).sessionPerUser, 60);
     return c.json({ sessionId: await startSession(c.env.DB, userId, gid, now) });
   });
 
@@ -1245,13 +1245,7 @@ export function createApp() {
   // ---------- 竞猜对局（结果由服务端产生，见 src/rounds.ts） ----------
 
   const roundLimit = (c: C) =>
-    enforce(
-      c.env.DB,
-      `round:user:${c.get('userId')}`,
-      getLimits(c.env).roundPerUser,
-      60,
-      Date.now(),
-    );
+    burst(c.env, `round:user:${c.get('userId')}`, getLimits(c.env).roundPerUser, 60);
 
   app.get('/v1/rounds/config', async (c) => {
     const gid = gameId(c.req.query('gameId'));
@@ -1305,8 +1299,7 @@ export function createApp() {
 
   // ---------- 好友与互转（见 src/friends.ts） ----------
 
-  const friendLimit = (c: C) =>
-    enforce(c.env.DB, `friends:user:${c.get('userId')}`, 60, 60, Date.now());
+  const friendLimit = (c: C) => burst(c.env, `friends:user:${c.get('userId')}`, 60, 60);
 
   app.get('/v1/friends', async (c) => {
     await friendLimit(c);
@@ -1336,7 +1329,7 @@ export function createApp() {
 
   /** 玩家资料卡（排行榜、好友列表、按 ID 搜索点开时用） */
   app.get('/v1/players/:playerId', async (c) => {
-    await enforce(c.env.DB, `player-card:user:${c.get('userId')}`, 120, 60, Date.now());
+    await burst(c.env, `player-card:user:${c.get('userId')}`, 120, 60);
     return c.json(await playerCard(c.env, c.get('userId'), c.req.param('playerId'), Date.now()));
   });
 

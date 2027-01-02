@@ -1,5 +1,7 @@
 export interface Env {
   DB: D1Database;
+  /** 防刷限频器（wrangler.jsonc 的 ratelimits）。没绑定时这类限频不生效，见 src/ratelimit.ts 的 burst */
+  BURST?: RateLimit;
   /** 签发登录 token 和扣费 ticket 的密钥（≥32 字符） */
   TOKEN_SECRET: string;
   /** Key 哈希用的 pepper（≥32 字符）。一旦发过 Key 就不能再换，否则已发的 Key 全部失效 */

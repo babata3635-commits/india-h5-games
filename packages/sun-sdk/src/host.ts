@@ -156,6 +156,9 @@ export class SunHost {
   /** 正在开局（收开局费）时是一个没完成的 Promise：看广告换道具等它，才知道这一局的局号 */
   private playSettled: Promise<void> = Promise.resolve();
 
+  /** 正在处理的 init（做完、出错都算结束）；没有就是 undefined */
+  private initing?: Promise<void>;
+
   constructor(private opts: SunHostOptions) {
     this.off = opts.channel.onMessage((m) => void this.handle(m));
     if (opts.prewarm !== false) {
@@ -282,10 +285,22 @@ export class SunHost {
       }
       switch (kindOf(msg)) {
         case 'init':
-          if (msg.id) await this.onInit(msg.id, msg.payload as InitPayload);
+          if (msg.id) {
+            const p = this.onInit(msg.id, msg.payload as InitPayload);
+            this.initing = p.then(
+              () => undefined,
+              () => undefined,
+            );
+            await p;
+          }
           break;
         case 'spend':
-          if (msg.id) await this.onSpend(msg.id, msg.payload as SpendPayload);
+          if (msg.id) {
+            // 大厅晚到时（游戏的 init 已经由页面里的小脚本先回答了），补收到的 init 和后面的消息是一口气交过来的：
+            // 等自己这边的 init 做完（价格到手）再处理扣费
+            await this.initing;
+            await this.onSpend(msg.id, msg.payload as SpendPayload);
+          }
           break;
         case 'progress':
           this.lastProgress = msg.payload as ProgressPayload;

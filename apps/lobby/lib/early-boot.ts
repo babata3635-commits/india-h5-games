@@ -21,7 +21,7 @@ var tok=L.getItem("k24_sun_token"),T;
 if(ok(tok))T=Promise.resolve(tok);else{var d=L.getItem("k24_device_id");if(!d){d=crypto.randomUUID();L.setItem("k24_device_id",d)}
 T=fetch(A+"/auth/guest",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({deviceId:d})}).then(J).then(function(r){if(!r||!ok(r.token))return null;try{if(!L.getItem("k24_sun_token"))L.setItem("k24_sun_token",r.token)}catch(e){}return r.token}).catch(N)}
 var R=function(m,p,b){return T.then(function(t){if(!t)return null;return fetch(A+p,{method:m,headers:{"content-type":"application/json",authorization:"Bearer "+t},body:b}).then(J)}).catch(N)};
-var S=JSON.stringify({gameId:G}),o={token:T,at:Date.now(),responses:{}};
+var S=JSON.stringify({gameId:G}),o={token:T,at:Date.now(),fresh:!ok(tok),responses:{}};
 o.responses["GET /wallet"]=R("GET","/wallet");
 o.responses["GET /prices?gameId="+encodeURIComponent(G)]=R("GET","/prices?gameId="+encodeURIComponent(G));
 o.responses["GET /item-ads?gameId="+encodeURIComponent(G)]=R("GET","/item-ads?gameId="+encodeURIComponent(G));
