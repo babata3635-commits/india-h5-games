@@ -59,6 +59,8 @@ const inPlay = async (page: Page) => {
     null,
     { timeout: 60_000 },
   );
+  // 第一次来的广告访客，游戏比大厅先到（lite-landing）：等大厅接手，才有人听"一局结束"
+  await expect(page.locator('[data-k24-loading]')).toHaveCount(0, { timeout: 30_000 });
 };
 
 test('ad visitor: no record request and no Sun note before the first round ends, then best score and top 10', async ({
@@ -105,17 +107,17 @@ test('ad visitor: no record request and no Sun note before the first round ends,
 test('registered player sees the rank; leaving full screen never shows the board twice', async ({
   page,
 }, info) => {
-  await watchRecords(page, 24, { rank: 8, value: 21_000, registered: true });
+  await watchRecords(page, 24, { rank: 8, value: 23_500, registered: true });
   await page.goto(AD);
   await inPlay(page);
-  await endRound(page, 21_000);
+  await endRound(page, 23_500);
   const shown = page.getByTestId('record-peek').locator('visible=true');
   await expect(shown).toHaveText('#8');
 
   await shown.click();
   await expect(page.getByTestId('record-modal')).toBeVisible();
   // 我在前 10 名里：只有名单里那一行，底下不再写一遍
-  await expect(page.getByTestId('record-modal').getByText('21,000')).toHaveCount(1);
+  await expect(page.getByTestId('record-modal').getByText('23,500')).toHaveCount(1);
   await expect(page.getByTestId('rb-my-best')).toHaveCount(0);
   await page.goBack(); // 手机返回键只关榜，不离开游戏
   await expect(page.getByTestId('record-modal')).toHaveCount(0);
