@@ -1,29 +1,69 @@
-"use client";
-// 游戏界面顶条上的"我的最好成绩 · 名次"：打完第一局才出现（lib/round-record.ts），点开看前 10 名。
-// 手机全屏条上只有 150px 左右，字要短，成绩不能被截断。
-// 上榜人数不够的游戏只显示自己的最好成绩，不能点（lib/records.ts 的 PEEK_MIN_PLAYERS）。
-import { useI18n } from "@/lib/i18n";
-import { formatRecord, recordPeek, type RecordBoard } from "@/lib/records";
+'use client';
+// 游戏顶条上的小入口：打完第一局才出现（lib/round-record.ts）。一个奖杯 + 一个词：名次，点开看前 10 名（RecordTop10）。
+// 第一次出现、名次变好时弹一下，代替原来底部那条重复的提示。
+import { useEffect, useRef, useState } from 'react';
+import { Trophy } from '@/components/BoardBits';
+import { useI18n } from '@/lib/i18n';
+import { formatRecord, recordPeek, type RecordBoard } from '@/lib/records';
 
-export default function RecordPeek({ board, onOpen }: { board: RecordBoard | null; onOpen: () => void }) {
-  const { t, lang } = useI18n();
+const TOP10 = { en: 'Top 10', hl: 'Top 10', hi: 'टॉप 10' } as const;
+
+export default function RecordPeek({
+  board,
+  onOpen,
+}: {
+  board: RecordBoard | null;
+  onOpen: () => void;
+}) {
+  const { lang } = useI18n();
   const p = recordPeek(board);
+  // 名次变好了：换一个 key 让小入口重新弹一下（第一次出现时本来就会弹）
+  const rank = p?.rank ?? null;
+  const last = useRef(rank);
+  const [pops, setPops] = useState(0);
+  useEffect(() => {
+    if (rank !== null && last.current !== null && rank < last.current) setPops((n) => n + 1);
+    last.current = rank;
+  }, [rank]);
   if (!p || !board) return null;
-  const text = (
+  const text =
+    p.board || p.best === null
+      ? p.rank
+        ? `#${p.rank}`
+        : TOP10[lang]
+      : formatRecord(board.game, board.by, p.best, lang);
+  const body = (
     <>
-      <span aria-hidden className="text-[13px] leading-none">🏆</span>
-      <span className="min-w-0 text-left text-[10px] font-bold leading-[12px] text-[#a8b5d6]">
-        <span className="block truncate">{p.best === null ? t("rbTitle") : <>{t("rbPeekBest")} <b data-testid="peek-best" className="font-black tabular-nums text-white">{formatRecord(board.game, board.by, p.best, lang)}</b></>}</span>
-        {p.board && <span data-testid="peek-rank" className="block truncate font-black text-[#ffc93c]">{p.rank ? `${t("rbPeekRank")} #${p.rank}` : t(p.join ? "rbPeekJoin" : "rbShow")}</span>}
+      <span aria-hidden className="h-[21px] w-[21px] shrink-0">
+        <Trophy />
+      </span>
+      <span
+        data-testid="peek-text"
+        className="truncate text-[14px] font-extrabold leading-none tabular-nums text-white"
+        style={{ fontFamily: '"Baloo 2",system-ui,sans-serif' }}
+      >
+        {text}
       </span>
     </>
   );
-  const box = "flex h-7 min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5";
-  if (!p.board) return <div data-testid="record-peek" className={box}>{text}</div>;
+  const box = 'flex h-7 max-w-full items-center gap-1.5 rounded-full';
+  // 上榜的人还不够 10 个：只显示自己的最好成绩，没有底色，也不能点
+  if (!p.board)
+    return (
+      <div data-testid="record-peek" className={box}>
+        {body}
+      </div>
+    );
   return (
-    <button type="button" data-testid="record-peek" aria-haspopup="dialog" onClick={onOpen} className={`${box} bg-[#1e3160] hover:bg-[#243a6e]`}>
-      {text}
-      <span aria-hidden className="text-sm font-black leading-none text-[#ffc93c]">›</span>
+    <button
+      key={pops}
+      type="button"
+      data-testid="record-peek"
+      aria-haspopup="dialog"
+      onClick={onOpen}
+      className={`${box} k24-peek-pop bg-[#27407c] pl-1.5 pr-3 ring-1 ring-inset ring-[#4a68ae] hover:bg-[#31509a]`}
+    >
+      {body}
     </button>
   );
 }

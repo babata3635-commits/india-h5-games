@@ -34,12 +34,12 @@ import { takeLite, type LiteState } from "@/lib/lite";
 import { NO_AUTO_HOWTO } from "@/data/howto";
 import { markGameLoaded } from "@/components/DeferImg";
 import RecordPeek from "@/components/RecordPeek";
-import type { RecordModal } from "@/components/RecordBoardSlots";
+import type RecordTop10Modal from "@/components/RecordTop10";
 import { STAGE_WINDOWED_EVENT } from "@/lib/records";
 import { useRoundRecord } from "@/lib/round-record";
 
 // 排行榜弹窗单独成块：打完第一局才下载，不和游戏抢网速
-const loadRecordModal = () => import("@/components/RecordBoardSlots").then((m) => m.RecordModal);
+const loadRecordModal = () => import("@/components/RecordTop10").then((m) => m.default);
 
 const FS_TIP_KEY = "k24_fs_tip_seen";
 function dismissFsTip(set: (v: boolean) => void) {
@@ -357,7 +357,7 @@ export default function GameStage({ game }: { game: GameDefinition }) {
 
   // 游戏记录（排行）：打完第一局才去拿成绩和名次、下载排行榜弹窗，新玩家进游戏时不多一个请求
   const record = useRoundRecord(game.sdkGameId, isGuest);
-  const [Records, setRecords] = useState<typeof RecordModal | null>(null); // 打开着的排行榜弹窗
+  const [Records, setRecords] = useState<typeof RecordTop10Modal | null>(null); // 打开着的排行榜弹窗
   const hasRecord = record !== null;
   useEffect(() => { if (hasRecord) void loadRecordModal().catch(() => undefined); }, [hasRecord]); // 入口出来了：先下好，点开不用等
   const openRecords = useCallback(() => { void loadRecordModal().then((m) => setRecords(() => m), () => undefined); }, []);
@@ -437,7 +437,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             {!full && <SiteNotice place="game" />}
             {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
             {gated && <GuestGate mode={hit} onSkip={skipGate} onRedeem={hit === "sun" ? gateRedeem : undefined} />}
-            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} onOpenGames={openGames} onPanelCorner={setCorner} onPlayStart={onPlayStart} paused={gated || ad || gamesOpen || !!Records} />
+            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} onOpenGames={openGames} onPanelCorner={setCorner} onPlayStart={onPlayStart} paused={gated || ad || gamesOpen || (!!Records && !!record)} />
             {showBadge && corner?.under && badgeCfg && promo && (
               <UnderBadge at={corner.under} size={corner.size} look={showBadge} href={badgeCfg.link ? promoHref("badge", badgeCfg.id ?? "", badgeCfg.link) : undefined} tag={partner ? t("adLabel") : undefined}
                 text={badgeCfg[lang === "hi" ? "textHi" : lang === "en" ? "textEn" : "textHl"]}
@@ -450,7 +450,7 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
           {panelOn && <MoreGamesPanel games={moreGames} className="hidden w-[220px] shrink-0 lg:block xl:w-[250px]" />}
           </div>
           {/* 放在游戏框里：真全屏时也看得见 */}
-          {Records && game.sdkGameId && <Records gameId={game.sdkGameId} onClose={closeRecords} />}
+          {Records && record && <Records board={record} onClose={closeRecords} />}
         </div>
       </div>
       {/* 玩法说明从游戏框顶栏挪到游戏下面（后台可以开第一次进游戏自动弹出） */}

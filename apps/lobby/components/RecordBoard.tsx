@@ -1,7 +1,7 @@
 "use client";
 // 游戏记录榜（改版第 5 批，取代阳光消耗榜）：每款游戏一个榜，按最高关或最高分排，只做荣誉不发奖。
 // - 首页：电脑端在横幅右侧（一直展开，可切换游戏）；手机端在自研游戏下面，默认折叠成一条。
-// - 游戏页：只显示这款游戏。电脑端在游戏下面（GameRecordBoard）；全屏和手机上点顶条的成绩（RecordPeek）弹出来。
+// - 游戏页：只显示这款游戏。电脑端在游戏下面（GameRecordBoard）；全屏和手机上点顶条的名次（RecordPeek），弹出来的是 RecordTop10。
 // 一局结束（PLAY_END_EVENT）后自动刷新。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n, type Lang } from "@/lib/i18n";
@@ -110,7 +110,7 @@ export default function RecordBoard({ gameId: fixed, collapsible = false, defaul
     return () => window.clearInterval(id);
   }, [active, listed, load]);
 
-  // 一局结束：刷新这款游戏的榜（我的名次 / 破纪录提示在 lib/round-record.ts）
+  // 一局结束：刷新这款游戏的榜
   useEffect(() => {
     const onEnd = (ev: Event) => { if ((ev as CustomEvent<PlayEndDetail>).detail?.gameId === gameId && listed) void load(); };
     window.addEventListener(PLAY_END_EVENT, onEnd);
