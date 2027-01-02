@@ -102,9 +102,11 @@ describe('系统通知', () => {
       token: ADMIN,
       body: { enabled: true, items: [{ textEn: 'No log either' }] },
     });
-    const row = await t.db.prepare(
-      `SELECT COUNT(*) AS n FROM admin_audit WHERE action IN ('settings.notice', 'settings.siteNotice')`,
-    ).first<{ n: number }>();
+    const row = await t.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM admin_audit WHERE action IN ('settings.notice', 'settings.siteNotice')`,
+      )
+      .first<{ n: number }>();
     expect(row?.n).toBe(0);
   });
 });
