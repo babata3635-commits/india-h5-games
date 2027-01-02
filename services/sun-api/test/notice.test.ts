@@ -95,4 +95,18 @@ describe('系统通知', () => {
     await put({ enabled: true, items: [{ textEn: 'Hi' }] });
     expect((await t.call('GET', '/promo')).json).toEqual(before);
   });
+
+  it('保存首页通知和全站通知不写后台操作记录', async () => {
+    await put({ enabled: true, items: [{ textEn: 'No log' }] });
+    await t.call('PUT', '/admin/settings/siteNotice', {
+      token: ADMIN,
+      body: { enabled: true, items: [{ textEn: 'No log either' }] },
+    });
+    const row = await t.db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM admin_audit WHERE action IN ('settings.notice', 'settings.siteNotice')`,
+      )
+      .first<{ n: number }>();
+    expect(row?.n).toBe(0);
+  });
 });
