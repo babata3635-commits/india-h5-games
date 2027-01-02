@@ -15,10 +15,10 @@ export const ITEM_LABEL: Record<Lang, Record<SunItem, string>> = {
   hl: { revive: "Revive", skip_level: "Level skip", extra_moves: "Extra moves", hint: "Hint", reroll: "Re-roll", shield: "Start shield", unlock: "Unlock" },
 };
 
-const TEXT: Record<Lang, { title: string; level: (n: number) => string; balance: string; after: string; cancel: string; confirm: (p: string) => string; get: string; watch: string; once: string; sunUsed: string; adUsed: string }> = {
-  en: { title: "Use Sun?", level: (n) => `Level ${n}`, balance: "Balance", after: "After", cancel: "Cancel", confirm: (p) => `Use ☀ ${p}`, get: "Get this item", watch: "Watch video", once: "Sun can buy this once per game. After that, watch a video.", sunUsed: "You already used Sun for this in this game. Watch a video to get one more.", adUsed: "No more videos in this game." },
-  hi: { title: "Sun इस्तेमाल करें?", level: (n) => `लेवल ${n}`, balance: "बैलेंस", after: "बाद में", cancel: "रद्द करें", confirm: (p) => `☀ ${p} इस्तेमाल करें`, get: "यह आइटम पाएँ", watch: "वीडियो देखें", once: "एक गेम में Sun से यह सिर्फ़ एक बार मिलता है। उसके बाद वीडियो देखें।", sunUsed: "इस गेम में आप इसके लिए Sun इस्तेमाल कर चुके हैं। एक और पाने के लिए वीडियो देखें।", adUsed: "इस गेम में और वीडियो नहीं हैं।" },
-  hl: { title: "Sun use karna hai?", level: (n) => `Level ${n}`, balance: "Balance", after: "Iske baad", cancel: "Cancel", confirm: (p) => `☀ ${p} use karo`, get: "Ye item lo", watch: "Video dekho", once: "Ek game mein Sun se ye sirf ek baar milta hai. Uske baad video dekho.", sunUsed: "Is game mein iske liye Sun use ho chuka hai. Ek aur ke liye video dekho.", adUsed: "Is game mein aur videos nahi hain." },
+const TEXT: Record<Lang, { title: string; level: (n: number) => string; balance: string; after: string; cancel: string; confirm: (p: string) => string; get: string; watch: string; once: string; sunUsed: (n?: number) => string; adUsed: string }> = {
+  en: { title: "Use Sun?", level: (n) => `Level ${n}`, balance: "Balance", after: "After", cancel: "Cancel", confirm: (p) => `Use ☀ ${p}`, get: "Get this item", watch: "Watch video", once: "Sun can buy this once per game. After that, watch a video.", sunUsed: (n) => `You already used Sun for this in this game. Watch a video to get ${n ?? "one"} more.`, adUsed: "No more videos in this game." },
+  hi: { title: "Sun इस्तेमाल करें?", level: (n) => `लेवल ${n}`, balance: "बैलेंस", after: "बाद में", cancel: "रद्द करें", confirm: (p) => `☀ ${p} इस्तेमाल करें`, get: "यह आइटम पाएँ", watch: "वीडियो देखें", once: "एक गेम में Sun से यह सिर्फ़ एक बार मिलता है। उसके बाद वीडियो देखें।", sunUsed: (n) => `इस गेम में आप इसके लिए Sun इस्तेमाल कर चुके हैं। ${n ?? "एक"} और पाने के लिए वीडियो देखें।`, adUsed: "इस गेम में और वीडियो नहीं हैं।" },
+  hl: { title: "Sun use karna hai?", level: (n) => `Level ${n}`, balance: "Balance", after: "Iske baad", cancel: "Cancel", confirm: (p) => `☀ ${p} use karo`, get: "Ye item lo", watch: "Video dekho", once: "Ek game mein Sun se ye sirf ek baar milta hai. Uske baad video dekho.", sunUsed: (n) => `Is game mein iske liye Sun use ho chuka hai. ${n ?? "Ek"} aur ke liye video dekho.`, adUsed: "Is game mein aur videos nahi hain." },
 };
 
 const fmt = (n: number) => n.toLocaleString("en-IN");
@@ -29,6 +29,9 @@ export default function SpendConfirmModal({ prompt, onClose }: { prompt: SpendPr
   const T = TEXT[lang] ?? TEXT.en;
   // 也能看视频拿的道具（docs/contracts/item-ads.md）：左边放「看视频」，退出用右上角的 ×
   const ad = prompt.ad;
+  // 两种拿法给的数量不一样时（游戏报了 gives 才有）：按钮上先写大大的「+2」「+1」
+  const gives = prompt.gives;
+  const plus = (n: number) => <span data-testid="spend-gives" className="block text-2xl leading-7">+{n}</span>;
   const title = ad ? T.get : T.title;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose(false);
@@ -49,18 +52,18 @@ export default function SpendConfirmModal({ prompt, onClose }: { prompt: SpendPr
           </div>
           <div className="ml-auto text-2xl font-black tabular-nums text-[#ffc93c]"><SunMark /> {fmt(prompt.price)}</div>
         </div>
-        {ad && <p data-testid="spend-ad-note" className="mt-3 text-sm leading-5 text-[#c7d2ec]">{ad.sunUsed ? T.sunUsed : ad.adUsed ? T.adUsed : T.once}</p>}
+        {ad && <p data-testid="spend-ad-note" className="mt-3 text-sm leading-5 text-[#c7d2ec]">{ad.sunUsed ? T.sunUsed(gives?.ad) : ad.adUsed ? T.adUsed : T.once}</p>}
         {!ad?.sunUsed && <dl className="mt-4 space-y-1.5 text-sm text-[#a8b5d6]">
           <div className="flex justify-between"><dt>{T.balance}</dt><dd className="font-bold tabular-nums text-white"><SunMark /> {fmt(prompt.balance)}</dd></div>
           {prompt.balance >= prompt.price && <div className="flex justify-between"><dt>{T.after}</dt><dd className="font-bold tabular-nums text-white"><SunMark /> {fmt(prompt.balance - prompt.price)}</dd></div>}
         </dl>}
         <div className="mt-5 flex gap-3">
           {ad ? (
-            <button autoFocus={ad.sunUsed} disabled={ad.adUsed} onClick={() => onClose("ad")} data-testid="spend-watch" className="flex-1 rounded-xl border border-[#38d6b5] bg-[#12806f] px-2 py-3 text-sm font-black text-white disabled:opacity-40">▶ {T.watch}</button>
+            <button autoFocus={ad.sunUsed} disabled={ad.adUsed} onClick={() => onClose("ad")} data-testid="spend-watch" className="flex-1 rounded-xl border border-[#38d6b5] bg-[#12806f] px-2 py-3 text-sm font-black text-white disabled:opacity-40">{gives && plus(gives.ad)}▶ {T.watch}</button>
           ) : (
             <button onClick={() => onClose(false)} data-testid="spend-cancel" className="flex-1 rounded-xl border border-[#2f4a82] bg-[#1e3160] py-3 text-sm font-black text-white">{T.cancel}</button>
           )}
-          <button autoFocus={!ad?.sunUsed} disabled={ad?.sunUsed} onClick={() => onClose(true)} data-testid="spend-confirm" className="flex-1 rounded-xl disabled:opacity-40 bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] py-3 text-sm font-black text-white"><SunText text={T.confirm(fmt(prompt.price))} /></button>
+          <button autoFocus={!ad?.sunUsed} disabled={ad?.sunUsed} onClick={() => onClose(true)} data-testid="spend-confirm" className="flex-1 rounded-xl disabled:opacity-40 bg-gradient-to-r from-[#ffc93c] to-[#ff8a1f] py-3 text-sm font-black text-white">{gives && plus(gives.sun)}<SunText text={T.confirm(fmt(prompt.price))} /></button>
         </div>
       </div>
     </div>

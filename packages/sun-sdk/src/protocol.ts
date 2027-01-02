@@ -1,5 +1,5 @@
 import type { RoundRequest } from '@khelo/sun-rounds';
-import type { ItemAdsInfo, PlayFeeInfo, PriceItem, SunItem } from './types';
+import type { ItemAdsInfo, PlayFeeInfo, PriceItem, SpendGives, SunItem } from './types';
 
 /** 协议主版本号，见 docs/contracts/sdk-protocol.md */
 export const PROTOCOL_VERSION = 1 as const;
@@ -43,6 +43,8 @@ export interface SpendPayload {
   sunUsed?: boolean;
   /** 看广告换道具：这一局的视频次数用完了，只能花 Sun */
   adUsed?: boolean;
+  /** 花 Sun 和看视频各给几个：选择框里标「+1」「+2」。不带就不标 */
+  gives?: SpendGives;
 }
 /**
  * 结算面板右上角在游戏画面里的位置（大厅把活动金蛋挂在那儿，和左上角的回主页按钮对称）。

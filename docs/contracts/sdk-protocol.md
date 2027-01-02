@@ -52,13 +52,13 @@ interface Envelope {
 
 ### 游戏 → 大厅
 
-| type       | payload                                              | 需要响应 | 超时                                 |
-| ---------- | ---------------------------------------------------- | -------- | ------------------------------------ |
-| `init`     | `{ gameId, sdkVersion }`                             | 是       | 5 秒                                 |
-| `spend`    | `{ item, level?, clientOrderId, sunUsed?, adUsed? }` | 是       | 300 秒（含玩家看弹窗、看视频的时间） |
-| `progress` | `{ level, score, cleared? }`                         | 否       | —                                    |
-| `gameOver` | `{ level, score }`                                   | 否       | —                                    |
-| `step`     | `{ step }`                                           | 否       | —                                    |
+| type       | payload                                                      | 需要响应 | 超时                                 |
+| ---------- | ------------------------------------------------------------ | -------- | ------------------------------------ |
+| `init`     | `{ gameId, sdkVersion }`                                     | 是       | 5 秒                                 |
+| `spend`    | `{ item, level?, clientOrderId, sunUsed?, adUsed?, gives? }` | 是       | 300 秒（含玩家看弹窗、看视频的时间） |
+| `progress` | `{ level, score, cleared? }`                                 | 否       | —                                    |
+| `gameOver` | `{ level, score }`                                           | 否       | —                                    |
+| `step`     | `{ step }`                                                   | 否       | —                                    |
 
 ### 大厅 → 游戏
 
@@ -143,5 +143,7 @@ SDK 把 `spend` 的结果转换成 `{ ok:true, ticket, balance }` / `{ ok:false,
 ## 7. 看广告换道具（可选，约定见 `item-ads.md`）
 
 - `init` 的结果可能带 `ads: { items, perRun, adOnly?, sunPerRun? }`：这些道具可以看视频拿。游戏照旧发 `spend`（带上这一局阳光次数、视频次数是不是用完了），大厅弹窗让玩家选阳光或视频，`adOnly` 的直接放视频；看完返回成功（`result.ad = true`，`ticket`、`orderId` 为空，余额不变）；失败时 `error.message` 为 `ad_limit`（次数用完）或 `ad_error`。
+- `spend` 可带 `gives: { sun, ad }`（都是 1–99 的整数）：花 Sun 和看视频各给几个，弹窗在两个按钮上标「+1」「+2」。只用来显示，发多少由游戏按 `result.ad` 自己算；不带就不标。
+- 大厅进游戏时没查到这个设置（断网、服务器出错）时，`init` 照常返回、不带 `ads`，大厅在后台补查，查到后发一条 `itemAds`（payload 同 `ads`）；游戏里 `SunSDK.onItemAds(cb)` 会回调。
 - 放视频时的 `pause` 带 payload `{ quiet: true }`：游戏除了暂停还要静音，`resume` 时恢复。其他情况的 `pause` 没有 payload。
 - `gameOver` 可以多带 `won`（布尔）：这一局过没过关。大厅用它记通过率。

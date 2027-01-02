@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  HttpWallet,
   MockWallet,
   SunHost,
   SunSDKClient,
@@ -126,11 +127,77 @@ describe('看广告换道具', () => {
     await t.sdk.init({ gameId: 'jod' });
     expect(await t.sdk.requestSpend('extra_moves')).toEqual({ ok: false, reason });
   });
+});
 
-  it('后端查不到开关时当没开，不卡住 init', async () => {
-    const t = setup();
-    (t.wallet.itemAds as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('down'));
+describe('进游戏时没查到「看广告换道具」的设置', () => {
+  const ads: ItemAdsInfo = { items: ['extra_moves', 'revive'], perRun: 3, sunPerRun: 1 };
+  const down = new WalletError('NETWORK', 'down');
+
+  it('不卡住 init；后台补查到了就告诉游戏', async () => {
+    const t = setup({ ads });
+    vi.mocked(t.wallet.itemAds!).mockRejectedValueOnce(down);
     expect((await t.sdk.init({ gameId: 'jod' })).ads).toBeUndefined();
+    const late = vi.fn();
+    t.sdk.onItemAds(late);
+    await vi.waitFor(() => expect(t.sdk.getItemAds()).toEqual(ads), { timeout: 3_000 });
+    expect(late).toHaveBeenCalledTimes(1);
+    expect(t.wallet.itemAds).toHaveBeenCalledTimes(2);
+    t.host.destroy();
+  });
+
+  it('还没补查到就点了道具：当场查，弹窗里照样有看视频', async () => {
+    const t = setup({ ads });
+    vi.mocked(t.wallet.itemAds!).mockRejectedValueOnce(down).mockRejectedValueOnce(down);
+    await t.sdk.init({ gameId: 'jod' });
+    vi.mocked(t.ui.confirmSpend).mockResolvedValueOnce('ad');
+    expect(await t.sdk.requestSpend('extra_moves')).toMatchObject({ ok: true, ad: true });
+    expect(t.ui.confirmSpend).toHaveBeenCalledWith(
+      expect.objectContaining({ ad: { sunUsed: false, adUsed: false } }),
+    );
+    expect(t.sdk.getItemAds()).toEqual(ads);
+    expect(t.wallet.spend).not.toHaveBeenCalled();
+    t.host.destroy();
+  });
+
+  it('一直查不到：不弹只能花 Sun 的窗（游客会变成注册提示），告诉游戏出错、不扣 Sun；之后还能再点', async () => {
+    const t = setup({ ads });
+    vi.mocked(t.wallet.itemAds!).mockRejectedValue(down);
+    await t.sdk.init({ gameId: 'jod' });
+    let paused = 0;
+    t.sdk.onPause(() => paused++);
+    t.sdk.onResume(() => paused--);
+    expect(await t.sdk.requestSpend('extra_moves')).toEqual({ ok: false, reason: 'error' });
+    await vi.waitFor(() => expect(paused).toBe(0));
+    expect(t.ui.confirmSpend).not.toHaveBeenCalled();
+    expect(t.wallet.spend).not.toHaveBeenCalled();
+    vi.mocked(t.wallet.itemAds!).mockResolvedValue(ads);
+    expect((await t.sdk.requestSpend('extra_moves')).ok).toBe(true);
+    t.host.destroy();
+  });
+
+  it('补查结果是没开：照旧花 Sun，弹窗里没有看视频', async () => {
+    const t = setup({ ads: null });
+    vi.mocked(t.wallet.itemAds!).mockRejectedValueOnce(down);
+    await t.sdk.init({ gameId: 'jod' });
+    expect((await t.sdk.requestSpend('extra_moves')).ok).toBe(true);
+    expect(vi.mocked(t.ui.confirmSpend).mock.lastCall?.[0]).not.toHaveProperty('ad');
+    expect(t.wallet.spend).toHaveBeenCalledTimes(1);
+    expect(t.sdk.getItemAds()).toBeUndefined();
+    t.host.destroy();
+  });
+
+  it('HttpWallet：没有这个接口（404）才算没开，服务器出错要抛出来', async () => {
+    const wallet = (status: number, body: unknown) =>
+      new HttpWallet({
+        baseUrl: 'https://api.test',
+        deviceId: 'dev-1',
+        tokenStore: { get: () => 'v1.u.1.sig', set: () => {} },
+        fetchImpl: (async () =>
+          new Response(JSON.stringify(body), { status })) as unknown as typeof fetch,
+      });
+    expect(await wallet(200, { on: false }).itemAds('jod')).toBeNull();
+    expect(await wallet(404, { error: 'NOT_FOUND' }).itemAds('jod')).toBeNull();
+    await expect(wallet(500, { error: 'INTERNAL' }).itemAds('jod')).rejects.toThrow();
   });
 });
 
@@ -160,6 +227,18 @@ describe('阳光买 1 次，再要看视频', () => {
     );
     expect(t.wallet.spend).toHaveBeenCalledTimes(1);
     expect(t.watched).toHaveLength(1);
+  });
+
+  it('游戏报了花 Sun 和看视频各给几个：原样给弹窗；没报、数字不对就不带', async () => {
+    const t = setup({ ads });
+    await t.sdk.init({ gameId: 'jod' });
+    const last = () => vi.mocked(t.ui.confirmSpend).mock.lastCall?.[0];
+    await t.sdk.requestSpend('extra_moves', { gives: { sun: 1, ad: 2 } });
+    expect(last()).toMatchObject({ gives: { sun: 1, ad: 2 } });
+    await t.sdk.requestSpend('extra_moves');
+    expect(last()).not.toHaveProperty('gives');
+    await t.sdk.requestSpend('extra_moves', { gives: { sun: 0, ad: 2.5 } });
+    expect(last()).not.toHaveProperty('gives');
   });
 
   it('阳光次数用完后，就算弹窗回答花阳光也不扣', async () => {
