@@ -23,6 +23,9 @@ export type RecordBoard = {
 export const PLAY_END_EVENT = "k24:play-end";
 export type PlayEndDetail = { gameId: string; best: { score: number; level: number; time?: number | null; newBest: boolean }; leveledUp: boolean };
 
+/** 游戏页退出了全屏（GameStage）：游戏下面的记录榜这时才看得见 */
+export const STAGE_WINDOWED_EVENT = "k24:stage-windowed";
+
 /** 接口没回来之前先用这份（和 sun-api settings.ts 的 DEFAULT_RECORD_GAMES 一致） */
 export const DEFAULT_RECORD_GAMES: RecordGame[] = [
   { id: "jet", by: "score" }, { id: "sadak", by: "time" }, { id: "carrom", by: "time" }, { id: "chakka", by: "score" },
@@ -54,6 +57,18 @@ export async function fetchRecordBoard(gameId: string): Promise<RecordBoard | nu
   } catch {
     return null;
   }
+}
+
+/** 上榜的注册玩家不到这么多时，游戏界面只显示自己的最好成绩，不出名次和榜（前 10 名都坐不满，榜是空的）。人够了自动出现 */
+export const PEEK_MIN_PLAYERS = 10;
+export type RecordPeekView = { best: number | null; rank: number | null; /** 可以点开前 10 名 */ board: boolean; /** 游客：提示注册后有名次 */ join: boolean };
+/** 游戏界面那个小入口显示什么；null = 没有可显示的 */
+export function recordPeek(b: RecordBoard | null): RecordPeekView | null {
+  if (!b) return null;
+  const best = b.me && b.me.value > 0 ? b.me.value : null;
+  const board = b.players >= PEEK_MIN_PLAYERS;
+  if (best === null && !board) return null;
+  return { best, board, rank: board && best !== null ? b.me!.rank : null, join: board && best !== null && !b.me!.registered };
 }
 
 /** 记录榜游戏 id（= sdkGameId）→ 大厅里的游戏；下架的、大厅没有的返回 undefined */
