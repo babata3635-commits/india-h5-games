@@ -112,8 +112,25 @@ const terms: LegalDoc = {
       ],
     },
     {
+      id: "events",
+      title: "8. Events and prizes",
+      body: [
+        "From time to time we run events in which registered players can win Sun or listed prizes, such as a membership or a mobile recharge. The dates, prizes and chances shown in the event on the Platform apply together with these Terms.",
+        {
+          ul: [
+            "Entries are earned by playing games or watching videos, as shown in the event. Entries **cannot be bought with money**.",
+            "Each person may take part with one account and one device only, within the daily limits shown in the event.",
+            "Listed prizes are limited in number. If a prize has run out, you receive Sun instead.",
+            "To receive a prize, add your delivery or account details under **My prizes**. Prizes cannot be transferred to another person or exchanged for cash.",
+            "We may refuse a prize if we reasonably find cheating, multiple accounts or another breach of these Terms. We may change or end an event early.",
+            "Unless we say otherwise, the companies whose products are offered as prizes do not sponsor or run our events.",
+          ],
+        },
+      ],
+    },
+    {
       id: "responsible",
-      title: "8. Responsible play",
+      title: "9. Responsible play",
       body: [
         "Games should be fun. Please play in moderation.",
         {
@@ -129,7 +146,7 @@ const terms: LegalDoc = {
     },
     {
       id: "third-party",
-      title: "9. Third-party ads and links",
+      title: "10. Third-party ads and links",
       body: [
         "All games on the Platform are made by SunQQ. The Platform may show advertisements and links to third-party websites or services, which may collect information as described in their own terms and privacy policies.",
         "We do not control and are not responsible for third-party ads, websites or services, including their content, availability or data practices.",
@@ -137,7 +154,7 @@ const terms: LegalDoc = {
     },
     {
       id: "conduct",
-      title: "10. Rules of conduct",
+      title: "11. Rules of conduct",
       body: [
         "You agree not to:",
         {
@@ -155,7 +172,7 @@ const terms: LegalDoc = {
     },
     {
       id: "ip",
-      title: "11. Intellectual property",
+      title: "12. Intellectual property",
       body: [
         "The Platform, SunQQ Original games, artwork, music, text, logos and software are owned by us or our licensors and are protected by law. We give you a limited, personal, non-exclusive, non-transferable, revocable licence to use them for personal, non-commercial play under these Terms.",
         "Some parts of the Platform use open-source software and assets under their own licences. Third-party game names and trademarks belong to their owners.",
@@ -163,7 +180,7 @@ const terms: LegalDoc = {
     },
     {
       id: "suspension",
-      title: "12. Suspension and closing accounts",
+      title: "13. Suspension and closing accounts",
       body: [
         "We may suspend or close your account, cancel Sun or Keys, or limit features if you break these Terms, if we reasonably suspect fraud or misuse, or if the law requires it. Where reasonable we will tell you why and give you a chance to respond.",
         "You can stop using the Platform at any time and delete a registered account in My Profile, or ask us to delete your account at {{PRIVACY_EMAIL}}. Unused Sun is forfeited when an account is deleted.",
@@ -172,7 +189,7 @@ const terms: LegalDoc = {
     },
     {
       id: "liability",
-      title: "13. Disclaimers and limitation of liability",
+      title: "14. Disclaimers and limitation of liability",
       body: [
         "The Platform is provided \"as is\" and \"as available\". We try to keep it running smoothly, but we do not promise that it will always be available, error-free or secure, or that any game or feature will always be offered.",
         "To the extent permitted by law, we are not liable for any indirect or consequential loss, loss of data or loss of virtual items caused by events outside our reasonable control. Our total liability to you for any claim relating to the Platform is limited to the amount you paid us in the 6 months before the claim.",
@@ -181,14 +198,14 @@ const terms: LegalDoc = {
     },
     {
       id: "changes",
-      title: "14. Changes to these Terms",
+      title: "15. Changes to these Terms",
       body: [
         "We may update these Terms from time to time. We will post the new version on this page with a new \"Last updated\" date and, for important changes, tell you on the Platform before they take effect. If you keep using the Platform after the changes take effect, you accept the updated Terms.",
       ],
     },
     {
       id: "law",
-      title: "15. Governing law and disputes",
+      title: "16. Governing law and disputes",
       body: [
         "These Terms are governed by the laws of India. Please contact us first so we can try to resolve any problem. Subject to that, the competent courts in India have jurisdiction, without affecting your right to approach a consumer commission under the Consumer Protection Act, 2019.",
         "These Terms are available in English and Hindi. If there is any difference between the two, the English version applies.",
@@ -196,7 +213,7 @@ const terms: LegalDoc = {
     },
     {
       id: "grievance",
-      title: "16. Grievance Officer and contact",
+      title: "17. Grievance Officer and contact",
       body: [
         "In line with the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 and the Consumer Protection (E-Commerce) Rules, 2020, our Grievance Officer is:",
         {

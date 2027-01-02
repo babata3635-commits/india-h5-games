@@ -10,6 +10,7 @@ import { useI18n, type Lang } from "@/lib/i18n";
 import { shareTitle, shareUrl, shareable, type ShareInfo } from "@/lib/share";
 import { getUser } from "@/lib/store";
 import { useBackClose } from "@/lib/back-close";
+import { shareFestival } from "@/lib/festival";
 
 export type ShareOpen = ShareInfo & { gameId: string };
 
@@ -203,7 +204,7 @@ export default function ShareSheet({ open, onClose }: { open: ShareOpen; onClose
         <p className="mt-3 text-xs leading-5 text-[#a8b5d6]">{T.hint}</p>
         <div className="mt-4 grid grid-cols-2 gap-3" onClickCapture={(e) => {
           const el = (e.target as HTMLElement).closest("a,button");
-          if (el) { track("share", { game: game.slug, method: el.getAttribute("data-testid")?.replace("share-", "") || "native" }); }
+          if (el) { track("share", { game: game.slug, method: el.getAttribute("data-testid")?.replace("share-", "") || "native" }); void shareFestival(); }
         }}>
           <a data-testid="share-whatsapp" href={`https://wa.me/?text=${encodeURIComponent(`${text} ${linkVia("whatsapp")}`)}`} target="_blank" rel="noopener noreferrer" className={`${btn} bg-[#25D366] text-white`}>
             <span aria-hidden>🟢</span>{T.whatsapp}
