@@ -14,8 +14,20 @@ registerParty({
   background: (s) => s.add.rectangle(0, 0, s.scale.width, s.scale.height, 0x0b2545).setOrigin(0),
 });
 
+// 高画质档的 2 倍美术（content/art/pipeline/hd 生成）：文件名 = 贴图键。只在高配设备进游戏后才下载
+const hd = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>('../assets/hd/*.webp', {
+      eager: true,
+      query: '?url',
+      import: 'default',
+    }),
+  ).map(([path, url]) => [path.split('/').pop()!.replace('.webp', ''), url]),
+);
+
 void startGame({
   ...GAME_CONFIG,
+  hd,
   backgroundColor: '#0b2545',
   scenes: [BootScene, MenuScene, GameScene, PauseScene, PartyScene, RaceScene],
   resizable: ['Menu'],

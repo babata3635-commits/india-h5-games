@@ -3,7 +3,7 @@ import atlas from '../../../content/art/ui/levels.json';
 import image from '../../../content/art/ui/levels.webp';
 import { Sfx } from './audio';
 import { num } from './i18n';
-import { PER_PAGE, chapterStars, type LevelProgress, type LevelState } from './levelstate';
+import { LOGO, PER_PAGE, chapterStars, type LevelProgress, type LevelState } from './levelstate';
 import { UI, fitWidth, iconButton, label } from './ui';
 
 /**
@@ -11,15 +11,13 @@ import { UI, fitWidth, iconButton, label } from './ui';
  * 素材由 content/art/pipeline/titles 生成；Diya Glow（石阶点灯）和 Rang Sort（柜子装瓶）用分章选关。
  */
 export const LV = 'levels';
-export { PER_PAGE, levelState, type LevelState } from './levelstate';
+export { LOGO, PER_PAGE, levelState, type LevelState } from './levelstate';
 
 /** 分章选关的共用小图集（号码牌、光芒、荷叶），在 BootScene 的 preload 里调。 */
 export function preloadLevelArt(scene: Phaser.Scene) {
   scene.load.atlas(LV, image, atlas as object);
 }
 
-/** 标题牌的贴图键：BootScene 里 `scene.load.image(LOGO, logo)`。 */
-export const LOGO = 'title_logo';
 /** 标题牌中心的标准高度：上沿刚好在顶栏下面，下沿（丝带）约在 y = 364。 */
 export const LOGO_Y = 239;
 

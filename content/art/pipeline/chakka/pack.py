@@ -1,24 +1,9 @@
-"""把渲染好的 PNG 打成图集。可染色精灵（__a/__b/__c 三份）在这里拆成底图 <name> 和遮罩 <name>_m。"""
+"""把渲染好的 PNG 打成图集。可染色精灵（__a/__b/__c 三份）由 tint.py 拆成底图 <name> 和遮罩 <name>_m。"""
 import json, os, sys
-import numpy as np
 from PIL import Image
+from tint import split_tint
 png, repo = sys.argv[1], sys.argv[2]
 items = json.load(open(os.path.join(png, '../svg/manifest.json')))
-
-
-def split_tint(pack, base):
-    """a = 球衣画成明暗灰，b = 画成墨色，c = 画成纯白。遮罩 alpha = 覆盖率，颜色 = 明暗。"""
-    a, b, c = (np.asarray(Image.open(f'{png}/{pack}/{base}__{s}.png').convert('RGBA')).astype(np.float32) for s in 'abc')
-    cov = np.clip((c[..., :3] - b[..., :3]).mean(-1) / (255 - np.array([0x1D, 0x2B, 0x53]).mean()), 0, 1)
-    shade = np.clip((a[..., :3] - b[..., :3]).mean(-1) / np.maximum(1, (c[..., :3] - b[..., :3]).mean(-1)), 0, 1)
-    m = np.zeros(a.shape, np.uint8)
-    m[..., 0] = m[..., 1] = m[..., 2] = (shade * 255).astype(np.uint8)
-    m[..., 3] = (cov * a[..., 3]).clip(0, 255).astype(np.uint8)
-    m[cov < .02] = 0
-    base_im, mask_im = Image.fromarray(b.astype(np.uint8)), Image.fromarray(m)
-    # 大厅图（lobby.cjs）也要用拆好的两层
-    base_im.save(f'{png}/{pack}/{base}.png'); mask_im.save(f'{png}/{pack}/{base}_m.png')
-    return base_im, mask_im
 
 
 def atlas(pack, dst, maxw=1024):
@@ -26,7 +11,7 @@ def atlas(pack, dst, maxw=1024):
     names = sorted({i['name'] for i in items if i['pack'] == pack})
     for n in names:
         if n.endswith('__a'):
-            base, mask = split_tint(pack, n[:-3])
+            base, mask = split_tint(f'{png}/{pack}', n[:-3])
             ims += [(n[:-3], base), (n[:-3] + '_m', mask)]
         elif n.endswith('__b') or n.endswith('__c'):
             continue

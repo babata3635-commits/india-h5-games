@@ -1,11 +1,13 @@
 """标题牌 + 选关页素材：裁图集帧 → render.cjs 渲染 → 写进各游戏。
 用法：NODE_PATH=$(npm root -g) python3 build.py /tmp/titles [游戏 …]    # 不写游戏名 = GAMES 里全部
+SCALE=2 出高画质档的标题牌（games/<id>/assets/hd/logo.webp）；小物件取自 2 倍图集，所以要在 hd/pack_hd.py 打完图集之后跑。
 """
 import json, os, re, subprocess, sys
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(HERE + '/../../../..')
 # 已经接了新标题牌的游戏（bazaar 用自己图集里的标志图，不在这里）
 GAMES = sys.argv[2:] or ['diya', 'rang', 'blocks', 'goti', 'carrom', 'chakka', 'bhoot', 'qila', 'bagh', 'kancha', 'jod', 'jet', 'sadak']
+SCALE = int(os.environ.get('SCALE', 1))
 out = os.path.abspath(sys.argv[1]); os.makedirs(out, exist_ok=True)
 
 def frames(p):
@@ -17,7 +19,9 @@ need = set(re.findall(r"\['([a-z0-9]+/[a-z0-9_]+)',", src)) | {'diya/diya_on', '
 for n in sorted(need):
     g, k = n.split('/'); base = f'{REPO}/games/{g}/assets/{g}'; f = frames(base)[k]['frame']
     os.makedirs(f'{out}/fr/{g}', exist_ok=True)
-    Image.open(base + '.webp').convert('RGBA').crop((f['x'], f['y'], f['x'] + f['w'], f['y'] + f['h'])).save(f'{out}/fr/{n}.png')
+    hd = f'{REPO}/games/{g}/assets/hd/{g}.webp'
+    s, sheet = (2, hd) if SCALE > 1 and os.path.exists(hd) else (1, base + '.webp')
+    Image.open(sheet).convert('RGBA').crop((f['x'] * s, f['y'] * s, (f['x'] + f['w']) * s, (f['y'] + f['h']) * s)).save(f'{out}/fr/{n}.png')
 subprocess.run(['node', HERE + '/render.cjs', out], check=True)
 
 def webp(name, dst, q=88):
@@ -25,8 +29,8 @@ def webp(name, dst, q=88):
     Image.open(f'{out}/{name}.png').convert('RGBA').save(f'{REPO}/{dst}', 'WEBP', quality=q, method=6)
     print(dst, os.path.getsize(f'{REPO}/{dst}') // 1024, 'KB')
 
-for g in GAMES: webp('logo_' + g, f'games/{g}/assets/logo.webp')
-if not sys.argv[2:]:
+for g in GAMES: webp('logo_' + g, f'games/{g}/assets/{"hd/" if SCALE > 1 else ""}logo.webp')
+if not sys.argv[2:] and SCALE == 1:
     webp('ghat', 'games/diya/assets/levels/ghat.webp', 84); webp('river', 'games/diya/assets/levels/river.webp', 80)
     webp('cabinet', 'games/rang/assets/levels/cabinet.webp', 84)
     # 共用小图集

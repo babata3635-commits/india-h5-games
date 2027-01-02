@@ -1,5 +1,8 @@
 /** 分章选关的纯逻辑（不碰 Phaser，好测）。界面在 levelmap.ts。 */
 
+/** 标题牌的贴图键：BootScene 里 `scene.load.image(LOGO, logo)`。 */
+export const LOGO = 'title_logo';
+
 /** 每一章（一页）的关数 */
 export const PER_PAGE = 10;
 

@@ -367,6 +367,9 @@
     "sessionExpired": "Game phir se kholo.",
     "INSUFFICIENT": "Sun kam hai."
   },
+  "common.hd_auto": "HD: Auto",
+  "common.hd_on": "HD: On",
+  "common.hd_off": "HD: Off",
   "common.loading": "Loading…",
   "common.play": "Khelo",
   "common.retry": "Phir se khelo",

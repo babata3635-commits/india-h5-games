@@ -5,7 +5,7 @@ const path = require('path');
 const out = path.resolve(process.argv[2]);
 (async () => {
   const b = await chromium.launch();
-  const p = await b.newPage({ deviceScaleFactor: 1 });
+  const p = await b.newPage({ deviceScaleFactor: Number(process.env.SCALE || 1) });
   // 图集帧在工作目录里：把页面里的 fr/ 请求指过去
   await p.route(/\/titles\/fr\//, (r) => r.fulfill({ path: path.join(out, decodeURIComponent(r.request().url().split('/titles/')[1])) }));
   await p.goto('file://' + path.join(__dirname, 'page.html'));
