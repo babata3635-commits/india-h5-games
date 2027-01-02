@@ -361,8 +361,17 @@ export default function GameStage({ game }: { game: GameDefinition }) {
   const hasRecord = record !== null;
   useEffect(() => { if (hasRecord) void loadRecordModal().catch(() => undefined); }, [hasRecord]); // 入口出来了：先下好，点开不用等
   const openRecords = useCallback(() => { void loadRecordModal().then((m) => setRecords(() => m), () => undefined); }, []);
-  const closeRecords = useCallback(() => setRecords(null), []);
-  useEffect(() => setRecords(null), [game.slug]);
+  // 关掉排行榜后游戏仍然停着，等玩家自己点「继续」（用户 2027-01-02 定）：手还没回到游戏上就接着动，会白白输一局。
+  // 只有确定停在结算面板上（一局结束了、面板还开着）才直接恢复，那里本来就没有东西在动
+  const [waitResume, setWaitResume] = useState(false);
+  const onResult = useRef(false);
+  onResult.current = phase === "over" && corner !== null;
+  const closeRecords = useCallback(() => { setRecords(null); setWaitResume(!onResult.current); }, []);
+  const resumeGame = useCallback(() => {
+    setWaitResume(false);
+    document.querySelector<HTMLIFrameElement>("#k24-stage iframe")?.focus(); // 电脑上接着用键盘玩
+  }, []);
+  useEffect(() => { setRecords(null); setWaitResume(false); }, [game.slug]);
   const peek = <RecordPeek board={record} onOpen={openRecords} />;
   // 退出了全屏：游戏下面的记录榜可以加载了
   useEffect(() => { if (!full) window.dispatchEvent(new Event(STAGE_WINDOWED_EVENT)); }, [full]);
@@ -437,13 +446,21 @@ html.k24-immersive,html.k24-immersive body{overflow:hidden!important;overscroll-
             {!full && <SiteNotice place="game" />}
             {howto && !gated && <HowToPlay game={game} onClose={closeHowto} />}
             {gated && <GuestGate mode={hit} onSkip={skipGate} onRedeem={hit === "sun" ? gateRedeem : undefined} />}
-            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} onOpenGames={openGames} onPanelCorner={setCorner} onPlayStart={onPlayStart} paused={gated || ad || gamesOpen || (!!Records && !!record)} />
+            <GameRenderer component={game.component} iframeUrl={game.iframeUrl} devUrl={game.devUrl} sdkGameId={game.sdkGameId} title={game.title} onLoad={() => setLoaded(true)} onProgress={onProgress} onGameOver={onGameOver} onStep={onStep} onOutOfSun={onOutOfSun} onBeforeSpend={onBeforeSpend} onOpenGames={openGames} onPanelCorner={setCorner} onPlayStart={onPlayStart} paused={gated || ad || gamesOpen || (!!Records && !!record) || waitResume} />
             {showBadge && corner?.under && badgeCfg && promo && (
               <UnderBadge at={corner.under} size={corner.size} look={showBadge} href={badgeCfg.link ? promoHref("badge", badgeCfg.id ?? "", badgeCfg.link) : undefined} tag={partner ? t("adLabel") : undefined}
                 text={badgeCfg[lang === "hi" ? "textHi" : lang === "en" ? "textEn" : "textHl"]}
                 sub={badgeSub(badgeCfg[lang === "hi" ? "subHi" : lang === "en" ? "subEn" : "subHl"] ?? "", promo.bonus.register, badgeCfg.link ?? "")}
                 // 先出注册说明（金额、条款、一键注册），不直接建号：按钮挨着「下一关」，可能误点
                 onClick={() => { track("badge_tap", { game: game.slug }); if (partner) reportTap("badge", badgeCfg.id ?? "", badgeCfg.pixel); else setHit("levels"); }} />
+            )}
+            {waitResume && (
+              <div data-testid="resume-wait" className="absolute inset-0 z-20 grid place-items-center bg-[#0c1530]/60">
+                <button type="button" autoFocus onClick={resumeGame} data-testid="resume-game" className="k24-candy flex items-center gap-3 px-9 py-3.5 text-2xl">
+                  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" aria-hidden><path d="M7 5l12 7-12 7z" /></svg>
+                  {t("resumeGame")}
+                </button>
+              </div>
             )}
             {gamesOpen && !gated && <MoreGamesSheet games={otherGames} onClose={closeGames} />}
           </div>

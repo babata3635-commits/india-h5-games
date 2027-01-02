@@ -133,6 +133,104 @@ test('registered player sees the rank; leaving full screen never shows the board
   }
 });
 
+type Scene = { scene: { stop(): void }; time: { now: number }; takeOver?(): void; finish(): void };
+type AnyGame = {
+  __game: {
+    scene: {
+      isActive(key: string): boolean;
+      getScene(key: string): Scene;
+      getScenes(active: boolean): Scene[];
+      start(key: string, data: object): void;
+    };
+  };
+};
+
+/** 每款有排行榜的游戏：对局里点开榜就停，关掉还停着，玩家点了才继续；不重开、不重新加载 */
+for (const id of [
+  'jet',
+  'jod',
+  'kancha',
+  'bazaar',
+  'bhoot',
+  'sadak',
+  'carrom',
+  'chakka',
+  'blocks',
+  'qila',
+  'bagh',
+  'shaadi',
+])
+  test(`${id}: opening the board mid-game pauses it until the player taps Resume`, async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'mobile', '暂停和继续跟屏幕大小无关，只跑一遍，省检查时间');
+    let loads = 0;
+    page.on('framenavigated', (f) => {
+      if (f.url().includes(`/games/${id}/`)) loads++;
+    });
+    const me = { rank: 8, value: 23_500, registered: true };
+    await page.route(`**/v1/records/${id}`, (r) =>
+      r.fulfill({ headers: CORS, json: { ...board(24, me), game: id } }),
+    );
+    await page.goto(`/game/${id}`);
+    const frame = await gameFrame(page);
+    const scene = id === 'shaadi' ? 'Board' : 'Game';
+    await frame.evaluate((scene) => {
+      const g = (window as unknown as AnyGame).__game;
+      g.scene.getScenes(true).forEach((s) => s.scene.stop());
+      g.scene.start(scene, { stage: 1, level: 1 });
+    }, scene);
+    const state = () =>
+      frame.evaluate((scene) => {
+        const g = (window as unknown as AnyGame).__game;
+        return { on: g.scene.isActive(scene), at: g.scene.getScene(scene).time.now };
+      }, scene);
+    await expect.poll(async () => (await state()).on, { timeout: 30_000 }).toBe(true);
+    await page.waitForTimeout(1_000);
+    await page.evaluate((gameId) => {
+      const detail = { gameId, best: { score: 1, level: 1, newBest: false }, leveledUp: false };
+      window.dispatchEvent(new CustomEvent('k24:play-end', { detail }));
+    }, id);
+
+    await page.getByTestId('record-peek').locator('visible=true').click();
+    await expect(page.getByTestId('record-modal')).toBeVisible();
+    await expect.poll(async () => (await state()).on).toBe(false);
+    const stopped = (await state()).at;
+    await page.getByTestId('rb-close').click();
+    await expect(page.getByTestId('record-modal')).toHaveCount(0);
+    await page.waitForTimeout(1_500);
+    expect(await state()).toEqual({ on: false, at: stopped }); // 关掉榜，游戏一步都没走
+
+    await page.getByTestId('resume-game').click();
+    await expect(page.getByTestId('resume-wait')).toHaveCount(0);
+    await expect.poll(async () => (await state()).on).toBe(true);
+    await expect.poll(async () => (await state()).at).toBeGreaterThan(stopped + 300); // 接着走
+    expect(loads).toBe(1);
+  });
+
+test('on the result panel the board closes straight back to it', async ({ page }) => {
+  await watchRecords(page, 24, { rank: 8, value: 23_500, registered: true });
+  await page.goto(AD);
+  await inPlay(page);
+  const frame = page.frames().find((f) => f.url().includes('/games/jet/'))!;
+  const started = page.waitForResponse((r) => r.url().endsWith('/v1/play/start'));
+  await frame.evaluate(() =>
+    (window as unknown as AnyGame).__game.scene.getScene('Game').takeOver?.(),
+  );
+  await started; // 玩家接手才算开局；等大厅记下这一局，再结束它
+  await page.waitForTimeout(500);
+  await frame.evaluate(() => (window as unknown as AnyGame).__game.scene.getScene('Game').finish());
+  await endRound(page, 23_500);
+  await page.waitForTimeout(1_500);
+  await page.getByTestId('record-peek').locator('visible=true').click();
+  await page.getByTestId('rb-close').click();
+  await expect(page.getByTestId('record-modal')).toHaveCount(0);
+  await expect(page.getByTestId('resume-wait')).toHaveCount(0);
+  const active = () =>
+    frame.evaluate(() => (window as unknown as AnyGame).__game.scene.isActive('Game'));
+  await expect.poll(active).toBe(true); // 结算面板上的按钮能点
+});
+
 test('desktop: the board under the game loads after leaving full screen, not before', async ({
   page,
 }, info) => {

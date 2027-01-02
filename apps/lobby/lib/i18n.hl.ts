@@ -113,6 +113,7 @@ export const hl: Dict = {
   rbJoin: "Apna record board par laane ke liye register karo",
   rbRegister: "Register",
   rbPeekJoin: "Board par aao",
+  resumeGame: "Resume",
   rbShow: "Dekho",
   rbHide: "Hide",
   popular: "Popular games",
