@@ -1,8 +1,8 @@
 "use client";
 // 游戏记录榜（改版第 5 批，取代阳光消耗榜）：每款游戏一个榜，按最高关或最高分排，只做荣誉不发奖。
 // - 首页：电脑端在横幅右侧（一直展开，可切换游戏）；手机端在自研游戏下面，默认折叠成一条。
-// - 游戏页：只显示这款游戏，手机默认折叠（只露"我的最好成绩 / 名次"），电脑默认展开。
-// 一局结束（PLAY_END_EVENT）后自动刷新，弹一句我的名次或破纪录提示。
+// - 游戏页：只显示这款游戏。电脑端在游戏下面（GameRecordBoard）；全屏和手机上点顶条的名次（RecordPeek），弹出来的是 RecordTop10。
+// 一局结束（PLAY_END_EVENT）后自动刷新。
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { useUI } from "@/lib/ui";
@@ -64,7 +64,7 @@ function Chevron({ open }: { open: boolean }) {
 
 export default function RecordBoard({ gameId: fixed, collapsible = false, defaultOpen = true, rows = 10, compact = false, onClose, className = "" }: Props) {
   const { t, lang } = useI18n();
-  const { openAuth, toast } = useUI();
+  const { openAuth } = useUI();
   const [games, setGames] = useState<RecordGame[] | null>(null);
   const [picked, setPicked] = useState<string | null>(fixed ?? null);
   const [board, setBoard] = useState<Board | null>(null);
@@ -110,28 +110,12 @@ export default function RecordBoard({ gameId: fixed, collapsible = false, defaul
     return () => window.clearInterval(id);
   }, [active, listed, load]);
 
-  // 一局结束：刷新这款游戏的榜；游戏页的榜负责提示我的名次 / 破纪录
+  // 一局结束：刷新这款游戏的榜
   useEffect(() => {
-    const onEnd = (ev: Event) => {
-      const d = (ev as CustomEvent<PlayEndDetail>).detail;
-      if (!d || d.gameId !== gameId || !listed) return;
-      void load().then((b) => {
-        const mine = b?.me;
-        if (!fixed || !b || !mine || mine.value <= 0) return;
-        const broke = d.best.newBest && (b.by === "level" ? d.best.level : b.by === "time" ? d.best.time : d.best.score) === mine.value;
-        // 游客没有名次：只在破纪录时提示，免得每局都弹
-        if (!mine.rank && !broke) return;
-        const v = formatRecord(b.game, b.by, mine.value, lang);
-        const def = recordGameDef(b.game);
-        const name = def ? (lang === "hi" ? def.hindiTitle : def.title) : b.game;
-        const text = !mine.rank ? fill(t("rbNewRecord"), { v }) : fill(t(broke ? "rbNewRank" : "rbEndRank"), { v, r: mine.rank, g: name });
-        // 同时升了军衔：先让升级提示显示完
-        window.setTimeout(() => toast(text), d.leveledUp ? 3000 : 0);
-      });
-    };
+    const onEnd = (ev: Event) => { if ((ev as CustomEvent<PlayEndDetail>).detail?.gameId === gameId && listed) void load(); };
     window.addEventListener(PLAY_END_EVENT, onEnd);
     return () => window.removeEventListener(PLAY_END_EVENT, onEnd);
-  }, [gameId, listed, fixed, lang, t, toast, load]);
+  }, [gameId, listed, load]);
 
   function pick(id: string) {
     setPicked(id);

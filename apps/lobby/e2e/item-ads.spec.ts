@@ -166,6 +166,8 @@ test('item ads: no free crate, a video gives 2 bombs; leaving early gives nothin
   await expect.poll(() => clip.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
 
   // 没看完点 ×：先提醒，继续看不关
+  // 先停住再点：短片只要看 5 秒，慢机器上点到 × 之前就看满领到了，那时本来就不该再提醒
+  await clip.evaluate((v: HTMLVideoElement) => v.pause());
   await page.getByTestId('item-ad-close').click();
   const leave = page.getByTestId('item-ad-leave');
   await expect(leave).toContainText('you get nothing');

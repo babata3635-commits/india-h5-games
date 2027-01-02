@@ -71,6 +71,10 @@ h1,h2,h3,.k24-title { font-family:"Sun Mark","Baloo 2","Noto Sans","Noto Sans De
 .k24-tip { color:#1d2b53; background:#fff4dc; border:2px solid #1d2b53; box-shadow:0 4px 0 rgba(29,43,83,.35); animation:k24-tip-in .35s cubic-bezier(.3,1.6,.5,1); }
 .k24-tip::before { content:""; position:absolute; right:12px; top:-8px; width:12px; height:12px; background:#fff4dc; border-left:2px solid #1d2b53; border-top:2px solid #1d2b53; transform:rotate(45deg); }
 @keyframes k24-tip-in { from { transform:scale(.6); opacity:0; } to { transform:none; opacity:1; } }
+/* 游戏顶条的名次：第一次出现、名次变好时弹一下 */
+.k24-peek-pop { animation:k24-peek-pop .32s ease-out; }
+@keyframes k24-peek-pop { 0% { transform:scale(.8); } 55% { transform:scale(1.15); } 100% { transform:none; } }
+@media (prefers-reduced-motion: reduce) { .k24-peek-pop { animation:none; } }
 /* 小标题前的金色菱形 */
 .k24-gem { display:inline-block; width:12px; height:12px; transform:rotate(45deg); border-radius:3px; background:linear-gradient(135deg,#fff0b0,#ffc93c 45%,#ff9f1c); box-shadow:0 0 0 2px #1d2b53,0 0 10px rgba(255,201,60,.6); }
 @media (prefers-reduced-motion: reduce) { .k24-tip { animation:none; } }

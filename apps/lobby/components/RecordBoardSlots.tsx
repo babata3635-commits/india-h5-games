@@ -1,5 +1,5 @@
 "use client";
-// 记录榜放在哪：电脑端首页横幅右侧（展开）；手机端首页和任务大厅并排的入口（点开弹窗）；游戏页在游戏下面（手机折叠、电脑展开）。
+// 记录榜放在哪：电脑端首页横幅右侧（展开）；手机端首页和任务大厅并排的入口（点开弹窗）。游戏页的见 GameRecordBoard、RecordPeek、RecordTop10。
 // 用 useDesktop 只挂一个，免得两处同时请求。
 import { useCallback, useEffect, useState } from "react";
 import { Trophy } from "@/components/BoardBits";
@@ -50,11 +50,4 @@ function RecordModal({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   );
-}
-
-/** 游戏页：游戏下面 */
-export function GameRecordBoard({ gameId }: { gameId: string }) {
-  const desk = useDesktop();
-  if (desk === null) return null;
-  return <RecordBoard key={desk ? "d" : "m"} gameId={gameId} collapsible defaultOpen={desk} rows={10} className="mt-3" />;
 }
