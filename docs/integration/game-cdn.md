@@ -15,7 +15,9 @@ sunqq.app 在 Cloudflare 免费套餐上，印度玩家大多被分到欧洲或�
 2. 打开 `https://<CDN 域名>/games/jet/index.html`，能看到网页就说明通了。
 3. Pages 项目 `khelo24` → 生产环境变量 `NEXT_PUBLIC_GAME_CDN` = `https://<CDN 域名>`（只写到域名），然后重新部署。预览环境不用设，设了也不生效。
 
-走 CDN 的游戏名单是 `scripts/game-cdn.mjs` 的 `CDN_GAMES`，先只有 `jet`。
+开了以后所有自研游戏都走 CDN。哪款在 CDN 上有问题，把它写进 `scripts/game-cdn.mjs` 的 `CDN_SKIP`，重新部署后就单独走回自己的线路。
+
+改过源站的响应头以后，要在 CDN 后台清一次缓存，旧的文件才会带上新的头。
 
 ## 出问题时
 

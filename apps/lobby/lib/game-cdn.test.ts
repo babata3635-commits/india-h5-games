@@ -47,10 +47,11 @@ describe("game cdn", () => {
       expect(() => cdnOrigin({ NEXT_PUBLIC_GAME_CDN: bad })).toThrow();
   });
 
-  it("only covers the games on the list", () => {
+  it("covers every self-hosted game once it is on", () => {
     const env = { NEXT_PUBLIC_GAME_CDN: CDN };
     expect(gameCdn("/games/jet/index.html", env)).toBe(CDN);
-    expect(gameCdn("/games/carrom/index.html", env)).toBe("");
+    expect(gameCdn("/games/carrom/index.html", env)).toBe(CDN);
+    expect(gameCdn("https://other.example/games/x/index.html", env)).toBe("");
     expect(gameCdn(undefined, env)).toBe("");
     expect(gameCdn("/games/jet/index.html", {})).toBe("");
   });
