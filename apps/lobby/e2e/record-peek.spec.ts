@@ -152,7 +152,7 @@ test('fewer than 10 ranked players: only my own best, nothing to open', async ({
   expect(await shown.evaluate((e) => e.tagName)).toBe('DIV');
 });
 
-test('real backend: the first finished round brings up my best', async ({ page }) => {
+test('real backend: the first finished round brings up my best', async ({ page }, info) => {
   const asked: string[] = [];
   page.on('request', (r) => {
     const path = new URL(r.url()).pathname;
@@ -180,5 +180,7 @@ test('real backend: the first finished round brings up my best', async ({ page }
   });
   const shown = page.getByTestId('record-peek').locator('visible=true');
   await expect(shown.getByTestId('peek-best')).toHaveText('Stage 1');
-  expect(asked).toEqual(['/v1/records/jod']);
+  // 先取这款游戏的榜；电脑上接着加载游戏下面的榜，还会问有哪些游戏
+  expect(asked[0]).toBe('/v1/records/jod');
+  if (info.project.name === 'mobile') expect(asked).toHaveLength(1);
 });
